@@ -76,7 +76,9 @@ export const heroShellStyles = [
        which is what stops it reading as a plain rounded rectangle. */
     .hero {
       position: relative;
-      overflow: hidden;
+      /* NOT overflow: hidden. Only the burst needs clipping, and it gets its
+         own .deco layer; clipping the whole hero also cut off popups opened
+         by cards inside it (a split button's menu in the cards slot). */
       border-radius: 32px 32px 14px 32px;
       padding: clamp(16px, 4.5cqi, 22px);
       background: var(--mh-bg);
@@ -96,6 +98,7 @@ export const heroShellStyles = [
       content: "";
       position: absolute;
       inset: 0;
+      border-radius: inherit;
       background: currentColor;
       opacity: 0;
       pointer-events: none;
@@ -246,6 +249,14 @@ export const heroShellStyles = [
       background: color-mix(in srgb, currentColor 24%, transparent);
     }
 
+    .deco {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
     .burst {
       position: absolute;
       right: -8cqi;
@@ -391,6 +402,26 @@ export const heroShellStyles = [
       opacity: 0.62;
       margin-top: 6px;
     }
+
+    /* Child cards inside the hero (materia-hero cards:). They sit on the
+       hero's own surface, so their card chrome is dropped; the M3 card gap
+       (8dp) separates them and 16dp keeps them clear of the text above. */
+    .slot {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 16px;
+      cursor: default;
+      --ha-card-background: transparent;
+      --ha-card-box-shadow: none;
+      --ha-card-border-width: 0;
+      /* Tonal parts of the children (slider inactive track, tonal buttons)
+         use secondary-container, which is often the hero's own surface, so
+         they vanished into it. Inside the slot that role becomes one step off
+         the hero, mixed from its own pair, whatever colour the hero has. */
+      --md-sys-color-secondary-container: color-mix(in srgb, var(--mh-fg) 16%, var(--mh-bg));
+      --md-sys-color-on-secondary-container: var(--mh-fg);
+    }
   `,
 ];
 
@@ -482,7 +513,7 @@ export const HeroShellMixin = (Base) =>
      *  itself carries the fault rather than only the colour. */
     _renderBurst({ alarm = false, working = false } = {}) {
       if (this.config.burst === false) return nothing;
-      return html`
+      return html`<div class="deco">
         <svg
           class="burst ${alarm ? "alarm" : working ? "working" : ""}"
           viewBox="0 0 180 180"
@@ -492,6 +523,7 @@ export const HeroShellMixin = (Base) =>
             ? svg`<g class="loom"><path d=${BURST_BOOM} /></g>`
             : svg`<g class="drift"><path d=${BURST_CALM} /></g>`}
         </svg>
+      </div>
       `;
     }
 
