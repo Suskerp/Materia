@@ -268,7 +268,14 @@ class MateriaVacuumHero extends HeroShellMixin(ActionMixin(LitElement)) {
    *  Order matters: the specific two-word parts must be tested before anything
    *  that could substring-match them. */
   _resetButtonFor(consumableId) {
-    const PARTS = ["main_brush", "side_brush", "maintenance_brush", "strainer", "filter", "sensor", "mop"];
+    // Specific parts first: "filter" and "mop" are substrings of the Ecovacs
+    // dust_container_filter / mop_washing_tray / round_mop, and the bare
+    // cleaning_solution is a substring of heavy_duty_cleaning_solution.
+    const PARTS = [
+      "heavy_duty_cleaning_solution", "cleaning_solution", "dust_container_filter", "dust_bag", "dust_bucket",
+      "mop_washing_tray", "round_mop", "unit_care",
+      "main_brush", "side_brush", "maintenance_brush", "strainer", "filter", "sensor", "mop",
+    ];
     const part = PARTS.find((pt) => consumableId.includes(pt));
     if (!part) return null;
     return this._siblings().find(
