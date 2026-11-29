@@ -1,6 +1,8 @@
+import { html } from "lit";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { alertsField } from "../../utils/media-editors.js";
 import { t } from "../../utils/i18n.js";
+import "../../utils/card-list-editor.js";
 
 class MateriaHeroEditor extends SmartEditorBase {
   /* Switches must be seeded with the card's own defaults. An option that
@@ -74,6 +76,29 @@ class MateriaHeroEditor extends SmartEditorBase {
         ],
       },
     ];
+  }
+
+  /** Cards inside the hero: the shared nested-card list (HA's own card
+   *  picker and editors), as the expander and the stack use it. */
+  _renderExtra() {
+    const cards = Array.isArray(this._config?.cards) ? this._config.cards : [];
+    // Once there are cards the full picker would push them out of view;
+    // collapse it behind an Add button, as the tabs editor does.
+    return html`<materia-card-list-editor
+      .hass=${this.hass}
+      .lovelace=${this.lovelace}
+      .cards=${cards}
+      .addButton=${cards.length > 0}
+      .label=${"e_inside_hero"}
+      .hint=${"e_inside_hero_hint"}
+      @value-changed=${(e) => {
+        e.stopPropagation();
+        const next = { ...this._config };
+        if (e.detail.value?.length) next.cards = e.detail.value;
+        else delete next.cards;
+        this._commit(next);
+      }}
+    ></materia-card-list-editor>`;
   }
 }
 

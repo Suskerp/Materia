@@ -5,6 +5,7 @@ import { OptimismBus } from "../../utils/optimism-bus.js";
 import { settledLockState, isLockBusy } from "../../utils/lock-state.js";
 import { t } from "../../utils/i18n.js";
 import { loadEditors } from "../../utils/load-editors.js";
+import { loadCardHelpers } from "../../styles/shared.js";
 
 /** Default "active" state per domain — the state that flips the hero to its
  *  accent pair and starts the burst turning. */
@@ -45,6 +46,7 @@ const DOMAIN_ACTIVE = {
  */
 class MateriaHero extends HeroShellMixin(ActionMixin(LitElement)) {
   static properties = {
+    _cards: { state: true },
     hass: { attribute: false },
     config: { state: true },
     _resolvedTitle: { state: true },
@@ -72,6 +74,34 @@ class MateriaHero extends HeroShellMixin(ActionMixin(LitElement)) {
   setConfig(config) {
     if (!config.entity) throw new Error("Materia Hero: entity is required");
     this.config = { ...config };
+    const sig = JSON.stringify(config.cards || []);
+    if (this.__cardsSig !== sig) {
+      this.__cardsSig = sig;
+      this._cards = null;
+      this._buildCards();
+    }
+  }
+
+  /** `cards`: child cards INSIDE the hero, under the text and on the hero's
+   *  own colour, for the controls that belong to the state above them (a
+   *  charger's current slider and pause button, a vacuum's start row). Any
+   *  card works; flat ones (materia-level variant: flat, buttons, split
+   *  buttons, button groups) read best. Taps inside never reach the hero's
+   *  own tap_action. Built async, like the expander's body: a later
+   *  setConfig can win the race, so a stale build is dropped. */
+  async _buildCards() {
+    const configs = Array.isArray(this.config?.cards) ? this.config.cards : [];
+    if (!configs.length) return;
+    const sig = this.__cardsSig;
+    const helpers = await loadCardHelpers();
+    const els = await Promise.all(
+      configs.map(async (c) => {
+        const el = await helpers.createCardElement(c);
+        if (this.hass) el.hass = this.hass;
+        return el;
+      })
+    );
+    if (this.__cardsSig === sig) this._cards = els;
   }
 
   updated(changedProps) {
@@ -86,6 +116,7 @@ class MateriaHero extends HeroShellMixin(ActionMixin(LitElement)) {
       this._resolveField("active_color_on", "_resolvedActiveColorOn");
       this._resolveAlertTemplates();
       this._trackLockFamily();
+      if (this._cards) for (const el of this._cards) el.hass = this.hass;
     }
   }
 
@@ -251,6 +282,9 @@ class MateriaHero extends HeroShellMixin(ActionMixin(LitElement)) {
                 </div>`
               : nothing}
             ${secondary ? html`<div class="secondary">${secondary}</div>` : nothing}
+            ${this._cards?.length
+              ? html`<div class="slot" @click=${(e) => e.stopPropagation()}>${this._cards}</div>`
+              : nothing}
           </div>
         </div>
         ${this._renderAlertStrip(alert, this.config.entity)}

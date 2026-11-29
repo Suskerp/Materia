@@ -855,6 +855,8 @@ export const EDITOR_STRINGS = {
   e_name_tpl_default: { en: "Name / template (defaults to the friendly name)", nl: "Naam / template (standaard de entiteitsnaam)" },
   e_name_tpl: { en: "Name / template", nl: "Naam / template" },
   e_behind_chevron: { en: "Behind the chevron", nl: "Achter de chevron" },
+  e_inside_hero: { en: "Inside the card", nl: "In de kaart" },
+  e_inside_hero_hint: { en: "Controls shown at the bottom of the hero, on its own colour: a flat Materia Level slider, a button, split button or button group. Taps on them never open the hero's more-info.", nl: "Bediening onderaan de hero, op zijn eigen kleur: een platte Materia Level-schuif, een knop, gesplitste knop of knoppengroep. Tikken erop opent nooit de more-info van de hero." },
   e_behind_chevron_hint: { en: "These cards appear when the row is opened. The chevron only shows once there is at least one.", nl: "Deze kaarten verschijnen als de rij opengaat. De chevron verschijnt pas vanaf één kaart." },
   e_opt_jinja_headline: { en: "Optional Jinja or text. Empty uses the entity state. Placeholders: {value} {min} {max} {unit} {percent}.", nl: "Optioneel Jinja of tekst. Leeg = status van de entiteit. Plaatshouders: {value} {min} {max} {unit} {percent}." },
   e_opt_jinja_footer: { en: "Optional Jinja or text. Uses the same placeholders as the headline.", nl: "Optioneel Jinja of tekst. Zelfde plaatshouders als de kop." },
