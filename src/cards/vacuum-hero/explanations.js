@@ -19,8 +19,19 @@
  */
 import { pickLocalized } from "../../utils/i18n.js";
 
-/** Consumable chores, keyed by a fragment of the entity id. */
+/** Consumable chores, keyed by a fragment of the entity id. FIRST MATCH WINS,
+ *  so the specific Ecovacs parts come before the bare "filter"/"mop" fragments
+ *  they contain (dust_container_filter, mop_washing_tray). */
 const CONSUMABLES = [
+  // Ecovacs (deebot-client lifespans, percentage based)
+  { match: ["unit_care"], en: "Unit care: clean the sensors, wheels and charging contacts", nl: "Onderhoud: maak de sensoren, wielen en laadcontacten schoon" },
+  { match: ["dust_container_filter"], en: "Replace the dustbin filter", nl: "Vervang het filter van de stofbak" },
+  { match: ["dust_bag"], en: "Replace the dust bag in the station", nl: "Vervang de stofzak in het station" },
+  { match: ["dust_bucket"], en: "Empty and clean the dustbin", nl: "Leeg en reinig de stofbak" },
+  { match: ["mop_washing_tray"], en: "Clean the mop washing tray", nl: "Reinig de wasbak van de dweilen" },
+  { match: ["round_mop"], en: "Replace the round mops", nl: "Vervang de ronde dweilen" },
+  { match: ["heavy_duty_cleaning_solution"], en: "Refill the heavy-duty cleaning solution", nl: "Vul het krachtige reinigingsmiddel bij" },
+  { match: ["cleaning_solution"], en: "Refill the cleaning solution", nl: "Vul het reinigingsmiddel bij" },
   { match: ["sensor_time_left", "sensor_lifespan"], en: "Clean the robot's sensors (cliff and wall sensors)", nl: "Maak de sensoren van de robot schoon (val- en muursensoren)" },
   { match: ["main_brush"], en: "Replace the main brush", nl: "Vervang de hoofdborstel" },
   { match: ["side_brush"], en: "Replace the side brush", nl: "Vervang de zijborstel" },
