@@ -55,6 +55,7 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
     _localValue: { state: true },
     _optimisticValue: { state: true },
     _optimisticEntities: { state: true },
+    _optimisticActive: { state: true },
     _resolvedColorActive: { state: true },
     _resolvedColorOnActive: { state: true },
   };
@@ -154,6 +155,8 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
     // (attribute-based logic etc.) or a literal boolean.
     if (opt.active != null) {
       if (this._isTemplate(opt.active)) {
+        const optim = this._optimisticActive?.[i];
+        if (optim) return optim.active;
         return this._tplTruthy(this._tplResults?.[`optActive${i}`]);
       }
       return this._tplTruthy(opt.active);
@@ -312,6 +315,24 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
   }
 
   _handleOptionTap(opt, event) {
+    // A templated `active` only changes once Home Assistant has run the action
+    // AND re-rendered the template. Without a prediction the tap played its
+    // spring back to the OLD shape and the real change morphed it a second
+    // time a moment later, a visible double bounce. Predict the flip now so
+    // the one spring lands on the new shape; the pin is released as soon as
+    // the template renders a different value, or after a short timeout when
+    // the action did not change it (reality wins either way).
+    const i = (this._resolvedOptions || []).indexOf(opt);
+    if (i >= 0 && opt.active != null && this._isTemplate(opt.active) && (opt.tap_action || opt.on_select)) {
+      const baseline = this._tplResults?.[`optActive${i}`];
+      this._optimisticActive = { ...this._optimisticActive, [i]: { baseline, active: !this._isOptionActive(opt, i) } };
+      this._optActiveTimers = this._optActiveTimers || {};
+      clearTimeout(this._optActiveTimers[i]);
+      this._optActiveTimers[i] = setTimeout(() => {
+        const { [i]: _, ...rest } = this._optimisticActive || {};
+        this._optimisticActive = rest;
+      }, 3000);
+    }
     this._playSelectionMotion(event?.currentTarget?.querySelector?.(".button-surface"));
     // Uncontrolled: own the selection and announce it. Returns early, because
     // there is no entity to be optimistic about and no service to call.
@@ -389,11 +410,25 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
     this.__selectionMotion?.cancel();
     cancelAnimationFrame(this.__selectionFrame);
     for (const t of Object.values(this._optEntityTimers || {})) clearTimeout(t);
+    for (const t of Object.values(this._optActiveTimers || {})) clearTimeout(t);
   }
 
   updated(changedProps) {
     // Reaches SheetOpenerMixin, which keeps an open volume sheet live.
     super.updated?.(changedProps);
+    // Release a predicted templated `active` once its template re-renders.
+    if (this._optimisticActive && Object.keys(this._optimisticActive).length) {
+      const next = { ...this._optimisticActive };
+      let changed = false;
+      for (const [i, optim] of Object.entries(next)) {
+        if (this._tplResults?.[`optActive${i}`] !== optim.baseline) {
+          delete next[i];
+          clearTimeout(this._optActiveTimers?.[i]);
+          changed = true;
+        }
+      }
+      if (changed) this._optimisticActive = next;
+    }
     if (changedProps.has("hass") && this.hass) {
       this._resolveField("color_active", "_resolvedColorActive");
       this._resolveField("color_on_active", "_resolvedColorOnActive");
