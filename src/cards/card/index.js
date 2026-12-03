@@ -11,7 +11,8 @@ import { t } from "../../utils/i18n.js";
 import { motionTokens } from "../../utils/motion.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
-import { vacuumStatusLine } from "../../utils/vacuum-status.js";
+import { vacuumReading, vacuumStatusLine } from "../../utils/vacuum-status.js";
+import { isActiveState } from "../../utils/active-state.js";
 import { PressController } from "../../utils/press.js";
 
 /* ------------------------------------------------------------------ */
@@ -151,12 +152,19 @@ export class MateriaCard extends ActionMixin(LitElement) {
   }
 
   get _isActive() {
-    const state = this._stateObj?.state;
-    const activeState =
-      this.config.active_state || this._domainConfig.activeState;
+    // An explicit active_state wins: a list, or a comma-separated string from
+    // the editor ("charging, error" for a charger's state sensor).
+    const configured = this.config.active_state;
+    if (configured != null && configured !== "") return isActiveState(this._stateObj, configured);
+    const activeState = this._domainConfig.activeState;
     if (activeState === "__never__") return false;
-    if (Array.isArray(activeState)) return activeState.includes(state);
-    return state === activeState;
+    // A vacuum is active whenever the robot-vacuum hero says it is working, so
+    // returning, emptying and washing light the row up too, not only "cleaning".
+    if (this._domain === "vacuum") {
+      const reading = vacuumReading(this.hass, this.config.entity, this.config.brand);
+      if (reading) return reading.working;
+    }
+    return isActiveState(this._stateObj, activeState);
   }
 
   get _variant() {

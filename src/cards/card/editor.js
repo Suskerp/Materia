@@ -107,6 +107,7 @@ export class MateriaCardEditor extends SmartEditorBase {
         title: "e_appearance",
         icon: "mdi:palette-outline",
         fields: [
+          { name: "active_state", label: "e_active_state", helper: "e_state_s_consid", selector: { text: {} } },
           { name: "color", label: "e_active_backgr", color: true, template: true, selector: { text: {} } },
           { name: "color_on", label: "e_active_text_icon", color: true, template: true, selector: { text: {} } },
           { name: "show_state", template: true, selector: { boolean: {} } },
