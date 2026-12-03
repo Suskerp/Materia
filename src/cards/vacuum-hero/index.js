@@ -2,7 +2,7 @@ import { LitElement, html, nothing, css } from "lit";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { softBurstPath, liveBurstPath } from "../../utils/shapes.js";
 import { HeroShellMixin, heroShellStyles as styles } from "../hero/shell.js";
-import { CAPABILITY_KEYS, CONSUMABLE_KEYS, profileFor } from "./profiles.js";
+import { CAPABILITY_EXCLUDE, CAPABILITY_KEYS, CONSUMABLE_KEYS, profileFor } from "./profiles.js";
 import { explainConsumable, explainError } from "./explanations.js";
 import { t } from "../../utils/i18n.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -133,7 +133,7 @@ class MateriaVacuumHero extends HeroShellMixin(ActionMixin(LitElement)) {
     // next config edit — no battery, no progress, no alerts. Recompute until
     // the registry answers. (Explicit config still resolves below.)
     const cacheable = sibs.length > 0;
-    const pick = (keys, domains) => {
+    const pick = (keys, domains, exclude = []) => {
       for (const key of keys) {
         // Domain order is significant. Roborock replaced its deprecated mop
         // drying binary sensor with a controllable switch, so that switch must
@@ -142,6 +142,7 @@ class MateriaVacuumHero extends HeroShellMixin(ActionMixin(LitElement)) {
         for (const domain of domains ?? [null]) {
           const hit = sibs.find((id) => {
             if (domain && id.split(".")[0] !== domain) return false;
+            if (exclude.some((x) => id.split(".")[1].includes(x))) return false;
             return id.split(".")[1].endsWith(key) || id.split(".")[1].includes(key);
           });
           if (hit) return hit;
@@ -164,7 +165,7 @@ class MateriaVacuumHero extends HeroShellMixin(ActionMixin(LitElement)) {
       const domains = cap === "mop_drying"
         ? ["switch", "binary_sensor", "sensor"]
         : ["sensor", "binary_sensor"];
-      caps[cap] = explicit ?? pick(keys, domains);
+      caps[cap] = explicit ?? pick(keys, domains, CAPABILITY_EXCLUDE[cap]);
     }
     caps.consumables = this.config.consumable_entities
       ?? sibs.filter((id) => id.startsWith("sensor.") && CONSUMABLE_KEYS.some((k) => id.includes(k)));

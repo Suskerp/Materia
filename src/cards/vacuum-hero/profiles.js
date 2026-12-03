@@ -29,6 +29,15 @@ export const CAPABILITY_KEYS = {
   last_clean: ["_last_clean_end", "_last_job", "_last_clean"],
 };
 
+/** Fragments a capability must NOT match. "_state" is meant for the robot's
+ *  own state sensor, but it also matches the dock's: the Ecovacs T90 has
+ *  sensor.<robot>_station_state, which says "idle" while the robot cleans, so
+ *  the hero (and every row that reads it) showed Idle during a clean. The
+ *  vacuum entity's own state is the right fallback when only the dock has one. */
+export const CAPABILITY_EXCLUDE = {
+  status: ["station", "_dock"],
+};
+
 /** Consumables are a LIST, not one entity — matched by these fragments. */
 export const CONSUMABLE_KEYS = ["_time_left", "_lifespan", "_consumable"];
 
@@ -48,7 +57,9 @@ export const PROFILES = {
   roborock: { idle_states: IDLE },
   // Ecovacs has no progress sensor and no room sensor, so the card simply
   // degrades: the numeral falls back to battery and no ETA is derived.
-  ecovacs: { idle_states: [...IDLE, "cleaning_paused", "returning"] },
+  // Returning is work, as returning_home is on Roborock: the robot is busy
+  // until it is back on the dock.
+  ecovacs: { idle_states: [...IDLE, "cleaning_paused"] },
   generic: { idle_states: IDLE },
 };
 
