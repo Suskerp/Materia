@@ -8,6 +8,32 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.81.0 — 2026-12-03
+
+Rows and heroes show what a vacuum or charger is really doing, and a hero can hold cards.
+
+### Breaking changes
+None.
+
+### Added
+- **Hero: cards inside the hero.** A hero takes a list of cards, shown under its text on the
+  hero's own colour. Taps on those cards never trigger the hero's own tap action. Set them in
+  the editor under Inside the card.
+- **Row card: Active state.** A new field in the editor sets which states count as active, as a
+  comma-separated list. A charger's state sensor can now light up on "charging, error" instead
+  of only on "on".
+- **Vacuum hero: Ecovacs consumables.** Chore texts and reset buttons for unit care, dust bag,
+  washing tray, round mops and cleaning solution.
+
+### Fixed
+- **Vacuum rows follow the hero.** A row card for a vacuum lights up whenever the robot is
+  working (returning, emptying, washing), not only while it is cleaning.
+- **Vacuum hero: Ecovacs status.** The hero no longer reads the dock's station state as the
+  robot's status. On the T90 that sensor said Idle during a clean, so the hero and its rows did too.
+- **Vacuum hero: Ecovacs returning** counts as work, as returning home does on Roborock.
+- **Hero popups** from cards inside a hero (a split button menu) are no longer cut off.
+- **Button group:** a templated button changes shape once on tap instead of bouncing twice.
+
 ## 0.80.1 — 2026-11-22
 
 Clear on a schedule card now really clears the schedule.
