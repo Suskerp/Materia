@@ -12,12 +12,12 @@ import { loadEditors } from "../../utils/load-editors.js";
  * form `action: script.x` + `data`), then closes the sheet it lives in.
  *
  *   items: [{ name, image, icon?, tap_action | action + data, match? }]
- *          (`stations:` is read too: materia-station-grid is this card)
  *   tile: logo | cover        logo: contained on tile_background; cover: fills
  *   tile_background: #fff     any colour or var(--token)
  *   active: { entity, attributes: [media_title, …] }   default: `entity`
  *          against album, title and channel; "state" compares the state
  *   columns, name, close_on_select (default true)
+ *   flat: true          no card background or padding, for a popup or sheet that is one
  */
 export class MateriaTileGrid extends ActionMixin(LitElement) {
   static properties = {
@@ -37,6 +37,10 @@ export class MateriaTileGrid extends ActionMixin(LitElement) {
         background: var(--ha-card-background, var(--mx-s1));
         color: var(--mx-on);
         padding: 16px;
+      }
+      ha-card.flat {
+        background: none;
+        padding: 0;
       }
       .head {
         display: flex;
@@ -96,7 +100,7 @@ export class MateriaTileGrid extends ActionMixin(LitElement) {
         color: var(--mx-onv);
         --mdc-icon-size: 40px;
       }
-      /* tile: cover (logo_fill): the image fills the tile, no frame around it. */
+      /* tile: cover: the image fills the tile, no frame around it. */
       .grid.fill .logo {
         padding: 0;
         background-size: cover;
@@ -133,12 +137,12 @@ export class MateriaTileGrid extends ActionMixin(LitElement) {
   }
 
   setConfig(config) {
-    if (!Array.isArray(config.items ?? config.stations)) throw new Error("items is required");
+    if (!Array.isArray(config.items)) throw new Error("items is required");
     this.config = config;
   }
 
   get _items() {
-    return this.config?.items ?? this.config?.stations ?? [];
+    return this.config?.items ?? [];
   }
 
   _actionOf(st) {
@@ -165,10 +169,10 @@ export class MateriaTileGrid extends ActionMixin(LitElement) {
     const items = this._items;
     const entity = c.active?.entity ?? c.entity;
     const current = activeItemIndex(items, entity ? this.hass.states[entity] : null, c.active?.attributes);
-    const cover = c.tile ? c.tile === "cover" : c.logo_fill;
+    const cover = c.tile === "cover";
     const style = (c.columns ? `--sg-cols:repeat(${Number(c.columns)}, minmax(0, 1fr));` : "") + (c.tile_background ? `--tg-bg:${c.tile_background};` : "");
     return html`
-      <ha-card>
+      <ha-card class=${c.flat ? "flat" : ""}>
         ${c.name ? html`<div class="head"><h3>${c.name}</h3></div>` : nothing}
         <div class="grid ${cover ? "fill" : ""}" style=${style}>
           ${items.map(

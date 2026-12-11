@@ -5,7 +5,7 @@ import { isMediaOff, isLive, visibleEdges, nowPlayingText, sameText, powerTransi
 import { t } from "../../utils/i18n.js";
 import { volumeRing } from "../../elements/volume-ring/ring.js";
 import { attributeMapOf } from "../../utils/media-attributes.js";
-import "../../cards/station-grid/index.js";
+import "../../cards/tile-grid/index.js";
 import "../../elements/menu/index.js";
 import "../../elements/media-source/index.js";
 import { menuRows, entityRows } from "../../elements/menu-list/model.js";
@@ -66,10 +66,10 @@ class MateriaMediaHeader extends SheetOpenerMixin(ActionMixin(LitElement)) {
   _openStations(e) {
     this._fireHaptic("light");
     const card = {
-      type: "custom:materia-station-grid",
+      type: "custom:materia-tile-grid",
       entity: this.config.entity,
-      stations: this.config.stations,
-      ...(this.config.logo_fill ? { logo_fill: true } : {}),
+      items: this.config.stations ?? [],
+      tile: this.config.logo_fill ? "cover" : "logo",
     };
     this._openSheet(e.currentTarget, card, this._stationsLabel, "stations");
   }

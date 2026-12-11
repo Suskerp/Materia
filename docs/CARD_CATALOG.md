@@ -70,7 +70,6 @@ attributes:
 | Volume | `materia-volume-knob` | Knob, arc or tap-first panel with zones and linking. |
 | Volume ring | `materia-volume-ring` | 48 px button that opens the volume panel. |
 | Tiles | `materia-tile-grid` | Square image tiles (`items`, `tile: logo` or `cover`, `tile_background`); the `active` one is ringed. |
-| Stations | `materia-station-grid` | Alias of `materia-tile-grid` for `stations:`; white square logos. |
 
 **Configure once, inherit everywhere.** Inside a `materia-art-scope`:
 - media cards without an `entity` take the scope's entity, also inside stacks;
@@ -311,13 +310,14 @@ entity: media_player.arcam_living
 volume: { zones: [ … ], link_entity: switch.arcam_zones_koppelen }
 ```
 
-### materia-station-grid
+### materia-tile-grid
 
 ```yaml
-type: custom:materia-station-grid
-entity: media_player.arcam_living     # rings the station that plays now
+type: custom:materia-tile-grid
+entity: media_player.arcam_living     # rings the tile that plays now
 columns: 3                            # default: as many as fit
-stations:
+tile: logo                            # logo (on tile_background, default white) | cover
+items:
   - name: Radio 1
     image: /local/radio/radio1.png
     match: [Radio 1]                  # default: the name, against album / title / channel

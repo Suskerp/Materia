@@ -8,6 +8,38 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.82.0 — 2026-12-11
+
+The station grid is gone: radio stations are a tile grid like any other image tiles.
+
+### Breaking changes
+- **`materia-station-grid` is removed.** Use `materia-tile-grid` instead:
+  - `type: custom:materia-station-grid` becomes `type: custom:materia-tile-grid`;
+  - `stations:` becomes `items:` (same entries: `name`, `image`, `match`, `tap_action`);
+  - `logo_fill: true` becomes `tile: cover`.
+  A dashboard that still has the old card shows a configuration error in its place.
+- **`materia-tile-grid` only reads `items:`** and `tile:`; `stations:` and `logo_fill` are no
+  longer read.
+
+### Added
+- **Tile grid: `flat`.** Leaves out the card's own background and padding, so the grid sits
+  directly on a popup or sheet instead of showing a second surface inside it. A switch in the
+  editor.
+
+- **Art scope: `live`.** `true`, `false` or a template that says whether the player plays a
+  live stream, for players that don't report it themselves. A receiver fed over AirPlay
+  reports radio as a track with a length and switches previous/next on after a pause. With
+  `live` on, every card inside follows it: the transport shows no previous or next, the
+  progress bar shows LIVE and the header says Radio. A field in the editor.
+- **Player: a title that doesn't fit scrolls.** It slides to its end, rests and slides back;
+  with reduced motion it keeps the ellipsis. On by default, `scroll_title: false` (a switch in
+  the editor) turns it off.
+- **Transport: no previous or next on a live stream**, whatever the player advertises.
+
+### Changed
+- The media header's stations sheet opens a tile grid. Its own `stations:` and `logo_fill`
+  options are unchanged.
+
 ## 0.81.1 — 2026-12-11
 
 A stray touch on the climate dial no longer changes the temperature.

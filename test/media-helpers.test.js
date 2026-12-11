@@ -22,7 +22,7 @@ import {
 } from "../src/utils/media.js";
 import { scopeGridColumns, kioskTracks } from "../src/cards/art-scope/layout.js";
 import { panelSpec, panelCardConfig, hostCanShow } from "../src/primitives/panel-protocol.js";
-import { heldValue, holdSkipButtons } from "../src/utils/media.js";
+import { heldValue, holdSkipButtons, DEFAULT_ATTRIBUTES } from "../src/utils/media.js";
 import { themeSettings, schemeKey } from "../src/utils/art-settings.js";
 
 const player = (attributes, state = "playing") => ({ state, attributes });
@@ -144,7 +144,7 @@ test("off and live", () => {
 });
 
 test("panel registry entries: a card, { card }, or { cards }, with an optional heading", () => {
-  const grid = { type: "custom:materia-station-grid" };
+  const grid = { type: "custom:materia-tile-grid" };
   const spec = (heading, cards) => ({ heading, cards, actions: [], head: true });
   assert.deepEqual(panelSpec(grid), spec("", [grid]));
   assert.deepEqual(panelSpec({ heading: "Zenders", card: grid }), spec("Zenders", [grid]));
@@ -159,7 +159,7 @@ test("panel registry entries: a card, { card }, or { cards }, with an optional h
 });
 
 test("panel head: actions sit beside the heading; head: false leaves the head row out", () => {
-  const grid = { type: "custom:materia-station-grid" };
+  const grid = { type: "custom:materia-tile-grid" };
   const chip = { type: "custom:materia-chips" };
   assert.deepEqual(panelSpec({ heading: "Volume", actions: [chip], cards: [grid] }).actions, [chip]);
   assert.deepEqual(panelSpec(undefined, { card: grid, actions: [chip] }).actions, [chip], "a request may bring them");
@@ -301,4 +301,12 @@ test("previous/next survive the brief gap while a track changes", () => {
   assert.deepEqual([gap.prev, gap.next], [true, true], "held during the gap");
   const later = holdSkipButtons(gap.hold, { prev: false, next: false }, 6000);
   assert.deepEqual([later.prev, later.next], [false, false], "a source without skip loses them after the hold");
+});
+
+test("a scope's live statement outranks what the player reports", () => {
+  const radio = player({ live: true });
+  const track = player({});
+  assert.equal(isLive(track, { ...DEFAULT_ATTRIBUTES, live_state: true }), true, "AirPlay radio reported as a track");
+  assert.equal(isLive(radio, { ...DEFAULT_ATTRIBUTES, live_state: false }), false, "the scope says it is not live");
+  assert.equal(isLive(radio, DEFAULT_ATTRIBUTES), true, "without a statement the player is taken at its word");
 });

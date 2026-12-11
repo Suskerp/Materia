@@ -17,7 +17,7 @@ const CHIP = { type: "custom:materia-toggle-chip", entity: "input_boolean.link",
 const SWITCHER = { type: "custom:materia-switcher", bar: "connected", items: [{ name: "Living" }] };
 const PANELS = {
   volume: { heading: "Volume", actions: [CHIP], cards: [SWITCHER] },
-  stations: { type: "custom:materia-station-grid", stations: [] },
+  stations: { type: "custom:materia-tile-grid", items: [] },
   one: { heading: "One", card: { type: "markdown", content: "x" }, extra: 1 },
 };
 

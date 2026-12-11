@@ -182,6 +182,54 @@ export const styles = [motionTokens, css`
     overflow-wrap: anywhere;
   }
 
+  /* scroll_title (default): one line that slides when it doesn't fit. */
+  .pl-title.scroll {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .pl-title.scroll > span {
+    display: inline-block;
+  }
+
+  .pl-title.scroll.moving {
+    text-overflow: clip;
+    mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+  }
+
+  .pl-title.scroll.moving > span {
+    padding: 0 12px;
+    margin-left: -12px;
+    animation: mx-marquee var(--mq-time, 10s) ease-in-out infinite;
+  }
+
+  @keyframes mx-marquee {
+    0%,
+    20% {
+      transform: translateX(0);
+    }
+    50%,
+    70% {
+      transform: translateX(var(--mq-shift, 0));
+    }
+    100% {
+      transform: translateX(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pl-title.scroll.moving {
+      text-overflow: ellipsis;
+      mask-image: none;
+    }
+
+    .pl-title.scroll.moving > span {
+      display: inline;
+      animation: none;
+    }
+  }
+
   .pl-sub {
     margin-top: 4px;
     font-size: var(--mx-player-sub-size, 16px);

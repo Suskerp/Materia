@@ -106,7 +106,7 @@ class MateriaMediaProgress extends ActionMixin(LitElement) {
     // taken at its word: the rolling-end guess would otherwise latch on a
     // stale position (TV) or at a track end, hiding the track and blocking seek.
     const attrs = this._attributeMap();
-    const stated = mediaAttr(s, "live", attrs) != null;
+    const stated = typeof attrs.live_state === "boolean" || mediaAttr(s, "live", attrs) != null;
     const live =
       this.config.live === true ||
       (stated ? isLive(s, attrs) : (playing && this._live) || (this._player && isLive(s, attrs)));

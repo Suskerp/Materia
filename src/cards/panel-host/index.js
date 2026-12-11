@@ -11,7 +11,7 @@ import { loadEditors } from "../../utils/load-editors.js";
  *   timeout: 30           # seconds without a touch before a panel closes; 0 = never
  *   panels:
  *     volume: { heading: Volume, actions: [...], cards: [...] }   # head: false = no head row
- *     stations: { type: custom:materia-station-grid, ... }
+ *     stations: { type: custom:materia-tile-grid, ... }
  *   cards: [...]
  *
  * Any button, chip or tile inside opens a panel with

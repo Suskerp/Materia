@@ -6,5 +6,7 @@ import { resolveAttributes } from "./media.js";
  * `attributes:`, else the enclosing art scope's, else today's names.
  */
 export function attributeMapOf(el) {
-  return resolveAttributes(el.config?.attributes, el.isConnected ? scopeContext(el).attributes : undefined);
+  const ctx = el.isConnected ? scopeContext(el) : {};
+  const map = resolveAttributes(el.config?.attributes, ctx.attributes);
+  return typeof ctx.live === "boolean" ? { ...map, live_state: ctx.live } : map;
 }
