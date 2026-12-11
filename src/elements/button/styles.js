@@ -148,7 +148,6 @@ export const styles = [
     .touch-target[data-pressed] .btn,
     .btn.confirming.armed {
       border-radius: var(--mb-rpress, 12px);
-      transform: scale(0.96);
     }
 
     /* ---- connected (split-button): round outer edge, small inner edge ---- */

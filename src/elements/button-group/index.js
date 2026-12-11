@@ -2,6 +2,7 @@ import { LitElement, html } from "lit";
 import { t } from "../../utils/i18n.js";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
+import { PressController } from "../../utils/press.js";
 import { unavailableStyles } from "../../styles/card-styles.js";
 import { MOTION } from "../../utils/motion.js";
 import { styles, PRESETS, SIZES } from "./styles.js";
@@ -42,6 +43,9 @@ const SPLIT_TYPES = new Set(["split", "split-button", "materia-split-button"]);
  * which is why the configuration axis is `group` and not `variant`.
  */
 export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(DisabledMixin(ActionMixin(LitElement)))) {
+  /** Standard group: marks the pressed button (held briefly after a quick tap) so it can widen. */
+  _rowPress = new PressController(this, ".row > materia-button, .row > materia-split-button");
+
   static properties = {
     hass: { attribute: false },
     config: { state: true },

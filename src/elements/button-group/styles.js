@@ -164,6 +164,24 @@ export const styles = [
       justify-content: center;
     }
 
+    /* M3 standard group: the pressed button widens and its neighbours give
+       way. Only buttons that already share the row's width (wide) can. */
+    .row > [wide] {
+      transition: flex-grow var(--md-sys-motion-expressive-fast-spatial);
+    }
+    .row > [wide][data-pressed] {
+      flex-grow: 1.3;
+    }
+    .row:has(> [wide][data-pressed]) > [wide]:not([data-pressed]) {
+      flex-grow: 0.85;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .row > [wide] {
+        transition: none;
+      }
+    }
+
     .group.multi {
       flex-wrap: wrap;
       gap: 4px;

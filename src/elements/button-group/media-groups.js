@@ -54,7 +54,11 @@ export function renderTransport(el) {
   // Kept through the brief gap in controls while a track changes.
   // A live stream has no previous or next, whatever the player advertises.
   const live = isLive(s, el._attributeMap());
-  const skip = holdSkipButtons(el._skipHold, { prev: !live && ctrl.includes("previous"), next: !live && ctrl.includes("next") });
+  // The hold bridges a track change; a live stream has no skips to bridge, so
+  // it drops the hold too (the live verdict can arrive after the first render).
+  const skip = live
+    ? { prev: false, next: false, hold: null }
+    : holdSkipButtons(el._skipHold, { prev: ctrl.includes("previous"), next: ctrl.includes("next") });
   el._skipHold = skip.hold;
   const { prev, next } = skip;
   const height = SIZES[config.size]?.height ?? TRANSPORT_HEIGHT;
@@ -268,7 +272,7 @@ export const mediaGroupStyles = [
     .transport button:active,
     .transport button.pressed {
       flex-grow: 1.7;
-      border-radius: calc(var(--tp-h) / 4);
+      border-radius: calc(var(--tp-h) * 0.18);
     }
 
     .transport.has-pressed button:not(.pressed),

@@ -8,6 +8,23 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.82.2 — 2026-12-11
+
+Live radio keeps its single play button, and buttons show a press on a quick tap.
+
+### Breaking changes
+None.
+
+### Fixed
+- **Previous and next stayed on live radio after a pause.** The transport keeps the skip
+  buttons for a moment through a track change. That hold also kept them when an art scope's
+  `live` template said the stream is live, because the answer arrives just after the first
+  render. A live stream now drops the hold and shows play/pause alone.
+- **Buttons barely showed a quick tap.** The transport's play/pause pressed shape was almost the
+  same as its playing shape; it is now clearly squarer. Buttons no longer shrink to 96 % when
+  pressed (M3 Expressive morphs the shape instead), and in a standard button group the pressed
+  wide button widens while its neighbours give way, held briefly so a quick tap shows it.
+
 ## 0.82.1 — 2026-12-11
 
 Sheets open as a dialog on a tablet.
