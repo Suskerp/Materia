@@ -60,6 +60,7 @@ class MateriaMedia extends ActionMixin(LitElement) {
   }
 
   updated(changed) {
+    this._scheduleMarquee();
     if (changed.has("hass") && this.hass) {
       this._resolveField("name", "_resolvedName");
       this._resolveField("subtitle", "_resolvedSubtitle");
@@ -103,8 +104,40 @@ class MateriaMedia extends ActionMixin(LitElement) {
     img.src = image;
   }
 
+  /**
+   * A title wider than the card slides to its end, rests, and slides back.
+   * Measured after each render and on resize; nothing moves when it fits or
+   * when the viewer prefers reduced motion (the CSS keeps the ellipsis then).
+   */
+  _scheduleMarquee() {
+    cancelAnimationFrame(this._marqueeRaf);
+    this._marqueeRaf = requestAnimationFrame(() => {
+      const box = this.renderRoot?.querySelector(".pl-title.scroll");
+      const text = box?.firstElementChild;
+      if (!box || !text) return;
+      if (this._marqueeBox !== box) {
+        this._marqueeRo ??= new ResizeObserver(() => this._scheduleMarquee());
+        this._marqueeRo.disconnect();
+        this._marqueeRo.observe(box);
+        this._marqueeBox = box;
+      }
+      const over = Math.ceil(text.scrollWidth - box.clientWidth);
+      if (over > 2) {
+        // ~30 px/s, with a rest at each end built into the keyframes.
+        box.style.setProperty("--mq-shift", `-${over}px`);
+        box.style.setProperty("--mq-time", `${Math.max(8, over / 30 + 4).toFixed(1)}s`);
+        box.classList.add("moving");
+      } else {
+        box.classList.remove("moving");
+      }
+    });
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback();
+    cancelAnimationFrame(this._marqueeRaf);
+    this._marqueeRo?.disconnect();
+    this._marqueeBox = null;
     clearTimeout(this._beatTimer);
     clearTimeout(this._fitHold);
     this._fitBound = null;
@@ -341,7 +374,7 @@ class MateriaMedia extends ActionMixin(LitElement) {
             ? nothing
             : html`<div class="titlerow">
                 <div class="titles">
-                  <div class="pl-title">${title}</div>
+                  <div class="pl-title ${this.config.scroll_title === false ? "" : "scroll"}"><span>${title}</span></div>
                   ${subtitle ? html`<div class="pl-sub">${subtitle}</div>` : nothing}
                 </div>
                 ${app ? html`<div class="chip">${app}</div>` : nothing}

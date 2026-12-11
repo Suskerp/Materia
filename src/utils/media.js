@@ -80,6 +80,8 @@ export function isMediaOff(stateObj) {
 }
 
 export function isLive(stateObj, map = DEFAULT_ATTRIBUTES) {
+  // An art scope with `live:` set says it for every card inside it.
+  if (typeof map?.live_state === "boolean") return map.live_state;
   const v = mediaAttr(stateObj, "live", map);
   return v === true || v === "true" || v === "on";
 }

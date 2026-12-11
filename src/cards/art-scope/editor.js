@@ -31,6 +31,7 @@ class MateriaArtScopeEditor extends MateriaExpanderEditor {
             required: true,
             selector: { entity: { domain: "media_player" } },
           },
+          { name: "live", label: "e_scope_live", helper: "e_scope_live_help", selector: { template: {} } },
         ],
       },
       {

@@ -7,6 +7,7 @@ import {
   toolbarLayout,
   heldValue,
   holdSkipButtons,
+  isLive,
 } from "../../utils/media.js";
 import { attributeMapOf } from "../../utils/media-attributes.js";
 import { SIZES } from "./styles.js";
@@ -51,7 +52,9 @@ export function renderTransport(el) {
   // Shown at once on tap; the player confirms a moment later.
   const playing = heldValue(el._pendingPlay, s.state === "playing");
   // Kept through the brief gap in controls while a track changes.
-  const skip = holdSkipButtons(el._skipHold, { prev: ctrl.includes("previous"), next: ctrl.includes("next") });
+  // A live stream has no previous or next, whatever the player advertises.
+  const live = isLive(s, el._attributeMap());
+  const skip = holdSkipButtons(el._skipHold, { prev: !live && ctrl.includes("previous"), next: !live && ctrl.includes("next") });
   el._skipHold = skip.hold;
   const { prev, next } = skip;
   const height = SIZES[config.size]?.height ?? TRANSPORT_HEIGHT;

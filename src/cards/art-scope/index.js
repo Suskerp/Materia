@@ -44,6 +44,11 @@ import { availableHeight } from "../../utils/media.js";
  * button, on × and when cover + player + panel no longer fit (layout.js
  * kioskTracks); then the same panels open as bottom sheets.
  * Other layouts host no panels: wrap the cards in materia-panel-host.
+ *
+ * live: true | false | a template. Says whether the player plays a live
+ * stream, for players that don't report it themselves (a receiver fed over
+ * AirPlay reports radio as a track with a length). Every card inside follows
+ * it: no previous/next, a LIVE progress bar, "Radio" in the header.
  */
 class MateriaArtScope extends PanelHostMixin(LitElement) {
   static properties = {
@@ -86,6 +91,7 @@ class MateriaArtScope extends PanelHostMixin(LitElement) {
       e.detail.entity = this.config.entity;
       e.detail.scope = this;
       e.detail.attributes = this.config.attributes;
+      e.detail.live = this._live;
       // From the config, not the measurement: a card that asks before the
       // first ResizeObserver callback must get the same answer as one after.
       e.detail.kiosk = this.config.layout === "kiosk";
@@ -141,6 +147,9 @@ class MateriaArtScope extends PanelHostMixin(LitElement) {
     this._observed = null;
     this._watchViewport(false);
     cancelAnimationFrame(this._fillRaf);
+    this._liveUnsub?.then((u) => u && u()).catch(() => {});
+    this._liveUnsub = null;
+    this._liveTemplate = null;
   }
 
   /** Kiosk tracks for the measured width. */
@@ -212,10 +221,46 @@ class MateriaArtScope extends PanelHostMixin(LitElement) {
     }
   }
 
+  /* ------------------------------------------------------------------ live */
+
+  /** `live:` as a boolean, or a template rendered by HA and kept up to date. */
+  _resolveLive() {
+    const v = this.config?.live;
+    const template = typeof v === "string" && /\{[{%]/.test(v) ? v : null;
+    if (template !== this._liveTemplate) {
+      this._liveUnsub?.then((u) => u && u()).catch(() => {});
+      this._liveUnsub = null;
+      this._liveTemplate = template;
+      if (template && this.hass?.connection) {
+        this._liveUnsub = this.hass.connection.subscribeMessage(
+          (msg) => {
+            if (this._liveTemplate !== template || !("result" in (msg ?? {}))) return;
+            const r = msg.result;
+            this._setLive(r === true || ["true", "on", "yes", "1"].includes(String(r).trim().toLowerCase()));
+          },
+          { type: "render_template", template, report_errors: false }
+        );
+        this._liveUnsub.catch(() => {});
+      } else if (template) {
+        this._liveTemplate = null; // no connection yet: try again on the next update
+      }
+    }
+    if (!template) this._setLive(typeof v === "boolean" ? v : v === "true" ? true : v === "false" ? false : undefined);
+  }
+
+  _setLive(live) {
+    if (live === this._live) return;
+    this._live = live;
+    this.dispatchEvent(new CustomEvent("materia-scope-changed", { detail: { live } }));
+    // Cards read the scope when they render: hand them a fresh hass so they do.
+    if (this.hass && this._cards) for (const el of this._cards) el.hass = { ...this.hass };
+  }
+
   /* ---------------------------------------------------------------- colours */
 
   updated(changed) {
     super.updated(changed);
+    this._resolveLive();
     this._observeKiosk();
     this._announceLayout();
     if (changed.has("hass") && this.hass) {

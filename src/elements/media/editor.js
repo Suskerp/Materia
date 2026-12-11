@@ -2,7 +2,7 @@ import { SmartEditorBase } from "../../utils/smart-editor.js";
 
 class MateriaMediaEditor extends SmartEditorBase {
   _formData() {
-    return { show_art: true, show_titles: true, show_app: true, live_logo: true, ...this._config };
+    return { show_art: true, show_titles: true, scroll_title: true, show_app: true, live_logo: true, ...this._config };
   }
 
   get _sections() {
@@ -42,6 +42,7 @@ class MateriaMediaEditor extends SmartEditorBase {
           },
           { name: "art_max", label: "e_larges_art_size", selector: { number: { min: 136, max: 800, mode: "box" } } },
           { name: "show_titles", label: "e_title_row_player", selector: { boolean: {} } },
+          { name: "scroll_title", label: "e_scroll_title", selector: { boolean: {} } },
           { name: "show_app", label: "e_app_chip_player", selector: { boolean: {} } },
           { name: "live_logo", label: "e_live_radio_logo", selector: { boolean: {} } },
         ],
