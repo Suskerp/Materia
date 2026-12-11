@@ -9,6 +9,9 @@ import { openPanel } from "./panel-protocol.js";
 /**
  * <materia-sheet> — M3 bottom sheet that hosts any card (the volume knob, the
  * station grid, …). Not a dashboard card: open it with openSheet().
+ * On a large screen (840 px and wider, as M3's expanded window class) it is a
+ * centred dialog instead: a drawer from the bottom edge of a tablet is far
+ * from the hand and stretches a small grid across the screen.
  *
  * - Lives on document.body, so no card's overflow clips it.
  * - Copies the art-scope colour tokens from the element that opened it, so a
@@ -80,6 +83,36 @@ class MateriaSheet extends LitElement {
       .sheet.dragging,
       :host([open]) .sheet.dragging {
         transition: none;
+      }
+      @media (min-width: 840px) and (min-height: 480px) {
+        .sheet {
+          top: 50%;
+          bottom: auto;
+          left: 50%;
+          right: auto;
+          margin: 0;
+          width: min(560px, calc(100vw - 48px));
+          max-height: min(85svh, 720px);
+          padding: 24px;
+          border-radius: 28px;
+          box-shadow: var(--md-sys-elevation-level3, 0 4px 8px 3px rgb(0 0 0 / 0.15), 0 1px 3px rgb(0 0 0 / 0.3));
+          opacity: 0;
+          transform: translate(-50%, -50%) scale(0.92);
+          transition:
+            transform var(--md-sys-motion-standard-fast-spatial),
+            opacity var(--md-sys-motion-default-effects);
+        }
+        :host([open]) .sheet {
+          opacity: 1;
+          transform: translate(-50%, -50%);
+          transition:
+            transform var(--md-sys-motion-expressive-default-spatial),
+            opacity var(--md-sys-motion-default-effects);
+        }
+        /* No drag handle on a dialog: scrim tap, Escape or the content close it. */
+        .grab {
+          display: none;
+        }
       }
       .grab {
         padding: 16px 0 12px;
