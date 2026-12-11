@@ -8,6 +8,20 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.81.1 — 2026-12-11
+
+A stray touch on the climate dial no longer changes the temperature.
+
+### Breaking changes
+None.
+
+### Fixed
+- **Climate panel dial: only a drag from the handle sets the target.** A tap on the ring, or a
+  touch anywhere on it that slid a little, set the temperature under the finger. A phone left
+  on the climate page could set a bedroom to 29 or 31.5 degrees in the night. The target now
+  only follows a drag that starts on the handle; a touch elsewhere on the ring does nothing.
+  Use the + and - buttons for small steps.
+
 ## 0.81.0 — 2026-12-03
 
 Rows and heroes show what a vacuum or charger is really doing, and a hero can hold cards.

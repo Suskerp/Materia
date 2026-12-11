@@ -9,6 +9,10 @@ import { emptiedAction, hasTank, tankFull, tankLevel } from "./tank.js";
 
 const DIAL_START = -135; // degrees, 0 = 12 o'clock
 const DIAL_SWEEP = 270;
+// How far from the handle (degrees of the ring) a drag may start. About a
+// thumb's width on a phone-sized dial, so grabbing the handle is easy but a
+// touch elsewhere on the ring does nothing.
+const HANDLE_SLACK = 25;
 
 // Per-mode palette:
 //   color        — strong accent (sweep, knobs, active-mode pill bg)
@@ -363,17 +367,25 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
   }
 
   /**
-   * The ring sets the target on a tap (where you lift) or a drag (once the
-   * finger has moved 6px), never on the touch going down: a touch that the
-   * system then takes over (swiping the app away, the back gesture) or that
-   * starts on the bottom edge (the home bar) must not change the setpoint.
+   * The ring changes the target only by a drag that starts on the handle (the
+   * current target's position on the ring, with some slack). A tap, or a touch
+   * anywhere else on the ring, never changes it: a stray touch on a phone left
+   * on the climate page (in bed, in a pocket) used to set whatever temperature
+   * sat under the finger, 29 or 31.5 degrees in the middle of the night. The
+   * + and - buttons are the way to make small changes.
+   *
+   * Nothing happens on the touch going down either: a touch the system then
+   * takes over (swiping the app away, the back gesture) or that starts on the
+   * bottom edge (the home bar) must not change the setpoint.
    */
   _dialPointer(e) {
     if (e.type === "pointerdown") {
+      this._dialDown = null;
+      this._dialDragging = false;
       if (e.button > 0 || !e.isPrimary) return;
       if (e.pointerType === "touch" && window.innerHeight - e.clientY <= 24) return;
+      if (!this._onHandle(e)) return;
       this._dialDown = { x: e.clientX, y: e.clientY };
-      this._dialDragging = false;
       e.currentTarget.setPointerCapture(e.pointerId);
       return;
     }
@@ -385,13 +397,30 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     this._applyDial(e);
   }
 
-  _applyDial(e) {
+  /** The pointer's angle on the dial, 0 = 12 o'clock, or null without a dial. */
+  _angleOfPointer(e) {
     const svgEl = this.renderRoot.querySelector(".dial");
+    if (!svgEl) return null;
     const rect = svgEl.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * 100 - 50;
     const y = ((e.clientY - rect.top) / rect.height) * 100 - 50;
     let deg = (Math.atan2(y, x) * 180) / Math.PI + 90;
     if (deg > 180) deg -= 360;
+    return deg;
+  }
+
+  /** Whether a touch went down on the handle (within HANDLE_SLACK degrees). */
+  _onHandle(e) {
+    const t = this._target;
+    const deg = this._angleOfPointer(e);
+    if (t == null || deg == null) return false;
+    const { min, max } = this._scale;
+    return Math.abs(deg - this._angleFor(t, min, max)) <= HANDLE_SLACK;
+  }
+
+  _applyDial(e) {
+    const deg = this._angleOfPointer(e);
+    if (deg == null) return;
     // Only react within the dial's sweep (leave the bottom gap dead).
     if (deg < DIAL_START - 8 || deg > DIAL_START + DIAL_SWEEP + 8) return;
     const frac = Math.min(1, Math.max(0, (deg - DIAL_START) / DIAL_SWEEP));
@@ -400,13 +429,9 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
   }
 
   _endDialDrag(e) {
-    const down = this._dialDown;
-    const dragged = this._dialDragging;
     this._dialDown = null;
     this._dialDragging = false;
     e.currentTarget.releasePointerCapture?.(e.pointerId);
-    // A tap: only a real lift on a visible page counts.
-    if (down && !dragged && e.type === "pointerup" && !document.hidden) this._applyDial(e);
   }
 
   /* ---- Render --------------------------------------------------------------- */
