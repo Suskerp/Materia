@@ -35,7 +35,7 @@ const limits = {
   // 0.80.0: +2.5 KB / +1 KB gzip for the attention card's vertical layout (a page in a swipe card) and rules from a card on another view (last 1_186_500 / 296_500).
   // 0.80.1: +1 KB for the schedule card's Clear turning a Scheduler schedule off and saving turning it on (last 1_189_000 / 297_500).
   // 0.81.0: +4 KB / +1.5 KB gzip for child cards inside the hero, Ecovacs consumable chores and vacuum rows following the hero (last 1_190_000 / 297_500).
-  main: { size: 1_197_000, gzipSize: 299_600 },
+  main: { size: 1_198_500, gzipSize: 299_900 },
   // +1.5 KB / +0.5 KB gzip for the climate panel's hold option.
   // 0.79.0: +1.5 KB / +0.5 KB gzip for its water tank fields (last 329_000 / 78_000).
   // 0.80.0: +1.5 KB / +0.5 KB gzip for the attention card's layout and rules source fields (last 330_500 / 78_500).

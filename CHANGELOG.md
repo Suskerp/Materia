@@ -8,6 +8,19 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.82.1 — 2026-12-11
+
+Sheets open as a dialog on a tablet.
+
+### Breaking changes
+None.
+
+### Changed
+- **Sheets are a centred dialog on large screens.** On a screen 840 px and wider (M3's expanded
+  window class), the stations, volume and other sheets open as a dialog in the middle of the
+  screen instead of a drawer from the bottom edge. Phones keep the bottom sheet. The dialog has
+  no drag handle; a tap outside it or Escape closes it.
+
 ## 0.82.0 — 2026-12-11
 
 The station grid is gone: radio stations are a tile grid like any other image tiles.
