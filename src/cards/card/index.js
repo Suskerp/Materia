@@ -788,7 +788,12 @@ export class MateriaCard extends ActionMixin(LitElement) {
         </button>
       `;
     }
-    return html`<span class="sub-m3" @click=${(ev) => ev.stopPropagation()}>
+    const active = this._isActive && !this._isTonal && !this._isUnavailable?.(this._stateObj);
+    return html`<span
+      class="sub-m3 ${active ? "active" : ""}"
+      style=${active ? `--mx-tile-fg:${this._getTextColor()};--mx-tile-bg:${this._getContainerBg()};` : ""}
+      @click=${(ev) => ev.stopPropagation()}
+    >
       ${subButtonConfigs(btn, this.config.entity).filter(drawable).map(
         (cfg) => html`<materia-button class=${cfg.wide ? (cfg.label ? "joined" : "joined icon") : ""} .hass=${this.hass} .config=${cfg}></materia-button>`
       )}

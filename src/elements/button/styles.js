@@ -169,12 +169,16 @@ export const styles = [
        elevated an accent label on surface-container-low. A role-* class then
        repoints all three channels at one family, so role: tertiary or
        role: error colors any variant coherently. */
+    /* The --materia-button-* properties let a HOST recolour the default
+       channels: a card that draws buttons on its own coloured surface points
+       them at that surface's colours, where the theme's containers would
+       clash (a grey-purple tonal button on a teal tile). */
     .btn {
-      --mb-accent: var(--md-sys-color-primary);
-      --mb-on-accent: var(--md-sys-color-on-primary);
-      --mb-container: var(--md-sys-color-secondary-container);
-      --mb-on-container: var(--md-sys-color-on-secondary-container);
-      --mb-label: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
+      --mb-accent: var(--materia-button-accent, var(--md-sys-color-primary));
+      --mb-on-accent: var(--materia-button-on-accent, var(--md-sys-color-on-primary));
+      --mb-container: var(--materia-button-container, var(--md-sys-color-secondary-container));
+      --mb-on-container: var(--materia-button-on-container, var(--md-sys-color-on-secondary-container));
+      --mb-label: var(--materia-button-label, var(--md-sys-color-on-surface-variant, var(--primary-text-color)));
     }
     .role-primary {
       --mb-container: var(--md-sys-color-primary-container);
