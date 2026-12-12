@@ -1,4 +1,5 @@
 import { html, css } from "lit";
+import { subButtonSchema, cleanSubButton } from "../card/sub-button-schema.js";
 import { computeLabel } from "../../utils/editor-helpers.js";
 import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
 import { applyCardFormDefaults } from "../card/editor.js";
@@ -151,14 +152,7 @@ class MateriaRoomEditor extends SmartEditorBase {
   /* ---- Sub-buttons + nested cards ------------------------------- */
 
   _subButtonSchema(btn) {
-    const iconIsTemplate = isTemplate(btn?.icon);
-    return [
-      iconIsTemplate
-        ? { name: "icon", required: true, selector: { template: {} } }
-        : { name: "icon", required: true, selector: { icon: {} } },
-      { name: "name", label: "e_label_option", selector: { text: {} } },
-      { name: "tap_action", label: "sched_action", selector: { ui_action: {} } },
-    ];
+    return subButtonSchema(btn, this.hass);
   }
 
   _renderExtra() {
@@ -283,7 +277,7 @@ class MateriaRoomEditor extends SmartEditorBase {
 
   _subButtonChanged(i, value) {
     const buttons = [...(this._config.sub_buttons || [])];
-    buttons[i] = { ...buttons[i], ...value };
+    buttons[i] = cleanSubButton({ ...buttons[i], ...value });
     this._commit({ ...this._config, sub_buttons: buttons });
   }
 

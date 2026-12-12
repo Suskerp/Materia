@@ -85,3 +85,41 @@ export function subButtonConfigs(btn, cardEntity) {
 export function drawable(cfg) {
   return Boolean(cfg.icon || cfg.label || (Array.isArray(cfg.cycle) && cfg.cycle.length >= 2));
 }
+
+/** CoverEntityFeature.SET_TILT_POSITION */
+const SET_TILT_POSITION = 128;
+
+/**
+ * What a cover card shows when it lists no sub-buttons of its own: a joined
+ * up / stop / down group, and before it a slat button (closed, half, open)
+ * when the cover can set its tilt.
+ */
+export function defaultCoverSubButtons(entityId, stateObj, showStop = true) {
+  const cover = (service, data) => ({
+    action: "perform-action",
+    perform_action: `cover.${service}`,
+    target: { entity_id: entityId },
+    ...(data ? { data } : {}),
+  });
+  const group = {
+    type: "group",
+    buttons: [
+      { icon: "mdi:arrow-up", name: "Open", tap_action: cover("open_cover") },
+      ...(showStop ? [{ icon: "mdi:stop", name: "Stop", tap_action: cover("stop_cover") }] : []),
+      { icon: "mdi:arrow-down", name: "Close", tap_action: cover("close_cover") },
+    ],
+  };
+  const tilts = (Number(stateObj?.attributes?.supported_features) & SET_TILT_POSITION) !== 0;
+  if (!tilts) return [group];
+  const slats = {
+    type: "cycle",
+    name: "Slats",
+    attribute: "current_tilt_position",
+    options: [
+      { icon: "materia:slats-closed", value: "0", tap_action: cover("set_cover_tilt_position", { tilt_position: 0 }) },
+      { icon: "materia:slats-half", value: "50", tap_action: cover("set_cover_tilt_position", { tilt_position: 50 }) },
+      { icon: "materia:slats-open", value: "100", tap_action: cover("set_cover_tilt_position", { tilt_position: 100 }) },
+    ],
+  };
+  return [slats, group];
+}

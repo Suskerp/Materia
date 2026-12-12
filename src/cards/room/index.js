@@ -146,18 +146,8 @@ class MateriaRoom extends MateriaCard {
             ${stateLine ? html`<div class="state">${stateLine}</div>` : nothing}
           </div>
 
-          <div class="sub-buttons">
-            ${subButtons.map(
-              (btn) => html`
-                <button
-                  class="sub-btn"
-                  title=${btn.name || ""}
-                  @click=${(ev) => this._handleSubButton(btn, ev)}
-                >
-                  <ha-icon .icon=${btn.icon}></ha-icon>
-                </button>
-              `
-            )}
+          <div class="sub-buttons ${this._subButtonsClass(subButtons)}">
+            ${subButtons.map((btn) => this._renderSubButton(btn))}
             <button class="sub-btn room-expand" @click=${this._toggleExpand}>
               <ha-icon icon=${this._expanded ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
             </button>

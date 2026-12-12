@@ -8,6 +8,26 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.85.0 — 2026-12-12
+
+Cover cards get the new sub-buttons by default.
+
+### Breaking changes
+
+None in configuration. Cover cards without their own sub-buttons look different: see Changed.
+
+### Changed
+
+- **Card: default sub-buttons of a cover.** A cover card that lists no sub-buttons of its own
+  now shows up, stop and down as one joined button group. A cover that can set its tilt also
+  gets a slat button before it, which steps through closed, half and open and sends the
+  choice once it has settled. `show_stop: false` still drops the stop button, and
+  `show_sub_buttons: false` still hides them all. A card with its own `sub_buttons` is
+  unchanged.
+- **Room: the same sub-buttons as the card.** A room card on a cover group shows the joined
+  up, stop, down group in its header too, and `sub_buttons` there accept the new kinds
+  (toggle, cycle, group).
+
 ## 0.84.0 — 2026-12-12
 
 Sub-buttons can be a toggle button, a cycle button or a button group.
