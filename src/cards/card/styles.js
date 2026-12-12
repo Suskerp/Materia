@@ -70,6 +70,21 @@ export const styles = css`
     gap: 2px;
   }
 
+  /* Buttons on the tile take the tile's own colours: tonal is a tint of its
+     text colour, so it sits on any surface, coloured or neutral. */
+  .sub-m3 materia-button {
+    --materia-button-container: color-mix(in srgb, currentColor 14%, transparent);
+    --materia-button-on-container: currentColor;
+    --materia-button-label: currentColor;
+  }
+
+  /* On an active (coloured) tile a filled button inverts the tile's pair
+     instead of bringing in the theme's primary, which can clash with it. */
+  .sub-m3.active materia-button {
+    --materia-button-accent: var(--mx-tile-fg);
+    --materia-button-on-accent: var(--mx-tile-bg);
+  }
+
   /* A button group's buttons: each as wide as its touch target, 2 px apart. */
   .sub-m3 materia-button.joined {
     flex: none;

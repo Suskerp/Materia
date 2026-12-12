@@ -8,6 +8,23 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.85.1 — 2026-12-12
+
+Sub-buttons take the tile's own colours.
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- **Card and room: sub-button colours on a coloured tile.** The joined group used the theme's
+  tonal colour, which clashed with an active tile (grey-purple buttons on a teal shutter).
+  The buttons are now a tint of the tile's own text colour, and a filled button on an active
+  tile inverts the tile's colours. On a neutral tile a filled button keeps the theme's primary.
+- **Button: host colours.** `--materia-button-accent`, `-on-accent`, `-container`,
+  `-on-container` and `-label` let whatever hosts a button recolour it.
+
 ## 0.85.0 — 2026-12-12
 
 Cover cards get the new sub-buttons by default.
