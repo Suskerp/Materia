@@ -8,6 +8,19 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.82.3 — 2026-12-12
+
+The time input no longer overlaps its label on Android.
+
+### Breaking changes
+None.
+
+### Fixed
+- **Time input on Android: the date was drawn over the label.** Android shows a date input as
+  its own outlined box with an arrow and a wide fixed width, which squeezed the label onto two
+  lines underneath it. The input now has no native box, is as wide as its value, and the label
+  stays on one line; when both don't fit side by side, the value moves under the label.
+
 ## 0.82.2 — 2026-12-11
 
 Live radio keeps its single play button, and buttons show a press on a quick tap.

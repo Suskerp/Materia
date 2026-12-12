@@ -6,10 +6,12 @@ export const styles = css`
     box-sizing: border-box;
     min-height: 64px;
     width: 100%;
-    padding: 0 18px;
+    padding: 10px 18px;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 16px;
+    column-gap: 16px;
+    row-gap: 2px;
     border-radius: 20px;
     background: var(--md-sys-color-surface-container-high, var(--ha-card-background));
     color: var(--md-sys-color-on-surface, var(--primary-text-color));
@@ -46,15 +48,29 @@ export const styles = css`
     border-radius: 14px;
   }
 
+  /* The label keeps its one line; when label and value don't fit side by
+     side, the value wraps under it instead of being drawn over it. */
   .field > span {
-    flex: 1;
-    min-width: 0;
+    flex: 1 0 auto;
+    max-width: 100%;
     font-size: 15px;
     font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   input {
+    /* Android draws date inputs as its own outlined box with an arrow and a
+       wide fixed width: no native look, and only as wide as the value. */
+    -webkit-appearance: none;
+    appearance: none;
+    field-sizing: content;
+    flex: 0 1 auto;
+    max-width: 100%;
+    margin-inline-start: auto;
     min-width: 5.5ch;
+    min-height: 0;
     padding: 0;
     border: 0;
     outline: 0;
