@@ -8,7 +8,7 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
-## 0.84.0 — unreleased (beta)
+## 0.84.0 — 2026-12-12
 
 Sub-buttons can be a toggle button, a cycle button or a button group.
 
