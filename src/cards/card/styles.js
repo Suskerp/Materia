@@ -58,6 +58,18 @@ export const styles = css`
     z-index: 3;
   }
 
+  /* Sub-buttons drawn with Materia's own button (label, toggle, cycle, group). */
+  .sub-buttons.rich {
+    gap: 8px;
+    margin-right: 14px;
+  }
+
+  .sub-m3 {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
   .sub-btn {
     width: 36px;
     height: 36px;

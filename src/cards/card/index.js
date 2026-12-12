@@ -14,6 +14,8 @@ import { loadEditors } from "../../utils/load-editors.js";
 import { vacuumReading, vacuumStatusLine } from "../../utils/vacuum-status.js";
 import { isActiveState } from "../../utils/active-state.js";
 import { PressController } from "../../utils/press.js";
+import { isPlainSubButton, subButtonConfigs, drawable } from "./sub-buttons.js";
+import "../../elements/button/index.js";
 import { evalCustomStyles, applyCustomStyles } from "../../utils/custom-styles.js";
 
 /* ------------------------------------------------------------------ */
@@ -548,7 +550,7 @@ export class MateriaCard extends ActionMixin(LitElement) {
     if (!ev.isPrimary) return; // Ignore secondary touches (pinch)
 
     // Don't start drag on sub-buttons or icons
-    if (ev.target.closest("button, .sub-btn")) return;
+    if (ev.target.closest("button, .sub-btn, .sub-m3")) return;
 
     // Sidebar edge-swipe protection (HA mobile sidebar)
     if (ev.pointerType === "touch" && ev.clientX <= 30) return;
@@ -918,17 +920,23 @@ export class MateriaCard extends ActionMixin(LitElement) {
 
           ${subButtons.length
             ? html`
-                <div class="sub-buttons">
-                  ${subButtons.map(
-                    (btn) => html`
-                      <button
-                        class="sub-btn"
-                        title=${btn.name || ""}
-                        @click=${(ev) => this._handleSubButton(btn, ev)}
-                      >
-                        <ha-icon .icon=${btn.icon}></ha-icon>
-                      </button>
-                    `
+                <div class="sub-buttons ${subButtons.every(isPlainSubButton) ? "" : "rich"}">
+                  ${subButtons.map((btn) =>
+                    isPlainSubButton(btn)
+                      ? html`
+                          <button
+                            class="sub-btn"
+                            title=${btn.name || ""}
+                            @click=${(ev) => this._handleSubButton(btn, ev)}
+                          >
+                            <ha-icon .icon=${btn.icon}></ha-icon>
+                          </button>
+                        `
+                      : html`<span class="sub-m3" @click=${(ev) => ev.stopPropagation()}>
+                          ${subButtonConfigs(btn, this.config.entity).filter(drawable).map(
+                            (cfg) => html`<materia-button .hass=${this.hass} .config=${cfg}></materia-button>`
+                          )}
+                        </span>`
                   )}
                 </div>
               `

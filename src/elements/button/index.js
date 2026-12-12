@@ -7,6 +7,7 @@ import { MOTION, springSamples } from "../../utils/motion.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
+import { cycleOptions, cycleDelay, cycleCurrentIndex, cycleNextIndex, cycleReadable } from "../../utils/cycle.js";
 
 /** Legacy materia-icon-button variant names → M3 button variants. */
 const VARIANT_ALIAS = {
@@ -37,6 +38,8 @@ class MateriaButton extends ActionMixin(LitElement) {
     _resolvedLabel: { state: true },
     _resolvedSubtitle: { state: true },
     _resolvedDisabled: { state: true },
+    /** Cycle button: the option tapped to, until the entity catches up. */
+    _cyclePending: { state: true },
   };
 
   static styles = styles;
@@ -51,7 +54,7 @@ class MateriaButton extends ActionMixin(LitElement) {
   }
 
   setConfig(config) {
-    if (!config.icon && !config.label) {
+    if (!config.icon && !config.label && !cycleOptions(config).length) {
       throw new Error("icon or label is required");
     }
     this.config = { variant: "filled", size: "m", shape: "round", ...config };
@@ -95,6 +98,12 @@ class MateriaButton extends ActionMixin(LitElement) {
       // to supply the expressive settle, so play the M3 spatial overshoot here.
       // Skip the first observed state: loading a dashboard is not an action.
       const stateObj = this.config?.entity ? this.hass.states?.[this.config.entity] : undefined;
+      // Cycle button: once the sent option is what the entity reports, show the entity again.
+      if (this._cyclePending != null && this.__cycleFired && cycleReadable(stateObj, this.config.cycle_attribute) &&
+          cycleCurrentIndex(this._cycle, stateObj, this.config.cycle_attribute) === this._cyclePending) {
+        this._cyclePending = null;
+        clearTimeout(this.__cycleRelease);
+      }
       const active = this._isActive(stateObj);
       if (this.__lastActive !== undefined && active !== this.__lastActive) {
         this._animateStateMorph(this.__lastActive, active);
@@ -166,7 +175,46 @@ class MateriaButton extends ActionMixin(LitElement) {
     }
     if (this._disabled) return;
     if (this._confirmMode) return; // a confirm button has no tap path at all
+    if (this._cycle.length) return this._cycleTap();
     this._handleAction(this._resolveTapAction());
+  }
+
+  /* ---- cycle button (utils/cycle.js) -----------------------------------
+     Each tap shows the next option at once; its action runs only when the
+     choice has stayed put for `cycle_delay`, so stepping past an option
+     never sends it. The tapped option stays shown until the entity reports
+     it (or 10 s pass), so the label doesn't snap back in between. */
+
+  get _cycle() {
+    return cycleOptions(this.config);
+  }
+
+  get _cycleShown() {
+    const options = this._cycle;
+    if (this._cyclePending != null && this._cyclePending < options.length) return this._cyclePending;
+    const stateObj = this.config.entity ? this.hass?.states?.[this.config.entity] : undefined;
+    return cycleCurrentIndex(options, stateObj, this.config.cycle_attribute);
+  }
+
+  _cycleTap() {
+    const options = this._cycle;
+    const next = cycleNextIndex(options, this._cycleShown);
+    this._cyclePending = next;
+    this.__cycleFired = false;
+    this._fireHaptic?.("selection");
+    clearTimeout(this.__cycleTimer);
+    clearTimeout(this.__cycleRelease);
+    this.__cycleTimer = setTimeout(() => {
+      const action = options[next]?.tap_action;
+      this.__cycleFired = true;
+      if (action) this._handleAction(action);
+      // Hand back to the entity after 10 s, unless it can't say where it is:
+      // then the choice made here is the best there is, and it stays shown.
+      this.__cycleRelease = setTimeout(() => {
+        const stateObj = this.config.entity ? this.hass?.states?.[this.config.entity] : undefined;
+        if (cycleReadable(stateObj, this.config.cycle_attribute)) this._cyclePending = null;
+      }, 10000);
+    }, cycleDelay(this.config));
   }
 
   /* ---- confirm gesture -------------------------------------------------
@@ -325,6 +373,8 @@ class MateriaButton extends ActionMixin(LitElement) {
 
   disconnectedCallback() {
     super.disconnectedCallback?.();
+    clearTimeout(this.__cycleTimer);
+    clearTimeout(this.__cycleRelease);
     this.removeEventListener("confirm", this.__onConfirm);
     clearTimeout(this.__suppressClickTimer);
     cancelAnimationFrame(this.__confirmResetRaf);
@@ -377,12 +427,14 @@ class MateriaButton extends ActionMixin(LitElement) {
       ? (baseShape === "round" ? "square" : "round")
       : baseShape;
 
-    const icon = this._isTemplate(this.config.icon)
+    let icon = this._isTemplate(this.config.icon)
       ? (this._resolvedIcon || "")
       : this.config.icon;
-    const label = this._isTemplate(this.config.label)
+    let label = this._isTemplate(this.config.label)
       ? (this._resolvedLabel || "")
       : this.config.label;
+    const cycle = this._cycle;
+    const option = cycle.length ? cycle[this._cycleShown] : null;
     // Optional second line. M3 buttons are single-line, so this is an opt-in
     // extra rather than something to reach for by default. The icon stays IN
     // FRONT of the text either way — only an explicit `layout: stacked` puts
@@ -390,6 +442,10 @@ class MateriaButton extends ActionMixin(LitElement) {
     const subtitle = this._isTemplate(this.config.subtitle)
       ? (this._resolvedSubtitle || "")
       : this.config.subtitle;
+    if (option) {
+      icon = option.icon || icon;
+      label = option.label || label;
+    }
     const stacked = this.config.layout === "stacked";
     const iconOnly = !label && !subtitle;
     const confirm = this._confirmMode;
@@ -405,7 +461,7 @@ class MateriaButton extends ActionMixin(LitElement) {
         ?disabled=${disabled || unavailable}
         aria-disabled=${disabled || unavailable ? "true" : "false"}
         aria-label=${iconOnly ? accessibleName : nothing}
-        aria-pressed=${this.config.entity ? (active ? "true" : "false") : nothing}
+        aria-pressed=${this.config.entity && !option ? (active ? "true" : "false") : nothing}
         @click=${this._handleTap}
         @pointerdown=${confirm ? this._onConfirmDown : undefined}
         @keydown=${confirm ? this._onConfirmKey : undefined}

@@ -176,6 +176,24 @@ class MateriaButtonEditor extends SmartEditorBase {
         ],
       },
       {
+        title: "e_sub_type_cycle",
+        icon: "mdi:rotate-right",
+        fields: [
+          {
+            name: "cycle",
+            label: "e_cycle_options",
+            selector: { object: { multiple: true, label_field: "label", description_field: "icon", fields: {
+              label: { label: t("e_sub_label", this.hass), selector: { text: {} } },
+              icon: { label: t("e_icon", this.hass), selector: { icon: {} } },
+              value: { label: t("e_cycle_value", this.hass), selector: { text: {} } },
+              tap_action: { label: t("sched_action", this.hass), selector: { ui_action: {} } },
+            } } },
+          },
+          { name: "cycle_attribute", label: "e_cycle_attribute", helper: "e_cycle_attribute_help", selector: { text: {} } },
+          { name: "cycle_delay", label: "e_cycle_delay", selector: { number: { min: 0, max: 5000, step: 100, mode: "box", unit_of_measurement: "ms" } } },
+        ],
+      },
+      {
         title: "e_actions",
         icon: "mdi:gesture-tap",
         fields: [

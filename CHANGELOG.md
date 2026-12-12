@@ -8,6 +8,30 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.84.0 — unreleased (beta)
+
+Sub-buttons can be a toggle button, a cycle button or a button group.
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **Card: sub-button kinds.** Each sub-button has a "Kind" in the editor. A **button** can now
+  carry text and a look (text, tonal, filled, outlined). A **toggle button** is filled while
+  its entity is on. A **cycle button** steps through a list of options, each with its own
+  text, icon and action; the action is sent once, after the choice has stayed put for the
+  wait (1.5 s by default), so tapping past an option never sends it. A **button group** joins
+  several buttons into one pill. Existing sub-buttons are unchanged.
+- **Button: cycle.** The same cycle behaviour on the standalone button (`cycle`,
+  `cycle_attribute`, `cycle_delay`).
+
+### Fixed
+
+- **Card: custom styles now win.** A custom rule lost to the card's own rule of the same
+  specificity, so `.sub-btn { ... }` did nothing. Custom styles are now applied last.
+
 ## 0.83.0 — 2026-12-12
 
 Custom styles on the card, and readable Christmas colours.
