@@ -11,7 +11,7 @@ test("an icon-only entry stays the plain sub-button", () => {
 test("a group joins its buttons: leading, square middles, trailing", () => {
   const cfgs = subButtonConfigs({ type: "group", buttons: [{ icon: "a" }, { icon: "b" }, { icon: "c" }] }, "cover.x");
   assert.deepEqual(cfgs.map((c) => c.connected ?? c.shape), ["leading", "square", "trailing"]);
-  assert.ok(cfgs.every((c) => c.variant === "tonal" && c.size === "s"));
+  assert.ok(cfgs.every((c) => c.variant === "tonal" && c.size === "s" && c.wide === true));
 });
 
 test("a group of one is just a button", () => {

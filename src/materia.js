@@ -7,6 +7,10 @@
 
 // Shared
 import { injectFonts } from "./styles/shared.js";
+import { registerMateriaIcons } from "./utils/icons.js";
+
+// Materia's own icons (materia:slats-half, ...), before any card asks for one.
+registerMateriaIcons();
 
 // Primitives
 import "./primitives/slider.js";

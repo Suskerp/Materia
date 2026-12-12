@@ -27,6 +27,10 @@ None.
 - **Button: cycle.** The same cycle behaviour on the standalone button (`cycle`,
   `cycle_attribute`, `cycle_delay`).
 
+- **Icons: `materia:` set.** Slat icons no icon font has: `materia:slats-closed`,
+  `materia:slats-half`, `materia:slats-half-reversed` and `materia:slats-open`. They show up
+  in every icon picker.
+
 ### Fixed
 
 - **Card: custom styles now win.** A custom rule lost to the card's own rule of the same

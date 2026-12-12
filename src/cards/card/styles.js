@@ -70,6 +70,15 @@ export const styles = css`
     gap: 2px;
   }
 
+  /* A button group's buttons: each as wide as its touch target, 2 px apart. */
+  .sub-m3 materia-button.joined {
+    flex: none;
+  }
+
+  .sub-m3 materia-button.joined.icon {
+    width: 48px;
+  }
+
   .sub-btn {
     width: 36px;
     height: 36px;
