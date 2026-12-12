@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isPlainSubButton, subButtonConfigs, drawable } from "../src/cards/card/sub-buttons.js";
+import { isPlainSubButton, subButtonConfigs, drawable, defaultCoverSubButtons } from "../src/cards/card/sub-buttons.js";
 
 test("an icon-only entry stays the plain sub-button", () => {
   assert.equal(isPlainSubButton({ icon: "mdi:arrow-up", name: "Open", tap_action: {} }), true);
@@ -44,4 +44,21 @@ test("a labelled button is a text button by default", () => {
   assert.equal(b.variant, "text");
   assert.equal(b.entity, undefined);
   assert.equal(drawable({ variant: "text" }), false);
+});
+
+test("a cover's default is a joined up / stop / down group", () => {
+  const subs = defaultCoverSubButtons("cover.x", { attributes: { supported_features: 15 } });
+  assert.equal(subs.length, 1);
+  assert.equal(subs[0].type, "group");
+  assert.deepEqual(subs[0].buttons.map((b) => b.tap_action.perform_action), ["cover.open_cover", "cover.stop_cover", "cover.close_cover"]);
+  assert.equal(defaultCoverSubButtons("cover.x", null, false)[0].buttons.length, 2);
+});
+
+test("a cover that can tilt also gets the slat button", () => {
+  const [slats, group] = defaultCoverSubButtons("cover.x", { attributes: { supported_features: 255 } });
+  assert.equal(slats.type, "cycle");
+  assert.deepEqual(slats.options.map((o) => o.tap_action.data.tilt_position), [0, 50, 100]);
+  assert.ok(slats.options.every((o) => o.icon.startsWith("materia:slats-") && !o.label));
+  assert.equal(group.type, "group");
+  assert.ok(slats.options.every((o) => o.tap_action.target.entity_id === "cover.x"));
 });

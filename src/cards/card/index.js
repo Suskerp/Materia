@@ -14,7 +14,7 @@ import { loadEditors } from "../../utils/load-editors.js";
 import { vacuumReading, vacuumStatusLine } from "../../utils/vacuum-status.js";
 import { isActiveState } from "../../utils/active-state.js";
 import { PressController } from "../../utils/press.js";
-import { isPlainSubButton, subButtonConfigs, drawable } from "./sub-buttons.js";
+import { isPlainSubButton, subButtonConfigs, drawable, defaultCoverSubButtons } from "./sub-buttons.js";
 import "../../elements/button/index.js";
 import { evalCustomStyles, applyCustomStyles } from "../../utils/custom-styles.js";
 
@@ -202,8 +202,9 @@ export class MateriaCard extends ActionMixin(LitElement) {
   /**
    * Returns the effective sub-button list.
    *  - If config.sub_buttons is an array, use it verbatim.
-   *  - Else if show_sub_buttons is true and entity is a cover, auto-build
-   *    up/[stop/]down. Bubble-card inspired shape: [{icon,tap_action}].
+   *  - Else if show_sub_buttons is true and entity is a cover, the default
+   *    cover set (sub-buttons.js): a slat button when it tilts, then a
+   *    joined up/[stop/]down group.
    */
   get _subButtons() {
     const explicit = this.config.sub_buttons;
@@ -215,37 +216,7 @@ export class MateriaCard extends ActionMixin(LitElement) {
     if (!enabled) return [];
 
     if (this._domain === "cover") {
-      const entity_id = this.config.entity;
-      const showStop = this.config.show_stop !== false;
-      const buttons = [
-        {
-          icon: "mdi:arrow-up",
-          tap_action: {
-            action: "perform-action",
-            perform_action: "cover.open_cover",
-            target: { entity_id },
-          },
-        },
-      ];
-      if (showStop) {
-        buttons.push({
-          icon: "mdi:stop",
-          tap_action: {
-            action: "perform-action",
-            perform_action: "cover.stop_cover",
-            target: { entity_id },
-          },
-        });
-      }
-      buttons.push({
-        icon: "mdi:arrow-down",
-        tap_action: {
-          action: "perform-action",
-          perform_action: "cover.close_cover",
-          target: { entity_id },
-        },
-      });
-      return buttons;
+      return defaultCoverSubButtons(this.config.entity, this._stateObj, this.config.show_stop !== false);
     }
 
     return [];
@@ -803,6 +774,27 @@ export class MateriaCard extends ActionMixin(LitElement) {
 
   /* ---- Sub-button click handler --------------------------------- */
 
+  /** "rich" once any sub-button is drawn with Materia's own button (wider gaps). */
+  _subButtonsClass(subButtons) {
+    return subButtons.every(isPlainSubButton) ? "" : "rich";
+  }
+
+  /** One sub-button entry: the plain icon button, or Materia buttons (sub-buttons.js). */
+  _renderSubButton(btn) {
+    if (isPlainSubButton(btn)) {
+      return html`
+        <button class="sub-btn" title=${btn.name || ""} @click=${(ev) => this._handleSubButton(btn, ev)}>
+          <ha-icon .icon=${btn.icon}></ha-icon>
+        </button>
+      `;
+    }
+    return html`<span class="sub-m3" @click=${(ev) => ev.stopPropagation()}>
+      ${subButtonConfigs(btn, this.config.entity).filter(drawable).map(
+        (cfg) => html`<materia-button class=${cfg.wide ? (cfg.label ? "joined" : "joined icon") : ""} .hass=${this.hass} .config=${cfg}></materia-button>`
+      )}
+    </span>`;
+  }
+
   _handleSubButton(btn, ev) {
     ev.stopPropagation();
     this._handleAction(btn.tap_action);
@@ -920,24 +912,8 @@ export class MateriaCard extends ActionMixin(LitElement) {
 
           ${subButtons.length
             ? html`
-                <div class="sub-buttons ${subButtons.every(isPlainSubButton) ? "" : "rich"}">
-                  ${subButtons.map((btn) =>
-                    isPlainSubButton(btn)
-                      ? html`
-                          <button
-                            class="sub-btn"
-                            title=${btn.name || ""}
-                            @click=${(ev) => this._handleSubButton(btn, ev)}
-                          >
-                            <ha-icon .icon=${btn.icon}></ha-icon>
-                          </button>
-                        `
-                      : html`<span class="sub-m3" @click=${(ev) => ev.stopPropagation()}>
-                          ${subButtonConfigs(btn, this.config.entity).filter(drawable).map(
-                            (cfg) => html`<materia-button class=${cfg.wide ? (cfg.label ? "joined" : "joined icon") : ""} .hass=${this.hass} .config=${cfg}></materia-button>`
-                          )}
-                        </span>`
-                  )}
+                <div class="sub-buttons ${this._subButtonsClass(subButtons)}">
+                  ${subButtons.map((btn) => this._renderSubButton(btn))}
                 </div>
               `
             : nothing}
