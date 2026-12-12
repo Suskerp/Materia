@@ -36,6 +36,9 @@ export function subButtonConfigs(btn, cardEntity) {
       aria_label: b.name || b.label || undefined,
       variant: btn.variant || "tonal",
       tap_action: b.tap_action || { action: "none" },
+      // Fill the 48 px touch target, so neighbours meet in one pill instead
+      // of standing 8 px apart as separate 40 px buttons.
+      wide: true,
       ...(list.length > 1
         ? i === 0
           ? { connected: "leading" }

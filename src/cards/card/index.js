@@ -934,7 +934,7 @@ export class MateriaCard extends ActionMixin(LitElement) {
                         `
                       : html`<span class="sub-m3" @click=${(ev) => ev.stopPropagation()}>
                           ${subButtonConfigs(btn, this.config.entity).filter(drawable).map(
-                            (cfg) => html`<materia-button .hass=${this.hass} .config=${cfg}></materia-button>`
+                            (cfg) => html`<materia-button class=${cfg.wide ? (cfg.label ? "joined" : "joined icon") : ""} .hass=${this.hass} .config=${cfg}></materia-button>`
                           )}
                         </span>`
                   )}
