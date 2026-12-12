@@ -50,8 +50,34 @@ export function evalCustomStyles(source, scope) {
   }
 }
 
-/** Keep one <style> in the card's shadow root in line with the CSS. */
+/**
+ * Keep the card's custom CSS in line with `css`. It goes in as the LAST
+ * adopted stylesheet of the shadow root, after the card's own, so a custom
+ * rule wins over a built-in rule of the same specificity: `.sub-btn { ... }`
+ * just works. (A <style> element would come before the adopted sheets and
+ * lose those ties.) Falls back to a <style> where sheets can't be constructed.
+ */
 export function applyCustomStyles(root, css) {
+  if (typeof CSSStyleSheet === "function" && "adoptedStyleSheets" in root && CSSStyleSheet.prototype.replaceSync) {
+    let sheet = root.__materiaCustomSheet;
+    if (!css) {
+      if (sheet) {
+        root.adoptedStyleSheets = root.adoptedStyleSheets.filter((x) => x !== sheet);
+        root.__materiaCustomSheet = null;
+      }
+      return;
+    }
+    if (!sheet) sheet = root.__materiaCustomSheet = new CSSStyleSheet();
+    if (root.__materiaCustomCss !== css) {
+      root.__materiaCustomCss = css;
+      sheet.replaceSync(css);
+    }
+    const sheets = root.adoptedStyleSheets;
+    if (sheets[sheets.length - 1] !== sheet) {
+      root.adoptedStyleSheets = [...sheets.filter((x) => x !== sheet), sheet];
+    }
+    return;
+  }
   let el = root.querySelector("style[data-custom]");
   if (!css) {
     el?.remove();
