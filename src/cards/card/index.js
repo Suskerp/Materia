@@ -14,6 +14,7 @@ import { loadEditors } from "../../utils/load-editors.js";
 import { vacuumReading, vacuumStatusLine } from "../../utils/vacuum-status.js";
 import { isActiveState } from "../../utils/active-state.js";
 import { PressController } from "../../utils/press.js";
+import { evalCustomStyles, applyCustomStyles } from "../../utils/custom-styles.js";
 
 /* ------------------------------------------------------------------ */
 /*  Domain configuration map                                          */
@@ -454,6 +455,21 @@ export class MateriaCard extends ActionMixin(LitElement) {
 
   updated(changedProps) {
     super.updated?.(changedProps);
+    if (this.hass && this.config && (this.config.styles || this._hadCustomStyles)) {
+      this._hadCustomStyles = Boolean(this.config.styles);
+      const stateObj = this._stateObj;
+      applyCustomStyles(
+        this.renderRoot,
+        evalCustomStyles(this.config.styles, {
+          hass: this.hass,
+          entity: this.config.entity,
+          state: stateObj?.state,
+          stateObj,
+          active: Boolean(this._isActive),
+          card: this,
+        })
+      );
+    }
     if (!changedProps.has("hass") || !this.hass) return;
     this._resolveField("color", "_resolvedColor");
     this._resolveField("color_on", "_resolvedColorOn");

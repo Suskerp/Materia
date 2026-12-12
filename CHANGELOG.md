@@ -8,6 +8,28 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.83.0 — 2026-12-12
+
+Custom styles on the card, and readable Christmas colours.
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **Card: custom styles.** A new "Custom styles" section in the editor takes CSS for that one
+  card, in which anything in `${ }` is JavaScript: `state`, `entity`, `stateObj`, `active`,
+  `hass` and `card` are in scope. It is re-evaluated on every update, so a decoration can
+  follow the entity, for example Christmas string lights along the top of a tile only while
+  the tree is on. This is code from the dashboard config and runs with the viewer's session.
+
+### Changed
+
+- **Christmas colours** are brighter and readable: the red, green and orange are the same
+  vivid string-light colours in light and dark mode, each with dark text at 4.5:1 or more.
+  Before, the text on them was as low as 1.7:1 in dark mode.
+
 ## 0.82.3 — 2026-12-12
 
 The time input no longer overlaps its label on Android.

@@ -56,13 +56,13 @@
       "on-alarm-armed-home": "#0C3B17",
       "christmas-orange-container": "#FFE6CC",
       "christmas-orange": "#FF8F1F",
-      "on-christmas-orange": "#5A2A00",
+      "on-christmas-orange": "#2E1500",
       "christmas-red-container": "#F7B2BE",
-      "christmas-red": "#E23A32",
-      "on-christmas-red": "#4A0808",
+      "christmas-red": "#F4574F",
+      "on-christmas-red": "#250000",
       "christmas-green-container": "#B8F0D0",
-      "christmas-green": "#00C04B",
-      "on-christmas-green": "#052E18"
+      "christmas-green": "#2ECC71",
+      "on-christmas-green": "#00210F"
     }
   },
   "dark": {
@@ -122,13 +122,13 @@
       "on-alarm-armed-home": "#B9F6CA",
       "christmas-orange-container": "#4A321F",
       "christmas-orange": "#FF8F1F",
-      "on-christmas-orange": "#FFD7B0",
+      "on-christmas-orange": "#2E1500",
       "christmas-red-container": "#4A1E23",
-      "christmas-red": "#E53935",
-      "on-christmas-red": "#FFD1D1",
+      "christmas-red": "#F4574F",
+      "on-christmas-red": "#250000",
       "christmas-green-container": "#1E3A2A",
       "christmas-green": "#2ECC71",
-      "on-christmas-green": "#B9F6CA"
+      "on-christmas-green": "#00210F"
     }
   }
 }

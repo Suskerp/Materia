@@ -35,3 +35,15 @@ test("light custom foreground/background pairs meet WCAG AA for text", () => {
     );
   }
 });
+
+test("christmas string-light colours stay readable in both modes", () => {
+  for (const mode of ["light", "dark"]) {
+    const colors = palette[mode].colors;
+    for (const name of ["christmas-red", "christmas-green", "christmas-orange"]) {
+      assert.ok(
+        contrast(colors[`on-${name}`], colors[name]) >= 4.5,
+        `${mode}: on-${name} on ${name} must reach 4.5:1`
+      );
+    }
+  }
+});

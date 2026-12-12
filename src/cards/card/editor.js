@@ -120,6 +120,13 @@ export class MateriaCardEditor extends SmartEditorBase {
         ],
       },
       {
+        title: "e_custom_styles",
+        icon: "mdi:code-braces",
+        fields: [
+          { name: "styles", label: "e_custom_styles_css", helper: "e_custom_styles_help", selector: { template: {} } },
+        ],
+      },
+      {
         title: "e_actions",
         icon: "mdi:gesture-tap",
         fields: [
