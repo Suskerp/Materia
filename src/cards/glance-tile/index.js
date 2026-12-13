@@ -1303,12 +1303,21 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const vmax = Math.max(...buckets.map((b) => Math.max(0, b.v)), 0);
     const accent = this.config.accent || this._gaugeAccent(1);
     const metrics = this._configuredMetrics().slice(0, 3);
+    // A counter that only ever grows (lifetime energy, a water meter) charted
+    // as a daily difference: the headline is today's amount, the last bar, not
+    // the meter reading. "Charged per day: 1412 kWh" answered nothing.
+    const cumulative = ["total", "total_increasing"].includes(this._stateObj.attributes?.state_class);
+    const midnight = new Date().setHours(0, 0, 0, 0);
+    const todayBucket = buckets[buckets.length - 1];
+    const headline = cumulative && (this.config.aggregate || "delta") === "delta" && todayBucket?.t === midnight
+      ? Math.max(0, todayBucket.v)
+      : v;
     return html`
       <div class="detail-card">
         <div class="detail-top">
           <div class="detail-primary">
             ${this._header("m3o:analytics")}
-            ${this._gaugeValueLine({ display: this._fmtNum(v), unit: this._unit })}
+            ${this._gaugeValueLine({ display: this._fmtNum(headline), unit: this._unit })}
           </div>
           ${buckets.length
             ? html`<div class="detail-bars" style="--g-accent:${accent}">
