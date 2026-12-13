@@ -115,6 +115,8 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     _resolvedHeadline: { state: true },
     _resolvedFooter: { state: true },
     _resolvedActiveState: { state: true },
+    /** Detail variant: the day (bucket start) whose bar was tapped, or null. */
+    _detailDay: { state: true },
     /** The fetched series. Reactive: arriving history must repaint. */
     _hist: { state: true },
   };
@@ -1089,6 +1091,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     super.disconnectedCallback();
     clearInterval(this._histTimer);
     this._histTimer = null;
+    clearTimeout(this._detailDayTimer);
   }
 
   /** Fetch once per (entity, window), then only on the poll tick. `_histToken`
@@ -1309,22 +1312,49 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const cumulative = ["total", "total_increasing"].includes(this._stateObj.attributes?.state_class);
     const midnight = new Date().setHours(0, 0, 0, 0);
     const todayBucket = buckets[buckets.length - 1];
-    const headline = cumulative && (this.config.aggregate || "delta") === "delta" && todayBucket?.t === midnight
+    // A tapped bar takes over the headline with that day's amount and date; it
+    // lets go by itself, so a wall tablet never keeps showing last Tuesday.
+    const picked = buckets.find((b) => b.t === this._detailDay) ?? null;
+    const headline = picked
+      ? Math.max(0, picked.v)
+      : cumulative && (this.config.aggregate || "delta") === "delta" && todayBucket?.t === midnight
       ? Math.max(0, todayBucket.v)
       : v;
+    const locale = this.hass?.locale?.language || "en";
+    const dayLabel = (t) => new Date(t).toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
+    const pickDay = (ev, b) => {
+      ev.stopPropagation();
+      clearTimeout(this._detailDayTimer);
+      this._detailDay = this._detailDay === b.t ? null : b.t;
+      if (this._detailDay != null) this._detailDayTimer = setTimeout(() => { this._detailDay = null; }, 10000);
+    };
     return html`
       <div class="detail-card">
         <div class="detail-top">
           <div class="detail-primary">
             ${this._header("m3o:analytics")}
-            ${this._gaugeValueLine({ display: this._fmtNum(headline), unit: this._unit })}
+            ${this._gaugeValueLine({ display: this._fmtNum(headline), unit: picked ? [this._unit, dayLabel(picked.t)].filter(Boolean).join(" · ") : this._unit })}
           </div>
           ${buckets.length
             ? html`<div class="detail-bars" style="--g-accent:${accent}">
                 ${buckets.map((b, i) => {
                   const val = Math.max(0, b.v);
                   const h = val <= 0 || vmax <= 0 ? 8 : Math.max(8, (val / vmax) * 52);
-                  return html`<i class=${i === buckets.length - 1 ? "current" : ""} style="height:${h.toFixed(1)}px"></i>`;
+                  const on = picked ? b === picked : i === buckets.length - 1;
+                  return html`<i
+                    class=${on ? "current" : ""}
+                    role="button"
+                    tabindex="0"
+                    aria-pressed=${b === picked ? "true" : "false"}
+                    aria-label=${`${dayLabel(b.t)}: ${this._fmtNum(val)} ${this._unit || ""}`}
+                    style="height:${h.toFixed(1)}px"
+                    @click=${(ev) => pickDay(ev, b)}
+                    @keydown=${(ev) => {
+                      if (ev.key !== "Enter" && ev.key !== " ") return;
+                      ev.preventDefault();
+                      pickDay(ev, b);
+                    }}
+                  ></i>`;
                 })}
               </div>`
             : nothing}
