@@ -11,6 +11,7 @@ class MateriaTimeInputEditor extends SmartEditorBase {
         { name: "entity", required: true, selector: { entity: { domain: "input_datetime" } } },
         { name: "name", label: "e_label", selector: { text: {} } },
         { name: "step", label: "e_step_in_second", selector: { number: { min: 60, max: 3600, step: 60, mode: "box" } } },
+        { name: "short_date", label: "ed_time_short_date", selector: { boolean: {} } },
         { name: "clearable", label: "ed_time_clearable", selector: { boolean: {} } },
       ],
     }];

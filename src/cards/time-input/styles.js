@@ -60,6 +60,16 @@ export const styles = css`
     text-overflow: ellipsis;
   }
 
+  .value {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    margin-inline-start: auto;
+    display: flex;
+    align-items: center;
+    column-gap: 8px;
+  }
+
   input {
     /* Android draws date inputs as its own outlined box with an arrow and a
        wide fixed width: no native look, and only as wide as the value. */
@@ -97,7 +107,15 @@ export const styles = css`
     font-weight: 600;
     color: var(--md-sys-color-on-surface-variant, var(--secondary-text-color));
   }
+  .short {
+    color: var(--md-sys-color-primary, var(--primary-color));
+    font: 700 17px/1.2 var(--materia-font-display, inherit);
+    white-space: nowrap;
+  }
   .clear {
+    /* Above the invisible input that covers the row. */
+    position: relative;
+    z-index: 1;
     flex: none;
     width: 40px;
     height: 40px;

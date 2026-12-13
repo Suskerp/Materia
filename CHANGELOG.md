@@ -8,6 +8,23 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.85.2 — 2026-12-13
+
+Time picker: short date and a tidy narrow layout. Ecovacs: "last cleaned" from the last-job event.
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **Time picker: Short date.** A new option shows a date and time as `18/12 20:30` (the year is added only when it is not the current year), so label, value and clear button fit on one row on a phone. A tap still opens the browser's own picker.
+
+### Fixed
+
+- **Time picker: the clear button no longer drops to a line of its own.** On a narrow card the value and its clear button now wrap under the label together.
+- **Robot vacuum: "Last cleaned" with the built-in Ecovacs integration.** The last job is an event entity there; the hero and the rows that follow it now read it.
+
 ## 0.85.1 — 2026-12-12
 
 Sub-buttons take the tile's own colours.
