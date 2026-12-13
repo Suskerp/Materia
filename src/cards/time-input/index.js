@@ -5,7 +5,7 @@ import { ActionMixin } from "../../utils/action-handler.js";
 import { t } from "../../utils/i18n.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
-import { inputValue, serviceData, CLEARED_DATETIME } from "./model.js";
+import { inputValue, serviceData, shortValue, CLEARED_DATETIME } from "./model.js";
 import { PressController } from "../../utils/press.js";
 
 const localInput = (d) => {
@@ -148,12 +148,14 @@ class MateriaTimeInput extends ActionMixin(LitElement) {
     const st = this._stateObj;
     const name = this.config.name || st?.attributes?.friendly_name || this.config.entity;
     const unavailable = !st || st.state === "unavailable" || st.state === "unknown";
-    return html`<ha-card>
-      <label class="field ${unavailable ? "unavailable" : ""}" @click=${this._showPicker}>
-        <span>${name}</span>
-        ${this._passed ? html`<span class="unset">${t("sched_not_set", this.hass)}</span>` : ""}
-        <input
-          class="${this._kind} ${this._passed ? "hidden" : ""}"
+    // Short date: our own "dd/mm HH:MM" text, with the real input laid invisibly
+    // over the row (as for "Not set") so a tap still opens the native picker.
+    const short = this.config.short_date && !this._passed
+      ? shortValue(this._value, this._kind, new Date().getFullYear())
+      : "";
+    const covered = this._passed || !!short;
+    const input = html`<input
+          class="${this._kind} ${covered ? "hidden" : ""}"
           type=${{ datetime: "datetime-local", date: "date", time: "time" }[this._kind]}
           required
           step=${String(this.config.step ?? 60)}
@@ -162,10 +164,18 @@ class MateriaTimeInput extends ActionMixin(LitElement) {
           min=${this._kind === "datetime" ? nowLocalInput() : ""}
           ?disabled=${unavailable}
           @change=${this._setTime}
-        />
-        ${this._kind === "datetime" && this.config.clearable !== false && this._liveValue && !this._passed && !this._pending
+        />`;
+    // The clear button stays glued to the value: on a narrow card the two
+    // wrap under the label together instead of the button dropping alone.
+    const clear = this._kind === "datetime" && this.config.clearable !== false && this._liveValue && !this._passed && !this._pending
           ? html`<button class="clear" type="button" aria-label=${t("sched_clear", this.hass)} @click=${this._clear}><ha-icon icon="mdi:close"></ha-icon></button>`
-          : ""}
+          : "";
+    return html`<ha-card>
+      <label class="field ${unavailable ? "unavailable" : ""}" @click=${this._showPicker}>
+        <span>${name}</span>
+        ${this._passed ? html`<span class="unset">${t("sched_not_set", this.hass)}</span>` : ""}
+        ${covered ? input : ""}
+        ${this._passed ? "" : html`<div class="value">${short ? html`<span class="short">${short}</span>` : input}${clear}</div>`}
       </label>
     </ha-card>`;
   }

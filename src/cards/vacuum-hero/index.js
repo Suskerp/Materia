@@ -162,8 +162,12 @@ class MateriaVacuumHero extends HeroShellMixin(ActionMixin(LitElement)) {
         const replacement = `switch.${explicit.slice("binary_sensor.".length)}`;
         if (this.hass?.states[replacement] || sibs.includes(replacement)) explicit = replacement;
       }
+      // The core Ecovacs integration reports the last job as an event entity,
+      // whose state is the moment the job ended.
       const domains = cap === "mop_drying"
         ? ["switch", "binary_sensor", "sensor"]
+        : cap === "last_clean"
+        ? ["sensor", "event", "binary_sensor"]
         : ["sensor", "binary_sensor"];
       caps[cap] = explicit ?? pick(keys, domains, CAPABILITY_EXCLUDE[cap]);
     }
