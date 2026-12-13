@@ -8,6 +8,18 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.85.3 — 2026-12-13
+
+Detail tile: a counter's headline is today's amount.
+
+### Breaking changes
+
+- **Glance tile, detail variant: a growing counter shows today's amount.** For a sensor that only ever grows (lifetime energy, a water meter) charted as a daily difference, the headline is now today's amount, the last bar, instead of the meter reading. To keep the meter reading visible, add it as one of the figures below the chart.
+
+### Fixed
+
+- **Glance tile, detail variant.** "Charged per day" no longer shows the lifetime total as its headline.
+
 ## 0.85.2 — 2026-12-13
 
 Time picker: short date and a tidy narrow layout. Ecovacs: "last cleaned" from the last-job event.
