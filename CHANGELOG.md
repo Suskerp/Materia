@@ -8,6 +8,18 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.85.4 — 2026-12-13
+
+Detail tile: tap a bar to see that day.
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **Glance tile, detail variant: tap a day.** Tapping one of the day bars shows that day's amount and date in the headline (`72 kWh · Fri 11 Dec`) and highlights the bar. Tap it again to go back; it also returns by itself after 10 seconds. Each bar's tap area is the full column, and the bars work with the keyboard.
+
 ## 0.85.3 — 2026-12-13
 
 Detail tile: a counter's headline is today's amount.

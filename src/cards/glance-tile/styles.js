@@ -918,6 +918,25 @@ export const styles = [
       transition: height var(--md-sys-motion-expressive-default-spatial);
     }
 
+    /* Each bar is a button; its hit area is the full column, not the bar. */
+    .detail-bars i {
+      position: relative;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .detail-bars i::before {
+      content: "";
+      position: absolute;
+      left: -4px;
+      right: -4px;
+      bottom: 0;
+      height: 52px;
+    }
+    .detail-bars i:focus-visible {
+      outline: 2px solid var(--g-accent);
+      outline-offset: 2px;
+    }
+
     .detail-bars i.current {
       background: var(--g-accent);
     }
