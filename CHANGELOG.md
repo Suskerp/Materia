@@ -8,6 +8,22 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.85.6 — 2026-12-15
+
+Robot vacuum: Ecovacs error codes say what to do.
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **Robot vacuum: Ecovacs error codes.** An Ecovacs robot reports its error as a number, which the hero, the rows that follow it and the attention card showed as "Vacuum error: 111". 83 codes now read as the chore, in English and Dutch: 111 is "The bumper is stuck: tap it loose and check for debris". A code that is not in the list shows the integration's own description of it instead of the bare number.
+
+### Fixed
+
+- **Robot vacuum: progress codes are not errors.** Ecovacs codes that only report progress (cleaning complete, returning to charge, position updated, drying the mop) no longer raise an alert.
+
 ## 0.85.5 — 2026-12-15
 
 Climate panel: tap the water level to mark the tank as emptied.

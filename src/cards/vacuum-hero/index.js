@@ -3,7 +3,7 @@ import { ActionMixin } from "../../utils/action-handler.js";
 import { softBurstPath, liveBurstPath } from "../../utils/shapes.js";
 import { HeroShellMixin, heroShellStyles as styles } from "../hero/shell.js";
 import { CAPABILITY_EXCLUDE, CAPABILITY_KEYS, CONSUMABLE_KEYS, profileFor } from "./profiles.js";
-import { explainConsumable, explainError } from "./explanations.js";
+import { explainConsumable, explainError, isNoError } from "./explanations.js";
 import { t } from "../../utils/i18n.js";
 import { loadEditors } from "../../utils/load-editors.js";
 
@@ -376,10 +376,10 @@ class MateriaVacuumHero extends HeroShellMixin(ActionMixin(LitElement)) {
     const c = this._caps;
     const err = (id, icon, label) => {
       const v = this._stateOf(id);
-      if (v == null || ["none", "ok", "off", "no_error", "0"].includes(String(v).toLowerCase())) return null;
+      if (v == null || isNoError(v)) return null;
       // Say what to DO. An unmatched code still shows its raw value rather than
       // being hidden, so anything unknown stays visible and reportable.
-      const how = explainError(v, this.hass.locale?.language);
+      const how = explainError(v, this.hass.locale?.language, this.hass.states[id]?.attributes?.description);
       return {
         icon,
         text: how ? `${label}: ${how}` : `${label}: ${this._pretty(v)}`,
