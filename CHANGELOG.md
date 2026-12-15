@@ -8,6 +8,18 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.85.5 — 2026-12-15
+
+Climate panel: tap the water level to mark the tank as emptied.
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **Climate panel: empty the tank at any level.** On a dehumidifier with a tank and something to do when it is emptied (`tank_emptied_action`, or a Tank full boolean or button), tapping the water level asks "Mark the water tank as emptied?" and runs that action on confirm. A full tank keeps its one-tap "Emptied" button. An action that carries its own confirmation text uses that text.
+
 ## 0.85.4 — 2026-12-13
 
 Detail tile: tap a bar to see that day.
