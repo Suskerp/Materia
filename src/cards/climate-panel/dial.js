@@ -45,7 +45,7 @@ const MODE_META = {
  */
 class MateriaClimateDial extends ActionMixin(LitElement) {
   /** Holds the pressed shape on touch (see utils/press.js). */
-  _pressController = new PressController(this, ".nudge .seg, .tank-pill.full");
+  _pressController = new PressController(this, ".nudge .seg, button.tank-pill");
   static properties = {
     hass: { attribute: false },
     config: { state: true },
@@ -622,13 +622,35 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     if (action) this._handleAction(action);
   }
 
-  /** The tank between + and −. Full with something to do, it becomes the
-   *  "emptied" button itself. */
+  /** Emptying before the tank is full asks first, so a stray touch on the
+   *  way to + or − never resets the level. */
+  _tankTap(e) {
+    e.stopPropagation();
+    const action = emptiedAction(this.config);
+    if (!action) return;
+    this._handleAction({
+      ...action,
+      confirmation: action.confirmation || { text: t("cp_tank_emptied_ask", this.hass) },
+    });
+  }
+
+  /** The tank between + and −. With something to do it is the "emptied"
+   *  button itself: one tap when full; at any other level it asks first. */
   _tankColumn(tank) {
     const l = tank.level ?? 0;
+    const fill = html`<div class="pill-fill" style="height:${tank.full ? 100 : l}%"></div>`;
     const pill = tank.full && tank.action
       ? html`<button class="tank-pill full" aria-label=${t("cp_tank_emptied", this.hass)} @click=${(e) => this._emptied(e)}>
           <ha-icon icon="mdi:cup-water"></ha-icon><span>${t("cp_tank_emptied_short", this.hass)}</span>
+        </button>`
+      : tank.action
+      ? html`<button
+          class="tank-pill"
+          aria-label=${`${t("cp_tank", this.hass)} ${this._tankValue(tank)}`}
+          @click=${(e) => this._tankTap(e)}
+        >
+          ${fill}
+          <ha-icon icon="mdi:cup-water"></ha-icon><span>${this._tankValue(tank)}</span>
         </button>`
       : html`<div
           class="tank-pill ${tank.full ? "full" : ""}"
@@ -639,7 +661,7 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
           aria-valuenow=${Math.round(l)}
           aria-valuetext=${this._tankValue(tank)}
         >
-          <div class="pill-fill" style="height:${tank.full ? 100 : l}%"></div>
+          ${fill}
           <ha-icon icon="mdi:cup-water"></ha-icon><span>${this._tankValue(tank)}</span>
         </div>`;
     return html`<div class="nudge tank-col">
