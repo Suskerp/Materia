@@ -1063,6 +1063,7 @@ export const EDITOR_STRINGS = {
   ed_att_kind_vacuum: { en: "Robot vacuum (its own alerts)", nl: "Robotstofzuiger (eigen meldingen)" },
   ed_att_frame: { en: "Frame (hold another card)", nl: "Kader (houdt een andere kaart vast)" },
   ed_att_frame_help: { en: "The alerts sit above this card, which is never hidden. Give the frame a fixed number of rows and the card is scaled down to make room.", nl: "De meldingen staan boven deze kaart, die nooit verborgen wordt. Geef het kader een vast aantal rijen en de kaart wordt verkleind om plaats te maken." },
+  ed_att_return: { en: "Close the list after (seconds, 0 = never)", nl: "Lijst sluiten na (seconden, 0 = nooit)" },
   ed_att_kind_battery: { en: "Batteries (one item per low battery)", nl: "Batterijen (een item per lege batterij)" },
   ed_att_bat_all: { en: "Watch every battery device", nl: "Alle apparaten met een batterij volgen" },
   ed_att_bat_entities: { en: "Batteries to watch", nl: "Batterijen om te volgen" },

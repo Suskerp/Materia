@@ -120,7 +120,7 @@ const fromForm = (item, value) => {
 
 class MateriaAttentionEditor extends SmartEditorBase {
   _formData() {
-    return { mode: "now", layout: "horizontal", ...this._config };
+    return { mode: "now", layout: "horizontal", ...(this._config?.card ? { return_seconds: 10 } : {}), ...this._config };
   }
 
   get _sections() {
@@ -160,7 +160,9 @@ class MateriaAttentionEditor extends SmartEditorBase {
               e.stopPropagation();
               this._setField("card", e.detail.value || undefined);
             }}
-          ></materia-card-slot-editor>` }] }]),
+          ></materia-card-slot-editor>` },
+          ...(this._config?.card ? [{ name: "return_seconds", label: "ed_att_return", selector: { number: { min: 0, max: 600, step: 1, mode: "box" } } }] : []),
+        ] }]),
       ...(later || borrowed
         ? []
         : [{ title: "ed_att_items", icon: "mdi:format-list-checks", fields: [{ name: "items", render: (value) => this._itemsField(value) }] }]),

@@ -283,7 +283,7 @@ export const styles = [
       position: absolute;
       inset: 0;
       box-sizing: border-box;
-      padding: 16px 16px 8px;
+      padding: 16px;
       border-radius: 36px;
       background: var(--md-sys-color-surface-container, var(--at-surface));
       display: flex;
@@ -341,12 +341,6 @@ export const styles = [
       flex-direction: row;
       align-items: center;
       gap: 14px;
-    }
-    .returns {
-      text-align: center;
-      font-size: 13px;
-      line-height: 28px;
-      opacity: 0.7;
     }
     @media (prefers-reduced-motion: reduce) {
       .frame.fixed .scaled {

@@ -10,8 +10,6 @@ import { DragScroll } from "../../utils/drag-scroll.js";
 import { PressController } from "../../utils/press.js";
 import { loadCardHelpers } from "../../styles/shared.js";
 
-/** Frame: the list goes back to the held card after this long without a touch. */
-const RETURN_MS = 10000;
 
 const LATER_KEY = "materia_attention_later";
 const SYNC = "materia-attention-sync";
@@ -61,7 +59,7 @@ export const PREVIEW_EVENT = "materia-attention-preview";
  *                "+N" for the rest; in a fixed-height cell the held card is
  *                scaled down to make room instead of being cut off. "+N"
  *                swaps the held card for the full list on a sheet, which
- *                goes back by itself.
+ *                goes back by itself after `return_seconds` (10; 0 = never).
  *   mode: later  the second copy (rules_from: <id>), placed lower on the page:
  *                it shows only when everything has been put off (the main card
  *                then hides), and hides again when something comes up.
@@ -183,7 +181,10 @@ class MateriaAttention extends ActionMixin(LitElement) {
     e?.stopPropagation();
     this._open = open;
     clearTimeout(this._returnTimer);
-    if (open) this._returnTimer = setTimeout(() => { this._open = false; }, RETURN_MS);
+    // `return_seconds`: back to the held card after this long without a touch
+    // (10 by default, 0 = stay until closed).
+    const seconds = this.config.return_seconds == null || this.config.return_seconds === "" ? 10 : Number(this.config.return_seconds);
+    if (open && seconds > 0) this._returnTimer = setTimeout(() => { this._open = false; }, seconds * 1000);
   }
 
   get _laterMode() {
@@ -446,7 +447,6 @@ class MateriaAttention extends ActionMixin(LitElement) {
               <button class="close" aria-label=${t("attention_back", this.hass)} @click=${(e) => this._setOpen(false, e)}><ha-icon icon="mdi:close"></ha-icon></button>
             </div>
             <div class="list">${items.map((i) => this._itemTpl(i, true, "row"))}</div>
-            <div class="returns">${t("attention_returns", this.hass)}</div>
           </div>`
         : nothing}
     </div>`;
