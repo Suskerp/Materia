@@ -6,6 +6,7 @@ import { humidifierAction, humidifierRange, humidifierTarget } from "../humidifi
 import { styles } from "./dial-styles.js";
 import { PressController } from "../../utils/press.js";
 import { emptiedAction, hasTank, tankFull, tankLevel } from "./tank.js";
+import { sensorAverage } from "../../utils/sensor-average.js";
 
 const DIAL_START = -135; // degrees, 0 = 12 o'clock
 const DIAL_SWEEP = 270;
@@ -139,17 +140,12 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
 
   get _current() {
     if (this._isHumidifier) {
-      if (this.config.humidity_entity) {
-        const humidity = this.hass?.states[this.config.humidity_entity];
-        if (humidity) return this._numRaw(humidity.state);
-      }
-      return this._numRaw(this._entity?.attributes?.current_humidity);
+      // One sensor or several (their average); none readable: the device's own.
+      return sensorAverage(this.hass, this.config.humidity_entity)
+        ?? this._numRaw(this._entity?.attributes?.current_humidity);
     }
-    if (this.config.temperature_entity) {
-      const t = this.hass?.states[this.config.temperature_entity];
-      if (t) return this._numRaw(t.state);
-    }
-    return this._numRaw(this._entity?.attributes?.current_temperature);
+    return sensorAverage(this.hass, this.config.temperature_entity)
+      ?? this._numRaw(this._entity?.attributes?.current_temperature);
   }
 
   _numRaw(v) {

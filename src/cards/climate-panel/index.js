@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from "lit";
+import { sensorIds } from "../../utils/sensor-average.js";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { loadCardHelpers } from "../../styles/shared.js";
 import { t } from "../../utils/i18n.js";
@@ -475,8 +476,8 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
             ...(this.config.step != null ? { step: this.config.step } : {}),
             ...(this.config.min_temp != null ? { min_temp: this.config.min_temp } : {}),
             ...(this.config.max_temp != null ? { max_temp: this.config.max_temp } : {}),
-            ...(this.config.temperature_entity ? { temperature_entity: this.config.temperature_entity } : {}),
-            ...(this.config.humidity_entity ? { humidity_entity: this.config.humidity_entity } : {}),
+            ...(sensorIds(this.config.temperature_entity).length ? { temperature_entity: this.config.temperature_entity } : {}),
+            ...(sensorIds(this.config.humidity_entity).length ? { humidity_entity: this.config.humidity_entity } : {}),
             ...(this.config.min_humidity != null ? { min_humidity: this.config.min_humidity } : {}),
             ...(this.config.max_humidity != null ? { max_humidity: this.config.max_humidity } : {}),
             ...(this.config.tank_entity ? { tank_entity: this.config.tank_entity } : {}),

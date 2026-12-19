@@ -8,6 +8,19 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.88.0 — 2026-12-19
+
+Climate panel: the current temperature can be the average of several sensors.
+
+### Breaking changes
+
+None. A panel with one sensor configured works as before.
+
+### Added
+
+- **Climate panel: several current-temperature sensors.** A home with one thermostat has no single room that speaks for it. "Current temperature sensors" is now a list: with several, the dial shows their average, to one decimal. A sensor without a reading is left out of the average; when none has one, the dial shows the device's own temperature.
+- **The same for humidity**, on a dehumidifier or humidifier panel.
+
 ## 0.87.3 — 2026-12-19
 
 Needs attention: a borrowed list follows the dashboard.
