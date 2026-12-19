@@ -53,7 +53,9 @@ export const PREVIEW_EVENT = "materia-attention-preview";
  *   id:          a name, so a second copy can use these rules
  *   Put-off items stay at the end of the carousel, in neutral colours with
  *   "Show now", as long as anything is still active.
- *   card:        FRAME. The card holds this one card (a swipe card on a wall
+ *   layout:      horizontal (a carousel, the default), vertical (a list that
+ *                scrolls up and down) or frame (see `card`)
+ *   card:        FRAME (layout: frame). The card holds this one card (a swipe card on a wall
  *                tablet) and never hides. While something needs attention a
  *                one-line strip of the most urgent item sits above it, with
  *                "+N" for the rest; a tap anywhere on the strip opens the
@@ -93,7 +95,7 @@ class MateriaAttention extends ActionMixin(LitElement) {
   setConfig(config) {
     this.config = { items: [], ...config };
     this.classList.toggle("vertical", config.layout === "vertical");
-    this.classList.toggle("frame-host", !!config.card);
+    this.classList.toggle("frame-host", this._frame);
     this._makeChild();
     if (config.id) {
       RULES.set(config.id, this.config.items);
@@ -135,8 +137,15 @@ class MateriaAttention extends ActionMixin(LitElement) {
 
   /* ---- frame: one held card, the alerts above it ---- */
 
+  /** A frame: `layout: frame` with a card to hold. (A card without a layout
+   *  is a frame too: that is how 0.87.0 stored it.) */
+  get _frame() {
+    const c = this.config;
+    return !!c?.card?.type && c.mode !== "later" && (c.layout == null || c.layout === "frame");
+  }
+
   async _makeChild() {
-    const cfg = this.config.card;
+    const cfg = this._frame ? this.config.card : null;
     const key = cfg ? JSON.stringify(cfg) : "";
     if (key === this._childKey) return;
     this._childKey = key;
@@ -342,14 +351,14 @@ class MateriaAttention extends ActionMixin(LitElement) {
       this._resolveTemplateValue(`s${i}`, item?.secondary);
     });
     if (this._childEl && changed.has("hass")) this._childEl.hass = this.hass;
-    if (this.config.card) {
+    if (this._frame) {
       this._resize ??= new ResizeObserver(() => this._fit());
       this._resize.observe(this);
       this._fit();
     }
     const count = this._items.length;
     // A frame always shows: it holds another card.
-    const hide = !this.preview && count === 0 && !this.config.card;
+    const hide = !this.preview && count === 0 && !this._frame;
     if (hide !== this.hidden) {
       this.hidden = hide;
       // The class too: a swipe card (simple-swipe-card) drops a slide whose card has it.
@@ -478,7 +487,7 @@ class MateriaAttention extends ActionMixin(LitElement) {
   render() {
     if (!this.hass || !this.config) return nothing;
     const items = this._items;
-    if (this.config.card) return this._renderFrame(items);
+    if (this._frame) return this._renderFrame(items);
     if (!items.length)
       return this.preview
         ? html`<ha-card><div class="empty"><ha-icon icon="mdi:check-circle-outline"></ha-icon>${t("attention_none", this.hass)}</div></ha-card>`

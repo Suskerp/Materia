@@ -24,11 +24,6 @@ const itemSchema = (hass, kind, when, entity = "", later = false, all = true) =>
             ? { name: "exclude", label: t("ed_att_bat_exclude", hass), selector: { entity: { multiple: true, filter: BATTERY_FILTER } } }
             : { name: "entities", label: t("ed_att_bat_entities", hass), selector: { entity: { multiple: true, filter: BATTERY_FILTER } } },
           { name: "below", label: t("ed_att_bat_below", hass), selector: { number: { min: 1, max: 100, step: 1, mode: "box" } } },
-          { name: "custom", label: t("ed_att_bat_custom", hass), selector: { object: { multiple: true, label_field: "name", description_field: "entity", fields: {
-            entity: { label: t("ed_att_bat_custom_entity", hass), required: true, selector: { entity: { filter: BATTERY_FILTER } } },
-            name: { label: t("ed_att_name", hass), selector: { text: {} } },
-            secondary: { label: t("ed_att_bat_custom_detail", hass), selector: { text: {} } },
-          } } } },
           { name: "for_minutes", label: t("ed_att_for", hass), selector: { number: { min: 1, max: 1440, step: 1, mode: "box" } } },
           { name: "level", label: t("ed_att_level", hass), selector: { select: { mode: "dropdown", options: [
             { value: "urgent", label: t("ed_att_level_urgent", hass) },
@@ -38,6 +33,11 @@ const itemSchema = (hass, kind, when, entity = "", later = false, all = true) =>
           { name: "icon", selector: { icon: {} } },
           { name: "later", label: t("ed_att_later", hass), selector: { boolean: {} } },
           ...(later ? [{ name: "later_hours", label: t("ed_att_later_hours_item", hass), selector: { number: { min: 1, max: 168, step: 1, mode: "box" } } }] : []),
+          { name: "custom", label: t("ed_att_bat_custom", hass), selector: { object: { multiple: true, label_field: "name", description_field: "entity", fields: {
+            entity: { label: t("ed_att_bat_custom_entity", hass), required: true, selector: { entity: { filter: BATTERY_FILTER } } },
+            name: { label: t("ed_att_name", hass), selector: { text: {} } },
+            secondary: { label: t("ed_att_bat_custom_detail", hass), selector: { text: {} } },
+          } } } },
         ]
       : kind === "vacuum"
       ? [
@@ -118,54 +118,87 @@ const fromForm = (item, value) => {
   return next;
 };
 
+/** The one question the card asks first: how it shows. Stored as `mode`
+ *  and `layout`; the held card stays in the config when you switch away from
+ *  the frame, so switching back brings it back. */
+const showAs = (c) =>
+  c?.mode === "later" ? "later"
+  : c?.layout === "frame" || (c?.card && c?.layout == null) ? "frame"
+  : c?.layout === "vertical" ? "vertical"
+  : "horizontal";
+
 class MateriaAttentionEditor extends SmartEditorBase {
   _formData() {
-    return { mode: "now", layout: "horizontal", ...(this._config?.card ? { return_seconds: 10 } : {}), ...this._config };
+    return { ...(showAs(this._config) === "frame" ? { return_seconds: 10 } : {}), ...this._config, show_as: showAs(this._config) };
+  }
+
+  _setField(name, value) {
+    if (name !== "show_as") return super._setField(name, value);
+    const next = { ...this._config };
+    delete next.mode;
+    delete next.layout;
+    if (value === "later") next.mode = "later";
+    else if (value && value !== "horizontal") next.layout = value;
+    this._commit(next);
   }
 
   get _sections() {
-    const later = this._config?.mode === "later";
-    const borrowed = !later && !!this._config?.rules_from;
+    const as = showAs(this._config);
+    const later = as === "later";
+    const frame = as === "frame";
+    const borrowed = !!this._config?.rules_from;
+    const others = [...RULES.keys()].filter((k) => k !== this._config?.id);
     return [
+      // 1. How it shows.
       {
-        title: "e_content",
-        icon: "mdi:bell-badge-outline",
+        title: "ed_att_sec_show",
+        icon: "mdi:view-carousel-outline",
         fields: [
-          { name: "mode", label: "ed_att_mode", selector: { select: { mode: "dropdown", options: [
-            { value: "now", label: "ed_att_mode_now" },
+          { name: "show_as", label: "ed_att_show_as", selector: { select: { mode: "dropdown", options: [
+            { value: "horizontal", label: "ed_att_layout_horizontal" },
+            { value: "vertical", label: "ed_att_layout_vertical" },
+            { value: "frame", label: "ed_att_layout_frame" },
             { value: "later", label: "ed_att_mode_later" },
           ] } } },
-          ...(later
-            ? [{ name: "rules_from", label: "ed_att_rules_from", helper: "ed_att_rules_from_help", selector: { select: { mode: "dropdown", custom_value: true, options: [...RULES.keys()] } } }]
+          { name: "heading", label: frame ? "ed_att_heading_frame" : "ed_att_heading", helper: frame ? undefined : "ed_att_heading_help", selector: { text: {} } },
+          ...(frame
+            ? [
+                { name: "card", render: (value) => html`<materia-card-slot-editor
+                    .hass=${this.hass}
+                    .lovelace=${this.lovelace}
+                    .card=${value}
+                    .label=${"ed_att_frame_help"}
+                    @value-changed=${(e) => {
+                      e.stopPropagation();
+                      super._setField("card", e.detail.value || undefined);
+                    }}
+                  ></materia-card-slot-editor>` },
+                { name: "return_seconds", label: "ed_att_return", selector: { number: { min: 0, max: 600, step: 1, mode: "box" } } },
+              ]
+            : []),
+        ],
+      },
+      // 2. Which alerts.
+      {
+        title: "ed_att_items",
+        icon: "mdi:format-list-checks",
+        expanded: true,
+        fields: [
+          { name: "rules_from", label: later ? "ed_att_rules_from" : "ed_att_rules_from_now", helper: later ? "ed_att_rules_from_help" : "ed_att_rules_from_now_help", selector: { select: { mode: "dropdown", custom_value: true, options: others } } },
+          ...(later || borrowed
+            ? []
             : [
-                { name: "heading", label: "ed_att_heading", helper: "ed_att_heading_help", selector: { text: {} } },
+                { name: "items", render: (value) => this._itemsField(value) },
                 { name: "id", label: "ed_att_id", helper: "ed_att_id_help", selector: { text: {} } },
-                { name: "later_hours", label: "ed_att_later_hours", selector: { number: { min: 1, max: 168, step: 1, mode: "box" } } },
-                { name: "layout", label: "ed_att_layout", helper: "ed_att_layout_help", selector: { select: { mode: "dropdown", options: [
-                  { value: "horizontal", label: "ed_att_layout_horizontal" },
-                  { value: "vertical", label: "ed_att_layout_vertical" },
-                ] } } },
-                { name: "rules_from", label: "ed_att_rules_from", helper: "ed_att_rules_from_now_help", selector: { select: { mode: "dropdown", custom_value: true, options: [...RULES.keys()].filter((k) => k !== this._config?.id) } } },
               ]),
         ],
       },
+      // 3. Later.
       ...(later
         ? []
-        : [{ title: "ed_att_frame", icon: "mdi:card-multiple-outline", fields: [{ name: "card", render: (value) => html`<materia-card-slot-editor
-            .hass=${this.hass}
-            .lovelace=${this.lovelace}
-            .card=${value}
-            .label=${"ed_att_frame_help"}
-            @value-changed=${(e) => {
-              e.stopPropagation();
-              this._setField("card", e.detail.value || undefined);
-            }}
-          ></materia-card-slot-editor>` },
-          ...(this._config?.card ? [{ name: "return_seconds", label: "ed_att_return", selector: { number: { min: 0, max: 600, step: 1, mode: "box" } } }] : []),
-        ] }]),
-      ...(later || borrowed
-        ? []
-        : [{ title: "ed_att_items", icon: "mdi:format-list-checks", fields: [{ name: "items", render: (value) => this._itemsField(value) }] }]),
+        : [{ title: "ed_att_sec_later", icon: "mdi:clock-outline", fields: [
+            { name: "later_hours", label: "ed_att_later_hours", selector: { number: { min: 1, max: 168, step: 1, mode: "box" } } },
+          ] }]),
     ];
   }
 
@@ -219,7 +252,7 @@ class MateriaAttentionEditor extends SmartEditorBase {
               }}
             ></materia-conditions-field>`}
       @item-expanded=${(e) => this._previewItem(e.detail.index)}
-      addLabel=${t("ed_att_items", h)}
+      addLabel=${t("ed_att_add", h)}
       @value-changed=${(e) => {
         e.stopPropagation();
         this._setField("items", e.detail.value?.length ? e.detail.value : []);
