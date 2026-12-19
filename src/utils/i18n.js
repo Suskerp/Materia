@@ -439,7 +439,6 @@ export const STRINGS = {
   attention_title: { en: "Needs attention", nl: "Vraagt aandacht" },
   attention_show_all: { en: "Show all {n}", nl: "Toon alle {n}" },
   attention_back: { en: "Back", nl: "Terug" },
-  attention_returns: { en: "Goes back by itself after 10 seconds", nl: "Gaat na 10 seconden vanzelf terug" },
   attention_do: { en: "Do it", nl: "Doen" },
 
   /* ---- materia-weather-hero --------------------------------------------- */
