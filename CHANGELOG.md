@@ -8,6 +8,28 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.87.0 — 2026-12-19
+
+Needs attention can hold another card, and battery items take your own texts.
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **Needs attention: Frame.** Give the card one card to hold, such as the swipe card on a wall tablet. It then never hides.
+  - While something needs attention, a one-line strip with the most urgent item sits above the held card, with "+N" for the rest. When all is clear there is no strip and the held card has its full size.
+  - In a cell with a fixed number of rows the held card is scaled down to make room, so nothing in it is cut off or reflows.
+  - A tap anywhere on the strip swaps the held card for the full list on a sheet. A tap on an item there opens its details. The list closes by itself after "Close the list after" seconds (10 by default, 0 = never).
+  - The frame draws no surface of its own; only the open list sits on a sheet.
+- **Batteries: own name or text per battery (optional).** Pick a battery and give it your own name, your own detail line, or both. "{value}" in the detail line stands for the percentage.
+
+### Changed
+
+- **Batteries: cleaner names.** A battery sensor without a device drops everything from "battery" onwards ("Venetian Blind Battery latest value" reads "Venetian Blind").
+- **Batteries: a new item starts with a list you pick.** "Watch every battery device" is off for a new Batteries item. Existing items keep their setting.
+
 ## 0.86.1 — 2026-12-19
 
 Needs attention, Batteries: no phones or tablets, and a device's own "critical" counts.
