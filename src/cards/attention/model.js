@@ -60,6 +60,7 @@ export function activeItems(items, hass, vacuumAlerts = () => [], now = Date.now
         // The device's own "critical" flag outranks the item's level.
         level: b.critical ? "urgent" : LEVELS.includes(item.level) ? item.level : "warning",
         name: b.name,
+        secondary: b.secondary,
         battery: b.value,
         critical: b.critical,
         icon: b.critical ? "mdi:battery-alert-variant-outline" : item.icon || "mdi:battery-low",
@@ -133,7 +134,7 @@ export function batteryEntities(hass) {
 function batteryName(hass, id) {
   const device = hass.devices?.[hass.entities?.[id]?.device_id];
   return device?.name_by_user || device?.name
-    || String(hass.states[id]?.attributes?.friendly_name ?? id).replace(/\s*(battery|batterij)(\s+level)?$/i, "");
+    || String(hass.states[id]?.attributes?.friendly_name ?? id).replace(/\s*(battery|batterij)\b.*$/i, "");
 }
 
 /**
@@ -147,6 +148,8 @@ function batteryName(hass, id) {
  *    whatever the % says;
  *  - with only a flag: low while it is on.
  * `for_minutes` works as on a rule, per battery.
+ * `custom`: [{ entity, name, secondary }] replaces the name and the detail
+ * line of one battery; "{value}" in the detail stands for its "12 %".
  */
 export function lowBatteries(item, hass, now = Date.now()) {
   const watched = item.all === false
@@ -157,7 +160,8 @@ export function lowBatteries(item, hass, now = Date.now()) {
   const devices = new Map();
   for (const id of watched) {
     const key = hass.entities?.[id]?.device_id ?? id;
-    const d = devices.get(key) ?? { percent: null, value: null, flag: null };
+    const d = devices.get(key) ?? { percent: null, value: null, flag: null, ids: [] };
+    d.ids.push(id);
     const st = hass.states[id];
     if (id.startsWith("binary_sensor.")) {
       if (st.state === "on" && held(id)) d.flag ??= id;
@@ -173,7 +177,9 @@ export function lowBatteries(item, hass, now = Date.now()) {
     const low = d.percent != null ? d.value < below && held(d.percent) : d.flag != null;
     if (!critical && !low) continue;
     const entity = d.percent ?? d.flag;
-    out.push({ entity, name: batteryName(hass, entity), value: d.value, critical });
+    // Your own words for this battery, set on any of its entities.
+    const own = (Array.isArray(item.custom) ? item.custom : []).find((c) => d.ids.includes(c?.entity)) ?? {};
+    out.push({ entity, name: own.name || batteryName(hass, entity), secondary: own.secondary || "", value: d.value, critical });
   }
   return out.sort((a, b) => b.critical - a.critical || (a.value ?? -1) - (b.value ?? -1));
 }

@@ -8,6 +8,10 @@ import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { DragScroll } from "../../utils/drag-scroll.js";
 import { PressController } from "../../utils/press.js";
+import { loadCardHelpers } from "../../styles/shared.js";
+
+/** Frame: the list goes back to the held card after this long without a touch. */
+const RETURN_MS = 10000;
 
 const LATER_KEY = "materia_attention_later";
 const SYNC = "materia-attention-sync";
@@ -51,6 +55,13 @@ export const PREVIEW_EVENT = "materia-attention-preview";
  *   id:          a name, so a second copy can use these rules
  *   Put-off items stay at the end of the carousel, in neutral colours with
  *   "Show now", as long as anything is still active.
+ *   card:        FRAME. The card holds this one card (a swipe card on a wall
+ *                tablet) and never hides. While something needs attention a
+ *                one-line strip of the most urgent item sits above it, with
+ *                "+N" for the rest; in a fixed-height cell the held card is
+ *                scaled down to make room instead of being cut off. "+N"
+ *                swaps the held card for the full list on a sheet, which
+ *                goes back by itself.
  *   mode: later  the second copy (rules_from: <id>), placed lower on the page:
  *                it shows only when everything has been put off (the main card
  *                then hides), and hides again when something comes up.
@@ -64,6 +75,7 @@ class MateriaAttention extends ActionMixin(LitElement) {
     preview: { type: Boolean },
     _later: { state: true },
     _page: { state: true },
+    _open: { state: true },
   };
 
   static styles = styles;
@@ -81,6 +93,8 @@ class MateriaAttention extends ActionMixin(LitElement) {
   setConfig(config) {
     this.config = { items: [], ...config };
     this.classList.toggle("vertical", config.layout === "vertical");
+    this.classList.toggle("frame-host", !!config.card);
+    this._makeChild();
     if (config.id) {
       RULES.set(config.id, this.config.items);
       window.dispatchEvent(new Event(SYNC));
@@ -117,6 +131,59 @@ class MateriaAttention extends ActionMixin(LitElement) {
 
   get _vertical() {
     return this.config.layout === "vertical";
+  }
+
+  /* ---- frame: one held card, the alerts above it ---- */
+
+  async _makeChild() {
+    const cfg = this.config.card;
+    const key = cfg ? JSON.stringify(cfg) : "";
+    if (key === this._childKey) return;
+    this._childKey = key;
+    if (!cfg) {
+      this._childEl = null;
+      return;
+    }
+    const helpers = await loadCardHelpers();
+    if (key !== this._childKey) return;
+    try {
+      const el = await helpers.createCardElement(cfg);
+      if (key !== this._childKey) return;
+      el.hass = this.hass;
+      this._childEl = el;
+    } catch (_) {
+      this._childEl = null;
+    }
+    this.requestUpdate();
+  }
+
+  /** A cell with a set number of rows: the held card is scaled, not squeezed. */
+  get _fixedHeight() {
+    const rows = this.config.grid_options?.rows;
+    return rows != null && rows !== "" && Number.isFinite(Number(rows));
+  }
+
+  /** Scale the held card so it and the strip fit the cell together. */
+  _fit() {
+    const scaled = this.renderRoot?.querySelector(".scaled");
+    if (!scaled) return;
+    const strip = this.renderRoot.querySelector(".strip");
+    const height = this.clientHeight;
+    if (!this._fixedHeight || !(height > 0)) {
+      scaled.style.height = "";
+      scaled.style.transform = "";
+      return;
+    }
+    const used = strip ? strip.offsetHeight + 8 : 0;
+    scaled.style.height = `${height}px`;
+    scaled.style.transform = used ? `scale(${Math.max(0.5, (height - used) / height).toFixed(4)})` : "";
+  }
+
+  _setOpen(open, e) {
+    e?.stopPropagation();
+    this._open = open;
+    clearTimeout(this._returnTimer);
+    if (open) this._returnTimer = setTimeout(() => { this._open = false; }, RETURN_MS);
   }
 
   get _laterMode() {
@@ -240,6 +307,8 @@ class MateriaAttention extends ActionMixin(LitElement) {
     // must keep listening, or it never hears that it should come back (the
     // put-off copy, the main card once something is shown again).
     window.removeEventListener(PREVIEW_EVENT, this._onPreview);
+    clearTimeout(this._returnTimer);
+    this._resize?.disconnect();
     if (!this.hidden) {
       clearTimeout(this._laterTimer);
       clearTimeout(this._forTimer);
@@ -259,8 +328,15 @@ class MateriaAttention extends ActionMixin(LitElement) {
       this._resolveTemplateValue(`n${i}`, item?.name);
       this._resolveTemplateValue(`s${i}`, item?.secondary);
     });
+    if (this._childEl && changed.has("hass")) this._childEl.hass = this.hass;
+    if (this.config.card) {
+      this._resize ??= new ResizeObserver(() => this._fit());
+      this._resize.observe(this);
+      this._fit();
+    }
     const count = this._items.length;
-    const hide = !this.preview && count === 0;
+    // A frame always shows: it holds another card.
+    const hide = !this.preview && count === 0 && !this.config.card;
     if (hide !== this.hidden) {
       this.hidden = hide;
       // The class too: a swipe card (simple-swipe-card) drops a slide whose card has it.
@@ -271,6 +347,8 @@ class MateriaAttention extends ActionMixin(LitElement) {
 
   _text(item, field) {
     // A low battery: the device, then "Battery 12 %", "Battery almost empty · 8 %" or "Battery low".
+    if (item.key[0] === "b" && field === "s" && item.entity && item.secondary)
+      return item.secondary.replace("{value}", item.battery == null ? "" : `${Math.round(item.battery)} %`).trim();
     if (item.key[0] === "b" && field === "s" && item.entity)
       return item.battery == null
         ? t("attention_battery_low", this.hass)
@@ -334,9 +412,50 @@ class MateriaAttention extends ActionMixin(LitElement) {
     return (this.__drag ??= new DragScroll({ snap: true }));
   }
 
+  _itemTpl(i, only, extra = "") {
+    const label = this._label(i);
+    const secondary = i.off ? this._until(i) : this._text(i, "s");
+    return html`<div class="page item ${extra} ${i.off ? "off" : i.level} ${only ? "only" : ""}" @click=${() => !this._dragger.didDrag() && this._tap(i)}>
+      <span class="badge"><ha-icon .icon=${i.icon || this.hass.states[i.entity]?.attributes?.icon || "mdi:alert-circle-outline"}></ha-icon></span>
+      <span class="body"><span class="name">${this._text(i, "n")}</span>${secondary ? html`<span class="detail">${secondary}</span>` : nothing}</span>
+      <div class="acts">${label ? html`<button class="act" @click=${(e) => this._quick(e, i)}>${label}</button>` : nothing}${i.action2 ? html`<button class="act second" @click=${(e) => { e.stopPropagation(); this._handleAction(i.action2); }}>${i.action2_label || t("attention_do", this.hass)}</button>` : nothing}${i.later || i.off ? this._laterBtn(i) : nothing}</div>
+    </div>`;
+  }
+
+  _renderFrame(items) {
+    const active = items.filter((i) => !i.off);
+    const top = active[0];
+    const open = !!this._open && items.length > 0;
+    const title = String(this.config.heading || t("attention_title", this.hass)).replace("{n}", active.length);
+    return html`<div class="frame ${this._fixedHeight ? "fixed" : ""} ${open ? "open" : ""}">
+      ${top && !open
+        ? html`<div class="strip item ${top.level}" @click=${() => this._tap(top)}>
+            <span class="badge"><ha-icon .icon=${top.icon || this.hass.states[top.entity]?.attributes?.icon || "mdi:alert-circle-outline"}></ha-icon></span>
+            <span class="body"><span class="name">${this._text(top, "n")}</span>${this._text(top, "s") ? html`<span class="detail">${this._text(top, "s")}</span>` : nothing}</span>
+            ${active.length > 1 || items.length > active.length
+              ? html`<button class="act later more" aria-label=${t("attention_show_all", this.hass, { n: items.length })} @click=${(e) => this._setOpen(true, e)}>${active.length > 1 ? `+${active.length - 1}` : ""}<ha-icon icon="mdi:chevron-right"></ha-icon></button>`
+              : top.later ? this._laterBtn(top) : nothing}
+          </div>`
+        : nothing}
+      <div class="fit"><div class="scaled">${this._childEl ?? nothing}</div></div>
+      ${open
+        ? html`<div class="sheet" @pointerdown=${() => this._setOpen(true)}>
+            <div class="sheet-head">
+              <span class="sheet-title">${title}</span>
+              ${active.length ? html`<span class="count ${top.level}">${active.length}</span>` : nothing}
+              <button class="close" aria-label=${t("attention_back", this.hass)} @click=${(e) => this._setOpen(false, e)}><ha-icon icon="mdi:close"></ha-icon></button>
+            </div>
+            <div class="list">${items.map((i) => this._itemTpl(i, true, "row"))}</div>
+            <div class="returns">${t("attention_returns", this.hass)}</div>
+          </div>`
+        : nothing}
+    </div>`;
+  }
+
   render() {
     if (!this.hass || !this.config) return nothing;
     const items = this._items;
+    if (this.config.card) return this._renderFrame(items);
     if (!items.length)
       return this.preview
         ? html`<ha-card><div class="empty"><ha-icon icon="mdi:check-circle-outline"></ha-icon>${t("attention_none", this.hass)}</div></ha-card>`
@@ -354,15 +473,7 @@ class MateriaAttention extends ActionMixin(LitElement) {
         const p = vertical ? this._nearest(e.currentTarget) : Math.round(e.currentTarget.scrollLeft / (e.currentTarget.firstElementChild?.offsetWidth + 8 || 1));
         if (p !== this._page) this._page = p;
       }}>
-        ${items.map((i) => {
-          const label = this._label(i);
-          const secondary = i.off ? this._until(i) : this._text(i, "s");
-          return html`<div class="page item ${i.off ? "off" : i.level} ${items.length === 1 ? "only" : ""}" @click=${() => !this._dragger.didDrag() && this._tap(i)}>
-            <span class="badge"><ha-icon .icon=${i.icon || this.hass.states[i.entity]?.attributes?.icon || "mdi:alert-circle-outline"}></ha-icon></span>
-            <span class="body"><span class="name">${this._text(i, "n")}</span>${secondary ? html`<span class="detail">${secondary}</span>` : nothing}</span>
-            <div class="acts">${label ? html`<button class="act" @click=${(e) => this._quick(e, i)}>${label}</button>` : nothing}${i.action2 ? html`<button class="act second" @click=${(e) => { e.stopPropagation(); this._handleAction(i.action2); }}>${i.action2_label || t("attention_do", this.hass)}</button>` : nothing}${i.later || i.off ? this._laterBtn(i) : nothing}</div>
-          </div>`;
-        })}
+        ${items.map((i) => this._itemTpl(i, items.length === 1))}
       </div>
       ${items.length > 1
         ? html`<div class="dots ${vertical ? "side" : ""}" aria-hidden="true">${items.map((i, n) => html`<span class="pip ${i.off ? "off" : i.level} ${n === page ? "on" : ""}"></span>`)}</div>`

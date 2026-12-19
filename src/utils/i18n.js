@@ -436,6 +436,10 @@ export const STRINGS = {
   attention_battery_low: { en: "Battery low", nl: "Batterij zwak" },
   attention_battery_sample: { en: "Low batteries show here, one item each", nl: "Lege batterijen verschijnen hier, elk apart" },
   attention_vacuum_sample: { en: "Its errors, worn parts and water tanks show here when there are any", nl: "Zijn fouten, versleten onderdelen en watertanks verschijnen hier zodra er zijn" },
+  attention_title: { en: "Needs attention", nl: "Vraagt aandacht" },
+  attention_show_all: { en: "Show all {n}", nl: "Toon alle {n}" },
+  attention_back: { en: "Back", nl: "Terug" },
+  attention_returns: { en: "Goes back by itself after 10 seconds", nl: "Gaat na 10 seconden vanzelf terug" },
   attention_do: { en: "Do it", nl: "Doen" },
 
   /* ---- materia-weather-hero --------------------------------------------- */
