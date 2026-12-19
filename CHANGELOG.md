@@ -8,6 +8,25 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.87.2 — 2026-12-19
+
+Needs attention: a clearer editor.
+
+### Breaking changes
+
+None. A frame saved by 0.87.0 or 0.87.1 keeps working as it is.
+
+### Changed
+
+- **Needs attention: the editor is reorganised into three sections.**
+  - **How it shows.** One "Show as" choice: a carousel, a list, a strip above another card, or only what was put off. The heading sits below it, and for the strip the card to hold and "Close the list after".
+  - **Alerts.** "Use the alerts of another card (empty = this card's own)", the list of alerts, and the name of this card.
+  - **Later.** The default number of hours.
+- **"Rules" are called "Alerts"**, and the kinds read "One alert, with a condition", "Robot vacuum" and "Batteries".
+- **Batteries:** the optional own names come last, after the settings every item needs.
+- **The put-off copy can edit its heading.**
+- The strip is stored as `layout: frame`. Switching "Show as" away from it keeps the held card, so switching back brings it back.
+
 ## 0.87.1 — 2026-12-19
 
 Frame: the held card keeps its full width.
