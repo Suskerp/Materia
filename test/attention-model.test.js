@@ -101,6 +101,12 @@ test("a battery item gives one entry per low battery, emptiest first", async () 
   assert.deepEqual(names({ type: "battery", all: false, entities: ["sensor.remote_battery", "sensor.door_battery", "sensor.gone"] }), [["Living room remote", 12, false]]);
   // A phone picked by hand is still watched.
   assert.deepEqual(names({ type: "battery", all: false, entities: ["sensor.phone_battery_level"] }), [["Phone", 3, false]]);
+  // Own words for one battery, set on any of its entities; the others keep theirs.
+  const own = lowBatteries({ type: "battery", custom: [{ entity: "binary_sensor.remote_low", name: "TV remote", secondary: "AAA · {value}" }, { entity: "sensor.plant_battery", name: "Ficus" }] }, hass);
+  assert.deepEqual(own.map((b) => [b.name, b.secondary]), [["TV remote", "AAA · {value}"], ["Thermostat", ""], ["Ficus", ""]]);
+  hass.states["sensor.blind_battery_latest_value"] = bat("4", { friendly_name: "Venetian Blind Battery latest value" });
+  assert.equal(lowBatteries({ type: "battery", all: false, entities: ["sensor.blind_battery_latest_value"] }, hass)[0].name, "Venetian Blind");
+  delete hass.states["sensor.blind_battery_latest_value"];
   const out = activeItems([{ type: "battery", level: "info", later: true, all: false, entities: ["sensor.plant_battery", "sensor.remote_battery", "binary_sensor.remote_low"] }], hass);
   assert.deepEqual(out.map((i) => [i.key, i.level, i.later_key, i.battery]), [
     ["b0-sensor.remote_battery", "urgent", "battery:sensor.remote_battery", 12],

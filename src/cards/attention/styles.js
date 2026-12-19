@@ -207,6 +207,152 @@ export const styles = [
       width: 6px;
       height: 18px;
     }
+    /* ---- frame: one held card, the alerts above it. The frame itself draws
+       nothing: no surface, no padding. Only the open list sits on a sheet. */
+    :host(.frame-host) {
+      height: 100%;
+    }
+    .frame {
+      position: relative;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .fit {
+      flex: 1;
+      min-height: 0;
+    }
+    .scaled > * {
+      display: block;
+      height: 100%;
+    }
+    /* A fixed cell: the held card keeps the cell's full height and is scaled
+       down from the top, so nothing in it reflows or is cut off. */
+    .frame.fixed .fit {
+      position: relative;
+    }
+    .frame.fixed .scaled {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      transform-origin: top center;
+      transition: transform var(--md-sys-motion-expressive-default-spatial);
+    }
+    .frame.open .fit {
+      visibility: hidden;
+    }
+    .item.strip {
+      width: 100%;
+      min-height: 56px;
+      flex-direction: row;
+      align-items: center;
+      padding: 8px 8px 8px 12px;
+      border-radius: 28px;
+    }
+    .item.strip .badge,
+    .item.row .badge {
+      flex: none;
+      width: 40px;
+      height: 40px;
+    }
+    .item.strip .body,
+    .item.row .body {
+      flex: 1;
+    }
+    .item.strip .name {
+      font-size: 15px;
+      line-height: 20px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .act.more {
+      flex: none;
+      height: 44px;
+      padding: 0 8px 0 14px;
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      font-weight: 700;
+      --mdc-icon-size: 20px;
+    }
+    .sheet {
+      position: absolute;
+      inset: 0;
+      box-sizing: border-box;
+      padding: 16px 16px 8px;
+      border-radius: 36px;
+      background: var(--md-sys-color-surface-container, var(--at-surface));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-left: 4px;
+    }
+    .sheet-title {
+      font-size: 22px;
+      line-height: 28px;
+      font-weight: 600;
+    }
+    .count {
+      min-width: 28px;
+      height: 28px;
+      box-sizing: border-box;
+      padding: 0 10px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: var(--b);
+      color: var(--on-b);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .close {
+      margin-left: auto;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: 22px;
+      display: grid;
+      place-items: center;
+      background: color-mix(in srgb, var(--md-sys-color-on-surface, #888) 10%, transparent);
+      color: inherit;
+      cursor: pointer;
+      --mdc-icon-size: 20px;
+    }
+    .list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: none;
+    }
+    .item.row {
+      width: 100%;
+      flex-direction: row;
+      align-items: center;
+      gap: 14px;
+    }
+    .returns {
+      text-align: center;
+      font-size: 13px;
+      line-height: 28px;
+      opacity: 0.7;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .frame.fixed .scaled {
+        transition: none;
+      }
+    }
     .empty {
       display: flex;
       align-items: center;
