@@ -58,7 +58,8 @@ export const PREVIEW_EVENT = "materia-attention-preview";
  *                one-line strip of the most urgent item sits above it, with
  *                "+N" for the rest; a tap anywhere on the strip opens the
  *                list, where a tap on an item opens its details; in a fixed-height cell the held card is
- *                scaled down to make room instead of being cut off. The strip
+ *                scaled down to make room instead of being cut off, at its full
+ *                width. The strip
  *                swaps the held card for the full list on a sheet, which
  *                goes back by itself after `return_seconds` (10; 0 = never).
  *   mode: later  the second copy (rules_from: <id>), placed lower on the page:
@@ -170,12 +171,17 @@ class MateriaAttention extends ActionMixin(LitElement) {
     const height = this.clientHeight;
     if (!this._fixedHeight || !(height > 0)) {
       scaled.style.height = "";
+      scaled.style.width = "";
       scaled.style.transform = "";
       return;
     }
     const used = strip ? strip.offsetHeight + 8 : 0;
+    const scale = used ? Math.max(0.5, (height - used) / height) : 1;
     scaled.style.height = `${height}px`;
-    scaled.style.transform = used ? `scale(${Math.max(0.5, (height - used) / height).toFixed(4)})` : "";
+    // Laid out that much WIDER, so that once scaled it is exactly as wide as
+    // the cell again: its edges stay in line with the strip above it.
+    scaled.style.width = scale < 1 ? `${(100 / scale).toFixed(3)}%` : "";
+    scaled.style.transform = scale < 1 ? `scale(${scale.toFixed(4)})` : "";
     // Animate only later changes (an alert coming or going), not the first layout.
     if (!this._fitted) requestAnimationFrame(() => { this._fitted = true; scaled.classList.add("ready"); });
     else scaled.classList.add("ready");

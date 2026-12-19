@@ -8,6 +8,18 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.87.1 — 2026-12-19
+
+Frame: the held card keeps its full width.
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- **Needs attention, Frame: full width while scaled.** With an alert showing, the held card was scaled evenly, so it also became narrower and its edges no longer lined up with the strip above it. It is now laid out wider first, and after scaling it is exactly as wide as the cell.
+
 ## 0.87.0 — 2026-12-19
 
 Needs attention can hold another card, and battery items take your own texts.

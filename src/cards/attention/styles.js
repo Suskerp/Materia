@@ -235,9 +235,9 @@ export const styles = [
     .frame.fixed .scaled {
       position: absolute;
       left: 0;
-      right: 0;
       top: 0;
-      transform-origin: top center;
+      width: 100%;
+      transform-origin: top left;
     }
     .frame.fixed .scaled.ready {
       transition: transform var(--md-sys-motion-expressive-default-spatial);
