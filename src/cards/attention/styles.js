@@ -238,6 +238,8 @@ export const styles = [
       right: 0;
       top: 0;
       transform-origin: top center;
+    }
+    .frame.fixed .scaled.ready {
       transition: transform var(--md-sys-motion-expressive-default-spatial);
     }
     .frame.open .fit {
@@ -289,6 +291,24 @@ export const styles = [
       display: flex;
       flex-direction: column;
       gap: 12px;
+    }
+    .sheet {
+      animation: sheet-in 0.2s ease-out;
+    }
+    @keyframes sheet-in {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+    }
+    .act,
+    .close {
+      outline: none;
+    }
+    .act:focus-visible,
+    .close:focus-visible {
+      outline: 2px solid var(--md-sys-color-primary, currentColor);
+      outline-offset: 2px;
     }
     .sheet-head {
       display: flex;
@@ -343,8 +363,11 @@ export const styles = [
       gap: 14px;
     }
     @media (prefers-reduced-motion: reduce) {
-      .frame.fixed .scaled {
+      .frame.fixed .scaled.ready {
         transition: none;
+      }
+      .sheet {
+        animation: none;
       }
     }
     .empty {

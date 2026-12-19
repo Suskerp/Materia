@@ -164,7 +164,9 @@ class MateriaAttention extends ActionMixin(LitElement) {
   /** Scale the held card so it and the strip fit the cell together. */
   _fit() {
     const scaled = this.renderRoot?.querySelector(".scaled");
-    if (!scaled) return;
+    // While the list is open the held card is out of sight: leave its size
+    // alone, or it would be seen growing and shrinking back on close.
+    if (!scaled || this._open) return;
     const strip = this.renderRoot.querySelector(".strip");
     const height = this.clientHeight;
     if (!this._fixedHeight || !(height > 0)) {
@@ -175,10 +177,15 @@ class MateriaAttention extends ActionMixin(LitElement) {
     const used = strip ? strip.offsetHeight + 8 : 0;
     scaled.style.height = `${height}px`;
     scaled.style.transform = used ? `scale(${Math.max(0.5, (height - used) / height).toFixed(4)})` : "";
+    // Animate only later changes (an alert coming or going), not the first layout.
+    if (!this._fitted) requestAnimationFrame(() => { this._fitted = true; scaled.classList.add("ready"); });
+    else scaled.classList.add("ready");
   }
 
   _setOpen(open, e) {
     e?.stopPropagation();
+    // A tap must not leave a focus ring behind on a button that is about to go.
+    if (e?.type === "click" && e.detail > 0) e.currentTarget?.blur?.();
     this._open = open;
     clearTimeout(this._returnTimer);
     // `return_seconds`: back to the held card after this long without a touch
