@@ -8,6 +8,21 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.86.0 — 2026-12-19
+
+Needs attention: one item that watches every battery.
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **Needs attention: Batteries.** A third kind of item, next to a rule and a robot vacuum. One item watches many batteries and shows a card for each low one, emptiest first: the device's name with "Battery 12 %", or "Battery low" for a device that only reports a low flag.
+  - **Watch every battery device** is on by default, with a list to leave some out (phones, tablets and robots run low all the time). Switched off, you pick the batteries yourself.
+  - **Low below (%)**, 20 by default. A device that reports both a percentage and a low flag is judged by its percentage alone. Hidden entities are skipped.
+  - The settings a rule has apply here too: for at least N minutes, level, icon, and Later with its hours. Later is remembered per battery.
+
 ## 0.85.6 — 2026-12-15
 
 Robot vacuum: Ecovacs error codes say what to do.
