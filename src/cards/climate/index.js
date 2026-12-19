@@ -5,6 +5,7 @@ import { motionTokens } from "../../utils/motion.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
+import { sensorAverage } from "../../utils/sensor-average.js";
 
 class MateriaClimate extends ActionMixin(LitElement) {
   /** Holds the pressed shape on touch (see utils/press.js). */
@@ -53,18 +54,14 @@ class MateriaClimate extends ActionMixin(LitElement) {
     return this._entity?.attributes?.temperature;
   }
 
+  /** One sensor or several (their average); none readable: the device's own. */
   get _currentTemp() {
-    if (this.config.temperature_entity) {
-      return this.hass?.states[this.config.temperature_entity]?.state;
-    }
-    return this._entity?.attributes?.current_temperature;
+    return sensorAverage(this.hass, this.config.temperature_entity)
+      ?? this._entity?.attributes?.current_temperature;
   }
 
   get _humidity() {
-    if (this.config.humidity_entity) {
-      return this.hass?.states[this.config.humidity_entity]?.state;
-    }
-    return undefined;
+    return sensorAverage(this.hass, this.config.humidity_entity) ?? undefined;
   }
 
   get _outdoorTemp() {

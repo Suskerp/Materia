@@ -8,6 +8,22 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.88.1 — 2026-12-19
+
+Climate card: several sensors here too.
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **Climate card: several temperature or humidity sensors.** The compact climate card takes a list, as the climate panel does since 0.88.0, and shows the average.
+
+### Fixed
+
+- **Climate card: a sensor's reading is rounded to one decimal**, and a sensor that is unavailable is left out instead of being printed as text.
+
 ## 0.88.0 — 2026-12-19
 
 Climate panel: the current temperature can be the average of several sensors.
