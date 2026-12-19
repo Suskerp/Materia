@@ -56,8 +56,9 @@ export const PREVIEW_EVENT = "materia-attention-preview";
  *   card:        FRAME. The card holds this one card (a swipe card on a wall
  *                tablet) and never hides. While something needs attention a
  *                one-line strip of the most urgent item sits above it, with
- *                "+N" for the rest; in a fixed-height cell the held card is
- *                scaled down to make room instead of being cut off. "+N"
+ *                "+N" for the rest; a tap anywhere on the strip opens the
+ *                list, where a tap on an item opens its details; in a fixed-height cell the held card is
+ *                scaled down to make room instead of being cut off. The strip
  *                swaps the held card for the full list on a sheet, which
  *                goes back by itself after `return_seconds` (10; 0 = never).
  *   mode: later  the second copy (rules_from: <id>), placed lower on the page:
@@ -164,9 +165,7 @@ class MateriaAttention extends ActionMixin(LitElement) {
   /** Scale the held card so it and the strip fit the cell together. */
   _fit() {
     const scaled = this.renderRoot?.querySelector(".scaled");
-    // While the list is open the held card is out of sight: leave its size
-    // alone, or it would be seen growing and shrinking back on close.
-    if (!scaled || this._open) return;
+    if (!scaled) return;
     const strip = this.renderRoot.querySelector(".strip");
     const height = this.clientHeight;
     if (!this._fixedHeight || !(height > 0)) {
@@ -436,12 +435,23 @@ class MateriaAttention extends ActionMixin(LitElement) {
     const open = !!this._open && items.length > 0;
     const title = String(this.config.heading || t("attention_title", this.hass)).replace("{n}", active.length);
     return html`<div class="frame ${this._fixedHeight ? "fixed" : ""} ${open ? "open" : ""}">
-      ${top && !open
-        ? html`<div class="strip item ${top.level}" @click=${() => this._tap(top)}>
+      ${top
+        ? html`<div
+            class="strip item ${top.level}"
+            role="button"
+            tabindex=${open ? "-1" : "0"}
+            aria-label=${t("attention_show_all", this.hass, { n: items.length })}
+            @click=${(e) => this._setOpen(true, e)}
+            @keydown=${(e) => {
+              if (e.key !== "Enter" && e.key !== " ") return;
+              e.preventDefault();
+              this._setOpen(true, e);
+            }}
+          >
             <span class="badge"><ha-icon .icon=${top.icon || this.hass.states[top.entity]?.attributes?.icon || "mdi:alert-circle-outline"}></ha-icon></span>
             <span class="body"><span class="name">${this._text(top, "n")}</span>${this._text(top, "s") ? html`<span class="detail">${this._text(top, "s")}</span>` : nothing}</span>
             ${active.length > 1 || items.length > active.length
-              ? html`<button class="act later more" aria-label=${t("attention_show_all", this.hass, { n: items.length })} @click=${(e) => this._setOpen(true, e)}>${active.length > 1 ? `+${active.length - 1}` : ""}<ha-icon icon="mdi:chevron-right"></ha-icon></button>`
+              ? html`<span class="act later more" aria-hidden="true">${active.length > 1 ? `+${active.length - 1}` : ""}<ha-icon icon="mdi:chevron-right"></ha-icon></span>`
               : top.later ? this._laterBtn(top) : nothing}
           </div>`
         : nothing}
