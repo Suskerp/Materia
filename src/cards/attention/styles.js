@@ -242,8 +242,15 @@ export const styles = [
     .frame.fixed .scaled.ready {
       transition: transform var(--md-sys-motion-expressive-default-spatial);
     }
+    /* The list opens OVER the strip and the held card, which both stay exactly
+       where they are: nothing behind the sheet moves. Opacity, not visibility:
+       a held card can set visibility on its own children. */
+    .fit {
+      transition: opacity 0.2s ease-out;
+    }
     .frame.open .fit {
-      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
     }
     .item.strip {
       width: 100%;
@@ -305,6 +312,10 @@ export const styles = [
     .close {
       outline: none;
     }
+    .item.strip {
+      outline: none;
+    }
+    .item.strip:focus-visible,
     .act:focus-visible,
     .close:focus-visible {
       outline: 2px solid var(--md-sys-color-primary, currentColor);
@@ -368,6 +379,9 @@ export const styles = [
       }
       .sheet {
         animation: none;
+      }
+      .fit {
+        transition: none;
       }
     }
     .empty {
