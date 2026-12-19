@@ -8,6 +8,19 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.86.1 — 2026-12-19
+
+Needs attention, Batteries: no phones or tablets, and a device's own "critical" counts.
+
+### Breaking changes
+
+- **Needs attention, Batteries: a device's low flag now makes it urgent.** In 0.86.0 a device that reports both a percentage and a low flag was judged by its percentage alone. Its flag now counts as well: while it is on, the device shows as urgent, whatever the percentage and the item's own level.
+
+### Changed
+
+- **Batteries: phones, tablets and wall panels are left out of "every battery".** Devices from the companion app, Browser Mod and Fully Kiosk, and Kiosk Satellite tablets, are skipped: they run low every day or sit on a charger. Picked by hand (with "Watch every battery device" off), they are still watched.
+- **Batteries: critical.** A device with a percentage and a low flag of its own, such as a door lock's "battery critical", shows as urgent with "Battery almost empty · 8 %" while that flag is on. Critical batteries come first.
+
 ## 0.86.0 — 2026-12-19
 
 Needs attention: one item that watches every battery.

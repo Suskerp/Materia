@@ -57,10 +57,12 @@ export function activeItems(items, hass, vacuumAlerts = () => [], now = Date.now
       out.push(...lowBatteries(item, hass, now).map((b) => ({
         key: `b${index}-${b.entity}`,
         index,
-        level: LEVELS.includes(item.level) ? item.level : "warning",
+        // The device's own "critical" flag outranks the item's level.
+        level: b.critical ? "urgent" : LEVELS.includes(item.level) ? item.level : "warning",
         name: b.name,
         battery: b.value,
-        icon: item.icon || "mdi:battery-low",
+        critical: b.critical,
+        icon: b.critical ? "mdi:battery-alert-variant-outline" : item.icon || "mdi:battery-low",
         entity: b.entity,
         later: item.later,
         later_hours: item.later_hours,
@@ -108,10 +110,22 @@ export function findRules(config, id) {
 const isBattery = (id, st) =>
   (id.startsWith("sensor.") || id.startsWith("binary_sensor.")) && st?.attributes?.device_class === "battery";
 
-/** Every battery entity Home Assistant shows: sensors (a %) and binary sensors (on = low). */
+/** Phones, tablets and wall panels: the companion app, a browser registered
+ *  with Browser Mod, Fully Kiosk, and a Kiosk Satellite tablet (an ESPHome
+ *  device, so known by its manufacturer). */
+const SCREEN_PLATFORMS = ["mobile_app", "browser_mod", "fully_kiosk"];
+const isScreen = (hass, id) => {
+  const entry = hass.entities?.[id];
+  return SCREEN_PLATFORMS.includes(entry?.platform) || /kiosk/i.test(hass.devices?.[entry?.device_id]?.manufacturer ?? "");
+};
+
+/** Every battery entity Home Assistant shows: sensors (a %) and binary sensors
+ *  (on = low). Phones, tablets and wall panels are left out: they run low
+ *  every day or sit on a charger, and their owner already knows. Picked by
+ *  hand (`all` off), they are still watched. */
 export function batteryEntities(hass) {
   return Object.keys(hass?.states ?? {})
-    .filter((id) => isBattery(id, hass.states[id]) && !hass.entities?.[id]?.hidden)
+    .filter((id) => isBattery(id, hass.states[id]) && !hass.entities?.[id]?.hidden && !isScreen(hass, id))
     .sort();
 }
 
@@ -123,11 +137,15 @@ function batteryName(hass, id) {
 }
 
 /**
- * The low batteries of a `type: battery` item, emptiest first:
- * [{ entity, name, value }] with `value` the % (null for a binary sensor).
+ * The low batteries of a `type: battery` item, most pressing first:
+ * [{ entity, name, value, critical }] with `value` the % (null when the
+ * device only has a low flag).
  * `all` (the default) watches every battery but `exclude`; switched off, only
- * `entities`. A sensor is low under `below` % (20), a binary sensor when on.
- * One entry per device: a device with both kinds is judged by its % alone.
+ * `entities`. One entry per device:
+ *  - with a %: low under `below` % (20), and CRITICAL while its own low flag
+ *    (a battery binary sensor, as a door lock's "battery critical") is on,
+ *    whatever the % says;
+ *  - with only a flag: low while it is on.
  * `for_minutes` works as on a rule, per battery.
  */
 export function lowBatteries(item, hass, now = Date.now()) {
@@ -135,17 +153,27 @@ export function lowBatteries(item, hass, now = Date.now()) {
     ? (item.entities ?? []).filter((id) => hass?.states?.[id])
     : batteryEntities(hass).filter((id) => !(item.exclude ?? []).includes(id));
   const below = Number.isFinite(Number(item.below)) && item.below !== "" && item.below != null ? Number(item.below) : 20;
-  const deviceOf = (id) => hass.entities?.[id]?.device_id ?? id;
-  const percent = (id) => (id.startsWith("sensor.") && hass.states[id].state !== "" ? Number(hass.states[id].state) : NaN);
-  // A device that reports a % is judged by it alone, not by its low flag too.
-  const hasPercent = new Set(watched.filter((id) => Number.isFinite(percent(id))).map(deviceOf));
-  const byDevice = new Map();
+  const held = (id) => heldFor({ for_minutes: item.for_minutes, entity: id }, hass, now) !== false;
+  const devices = new Map();
   for (const id of watched) {
-    const binary = id.startsWith("binary_sensor.");
-    const value = binary ? null : percent(id);
-    if (binary ? hass.states[id].state !== "on" || hasPercent.has(deviceOf(id)) : !(value < below)) continue;
-    if (heldFor({ for_minutes: item.for_minutes, entity: id }, hass, now) === false) continue;
-    if (!byDevice.has(deviceOf(id))) byDevice.set(deviceOf(id), { entity: id, name: batteryName(hass, id), value });
+    const key = hass.entities?.[id]?.device_id ?? id;
+    const d = devices.get(key) ?? { percent: null, value: null, flag: null };
+    const st = hass.states[id];
+    if (id.startsWith("binary_sensor.")) {
+      if (st.state === "on" && held(id)) d.flag ??= id;
+    } else if (d.percent == null && st.state !== "" && Number.isFinite(Number(st.state))) {
+      d.percent = id;
+      d.value = Number(st.state);
+    }
+    devices.set(key, d);
   }
-  return [...byDevice.values()].sort((a, b) => (a.value ?? -1) - (b.value ?? -1));
+  const out = [];
+  for (const d of devices.values()) {
+    const critical = d.percent != null && d.flag != null;
+    const low = d.percent != null ? d.value < below && held(d.percent) : d.flag != null;
+    if (!critical && !low) continue;
+    const entity = d.percent ?? d.flag;
+    out.push({ entity, name: batteryName(hass, entity), value: d.value, critical });
+  }
+  return out.sort((a, b) => b.critical - a.critical || (a.value ?? -1) - (b.value ?? -1));
 }

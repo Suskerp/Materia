@@ -270,11 +270,11 @@ class MateriaAttention extends ActionMixin(LitElement) {
   }
 
   _text(item, field) {
-    // A low battery: the device, then "Battery 12 %" (or "Battery low" from a binary sensor).
+    // A low battery: the device, then "Battery 12 %", "Battery almost empty · 8 %" or "Battery low".
     if (item.key[0] === "b" && field === "s" && item.entity)
       return item.battery == null
         ? t("attention_battery_low", this.hass)
-        : t("attention_battery", this.hass, { value: `${Math.round(item.battery)} %` });
+        : t(item.critical ? "attention_battery_critical" : "attention_battery", this.hass, { value: `${Math.round(item.battery)} %` });
     if (item.key[0] !== "r") return field === "n" ? item.name : item.secondary;
     const raw = field === "n" ? item.name : item.secondary;
     const text = this._isTemplate(raw) ? this._tplResults?.[`${field}${item.index}`] ?? "" : raw;

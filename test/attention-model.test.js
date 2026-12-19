@@ -77,23 +77,33 @@ test("a battery item gives one entry per low battery, emptiest first", async () 
       "binary_sensor.thermostat_battery": bat("on", { friendly_name: "Thermostat battery" }),
       "binary_sensor.remote_low": bat("on"),
       "sensor.temperature": { state: "4", attributes: { device_class: "temperature" } },
+      "sensor.kiosk_battery": bat("2"),
+      "sensor.browser_battery": bat("2"),
     },
     entities: {
       "sensor.remote_battery": { device_id: "d1" },
       "binary_sensor.remote_low": { device_id: "d1" },
       "sensor.hidden_battery": { hidden: true },
+      "sensor.phone_battery_level": { platform: "mobile_app" },
+      "sensor.kiosk_battery": { platform: "esphome", device_id: "d2" },
+      "sensor.browser_battery": { platform: "browser_mod" },
     },
-    devices: { d1: { name: "Spots remote", name_by_user: "Living room remote" } },
+    devices: { d1: { name: "Spots remote", name_by_user: "Living room remote" }, d2: { name: "Tablet", manufacturer: "kiosk_satellite" } },
   };
-  const names = (item) => lowBatteries(item, hass).map((b) => [b.name, b.value]);
-  // Every battery: the hidden, the full, the unavailable and the non-battery stay out;
-  // the remote's two entities count once.
-  assert.deepEqual(names({ type: "battery" }), [["Thermostat", null], ["Phone", 3], ["Plant", 5], ["Living room remote", 12]]);
-  assert.deepEqual(names({ type: "battery", exclude: ["sensor.phone_battery_level"], below: 10 }), [["Thermostat", null], ["Plant", 5]]);
-  assert.deepEqual(names({ type: "battery", all: false, entities: ["sensor.remote_battery", "sensor.door_battery", "sensor.gone"] }), [["Living room remote", 12]]);
-  const out = activeItems([{ type: "battery", level: "info", later: true, all: false, entities: ["sensor.plant_battery", "sensor.remote_battery"] }], hass);
+  const names = (item) => lowBatteries(item, hass).map((b) => [b.name, b.value, b.critical]);
+  // Every battery: the hidden, the full, the unavailable, the non-battery, the phone and
+  // the tablets stay out. The remote's own low flag makes it critical, and it counts once.
+  assert.deepEqual(names({ type: "battery" }), [["Living room remote", 12, true], ["Thermostat", null, false], ["Plant", 5, false]]);
+  assert.deepEqual(names({ type: "battery", exclude: ["sensor.plant_battery"] }), [["Living room remote", 12, true], ["Thermostat", null, false]]);
+  // The flag decides on its own: critical even above the threshold.
+  assert.deepEqual(names({ type: "battery", below: 10 }), [["Living room remote", 12, true], ["Thermostat", null, false], ["Plant", 5, false]]);
+  // Without its flag in the list, the remote is an ordinary low battery.
+  assert.deepEqual(names({ type: "battery", all: false, entities: ["sensor.remote_battery", "sensor.door_battery", "sensor.gone"] }), [["Living room remote", 12, false]]);
+  // A phone picked by hand is still watched.
+  assert.deepEqual(names({ type: "battery", all: false, entities: ["sensor.phone_battery_level"] }), [["Phone", 3, false]]);
+  const out = activeItems([{ type: "battery", level: "info", later: true, all: false, entities: ["sensor.plant_battery", "sensor.remote_battery", "binary_sensor.remote_low"] }], hass);
   assert.deepEqual(out.map((i) => [i.key, i.level, i.later_key, i.battery]), [
+    ["b0-sensor.remote_battery", "urgent", "battery:sensor.remote_battery", 12],
     ["b0-sensor.plant_battery", "info", "battery:sensor.plant_battery", 5],
-    ["b0-sensor.remote_battery", "info", "battery:sensor.remote_battery", 12],
   ]);
 });
