@@ -245,10 +245,14 @@ export const styles = [
     /* The list opens OVER the strip and the held card, which both stay exactly
        where they are: nothing behind the sheet moves. Opacity, not visibility:
        a held card can set visibility on its own children. */
-    .fit {
+    .fit,
+    .item.strip {
       transition: opacity 0.2s ease-out;
     }
-    .frame.open .fit {
+    /* The strip too: it keeps its place, but its colour would show at the
+       sheet's rounded corners. */
+    .frame.open .fit,
+    .frame.open .item.strip {
       opacity: 0;
       pointer-events: none;
     }
@@ -380,7 +384,8 @@ export const styles = [
       .sheet {
         animation: none;
       }
-      .fit {
+      .fit,
+      .item.strip {
         transition: none;
       }
     }
