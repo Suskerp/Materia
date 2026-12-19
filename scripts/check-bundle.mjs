@@ -40,7 +40,7 @@ const limits = {
   // 0.79.0: +1.5 KB / +0.5 KB gzip for its water tank fields (last 329_000 / 78_000).
   // 0.80.0: +1.5 KB / +0.5 KB gzip for the attention card's layout and rules source fields (last 330_500 / 78_500).
   // 0.81.0: +0.5 KB for the hero's child cards and the row card's active state field (last 332_000 / 79_000).
-  editors: { size: 341_000, gzipSize: 81_500 },
+  editors: { size: 342_000, gzipSize: 81_500 },
 };
 
 const files = (await readdir(dist)).filter((name) => /^materia(-.+)?\.js$/.test(name)).sort();

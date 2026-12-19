@@ -1,4 +1,5 @@
 import { roommindRoom } from "./roommind.js";
+import { sensorIds } from "../../utils/sensor-average.js";
 import { html, nothing } from "lit";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { localize, t, tr } from "../../utils/i18n.js";
@@ -40,7 +41,11 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
   }
 
   _formData() {
-    return { steppers: "side", wave: "auto", show_modes: true, hold_default: "next", hold_choices: true, ...this._config };
+    // The sensor pickers take several: a single one saved earlier shows as a list of one.
+    const sensors = Object.fromEntries(["temperature_entity", "humidity_entity"]
+      .filter((k) => this._config?.[k] != null)
+      .map((k) => [k, sensorIds(this._config[k])]));
+    return { steppers: "side", wave: "auto", show_modes: true, hold_default: "next", hold_choices: true, ...this._config, ...sensors };
   }
 
   /* ---- sections plumbing --------------------------------------------------- */
@@ -321,8 +326,8 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
         title: "e_dial",
         icon: "mdi:thermostat",
         fields: [
-          { name: "temperature_entity", label: "e_curren_temper_sensor", selector: { entity: { domain: "sensor", device_class: "temperature" } } },
-          { name: "humidity_entity", label: "e_curren_humidi_sensor", selector: { entity: { domain: "sensor", device_class: "humidity" } } },
+          { name: "temperature_entity", label: "e_curren_temper_sensor", selector: { entity: { multiple: true, filter: [{ domain: "sensor", device_class: "temperature" }] } } },
+          { name: "humidity_entity", label: "e_curren_humidi_sensor", selector: { entity: { multiple: true, filter: [{ domain: "sensor", device_class: "humidity" }] } } },
           { name: "step", label: "e_target_step", helper: "e_defaul_step_report", selector: { number: { min: 0.1, max: 20, step: 0.1, mode: "box" } } },
           { name: "min_temp", label: "e_dial_min_defaul", selector: { number: { min: -30, max: 40, step: 0.5, mode: "box" } } },
           { name: "max_temp", label: "e_dial_max_defaul", selector: { number: { min: 0, max: 60, step: 0.5, mode: "box" } } },
