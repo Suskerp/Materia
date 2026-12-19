@@ -8,6 +8,18 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.87.3 — 2026-12-19
+
+Needs attention: a borrowed list follows the dashboard.
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- **Needs attention: alerts taken from another card stay up to date.** A card that uses the alerts of a card on another view read them once, when the page loaded. An alert that was removed or changed kept showing until a full reload, which a wall tablet never does. The list is now read again whenever the dashboard is saved.
+
 ## 0.87.2 — 2026-12-19
 
 Needs attention: a clearer editor.

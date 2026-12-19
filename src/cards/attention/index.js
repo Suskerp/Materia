@@ -24,6 +24,7 @@ let laterCache = null;
 /** Rules fetched from the dashboard config, by card name: for a copy on another
  *  view (a wall tablet opening straight on it) whose main card never loaded. */
 const FETCHED = new Map();
+let watchingDashboard = false;
 
 /** The editor's "this rule is open" signal: the card's editor preview shows that rule. */
 export const PREVIEW_EVENT = "materia-attention-preview";
@@ -114,6 +115,18 @@ class MateriaAttention extends ActionMixin(LitElement) {
   /** The named card is not on this view: read its rules from the dashboard's config, once per page. */
   _fetchRules(id) {
     if (FETCHED.has(id) || !this.hass?.connection) return;
+    // The dashboard was saved: what was read from it is out of date. Without
+    // this a borrowed list kept showing removed alerts until a full reload.
+    if (!watchingDashboard) {
+      watchingDashboard = true;
+      this.hass.connection
+        .subscribeEvents(() => {
+          for (const fetched of FETCHED.keys()) RULES.delete(fetched);
+          FETCHED.clear();
+          window.dispatchEvent(new Event(SYNC));
+        }, "lovelace_updated")
+        .catch(() => { watchingDashboard = false; });
+    }
     const dashboard = location.pathname.split("/")[1];
     const url_path = !dashboard || dashboard === "lovelace" ? null : dashboard;
     FETCHED.set(
