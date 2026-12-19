@@ -62,3 +62,38 @@ test("triggeringEntities(all) lists every watched entity", async () => {
   const c = [{ condition: "or", conditions: ["sensor.a", "sensor.b"].map((e) => ({ condition: "numeric_state", entity: e, below: 20 })) }];
   assert.deepEqual(triggeringEntities(c, hass, true), ["sensor.a", "sensor.b"]);
 });
+
+test("a battery item gives one entry per low battery, emptiest first", async () => {
+  const { lowBatteries } = await import("../src/cards/attention/model.js");
+  const bat = (state, extra = {}) => ({ state, attributes: { device_class: "battery", ...extra } });
+  const hass = {
+    states: {
+      "sensor.remote_battery": bat("12", { friendly_name: "Remote Battery" }),
+      "sensor.plant_battery": bat("5", { friendly_name: "Plant battery" }),
+      "sensor.door_battery": bat("80", { friendly_name: "Door battery" }),
+      "sensor.phone_battery_level": bat("3", { friendly_name: "Phone Battery level" }),
+      "sensor.dead_battery": bat("unavailable"),
+      "sensor.hidden_battery": bat("1"),
+      "binary_sensor.thermostat_battery": bat("on", { friendly_name: "Thermostat battery" }),
+      "binary_sensor.remote_low": bat("on"),
+      "sensor.temperature": { state: "4", attributes: { device_class: "temperature" } },
+    },
+    entities: {
+      "sensor.remote_battery": { device_id: "d1" },
+      "binary_sensor.remote_low": { device_id: "d1" },
+      "sensor.hidden_battery": { hidden: true },
+    },
+    devices: { d1: { name: "Spots remote", name_by_user: "Living room remote" } },
+  };
+  const names = (item) => lowBatteries(item, hass).map((b) => [b.name, b.value]);
+  // Every battery: the hidden, the full, the unavailable and the non-battery stay out;
+  // the remote's two entities count once.
+  assert.deepEqual(names({ type: "battery" }), [["Thermostat", null], ["Phone", 3], ["Plant", 5], ["Living room remote", 12]]);
+  assert.deepEqual(names({ type: "battery", exclude: ["sensor.phone_battery_level"], below: 10 }), [["Thermostat", null], ["Plant", 5]]);
+  assert.deepEqual(names({ type: "battery", all: false, entities: ["sensor.remote_battery", "sensor.door_battery", "sensor.gone"] }), [["Living room remote", 12]]);
+  const out = activeItems([{ type: "battery", level: "info", later: true, all: false, entities: ["sensor.plant_battery", "sensor.remote_battery"] }], hass);
+  assert.deepEqual(out.map((i) => [i.key, i.level, i.later_key, i.battery]), [
+    ["b0-sensor.plant_battery", "info", "battery:sensor.plant_battery", 5],
+    ["b0-sensor.remote_battery", "info", "battery:sensor.remote_battery", 12],
+  ]);
+});

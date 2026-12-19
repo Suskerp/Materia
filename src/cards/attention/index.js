@@ -134,6 +134,13 @@ class MateriaAttention extends ActionMixin(LitElement) {
       const index = rules.findIndex((r) => JSON.stringify(r) === key);
       if (index >= 0) {
         const rule = rules[index];
+        if (rule.type === "battery") {
+          const low = activeItems([rule], this.hass).map((i) => ({ ...i, index }));
+          // Nothing low right now: a sample, so the open item still shows something.
+          return low.length
+            ? low
+            : [{ key: `b${index}-sample`, index, level: rule.level || "warning", name: t("attention_battery_sample", this.hass), icon: rule.icon || "mdi:battery-low", later: rule.later }];
+        }
         if (rule.type !== "vacuum")
           return [{ ...rule, key: `r${index}`, index, level: ["urgent", "warning", "info"].includes(rule.level) ? rule.level : "warning" }];
         const alerts = activeItems([rule], this.hass, (entity, brand) => vacuumAlerts(this.hass, entity, brand));
@@ -170,7 +177,7 @@ class MateriaAttention extends ActionMixin(LitElement) {
      so it follows the person across their devices and clears itself. ---- */
 
   _laterKey(item) {
-    return String(item.key[0] === "r" ? this._rules[item.index]?.name ?? item.key : item.name);
+    return String(item.later_key ?? (item.key[0] === "r" ? this._rules[item.index]?.name ?? item.key : item.name));
   }
 
   get _usesLater() {
@@ -263,6 +270,11 @@ class MateriaAttention extends ActionMixin(LitElement) {
   }
 
   _text(item, field) {
+    // A low battery: the device, then "Battery 12 %" (or "Battery low" from a binary sensor).
+    if (item.key[0] === "b" && field === "s" && item.entity)
+      return item.battery == null
+        ? t("attention_battery_low", this.hass)
+        : t("attention_battery", this.hass, { value: `${Math.round(item.battery)} %` });
     if (item.key[0] !== "r") return field === "n" ? item.name : item.secondary;
     const raw = field === "n" ? item.name : item.secondary;
     const text = this._isTemplate(raw) ? this._tplResults?.[`${field}${item.index}`] ?? "" : raw;

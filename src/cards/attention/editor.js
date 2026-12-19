@@ -8,13 +8,32 @@ import { RULES, PREVIEW_EVENT } from "./index.js";
    A rule reads top to bottom as a sentence: watch this entity, show when it
    is …, how urgent, what it says, what the button does. */
 const schemas = {};
-const itemSchema = (hass, kind, when, entity = "", later = false) =>
-  (schemas[`${hass?.locale?.language ?? ""}|${kind}|${when}|${needsValue(when) ? entity : ""}|${later}`] ??= [
+const BATTERY_FILTER = [{ domain: "sensor", device_class: "battery" }, { domain: "binary_sensor", device_class: "battery" }];
+const itemSchema = (hass, kind, when, entity = "", later = false, all = true) =>
+  (schemas[`${hass?.locale?.language ?? ""}|${kind}|${when}|${needsValue(when) ? entity : ""}|${later}|${all}`] ??= [
     { name: "type", label: t("ed_att_kind", hass), selector: { select: { mode: "dropdown", options: [
       { value: "rule", label: t("ed_att_kind_rule", hass) },
       { value: "vacuum", label: t("ed_att_kind_vacuum", hass) },
+      { value: "battery", label: t("ed_att_kind_battery", hass) },
     ] } } },
-    ...(kind === "vacuum"
+    ...(kind === "battery"
+      ? [
+          { name: "all", label: t("ed_att_bat_all", hass), selector: { boolean: {} } },
+          all
+            ? { name: "exclude", label: t("ed_att_bat_exclude", hass), selector: { entity: { multiple: true, filter: BATTERY_FILTER } } }
+            : { name: "entities", label: t("ed_att_bat_entities", hass), selector: { entity: { multiple: true, filter: BATTERY_FILTER } } },
+          { name: "below", label: t("ed_att_bat_below", hass), selector: { number: { min: 1, max: 100, step: 1, mode: "box" } } },
+          { name: "for_minutes", label: t("ed_att_for", hass), selector: { number: { min: 1, max: 1440, step: 1, mode: "box" } } },
+          { name: "level", label: t("ed_att_level", hass), selector: { select: { mode: "dropdown", options: [
+            { value: "urgent", label: t("ed_att_level_urgent", hass) },
+            { value: "warning", label: t("ed_att_level_warning", hass) },
+            { value: "info", label: t("ed_att_level_info", hass) },
+          ] } } },
+          { name: "icon", selector: { icon: {} } },
+          { name: "later", label: t("ed_att_later", hass), selector: { boolean: {} } },
+          ...(later ? [{ name: "later_hours", label: t("ed_att_later_hours_item", hass), selector: { number: { min: 1, max: 168, step: 1, mode: "box" } } }] : []),
+        ]
+      : kind === "vacuum"
       ? [
           { name: "entity", label: t("ed_att_vacuum", hass), selector: { entity: { domain: "vacuum" } } },
           { name: "brand", label: t("ed_att_brand", hass), selector: { select: { mode: "dropdown", options: [
@@ -51,12 +70,31 @@ const itemSchema = (hass, kind, when, entity = "", later = false) =>
         ]),
   ]);
 
-const kindOf = (item) => (item?.type === "vacuum" ? "vacuum" : "rule");
-const toForm = (item) => ({ level: "warning", brand: "roborock", ...item, type: kindOf(item), ...(kindOf(item) === "rule" ? readWhen(item) : {}) });
+const kindOf = (item) => (item?.type === "vacuum" || item?.type === "battery" ? item.type : "rule");
+const toForm = (item) => ({
+  level: "warning",
+  ...(kindOf(item) === "vacuum" ? { brand: "roborock" } : {}),
+  ...(kindOf(item) === "battery" ? { all: true, below: 20 } : {}),
+  ...item,
+  type: kindOf(item),
+  ...(kindOf(item) === "rule" ? readWhen(item) : {}),
+});
+/** What only one kind uses: switching kind must not leave the other's behind. */
+const RULE_ONLY = ["conditions", "name", "secondary", "action", "action_label", "action2", "action2_label"];
 const fromForm = (item, value) => {
   const { when, value: v, ...rest } = value;
   const next = { ...item, ...rest };
-  if (next.type !== "vacuum") {
+  if (next.type === "battery") {
+    for (const k of [...RULE_ONLY, "entity", "brand", "errors_only"]) delete next[k];
+    // Stored only when it differs from the default (every battery, below 20 %).
+    if (next.all === false) delete next.exclude;
+    else {
+      delete next.all;
+      delete next.entities;
+    }
+    for (const k of ["entities", "exclude"]) if (!next[k]?.length) delete next[k];
+    if (Number(next.below) === 20) delete next.below;
+  } else if (next.type !== "vacuum") {
     delete next.type;
     // A simple test is written as the conditions the card reads; "custom" keeps them as built.
     if (when && when !== "custom") {
@@ -131,16 +169,18 @@ class MateriaAttentionEditor extends SmartEditorBase {
     return html`<materia-item-list-editor
       .hass=${h}
       .items=${Array.isArray(value) ? value : []}
-      .schema=${(item) => itemSchema(h, kindOf(item), kindOf(item) === "rule" ? readWhen(item).when : "", item?.entity, !!item?.later)}
+      .schema=${(item) => itemSchema(h, kindOf(item), kindOf(item) === "rule" ? readWhen(item).when : "", kindOf(item) === "rule" ? item?.entity : "", !!item?.later, item?.all !== false)}
       .itemLabel=${(item) =>
-        kindOf(item) === "vacuum"
+        kindOf(item) === "battery"
+          ? t("ed_att_kind_battery", h)
+          : kindOf(item) === "vacuum"
           ? h?.states?.[item.entity]?.attributes?.friendly_name || t("ed_att_kind_vacuum", h)
           : item?.name || h?.states?.[item?.entity]?.attributes?.friendly_name || t("ed_att_kind_rule", h)}
       .toForm=${toForm}
       .fromForm=${fromForm}
       .newItem=${() => ({ level: "warning" })}
       .itemExtra=${(item, update) =>
-        kindOf(item) === "vacuum" || readWhen(item).when !== "custom"
+        kindOf(item) !== "rule" || readWhen(item).when !== "custom"
           ? html``
           : html`<materia-conditions-field
               .hass=${h}
