@@ -8,6 +8,12 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.88.2 — 2026-12-19
+
+### Fixed
+
+- **Climate panel dial**: the big number no longer runs into the ring's handle when it has a decimal ("19.5°C"). It now shrinks just enough to stay inside the handle, and returns to full size for whole numbers.
+
 ## 0.88.1 — 2026-12-19
 
 Climate card: several sensors here too.
