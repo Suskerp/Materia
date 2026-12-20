@@ -4,6 +4,7 @@ import { softBurstPath, liveBurstPath } from "../../utils/shapes.js";
 import { HeroShellMixin, heroShellStyles as styles } from "../hero/shell.js";
 import { CAPABILITY_EXCLUDE, CAPABILITY_KEYS, CONSUMABLE_KEYS, profileFor } from "./profiles.js";
 import { explainConsumable, explainError, isNoError } from "./explanations.js";
+import { fetchLastCleanEnd } from "./last-clean.js";
 import { t } from "../../utils/i18n.js";
 import { loadEditors } from "../../utils/load-editors.js";
 
@@ -79,6 +80,46 @@ class MateriaVacuumHero extends HeroShellMixin(ActionMixin(LitElement)) {
     if (!config.entity) throw new Error("Materia Vacuum Hero: entity is required");
     this.config = { brand: "roborock", ...config };
     this._discovered = null;
+    this._cleanEnd = null;
+    this._cleanEndFor = null;
+    this._seenState = null;
+  }
+
+  willUpdate(changedProps) {
+    super.willUpdate?.(changedProps);
+    if (changedProps.has("hass") || changedProps.has("config")) this._trackLastClean();
+  }
+
+  /** The install's own "last clean finished" moment in ms, when it has one. */
+  get _ownLastClean() {
+    const raw = this._stateOf(this._caps.last_clean);
+    if (!raw) return null;
+    const ms = new Date(raw).getTime();
+    return Number.isNaN(ms) ? null : ms;
+  }
+
+  /**
+   * Keep a "last cleaned" moment for installs that offer none. Ecovacs has a
+   * last-job event that may never fire, so the robot's own recorded states
+   * are read once, and every clean seen ending while the card is open is
+   * noted as it happens.
+   */
+  _trackLastClean() {
+    const id = this.config?.entity;
+    if (!id) return;
+    const state = this._stateObj?.state;
+    if (this._seenState === "cleaning" && state && state !== "cleaning") this._cleanEnd = Date.now();
+    this._seenState = state ?? null;
+    if (!state || this._cleanEndFor === id || !this.hass?.connection) return;
+    if (this._ownLastClean != null) return;
+    this._cleanEndFor = id;
+    fetchLastCleanEnd(this.hass, id).then((end) => {
+      if (this.config?.entity !== id || end == null) return;
+      if (this._cleanEnd == null || end > this._cleanEnd) {
+        this._cleanEnd = end;
+        this.requestUpdate();
+      }
+    });
   }
 
   updated(changedProps) {
@@ -353,18 +394,15 @@ class MateriaVacuumHero extends HeroShellMixin(ActionMixin(LitElement)) {
     } else if (this._drying) {
       secondary = this.config.drying_label ?? t("vh_drying", this.hass);
     } else {
-      const last = this._stateOf(c.last_clean);
-      if (last) {
-        const d = new Date(last);
-        if (!Number.isNaN(d.getTime())) {
-          const mins = Math.round((Date.now() - d.getTime()) / 60000);
-          const rel = mins < 60
-            ? t("unit_min", this.hass, { n: Math.max(1, mins) })
-            : mins < 1440
-            ? t("unit_hours", this.hass, { n: Math.round(mins / 60) })
-            : t("unit_days", this.hass, { n: Math.round(mins / 1440) });
-          secondary = t("vh_last_cleaned", this.hass, { rel });
-        }
+      const last = this._ownLastClean ?? this._cleanEnd;
+      if (last != null) {
+        const mins = Math.round((Date.now() - last) / 60000);
+        const rel = mins < 60
+          ? t("unit_min", this.hass, { n: Math.max(1, mins) })
+          : mins < 1440
+          ? t("unit_hours", this.hass, { n: Math.round(mins / 60) })
+          : t("unit_days", this.hass, { n: Math.round(mins / 1440) });
+        secondary = t("vh_last_cleaned", this.hass, { rel });
       }
     }
 
