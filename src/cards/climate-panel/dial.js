@@ -10,6 +10,7 @@ import { sensorAverage } from "../../utils/sensor-average.js";
 
 const DIAL_START = -135; // degrees, 0 = 12 o'clock
 const DIAL_SWEEP = 270;
+const TARGET_ROOM = 0.64; // share of the dial's width the big number may take
 // How far from the handle (degrees of the ring) a drag may start. About a
 // thumb's width on a phone-sized dial, so grabbing the handle is easy but a
 // touch elsewhere on the ring does nothing.
@@ -73,6 +74,8 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
   disconnectedCallback() {
     super.disconnectedCallback();
     this._stopLoop();
+    this._fitObserver?.disconnect();
+    this._fitObserver = null;
     clearTimeout(this._optimisticTimer);
     clearTimeout(this._sendTimer); // never fire set_temperature after teardown
   }
@@ -235,7 +238,30 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     this._raf = null;
   }
 
+  /**
+   * Keep the big number clear of the ring and its handle: "19.5°C" is wider
+   * than "19°C", so shrink the type until it fits the space inside the handle.
+   */
+  _fitTarget() {
+    const wrap = this.renderRoot.querySelector(".dial-wrap");
+    const el = this.renderRoot.querySelector(".target");
+    if (!wrap || !el) return;
+    if (!this._fitObserver && typeof ResizeObserver !== "undefined") {
+      this._fitObserver = new ResizeObserver(() => this._fitTarget());
+      this._fitObserver.observe(wrap);
+      document.fonts?.ready?.then(() => this._fitTarget());
+    }
+    el.style.fontSize = "";
+    // The handle's inner edge sits at 73% of the dial; leave a little air.
+    const room = wrap.clientWidth * TARGET_ROOM;
+    const width = el.offsetWidth;
+    if (!room || width <= room) return;
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    el.style.fontSize = `${Math.floor(((size * room) / width) * 10) / 10}px`;
+  }
+
   updated(changedProps) {
+    this._fitTarget();
     // Wake the loop whenever anything (hass tick, optimistic target, config)
     // turns the wave on — connectedCallback runs before hass exists, so the
     // initial start almost always happens here.
