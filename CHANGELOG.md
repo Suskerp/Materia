@@ -8,6 +8,12 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.88.3 — 2026-12-20
+
+### Fixed
+
+- **Climate panel dial**: the "Currently 19.5°C" line under the big number no longer runs into the ring or its handle. It shrinks just enough to fit the circle at its own height.
+
 ## 0.88.2 — 2026-12-19
 
 ### Fixed

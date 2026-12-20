@@ -11,6 +11,7 @@ import { sensorAverage } from "../../utils/sensor-average.js";
 const DIAL_START = -135; // degrees, 0 = 12 o'clock
 const DIAL_SWEEP = 270;
 const TARGET_ROOM = 0.64; // share of the dial's width the big number may take
+const INNER_RADIUS = 0.36; // the handle's inner edge, as a share of the dial's width
 // How far from the handle (degrees of the ring) a drag may start. About a
 // thumb's width on a phone-sized dial, so grabbing the handle is easy but a
 // touch elsewhere on the ring does nothing.
@@ -251,11 +252,26 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
       this._fitObserver.observe(wrap);
       document.fonts?.ready?.then(() => this._fitTarget());
     }
+    const label = this.renderRoot.querySelector(".current-label");
     el.style.fontSize = "";
-    // The handle's inner edge sits at 73% of the dial; leave a little air.
-    const room = wrap.clientWidth * TARGET_ROOM;
+    if (label) label.style.fontSize = "";
+    const box = wrap.getBoundingClientRect();
+    if (!box.width) return;
+    this._shrinkTo(el, box.width * TARGET_ROOM);
+    if (!label) return;
+    // The "Currently 19.5°C" line sits lower, where the ring closes in: give
+    // it the width of the circle inside the handle at its own height.
+    const at = label.getBoundingClientRect();
+    const mid = box.top + box.height / 2;
+    const reach = Math.max(Math.abs(at.top - mid), Math.abs(at.bottom - mid));
+    const radius = box.width * INNER_RADIUS;
+    if (reach >= radius) return;
+    this._shrinkTo(label, 2 * Math.sqrt(radius * radius - reach * reach) - box.width * 0.04);
+  }
+
+  _shrinkTo(el, room) {
     const width = el.offsetWidth;
-    if (!room || width <= room) return;
+    if (!(room > 0) || width <= room) return;
     const size = parseFloat(getComputedStyle(el).fontSize);
     el.style.fontSize = `${Math.floor(((size * room) / width) * 10) / 10}px`;
   }
