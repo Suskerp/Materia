@@ -8,6 +8,16 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.88.4 — 2026-12-20
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- **Vacuum hero**: "Last cleaned" now also shows for robots whose integration offers no usable timestamp. The core Ecovacs integration has a "last job" event that never fires on some models, so the line stayed empty. The card now falls back to the robot's own recorded states and shows when it last stopped cleaning. A clean that ends while the card is open is picked up right away. Installs with a working sensor or event keep using that.
+
 ## 0.88.3 — 2026-12-20
 
 ### Fixed
