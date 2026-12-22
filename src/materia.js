@@ -64,6 +64,7 @@ import "./cards/volume/index.js";
 import "./cards/tile-grid/index.js";
 import "./cards/switcher/index.js";
 import "./cards/toggle-chip/index.js";
+import "./cards/spacer/index.js";
 
 // Elements (native Lit)
 import "./elements/badge/index.js";

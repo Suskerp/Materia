@@ -506,6 +506,22 @@ entity: weather.home
 
 Home-card weather pill: condition + temperature plus the worst metrics first (priority configurable and drag-sortable in the editor), with a chevron when it navigates.
 
+#### `materia-spacer`
+
+Empty space of an exact height. In a sections view's header, `height` is the whole
+empty space above the badges (at least about 20 px, which Home Assistant adds itself).
+
+```yaml
+type: custom:materia-spacer
+height: 24
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `height` | number | `24` | Height in pixels |
+
+---
+
 #### `materia-lock`
 
 A lock shape that morphs square -> circle as it turns 45 degrees, over a **commit gesture** -- drag the handle across, or press and hold. There is deliberately **no tap**: the one thing a lock card must never do is throw a bolt on a mis-tap while you scroll past.

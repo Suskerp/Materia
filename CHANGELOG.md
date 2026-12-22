@@ -8,6 +8,16 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.89.0 — 2026-12-22
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **Spacer card** (`materia-spacer`): empty space of an exact height, with one slider in the visual editor. In a section it is a plain empty block. In the header of a sections view, above the badges, a small card normally changes nothing because Home Assistant keeps a minimum height there. The spacer lifts that minimum, so `height` is the whole empty space above the badges. It shows a dashed outline while you edit the dashboard.
+
 ## 0.88.4 — 2026-12-20
 
 ### Breaking changes
