@@ -74,25 +74,38 @@ class MateriaSpacer extends LitElement {
   }
 
   _releaseSlot() {
+    this._resize?.disconnect();
+    this._resize = null;
     this._slotEl?.style.removeProperty("min-height");
     this._slotEl = null;
   }
 
   _size() {
     if (!this.config) return;
-    this._releaseSlot();
-    const height = spacerHeight(this.config.height);
     const slot = this.preview ? null : this._headerSlot();
-    let surrounding = 0;
-    if (slot) {
+    if (slot !== this._slotEl) this._releaseSlot();
+    if (slot && !this._slotEl) {
       this._slotEl = slot;
       slot.style.minHeight = "0";
-      const layout = slot.parentElement;
+      // On a fresh page load the header's padding and gap settle after the
+      // card is in place; measuring once would keep the early values.
+      this._resize = new ResizeObserver(() => this._measure());
+      this._resize.observe(slot.getRootNode().host, { box: "border-box" });
+      if (slot.parentElement) this._resize.observe(slot.parentElement, { box: "border-box" });
+    }
+    this._measure();
+  }
+
+  _measure() {
+    let surrounding = 0;
+    if (this._slotEl) {
+      const layout = this._slotEl.parentElement;
       const px = (value) => parseFloat(value) || 0;
-      surrounding = px(getComputedStyle(slot.getRootNode().host).paddingTop);
+      surrounding = px(getComputedStyle(this._slotEl.getRootNode().host).paddingTop);
       if (layout?.classList.contains("has-badges")) surrounding += px(getComputedStyle(layout).rowGap);
     }
-    this.style.height = `${ownHeight(height, surrounding)}px`;
+    const height = `${ownHeight(spacerHeight(this.config.height), surrounding)}px`;
+    if (this.style.height !== height) this.style.height = height;
   }
 
   render() {
