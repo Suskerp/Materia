@@ -8,6 +8,16 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.89.1 — 2026-12-22
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- **Spacer card**: above the badges, the space could come out a few pixels too small after a fresh page load, because the card measured before the header's own spacing had settled. It now follows the header whenever that changes.
+
 ## 0.89.0 — 2026-12-22
 
 ### Breaking changes
