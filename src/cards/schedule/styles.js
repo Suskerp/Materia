@@ -678,7 +678,7 @@ export const styles = [
     }
 
     .echo .swap {
-      animation: ms-swap var(--md-sys-motion-expressive-default-spatial) both;
+      animation: ms-swap var(--md-sys-motion-standard-default-spatial) both;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -861,7 +861,7 @@ export const styles = [
     }
 
     .custom-head .chev {
-      transition: transform var(--md-sys-motion-expressive-default-spatial);
+      transition: transform var(--md-sys-motion-standard-default-spatial);
     }
 
     .custom.open .custom-head .chev {
@@ -879,7 +879,7 @@ export const styles = [
     .custom-body {
       overflow: hidden;
       height: 0;
-      transition: height var(--md-sys-motion-expressive-default-spatial);
+      transition: height var(--md-sys-motion-standard-default-spatial);
     }
 
     .custom-inner {
@@ -1041,7 +1041,7 @@ export const styles = [
       width: 24px;
       height: 24px;
       flex: none;
-      transition: transform var(--md-sys-motion-expressive-default-spatial);
+      transition: transform var(--md-sys-motion-standard-default-spatial);
     }
 
     .native-time-input {
@@ -1332,7 +1332,7 @@ export const styles = [
     }
 
     .rise {
-      animation: ms-rise var(--md-sys-motion-expressive-default-spatial) both;
+      animation: ms-rise var(--md-sys-motion-standard-default-spatial) both;
     }
 
     /* Respect the user's setting: the stagger is decorative, and a vestibular

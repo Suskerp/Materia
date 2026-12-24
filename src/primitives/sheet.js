@@ -61,12 +61,9 @@ class MateriaSheet extends LitElement {
         border-radius: 28px 28px 0 0;
         --_sheet-bg: var(--md-sys-color-surface-container-low, var(--card-background-color));
         background: var(--_sheet-bg);
-        /* The enter spring overshoots upward: the same surface continues below
-           the bottom edge so no gap opens under the sheet. */
-        box-shadow: 0 96px 0 0 var(--_sheet-bg);
         color: var(--md-sys-color-on-surface, var(--primary-text-color));
         transform: translateY(105%);
-        /* Exit: quicker, without overshoot. */
+        /* Exit: quicker. */
         transition: transform var(--md-sys-motion-standard-fast-spatial);
         pointer-events: auto;
         outline: none;
@@ -75,10 +72,10 @@ class MateriaSheet extends LitElement {
       :host([open]) .scrim {
         opacity: 0.32;
       }
-      /* Enter (and the snap back after a short drag): the expressive spring. */
+      /* Enter (and the snap back after a short drag): the standard spring, no bounce. */
       :host([open]) .sheet {
         transform: none;
-        transition: transform var(--md-sys-motion-expressive-default-spatial);
+        transition: transform var(--md-sys-motion-standard-default-spatial);
       }
       .sheet.dragging,
       :host([open]) .sheet.dragging {
@@ -106,7 +103,7 @@ class MateriaSheet extends LitElement {
           opacity: 1;
           transform: translate(-50%, -50%);
           transition:
-            transform var(--md-sys-motion-expressive-default-spatial),
+            transform var(--md-sys-motion-standard-default-spatial),
             opacity var(--md-sys-motion-default-effects);
         }
         /* No drag handle on a dialog: scrim tap, Escape or the content close it. */

@@ -367,14 +367,14 @@ class MateriaMenu extends ActionMixin(LitElement) {
   }
 
   /** The portal sits under <body>, outside the card's motion tokens, so the
-   *  panel animates with WAAPI straight from the MOTION table: in on the
-   *  expressive fast spring, out quicker on the standard fast one, opacity on
-   *  the fast effects spring. Returns how long the exit runs. */
+   *  panel animates with WAAPI straight from the MOTION table: in and
+   *  out on the standard fast spring (no bounce), opacity on the fast effects
+   *  spring. Returns how long the exit runs. */
   _animatePanel(opening) {
     const panel = this._portalRoot?.querySelector(".portal-panel");
     this._panelAnims?.forEach((a) => a.cancel());
     this._panelAnims = [];
-    const spatial = motionTiming(opening ? "expressive-fast-spatial" : "standard-fast-spatial", { fill: "forwards" });
+    const spatial = motionTiming("standard-fast-spatial", { fill: "forwards" });
     const effects = motionTiming("fast-effects", { fill: "forwards" });
     if (!panel?.animate) return 0;
     const scale = ["scaleY(0.9)", "scaleY(1)"];

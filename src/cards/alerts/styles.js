@@ -43,7 +43,7 @@ export const styles = [
       /* A warning that arrives rises into place and fades in. */
       animation:
         al-fade var(--md-sys-motion-default-effects) both,
-        al-rise var(--md-sys-motion-expressive-default-spatial) both;
+        al-rise var(--md-sys-motion-standard-default-spatial) both;
     }
     @keyframes al-fade {
       from {

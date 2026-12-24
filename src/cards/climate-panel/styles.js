@@ -119,7 +119,7 @@ export const styles = [
     /* ---- wallet accordion INSIDE the connected stack ------------------------
        The sections keep the group silhouette (2px seams, positional 8/24px
        corners from the .seg first/last rules). Wallet cues: closed bars are
-       compact and slightly muted; the open one grows tall on the expressive
+       compact and slightly muted; the open one grows tall on the standard
        spring and carries the full card tone. */
     .stack > .seg.acc-sec {
       padding: 0;
@@ -160,8 +160,8 @@ export const styles = [
       flex: 1;
       /* C-morph: weight rides the open spring with the size. */
       transition:
-        font-size var(--md-sys-motion-expressive-default-spatial),
-        font-weight var(--md-sys-motion-expressive-default-spatial);
+        font-size var(--md-sys-motion-standard-default-spatial),
+        font-weight var(--md-sys-motion-standard-default-spatial);
     }
 
     .acc-sec.open .acc-title {
@@ -185,7 +185,7 @@ export const styles = [
     .acc-body {
       display: grid;
       grid-template-rows: 0fr;
-      transition: grid-template-rows var(--md-sys-motion-expressive-default-spatial);
+      transition: grid-template-rows var(--md-sys-motion-standard-default-spatial);
     }
 
     .acc-sec.open .acc-body {

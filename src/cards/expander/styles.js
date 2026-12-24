@@ -91,7 +91,7 @@ export const styles = [
       --mdc-icon-size: 20px;
       flex-shrink: 0;
       opacity: 0.7;
-      transition: transform var(--md-sys-motion-expressive-fast-spatial);
+      transition: transform var(--md-sys-motion-standard-fast-spatial);
     }
 
     /* A hairline between the chevron (opens the row) and the switch (its own

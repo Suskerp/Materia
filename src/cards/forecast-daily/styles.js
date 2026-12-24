@@ -120,11 +120,11 @@ export const styles = [
     }
 
     /* Expanding hourly detail — the 0fr→1fr grid-row trick animates height
-       without measuring; the expressive spatial spring gives it the M3 bounce. */
+       without measuring, on the standard spring: a fold should not overshoot. */
     .detail {
       display: grid;
       grid-template-rows: 0fr;
-      transition: grid-template-rows var(--md-sys-motion-expressive-default-spatial);
+      transition: grid-template-rows var(--md-sys-motion-standard-default-spatial);
     }
 
     .detail.open {
