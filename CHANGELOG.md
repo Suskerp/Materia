@@ -8,7 +8,7 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
-## Unreleased
+## 0.89.2 — 2026-12-24
 
 ### Breaking changes
 
