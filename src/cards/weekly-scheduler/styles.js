@@ -200,7 +200,7 @@ export const styles = [hostStyles, motionTokens, css`
   .info-row.what ha-icon { color: var(--on-variant); --mdc-icon-size: 20px; margin-top: 0; }
 
   /* M3 snackbar: inverse surface, fixed above the bottom edge, one action. */
-  .snackbar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 10; width: min(560px, calc(100vw - 32px)); min-height: 48px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 16px; border-radius: 4px; background: var(--md-sys-color-inverse-surface, #322f35); color: var(--md-sys-color-inverse-on-surface, #f5eff7); font-size: 14px; line-height: 20px; box-shadow: 0 3px 6px rgba(0,0,0,.3); animation: snack-in var(--md-sys-motion-expressive-fast-spatial); }
+  .snackbar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 10; width: min(560px, calc(100vw - 32px)); min-height: 48px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 16px; border-radius: 4px; background: var(--md-sys-color-inverse-surface, #322f35); color: var(--md-sys-color-inverse-on-surface, #f5eff7); font-size: 14px; line-height: 20px; box-shadow: 0 3px 6px rgba(0,0,0,.3); animation: snack-in var(--md-sys-motion-standard-fast-spatial); }
   .snackbar span { flex: 1; }
   .snackbar button { height: 40px; padding: 0 12px; border-radius: 20px; color: var(--md-sys-color-inverse-primary, #d0bcff); font-weight: 500; }
   @keyframes snack-in { from { transform: translate(-50%, 24px); opacity: 0; } }

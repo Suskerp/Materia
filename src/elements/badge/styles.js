@@ -63,7 +63,7 @@ export const styles = [
       -webkit-user-select: none;
       user-select: none;
       transition:
-        max-width var(--md-sys-motion-expressive-default-spatial),
+        max-width var(--md-sys-motion-standard-default-spatial),
         border-radius var(--md-sys-motion-expressive-slow-spatial),
         background-color var(--md-sys-motion-default-effects),
         color var(--md-sys-motion-default-effects);

@@ -1639,12 +1639,9 @@ class extends He{constructor(t,e,i,s=He.DEFAULT_SPEC_VERSION,a=He.DEFAULT_PLATFO
         border-radius: 28px 28px 0 0;
         --_sheet-bg: var(--md-sys-color-surface-container-low, var(--card-background-color));
         background: var(--_sheet-bg);
-        /* The enter spring overshoots upward: the same surface continues below
-           the bottom edge so no gap opens under the sheet. */
-        box-shadow: 0 96px 0 0 var(--_sheet-bg);
         color: var(--md-sys-color-on-surface, var(--primary-text-color));
         transform: translateY(105%);
-        /* Exit: quicker, without overshoot. */
+        /* Exit: quicker. */
         transition: transform var(--md-sys-motion-standard-fast-spatial);
         pointer-events: auto;
         outline: none;
@@ -1653,10 +1650,10 @@ class extends He{constructor(t,e,i,s=He.DEFAULT_SPEC_VERSION,a=He.DEFAULT_PLATFO
       :host([open]) .scrim {
         opacity: 0.32;
       }
-      /* Enter (and the snap back after a short drag): the expressive spring. */
+      /* Enter (and the snap back after a short drag): the standard spring, no bounce. */
       :host([open]) .sheet {
         transform: none;
-        transition: transform var(--md-sys-motion-expressive-default-spatial);
+        transition: transform var(--md-sys-motion-standard-default-spatial);
       }
       .sheet.dragging,
       :host([open]) .sheet.dragging {
@@ -1684,7 +1681,7 @@ class extends He{constructor(t,e,i,s=He.DEFAULT_SPEC_VERSION,a=He.DEFAULT_PLATFO
           opacity: 1;
           transform: translate(-50%, -50%);
           transition:
-            transform var(--md-sys-motion-expressive-default-spatial),
+            transform var(--md-sys-motion-standard-default-spatial),
             opacity var(--md-sys-motion-default-effects);
         }
         /* No drag handle on a dialog: scrim tap, Escape or the content close it. */
@@ -3400,11 +3397,11 @@ class extends He{constructor(t,e,i,s=He.DEFAULT_SPEC_VERSION,a=He.DEFAULT_PLATFO
     }
 
     /* Expanding hourly detail — the 0fr→1fr grid-row trick animates height
-       without measuring; the expressive spatial spring gives it the M3 bounce. */
+       without measuring, on the standard spring: a fold should not overshoot. */
     .detail {
       display: grid;
       grid-template-rows: 0fr;
-      transition: grid-template-rows var(--md-sys-motion-expressive-default-spatial);
+      transition: grid-template-rows var(--md-sys-motion-standard-default-spatial);
     }
 
     .detail.open {
@@ -4319,7 +4316,7 @@ class extends He{constructor(t,e,i,s=He.DEFAULT_SPEC_VERSION,a=He.DEFAULT_PLATFO
       /* A warning that arrives rises into place and fades in. */
       animation:
         al-fade var(--md-sys-motion-default-effects) both,
-        al-rise var(--md-sys-motion-expressive-default-spatial) both;
+        al-rise var(--md-sys-motion-standard-default-spatial) both;
     }
     @keyframes al-fade {
       from {
@@ -7651,7 +7648,7 @@ class extends He{constructor(t,e,i,s=He.DEFAULT_SPEC_VERSION,a=He.DEFAULT_PLATFO
     /* ---- wallet accordion INSIDE the connected stack ------------------------
        The sections keep the group silhouette (2px seams, positional 8/24px
        corners from the .seg first/last rules). Wallet cues: closed bars are
-       compact and slightly muted; the open one grows tall on the expressive
+       compact and slightly muted; the open one grows tall on the standard
        spring and carries the full card tone. */
     .stack > .seg.acc-sec {
       padding: 0;
@@ -7692,8 +7689,8 @@ class extends He{constructor(t,e,i,s=He.DEFAULT_SPEC_VERSION,a=He.DEFAULT_PLATFO
       flex: 1;
       /* C-morph: weight rides the open spring with the size. */
       transition:
-        font-size var(--md-sys-motion-expressive-default-spatial),
-        font-weight var(--md-sys-motion-expressive-default-spatial);
+        font-size var(--md-sys-motion-standard-default-spatial),
+        font-weight var(--md-sys-motion-standard-default-spatial);
     }
 
     .acc-sec.open .acc-title {
@@ -7717,7 +7714,7 @@ class extends He{constructor(t,e,i,s=He.DEFAULT_SPEC_VERSION,a=He.DEFAULT_PLATFO
     .acc-body {
       display: grid;
       grid-template-rows: 0fr;
-      transition: grid-template-rows var(--md-sys-motion-expressive-default-spatial);
+      transition: grid-template-rows var(--md-sys-motion-standard-default-spatial);
     }
 
     .acc-sec.open .acc-body {
@@ -10115,7 +10112,7 @@ const Mo={CHILD:2},Ao=t=>(...e)=>({_$litDirective$:t,values:e});let Eo=class{con
     }
 
     .echo .swap {
-      animation: ms-swap var(--md-sys-motion-expressive-default-spatial) both;
+      animation: ms-swap var(--md-sys-motion-standard-default-spatial) both;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -10298,7 +10295,7 @@ const Mo={CHILD:2},Ao=t=>(...e)=>({_$litDirective$:t,values:e});let Eo=class{con
     }
 
     .custom-head .chev {
-      transition: transform var(--md-sys-motion-expressive-default-spatial);
+      transition: transform var(--md-sys-motion-standard-default-spatial);
     }
 
     .custom.open .custom-head .chev {
@@ -10316,7 +10313,7 @@ const Mo={CHILD:2},Ao=t=>(...e)=>({_$litDirective$:t,values:e});let Eo=class{con
     .custom-body {
       overflow: hidden;
       height: 0;
-      transition: height var(--md-sys-motion-expressive-default-spatial);
+      transition: height var(--md-sys-motion-standard-default-spatial);
     }
 
     .custom-inner {
@@ -10478,7 +10475,7 @@ const Mo={CHILD:2},Ao=t=>(...e)=>({_$litDirective$:t,values:e});let Eo=class{con
       width: 24px;
       height: 24px;
       flex: none;
-      transition: transform var(--md-sys-motion-expressive-default-spatial);
+      transition: transform var(--md-sys-motion-standard-default-spatial);
     }
 
     .native-time-input {
@@ -10769,7 +10766,7 @@ const Mo={CHILD:2},Ao=t=>(...e)=>({_$litDirective$:t,values:e});let Eo=class{con
     }
 
     .rise {
-      animation: ms-rise var(--md-sys-motion-expressive-default-spatial) both;
+      animation: ms-rise var(--md-sys-motion-standard-default-spatial) both;
     }
 
     /* Respect the user's setting: the stagger is decorative, and a vestibular
@@ -11454,7 +11451,7 @@ const Mo={CHILD:2},Ao=t=>(...e)=>({_$litDirective$:t,values:e});let Eo=class{con
   .info-row.what ha-icon { color: var(--on-variant); --mdc-icon-size: 20px; margin-top: 0; }
 
   /* M3 snackbar: inverse surface, fixed above the bottom edge, one action. */
-  .snackbar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 10; width: min(560px, calc(100vw - 32px)); min-height: 48px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 16px; border-radius: 4px; background: var(--md-sys-color-inverse-surface, #322f35); color: var(--md-sys-color-inverse-on-surface, #f5eff7); font-size: 14px; line-height: 20px; box-shadow: 0 3px 6px rgba(0,0,0,.3); animation: snack-in var(--md-sys-motion-expressive-fast-spatial); }
+  .snackbar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 10; width: min(560px, calc(100vw - 32px)); min-height: 48px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 16px; border-radius: 4px; background: var(--md-sys-color-inverse-surface, #322f35); color: var(--md-sys-color-inverse-on-surface, #f5eff7); font-size: 14px; line-height: 20px; box-shadow: 0 3px 6px rgba(0,0,0,.3); animation: snack-in var(--md-sys-motion-standard-fast-spatial); }
   .snackbar span { flex: 1; }
   .snackbar button { height: 40px; padding: 0 12px; border-radius: 20px; color: var(--md-sys-color-inverse-primary, #d0bcff); font-weight: 500; }
   @keyframes snack-in { from { transform: translate(-50%, 24px); opacity: 0; } }
@@ -13144,7 +13141,7 @@ const Mo={CHILD:2},Ao=t=>(...e)=>({_$litDirective$:t,values:e});let Eo=class{con
       --mdc-icon-size: 20px;
       flex-shrink: 0;
       opacity: 0.7;
-      transition: transform var(--md-sys-motion-expressive-fast-spatial);
+      transition: transform var(--md-sys-motion-standard-fast-spatial);
     }
 
     /* A hairline between the chevron (opens the row) and the switch (its own
@@ -15665,7 +15662,7 @@ const Mo={CHILD:2},Ao=t=>(...e)=>({_$litDirective$:t,values:e});let Eo=class{con
       color: var(--mx-on);
       box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
       transform-origin: top right;
-      animation: pmenu-in var(--md-sys-motion-expressive-fast-spatial) both;
+      animation: pmenu-in var(--md-sys-motion-standard-fast-spatial) both;
     }
 
     @keyframes pmenu-in {
@@ -15817,7 +15814,7 @@ const Mo={CHILD:2},Ao=t=>(...e)=>({_$litDirective$:t,values:e});let Eo=class{con
         aria-expanded=${o?W:this._menu?"true":"false"}
         @click=${o?()=>this._switch(o,!i):this._toggleMenu}
       ><ha-icon icon=${this.config?.icon||"mdi:dots-vertical"}></ha-icon></button
-      >${o?W:this._popover(this._menu?t.map(t=>this._row(t,i)):W)}`}});class sh extends(ls(ct)){static properties={hass:{attribute:!1},config:{state:!0},seg:{attribute:!1},owner:{attribute:!1},_open:{state:!0},_optimisticValue:{state:!0},_resolvedIcon:{state:!0},_resolvedName:{state:!0},_resolvedSubstate:{state:!0},_resolvedColor:{state:!0},_resolvedColorOn:{state:!0}};static styles=Gc;static async getConfigElement(){return await ds(),document.createElement("materia-menu-editor")}static getStubConfig(t){const e=Object.keys(t?.states||{}).find(t=>t.startsWith("input_select.")||t.startsWith("select."))||"";return{entity:e}}setConfig(t){this.config={position:"auto",...t},this._open=!1}get _resolvedOptions(){if(this.config.options?.length)return this.config.options;const t=this.hass?.states[this.config.entity],e=this.config.entity?.split(".")[0];if(("input_select"===e||"select"===e)&&t?.attributes?.options)return t.attributes.options.map(t=>({label:this._capitalize(t),value:t}));if("water_heater"===e&&t?.attributes?.operation_list){const e={eco:"mdi:leaf",performance:"mdi:speedometer",electric:"mdi:lightning-bolt",gas:"mdi:fire",heat_pump:"mdi:heat-pump-outline",high_demand:"mdi:water-plus",off:"mdi:power"};return t.attributes.operation_list.map(t=>({label:this._capitalize(t),value:t,icon:e[t]}))}return[]}get _pos(){return"above"===this.config.position||"below"===this.config.position?this.config.position:this._effPos??"below"}_computeEffPos(){const t=this.shadowRoot?.querySelector(".trigger");if(!t)return"below";const e=t.getBoundingClientRect(),i=Math.min(56*this._resolvedOptions.length+20,Math.min(600,.7*window.innerHeight)),s=window.innerHeight-e.bottom;return s>=i+8||s>=e.top?"below":"above"}get _currentValue(){return null!=this._optimisticValue?this._optimisticValue:this.hass?.states[this.config.entity]?.state??""}get _substate(){const t=this.config;if(null!=t.substate&&""!==t.substate)return this._isTemplate(t.substate)?this._resolvedSubstate??"":t.substate;if(t.substate_entity){const e=this.hass?.states[t.substate_entity];if(!e)return"";const i=t.substate_attribute?e.attributes?.[t.substate_attribute]:e.state;return null==i?"":String(i)}return""}_toggle(){this._open||(this._effPos=this._computeEffPos()),this._open=!this._open}_selectOption(t){const e=t.value;this._optimisticValue=e,this._open=!1;const i=this.config.entity?.split(".")[0];"input_select"===i||"select"===i?this._callService(i,"select_option",{entity_id:this.config.entity,option:e}):"water_heater"===i&&this._callService("water_heater","set_operation_mode",{entity_id:this.config.entity,operation_mode:e}),clearTimeout(this._optimisticTimer),this._optimisticTimer=setTimeout(()=>{this._optimisticValue=null},1e4)}connectedCallback(){super.connectedCallback(),this._outsideClickHandler=t=>{if(!this._open)return;const e=t.composedPath?.()||[];e.includes(this)||this._portal&&e.includes(this._portal)||(this._open=!1)},document.addEventListener("click",this._outsideClickHandler)}disconnectedCallback(){super.disconnectedCallback(),document.removeEventListener("click",this._outsideClickHandler),clearTimeout(this._optimisticTimer),clearTimeout(this._portalTimer),this._detachReposition(),this._removePortal()}updated(t){if(t.has("hass")&&this.hass&&(this._resolveField("icon","_resolvedIcon"),this._resolveField("name","_resolvedName"),this._resolveField("substate","_resolvedSubstate"),this._resolveField("color","_resolvedColor"),this._resolveField("color_on","_resolvedColorOn")),t.has("hass")&&null!=this._optimisticValue){const t=this.hass?.states[this.config.entity]?.state;t===this._optimisticValue&&(this._optimisticValue=null,clearTimeout(this._optimisticTimer))}t.has("_open")?this._open?this._openPortal():this._closePortal():this._open&&this._portalRoot&&!this._closing&&(this._renderPortal(),this._positionPortal())}_matchStateColor(t){const e=this.config.state_colors,i=Array.isArray(e)?e:Object.entries(e).map(([t,e])=>"string"==typeof e?{state:t,color:e}:{state:t,...e});return i.find(e=>Array.isArray(e.state)?e.state.map(String).includes(String(t)):String(e.state)===String(t))}_colors(){const t=this.hass.states[this.config.entity],e=this._isUnavailable(t),i=this._currentValue;let s=this._resolvedColor||this.config.color,a=this._resolvedColorOn||this.config.color_on;const n=this.config.state_colors?this._matchStateColor(i):null;n&&(n.color&&(s=n.color),n.color_on&&(a=n.color_on));const r=!e&&(s||a),o=r?`${s?`background-color:${s};`:""}${a?`color:${a};`:""}`:"";return{stateObj:t,unavailable:e,currentValue:i,colored:r,triggerStyle:o,panelStyle:""+(s?`--_surf:${s};`:"")+(r&&a?`${o}--menu-selected-bg:color-mix(in srgb, ${a} 22%, transparent);--menu-selected-fg:${a};`:o)}}_ensurePortal(){if(this._portal)return;const t=document.createElement("div");t.className="materia-menu-portal",t.style.cssText="position:fixed; z-index:1000; pointer-events:auto;";const e=t.attachShadow({mode:"open"}),i=Array.isArray(Gc)?Gc:[Gc];if("adoptedStyleSheets"in e&&i.every(t=>t.styleSheet))e.adoptedStyleSheets=i.map(t=>t.styleSheet);else{const t=document.createElement("style");t.textContent=i.map(t=>t.cssText).join("\n"),e.appendChild(t)}document.body.appendChild(t),this._portal=t,this._portalRoot=e}_removePortal(){this._portal&&(this._portal.remove(),this._portal=null,this._portalRoot=null)}static PORTAL_VARS=["--card-background-color","--divider-color","--ha-card-background","--md-sys-color-on-secondary","--md-sys-color-on-tertiary","--md-sys-color-on-tertiary-container","--md-sys-color-outline-variant","--md-sys-color-secondary","--md-sys-color-surface-container-high","--md-sys-color-tertiary","--md-sys-color-tertiary-container","--primary-text-color"];_syncThemeVars(){if(!this._portal)return;const t=getComputedStyle(this);for(const e of sh.PORTAL_VARS){const i=t.getPropertyValue(e);i?this._portal.style.setProperty(e,i):this._portal.style.removeProperty(e)}}_positionPortal(){if(!this._portal)return;const t=this.shadowRoot?.querySelector(".trigger");if(!t)return;const e=t.getBoundingClientRect(),i=this._portal;"expressive"===this.config.menu_variant?(i.style.left="auto",i.style.right=`${Math.max(8,window.innerWidth-e.right)}px`,i.style.width="auto",i.style.maxWidth="min(320px, calc(100vw - 24px))"):(i.style.right="auto",i.style.maxWidth="",i.style.left=`${e.left}px`,i.style.width=`${e.width}px`),"above"===this._pos?(i.style.top="auto",i.style.bottom=window.innerHeight-e.top+2+"px"):(i.style.bottom="auto",i.style.top=`${e.bottom+2}px`)}_attachReposition(){this._repositionRef||(this._repositionRef=()=>this._positionPortal(),window.addEventListener("scroll",this._repositionRef,!0),window.addEventListener("resize",this._repositionRef))}_detachReposition(){this._repositionRef&&(window.removeEventListener("scroll",this._repositionRef,!0),window.removeEventListener("resize",this._repositionRef),this._repositionRef=null)}_openPortal(){this._closing=!1,clearTimeout(this._portalTimer),this._ensurePortal(),this._portal.style.display="",this._syncThemeVars(),this._positionPortal(),this._renderPortal(),this._animatePanel(!0),this._attachReposition()}_closePortal(){if(!this._portalRoot)return;this._closing=!0,this._renderPortal();const t=this._animatePanel(!1);this._detachReposition(),clearTimeout(this._portalTimer),this._portalTimer=setTimeout(()=>{this._portal&&(this._portal.style.display="none"),this._closing=!1},t)}_animatePanel(t){const e=this._portalRoot?.querySelector(".portal-panel");this._panelAnims?.forEach(t=>t.cancel()),this._panelAnims=[];const i=vt(t?"expressive-fast-spatial":"standard-fast-spatial",{fill:"forwards"}),s=vt("fast-effects",{fill:"forwards"});if(!e?.animate)return 0;const a=["scaleY(0.9)","scaleY(1)"],n=[0,1];return t||(a.splice(0,2,"scaleY(1)","scaleY(0.96)"),n.reverse()),this._panelAnims=[e.animate({transform:a},i),e.animate({opacity:n},s)],Math.max(i.duration,s.duration)}_renderPortal(){this._portalRoot&&ot(this._dropdownTemplate(),this._portalRoot)}_dropdownTemplate(){if(!this.hass||!this.config)return j``;const{panelStyle:t,currentValue:e}=this._colors(),i=this._resolvedOptions,s=this._pos,a="expressive"===this.config.menu_variant,n=a?`${this.config.menu_color?`--_surf:${this.config.menu_color};`:""}${this.config.menu_color_on?`color:${this.config.menu_color_on};`:""}`:"";return j`
+      >${o?W:this._popover(this._menu?t.map(t=>this._row(t,i)):W)}`}});class sh extends(ls(ct)){static properties={hass:{attribute:!1},config:{state:!0},seg:{attribute:!1},owner:{attribute:!1},_open:{state:!0},_optimisticValue:{state:!0},_resolvedIcon:{state:!0},_resolvedName:{state:!0},_resolvedSubstate:{state:!0},_resolvedColor:{state:!0},_resolvedColorOn:{state:!0}};static styles=Gc;static async getConfigElement(){return await ds(),document.createElement("materia-menu-editor")}static getStubConfig(t){const e=Object.keys(t?.states||{}).find(t=>t.startsWith("input_select.")||t.startsWith("select."))||"";return{entity:e}}setConfig(t){this.config={position:"auto",...t},this._open=!1}get _resolvedOptions(){if(this.config.options?.length)return this.config.options;const t=this.hass?.states[this.config.entity],e=this.config.entity?.split(".")[0];if(("input_select"===e||"select"===e)&&t?.attributes?.options)return t.attributes.options.map(t=>({label:this._capitalize(t),value:t}));if("water_heater"===e&&t?.attributes?.operation_list){const e={eco:"mdi:leaf",performance:"mdi:speedometer",electric:"mdi:lightning-bolt",gas:"mdi:fire",heat_pump:"mdi:heat-pump-outline",high_demand:"mdi:water-plus",off:"mdi:power"};return t.attributes.operation_list.map(t=>({label:this._capitalize(t),value:t,icon:e[t]}))}return[]}get _pos(){return"above"===this.config.position||"below"===this.config.position?this.config.position:this._effPos??"below"}_computeEffPos(){const t=this.shadowRoot?.querySelector(".trigger");if(!t)return"below";const e=t.getBoundingClientRect(),i=Math.min(56*this._resolvedOptions.length+20,Math.min(600,.7*window.innerHeight)),s=window.innerHeight-e.bottom;return s>=i+8||s>=e.top?"below":"above"}get _currentValue(){return null!=this._optimisticValue?this._optimisticValue:this.hass?.states[this.config.entity]?.state??""}get _substate(){const t=this.config;if(null!=t.substate&&""!==t.substate)return this._isTemplate(t.substate)?this._resolvedSubstate??"":t.substate;if(t.substate_entity){const e=this.hass?.states[t.substate_entity];if(!e)return"";const i=t.substate_attribute?e.attributes?.[t.substate_attribute]:e.state;return null==i?"":String(i)}return""}_toggle(){this._open||(this._effPos=this._computeEffPos()),this._open=!this._open}_selectOption(t){const e=t.value;this._optimisticValue=e,this._open=!1;const i=this.config.entity?.split(".")[0];"input_select"===i||"select"===i?this._callService(i,"select_option",{entity_id:this.config.entity,option:e}):"water_heater"===i&&this._callService("water_heater","set_operation_mode",{entity_id:this.config.entity,operation_mode:e}),clearTimeout(this._optimisticTimer),this._optimisticTimer=setTimeout(()=>{this._optimisticValue=null},1e4)}connectedCallback(){super.connectedCallback(),this._outsideClickHandler=t=>{if(!this._open)return;const e=t.composedPath?.()||[];e.includes(this)||this._portal&&e.includes(this._portal)||(this._open=!1)},document.addEventListener("click",this._outsideClickHandler)}disconnectedCallback(){super.disconnectedCallback(),document.removeEventListener("click",this._outsideClickHandler),clearTimeout(this._optimisticTimer),clearTimeout(this._portalTimer),this._detachReposition(),this._removePortal()}updated(t){if(t.has("hass")&&this.hass&&(this._resolveField("icon","_resolvedIcon"),this._resolveField("name","_resolvedName"),this._resolveField("substate","_resolvedSubstate"),this._resolveField("color","_resolvedColor"),this._resolveField("color_on","_resolvedColorOn")),t.has("hass")&&null!=this._optimisticValue){const t=this.hass?.states[this.config.entity]?.state;t===this._optimisticValue&&(this._optimisticValue=null,clearTimeout(this._optimisticTimer))}t.has("_open")?this._open?this._openPortal():this._closePortal():this._open&&this._portalRoot&&!this._closing&&(this._renderPortal(),this._positionPortal())}_matchStateColor(t){const e=this.config.state_colors,i=Array.isArray(e)?e:Object.entries(e).map(([t,e])=>"string"==typeof e?{state:t,color:e}:{state:t,...e});return i.find(e=>Array.isArray(e.state)?e.state.map(String).includes(String(t)):String(e.state)===String(t))}_colors(){const t=this.hass.states[this.config.entity],e=this._isUnavailable(t),i=this._currentValue;let s=this._resolvedColor||this.config.color,a=this._resolvedColorOn||this.config.color_on;const n=this.config.state_colors?this._matchStateColor(i):null;n&&(n.color&&(s=n.color),n.color_on&&(a=n.color_on));const r=!e&&(s||a),o=r?`${s?`background-color:${s};`:""}${a?`color:${a};`:""}`:"";return{stateObj:t,unavailable:e,currentValue:i,colored:r,triggerStyle:o,panelStyle:""+(s?`--_surf:${s};`:"")+(r&&a?`${o}--menu-selected-bg:color-mix(in srgb, ${a} 22%, transparent);--menu-selected-fg:${a};`:o)}}_ensurePortal(){if(this._portal)return;const t=document.createElement("div");t.className="materia-menu-portal",t.style.cssText="position:fixed; z-index:1000; pointer-events:auto;";const e=t.attachShadow({mode:"open"}),i=Array.isArray(Gc)?Gc:[Gc];if("adoptedStyleSheets"in e&&i.every(t=>t.styleSheet))e.adoptedStyleSheets=i.map(t=>t.styleSheet);else{const t=document.createElement("style");t.textContent=i.map(t=>t.cssText).join("\n"),e.appendChild(t)}document.body.appendChild(t),this._portal=t,this._portalRoot=e}_removePortal(){this._portal&&(this._portal.remove(),this._portal=null,this._portalRoot=null)}static PORTAL_VARS=["--card-background-color","--divider-color","--ha-card-background","--md-sys-color-on-secondary","--md-sys-color-on-tertiary","--md-sys-color-on-tertiary-container","--md-sys-color-outline-variant","--md-sys-color-secondary","--md-sys-color-surface-container-high","--md-sys-color-tertiary","--md-sys-color-tertiary-container","--primary-text-color"];_syncThemeVars(){if(!this._portal)return;const t=getComputedStyle(this);for(const e of sh.PORTAL_VARS){const i=t.getPropertyValue(e);i?this._portal.style.setProperty(e,i):this._portal.style.removeProperty(e)}}_positionPortal(){if(!this._portal)return;const t=this.shadowRoot?.querySelector(".trigger");if(!t)return;const e=t.getBoundingClientRect(),i=this._portal;"expressive"===this.config.menu_variant?(i.style.left="auto",i.style.right=`${Math.max(8,window.innerWidth-e.right)}px`,i.style.width="auto",i.style.maxWidth="min(320px, calc(100vw - 24px))"):(i.style.right="auto",i.style.maxWidth="",i.style.left=`${e.left}px`,i.style.width=`${e.width}px`),"above"===this._pos?(i.style.top="auto",i.style.bottom=window.innerHeight-e.top+2+"px"):(i.style.bottom="auto",i.style.top=`${e.bottom+2}px`)}_attachReposition(){this._repositionRef||(this._repositionRef=()=>this._positionPortal(),window.addEventListener("scroll",this._repositionRef,!0),window.addEventListener("resize",this._repositionRef))}_detachReposition(){this._repositionRef&&(window.removeEventListener("scroll",this._repositionRef,!0),window.removeEventListener("resize",this._repositionRef),this._repositionRef=null)}_openPortal(){this._closing=!1,clearTimeout(this._portalTimer),this._ensurePortal(),this._portal.style.display="",this._syncThemeVars(),this._positionPortal(),this._renderPortal(),this._animatePanel(!0),this._attachReposition()}_closePortal(){if(!this._portalRoot)return;this._closing=!0,this._renderPortal();const t=this._animatePanel(!1);this._detachReposition(),clearTimeout(this._portalTimer),this._portalTimer=setTimeout(()=>{this._portal&&(this._portal.style.display="none"),this._closing=!1},t)}_animatePanel(t){const e=this._portalRoot?.querySelector(".portal-panel");this._panelAnims?.forEach(t=>t.cancel()),this._panelAnims=[];const i=vt("standard-fast-spatial",{fill:"forwards"}),s=vt("fast-effects",{fill:"forwards"});if(!e?.animate)return 0;const a=["scaleY(0.9)","scaleY(1)"],n=[0,1];return t||(a.splice(0,2,"scaleY(1)","scaleY(0.96)"),n.reverse()),this._panelAnims=[e.animate({transform:a},i),e.animate({opacity:n},s)],Math.max(i.duration,s.duration)}_renderPortal(){this._portalRoot&&ot(this._dropdownTemplate(),this._portalRoot)}_dropdownTemplate(){if(!this.hass||!this.config)return j``;const{panelStyle:t,currentValue:e}=this._colors(),i=this._resolvedOptions,s=this._pos,a="expressive"===this.config.menu_variant,n=a?`${this.config.menu_color?`--_surf:${this.config.menu_color};`:""}${this.config.menu_color_on?`color:${this.config.menu_color_on};`:""}`:"";return j`
       <div class="portal-panel ${s} ${a?"exp":""} ${this._closing?"closing":""}">
         <div class="dropdown ${a?"expressive":""}" style=${t+n}>
           ${i.map(t=>j`
@@ -16765,7 +16762,7 @@ const Mo={CHILD:2},Ao=t=>(...e)=>({_$litDirective$:t,values:e});let Eo=class{con
       -webkit-user-select: none;
       user-select: none;
       transition:
-        max-width var(--md-sys-motion-expressive-default-spatial),
+        max-width var(--md-sys-motion-standard-default-spatial),
         border-radius var(--md-sys-motion-expressive-slow-spatial),
         background-color var(--md-sys-motion-default-effects),
         color var(--md-sys-motion-default-effects);

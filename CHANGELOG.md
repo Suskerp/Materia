@@ -8,6 +8,16 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## Unreleased
+
+### Breaking changes
+
+None.
+
+### Changed
+
+- **No more bounce when something opens**: drawers, dialogs, dropdown menus, fold-outs (schedule, climate, daily forecast), the expanding badge, new alerts and the schedule's snackbar now slide or fold straight to their final position. Button presses keep their spring.
+
 ## 0.89.1 — 2026-12-22
 
 ### Breaking changes

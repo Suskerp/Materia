@@ -131,7 +131,7 @@ export const mediaButtonStyles = css`
       color: var(--mx-on);
       box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
       transform-origin: top right;
-      animation: pmenu-in var(--md-sys-motion-expressive-fast-spatial) both;
+      animation: pmenu-in var(--md-sys-motion-standard-fast-spatial) both;
     }
 
     @keyframes pmenu-in {
