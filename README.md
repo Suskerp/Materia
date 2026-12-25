@@ -11,7 +11,12 @@ The collection is split into two categories:
 - **Cards** -- Dashboard content cards: entities, rooms, climate, weather, media players, security, vacuums, energy, scheduling, alerts and layout.
 - **Elements** -- Smaller UI primitives: M3 buttons, button groups, badges, pills, checkboxes, menus and media controls.
 
-See [all cards](#all-cards) for the full list, or the
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/everyday-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/everyday-light.png" width="868" alt="Everyday cards: badges, entity tiles, an unfolded room, a switch, a slider row and an attention card">
+</picture>
+
+See [all cards](#all-cards) for the full list, the [gallery](#gallery) for pictures, or the
 [example dashboard](docs/examples/dashboard.yaml) for all of them in use.
 
 Not sure which of the specialized variants to use? Start with the
@@ -174,6 +179,59 @@ Every type is used in the [example dashboard](docs/examples/dashboard.yaml). Lin
 |  | `materia-toggle-chip` | On/off chip or labelled switch, also for panel headers |
 |  | [`materia-spacer`](#materia-spacer) | Empty space of an exact height |
 
+### Gallery
+
+The example dashboard's cards with made-up data, in the default colours. The pictures follow your light or dark GitHub theme.
+
+**Readings**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/readings-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/readings-light.png" width="868" alt="Bars, sensor tiles, a list, a state headline and the clock">
+</picture>
+
+**Choosing and confirming**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/choosing-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/choosing-light.png" width="868" alt="Button groups, split button, menu, chips, selectable tiles, time input and hold to confirm">
+</picture>
+
+**Climate and schedules**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/climate-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/climate-light.png" width="1288" alt="Thermostat dial with zones, compact thermostat, dehumidifier, weekly schedule and pool schedules">
+</picture>
+
+**Weather**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/weather-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/weather-light.png" width="1288" alt="Current conditions, hourly and daily forecast, a warning, and wind, UV, rain, sun, humidity, pressure and pollen">
+</picture>
+
+**Media**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/media-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/media-light.png" width="1288" alt="Player coloured from its cover art, volume knob, radio stations and a compact player">
+</picture>
+
+**Security**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/security-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/security-light.png" width="1288" alt="Alarm panel, doorbell and lock">
+</picture>
+
+**Vacuum**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/vacuum-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/vacuum-light.png" width="868" alt="Robot status with a maintenance warning, cleaning mode, suction and child lock">
+</picture>
+
 ### Alarm code migration
 
 Materia does not accept alarm codes in Lovelace configuration. Dashboard YAML
@@ -189,6 +247,11 @@ entered at the time of use.
 ---
 
 #### `materia-card`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-card-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-card-light.png" width="228" alt="materia-card">
+</picture>
 
 The universal entity card. It auto-detects the entity's domain and adapts: dimmable lights and covers get a drag slider, covers get up/stop/down sub-buttons, scenes render tonal, and each domain maps to its own active state and accent colors. Numeric sensor states are rounded to 2 decimals and shown with their unit. `entity` is **optional** -- omit it for a navigation/action tile (icon + name + subtitle + `tap_action`).
 
@@ -224,6 +287,11 @@ See [Domain-aware active states](#domain-aware-active-states) for the auto-detec
 
 #### `materia-room`
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-room-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-room-light.png" width="432" alt="materia-room">
+</picture>
+
 A room card built on `materia-card` (so it accepts all of its title-row options) with an expandable grid of child cards. The title row reflects/controls the primary entity; tapping the body toggles or runs `tap_action`.
 
 ```yaml
@@ -252,6 +320,11 @@ cards:
 
 #### `materia-climate`
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-climate-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-climate-light.png" width="432" alt="materia-climate">
+</picture>
+
 A climate thermostat card with mode-based theming (heat / cool / auto / off) and `±` temperature controls. The status line shows current / humidity / outdoor temperatures, including when the thermostat is off.
 
 ```yaml
@@ -277,6 +350,11 @@ outdoor_temp_entity: sensor.outdoor_temperature
 
 #### `materia-humidifier`
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-humidifier-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-humidifier-light.png" width="432" alt="materia-humidifier">
+</picture>
+
 A humidifier/dehumidifier card with power, target-humidity controls, live humidity and optional device modes. Limits and step size come from the entity, so the card respects the capabilities of each device.
 
 ```yaml
@@ -300,6 +378,11 @@ humidity_entity: sensor.bedroom_humidity
 ---
 
 #### `materia-weather`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-light.png" width="432" alt="materia-weather">
+</picture>
 
 A compact weather pill showing a name, a condition icon, and an inline state line (temperature · condition · humidity).
 
@@ -325,6 +408,11 @@ humidity_entity: sensor.outdoor_humidity
 ---
 
 #### `materia-weather-tile`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-tile-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-tile-light.png" width="228" alt="materia-weather-tile">
+</picture>
 
 A large, diagonally-tilted weather tile inspired by the Pixel weather widget -- a big temperature, an optional small min/max subscript, and a **colored** condition icon. Uses the M3 **pill** shape ([Material 3 shape](https://m3.material.io/styles/shape)) and defaults to the same surface color as `materia-clock`, so the two read as a matching set. The condition icons are drawn with the harmonized `--md-sys-cust-color-weather-*` colors (see [Custom Colors](#custom-colors)). The tilt/size/position layout is fixed; only the entity, min/max, mirror, and colors are configurable.
 
@@ -353,6 +441,11 @@ show_minmax: true
 
 #### `materia-clock`
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-clock-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-clock-light.png" width="228" alt="materia-clock">
+</picture>
+
 A Material You analog clock. Supports the **12-sided cookie** face ([Material 3 shape](https://m3.material.io/styles/shape)), hour numerals or dots, a large faint digital readout, and a date label that drifts into the largest gap between the hands and curves along the rim (Pixel-clock style).
 
 ```yaml
@@ -380,6 +473,11 @@ second_dot: true
 ---
 
 #### `materia-button-group`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-button-group-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-button-group-light.png" width="432" alt="materia-button-group">
+</picture>
 
 The M3 **button group**. The spec describes one component with two configurations, so both live here behind `group`:
 
@@ -438,6 +536,11 @@ buttons:
 
 #### `materia-climate-panel`
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-climate-panel-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-climate-panel-light.png" width="432" alt="materia-climate-panel">
+</picture>
+
 The full climate surface for both `climate` and `humidifier` entities: a temperature or humidity dial as hero, the applicable mode group as a connected segment, and below them wallet-style sections you compose yourself — each one either an accordion section around **any nested cards** or a compact **menu** row. Exactly one section is open; bars show live `info` (templates supported) and optional action chips. Humidifiers and dehumidifiers automatically use `%`, their reported target range and step, and the native `humidifier` services.
 
 ```yaml
@@ -478,6 +581,11 @@ Zone switches inside the panel automatically sync their track/thumb colors to th
 
 #### `materia-switch`
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-switch-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-switch-light.png" width="432" alt="materia-switch">
+</picture>
+
 Generic toggle row: icon + name + secondary line + a spec-faithful M3 switch. Compose lists (heating zones, plugs) from several of these.
 
 ```yaml
@@ -499,6 +607,11 @@ secondary: "{{ 'Heating' if ... else 'Idle' }}"
 ---
 
 #### `materia-glance-tile`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-glance-tile-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-glance-tile-light.png" width="432" alt="materia-glance-tile">
+</picture>
 
 View-only sensor tile for **any** entity. `variant` is a required, explicit category (like `materia-weather-metric`'s `metric` field — never inferred): current-value visualizations, calibrated gauges, recorder-backed history, and generic multi-metric summaries.
 
@@ -539,6 +652,11 @@ battery_entity: sensor.roborock_qrevo_battery
 
 #### `materia-list`
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-list-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-list-light.png" width="432" alt="materia-list">
+</picture>
+
 Compact entity list — name left, localized state right.
 
 ```yaml
@@ -554,13 +672,28 @@ entities:
 
 #### `materia-weather-hero`
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-hero-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-hero-light.png" width="432" alt="materia-weather-hero">
+</picture>
+
 Pixel-style weather hero: big light temperature, condition glyph + text, feels-like and day range. Add `temperature_entity` for a real outdoor sensor.
 
 #### `materia-forecast-daily` / `materia-forecast-hourly`
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-forecast-daily-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-forecast-daily-light.png" width="432" alt="materia-forecast-daily">
+</picture>
+
 Forecast tiles fed by the weather entity's forecast subscription. Daily supports tap-a-day to expand its hourly detail (`show_hourly`); hourly is drag-scrollable.
 
 #### `materia-weather-metric`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-metric-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-metric-light.png" width="228" alt="materia-weather-metric">
+</picture>
 
 One metric per tile, Pixel-style: `wind` (direction/strength blob), `uv`, `aqi`, `pollen` (gauges or small list), `precipitation`, `sun`, `visibility`, `humidity` (drifting wave), `pressure`.
 
@@ -571,6 +704,11 @@ entity: weather.home
 ```
 
 #### `materia-weather-glance`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-glance-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-glance-light.png" width="432" alt="materia-weather-glance">
+</picture>
 
 Home-card weather pill: condition + temperature plus the worst metrics first (priority configurable and drag-sortable in the editor), with a chevron when it navigates.
 
@@ -591,6 +729,11 @@ height: 24
 ---
 
 #### `materia-lock`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-lock-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-lock-light.png" width="432" alt="materia-lock">
+</picture>
 
 A lock shape that morphs square -> circle as it turns 45 degrees, over a **commit gesture** -- drag the handle across, or press and hold. There is deliberately **no tap**: the one thing a lock card must never do is throw a bolt on a mis-tap while you scroll past.
 
@@ -648,6 +791,11 @@ The gesture itself is a reusable primitive, `<materia-drag-confirm>`, so a garag
 
 #### `materia-badge`
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-badge-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-badge-light.png" width="148" alt="materia-badge">
+</picture>
+
 A compact Material You badge for the view's badge area, with color variants, optional state text, and templated colors. Includes a special `battery` variant.
 
 ```yaml
@@ -678,6 +826,11 @@ show_state: true
 ---
 
 #### `materia-pill`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-pill-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-pill-light.png" width="432" alt="materia-pill">
+</picture>
 
 A compact info pill showing icon, name, and state, with active-state coloring and optional numeric range-to-label classification (useful for AQI, CO₂, soil moisture, …).
 
@@ -714,6 +867,11 @@ ranges:
 
 #### `materia-checkbox`
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-checkbox-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-checkbox-light.png" width="432" alt="materia-checkbox">
+</picture>
+
 A checkbox row with custom checked-state logic and separate actions for the checked and unchecked states.
 
 ```yaml
@@ -736,6 +894,11 @@ name: Do Not Disturb
 ---
 
 #### `materia-button`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-button-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-button-light.png" width="432" alt="materia-button">
+</picture>
 
 An M3 (expressive) button — icon and/or label, five variants, five sizes (or a custom pixel height), round/square shape, optional full-width, and shape-morphing on state. Supersedes the old `materia-icon-button` (legacy `variant`/`size` names still accepted).
 
@@ -780,6 +943,11 @@ tap_action_map:
 
 #### `materia-menu`
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-menu-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-menu-light.png" width="432" alt="materia-menu">
+</picture>
+
 A button that opens a dropdown of options -- useful for `input_select`/`select`/`water_heater` entities or a list of actions. `position: auto` (default) flips up when there's no room below; `menu_variant: expressive` renders the M3-expressive menu (tertiary container tone, 28px corners, trailing icons, content-sized and elevated).
 
 ```yaml
@@ -810,6 +978,11 @@ options:
 ---
 
 #### `materia-split-button`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-split-button-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-split-button-light.png" width="432" alt="materia-split-button">
+</picture>
 
 An [M3 Expressive split button](https://m3.material.io/components/split-button) — a leading action button plus a trailing menu button that rotates 180° and morphs its inner corner when opened, revealing a menu of related actions. Outer corners are fully rounded, the inner corner is small (the connected look), with the standard five sizes and four color variants.
 
@@ -845,6 +1018,11 @@ options:
 
 #### `materia-media`
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-media-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-media-light.png" width="432" alt="materia-media">
+</picture>
+
 A now-playing card — album art, title and subtitle (all templatable).
 
 ```yaml
@@ -868,6 +1046,11 @@ art_size: 220
 ---
 
 #### `materia-media-progress`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-media-progress-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-media-progress-light.png" width="432" alt="materia-media-progress">
+</picture>
 
 A wavy (M3 expressive) media seek bar — a flowing squiggle for the played portion, a flat track for the rest, elapsed/duration labels below, and tap-to-seek.
 
