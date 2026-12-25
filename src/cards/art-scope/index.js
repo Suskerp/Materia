@@ -1,6 +1,6 @@
 import { LitElement, html, nothing } from "lit";
 import { loadCardHelpers } from "../../styles/shared.js";
-import { artPalette, artUrl, themeSettings, ART_TOKENS, ART_HA_VARS } from "../../utils/art-palette.js";
+import { artPalette, artPaletteNow, artUrl, themeSettings, ART_TOKENS, ART_HA_VARS } from "../../utils/art-palette.js";
 import { PanelHostMixin } from "../../primitives/panels.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -289,16 +289,24 @@ class MateriaArtScope extends PanelHostMixin(LitElement) {
       }
     };
     if (!url) return apply(null);
-    // First paint: the colours this player had last time (same theme mode), so a
-    // page load doesn't flash the dashboard's default colours while the cover is
-    // fetched and analysed. The fresh palette replaces them a moment later.
     const cacheKey = `materia-art-palette:${this.config.entity}:${dark ? "dark" : "light"}`;
-    const cached = readPaletteCache(cacheKey);
-    if (cached && !this._paletteApplied) apply(cached);
-    artPalette(url, settings, dark).then((tokens) => {
+    const settle = (tokens) => {
       apply(tokens);
       if (key === this._paletteKey) writePaletteCache(cacheKey, tokens);
-    }, () => apply(null));
+    };
+    // A cover that is already analysed (by a card on the page we came from, see
+    // warmArt) gives its colours on the first frame.
+    const now = artPaletteNow(url, settings, dark);
+    if (now !== undefined) settle(now);
+    else {
+      // Otherwise first paint: the colours this player had last time (same theme
+      // mode), so a page load doesn't flash the dashboard's default colours while
+      // the cover is fetched and analysed. The fresh palette replaces them a
+      // moment later.
+      const cached = readPaletteCache(cacheKey);
+      if (cached && !this._paletteApplied) apply(cached);
+      artPalette(url, settings, dark).then(settle, () => apply(null));
+    }
     this._paletteApplied = true;
   }
 

@@ -110,14 +110,23 @@ function seeded(fn) {
 }
 
 const sourceCache = new Map(); // image url -> Promise<argb | null>
+const sources = new Map(); // the same, settled: image url -> argb | null
 
 /** Source colour of an image (null when it has none, e.g. a black/white logo). */
 export function sourceColor(url) {
   if (!sourceCache.has(url)) {
-    if (sourceCache.size > 40) sourceCache.delete(sourceCache.keys().next().value);
+    if (sourceCache.size > 40) {
+      const oldest = sourceCache.keys().next().value;
+      sourceCache.delete(oldest);
+      sources.delete(oldest);
+    }
     sourceCache.set(
       url,
-      new Promise((resolve) => {
+      new Promise((done) => {
+        const resolve = (argb) => {
+          sources.set(url, argb);
+          done(argb);
+        };
         const img = new Image();
         img.crossOrigin = "anonymous";
         img.decoding = "async";
@@ -152,9 +161,7 @@ export function sourceColor(url) {
 
 const schemeCache = new Map();
 
-/** {token: hex} for an image in the user's scheme, or null. */
-export async function artPalette(url, settings, dark) {
-  const source = await sourceColor(url);
+function palette(source, settings, dark) {
   if (source == null) return null;
   const key = `${source}|${schemeKey(settings.scheme)}|${settings.contrast}|${settings.spec}|${settings.platform}|${dark}`;
   if (!schemeCache.has(key)) {
@@ -166,6 +173,27 @@ export async function artPalette(url, settings, dark) {
     schemeCache.set(key, out);
   }
   return schemeCache.get(key);
+}
+
+/** {token: hex} for an image in the user's scheme, or null. */
+export async function artPalette(url, settings, dark) {
+  return palette(await sourceColor(url), settings, dark);
+}
+
+/** The same, at once, for a cover that is already analysed; else undefined. */
+export function artPaletteNow(url, settings, dark) {
+  return sources.has(url) ? palette(sources.get(url), settings, dark) : undefined;
+}
+
+/** Analyse a player's cover when the browser has a moment, so a page that
+ *  takes its colours from it has them on its first frame. */
+export function warmArt(stateObj) {
+  const url = artUrl(stateObj);
+  if (!url || sourceCache.has(url)) return;
+  // No requestIdleCallback on iOS; the timeout is for a page that is never idle.
+  const run = () => sourceColor(url);
+  if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 500 });
+  else setTimeout(run, 200);
 }
 
 /** Same-origin cover URL of a media player (entity_picture is proxied by HA). */
