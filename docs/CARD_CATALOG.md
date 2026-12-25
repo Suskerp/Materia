@@ -89,7 +89,7 @@ bottom sheet when it is too narrow. Any button, chip or tile opens one with
 `materia-switcher` or a `materia-stack` row of `materia-volume` cards, and link
 them with a `materia-toggle-chip` in the panel's `actions:`.
 
-A complete phone player and kiosk are in the
+A complete phone player is in the
 [example dashboard](examples/dashboard.yaml).
 
 ### materia-art-scope

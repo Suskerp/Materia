@@ -346,7 +346,7 @@ views:
                   - { service: switch.turn_on, label: Turn on, icon: m3o:play-arrow }
                   - { service: switch.turn_off, label: Turn off, icon: m3o:stop }
 
-  # ----------------------------------------------------------------- Music (phone)
+  # ----------------------------------------------------------------- Music --------
   - title: Music
     path: music
     icon: mdi:music
@@ -402,6 +402,19 @@ views:
                   - { type: custom:materia-button-group, group: transport }
                   - { type: custom:materia-button-group, group: toolbar }
 
+          # Rings the station that plays now
+          - type: custom:materia-tile-grid
+            entity: media_player.living_room
+            tile: cover
+            columns: 2
+            items:
+              - name: Station one
+                image: /local/stations/one.png
+                tap_action: { action: perform-action, perform_action: script.play_station_one }
+              - name: Station two
+                image: /local/stations/two.png
+                tap_action: { action: perform-action, perform_action: script.play_station_two }
+
           - type: custom:materia-heading
             heading: Kitchen
             heading_style: title
@@ -413,72 +426,6 @@ views:
             cards:
               - { type: custom:materia-media-source, entity: media_player.kitchen, mode: menu }
               - { type: custom:materia-volume-ring, entity: media_player.kitchen }
-
-  # ----------------------------------------------------------- Music (wall tablet)
-  - title: Music kiosk
-    path: music-kiosk
-    icon: mdi:tablet-dashboard
-    type: panel
-    subview: true
-    cards:
-      # First card: the cover. The rest: the player. Panels slide in beside them.
-      - type: custom:materia-art-scope
-        entity: media_player.living_room
-        layout: kiosk
-        padding: 32
-        gap: 20
-        panel_timeout: 10
-        panels:
-          volume:
-            heading: Volume
-            actions:
-              - type: custom:materia-toggle-chip
-                entity: input_boolean.link_zones
-                icon: mdi:link-variant
-                label_on: Linked
-                label_off: Unlinked
-            cards:
-              - type: custom:materia-stack
-                direction: row
-                cards:
-                  - { type: custom:materia-volume, entity: media_player.living_room, name: Living room, style: tap, column: true }
-                  - { type: custom:materia-volume, entity: media_player.kitchen, name: Kitchen, style: tap, column: true }
-          stations:
-            heading: Stations
-            card:
-              type: custom:materia-tile-grid
-              tile: cover
-              columns: 2
-              items:
-                - name: Station one
-                  image: /local/stations/one.png
-                  tap_action: { action: perform-action, perform_action: script.play_station_one }
-                - name: Station two
-                  image: /local/stations/two.png
-                  tap_action: { action: perform-action, perform_action: script.play_station_two }
-        cards:
-          - { type: custom:materia-media, variant: player, art_size: fill, show_titles: false }
-          - type: custom:materia-media-header
-            variant: kiosk
-            source_menu: true
-            stations_label: Stations
-            stations:
-              - name: Station one
-                image: /local/stations/one.png
-                tap_action: { action: perform-action, perform_action: script.play_station_one }
-              - name: Station two
-                image: /local/stations/two.png
-                tap_action: { action: perform-action, perform_action: script.play_station_two }
-          - { type: custom:materia-media, variant: player, show_art: false }
-          - { type: custom:materia-media-progress, variant: player }
-          - { type: custom:materia-button-group, group: transport }
-          - type: custom:materia-button-group
-            group: toolbar
-            align: start
-            buttons:
-              - shuffle
-              - repeat
-              - { type: volume, style: ring }
 
   # -------------------------------------------------------------------- Security
   - title: Security
