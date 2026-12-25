@@ -49,6 +49,29 @@ class MateriaVacuumHero extends HeroShellMixin(ActionMixin(LitElement)) {
        stays the calm pose, so engines without the CSS d property keep a
        correct static shape and simply skip the morph. */
     css`
+      /* ONE HEIGHT IN EVERY STATE. A robot changes state many times per run,
+         and every change used to move all cards below it. Title and sub-line
+         are one line each, and while there is no alert strip the hero takes
+         its space (48px plus the 2px seam) between the title and the figure. */
+      .title,
+      .secondary {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .figure.blank {
+        visibility: hidden;
+      }
+
+      .alert {
+        height: 48px;
+      }
+
+      .hero:not(.attached) .figure {
+        margin-top: 52px;
+      }
+
       .burst .drift path {
         d: var(--mh-calm-d);
         transition: d var(--md-sys-motion-expressive-default-spatial);
@@ -478,6 +501,20 @@ class MateriaVacuumHero extends HeroShellMixin(ActionMixin(LitElement)) {
     ];
   }
 
+  /** Every line is always there, empty or not: the card keeps one height in
+   *  every state (see the styles). */
+  _renderContent({ icon, name, title, value, caption, secondary }) {
+    return html`<div class="content">
+      <div class="eyebrow"><ha-icon .icon=${icon}></ha-icon><span>${name}</span></div>
+      <div class="title">${title}</div>
+      <div class="figure ${value == null ? "blank" : ""}">
+        <span class="value">${value ?? 0}</span><span class="unit">%</span>
+        <span class="caption">${caption}</span>
+      </div>
+      <div class="secondary">${secondary || "\u00a0"}</div>
+    </div>`;
+  }
+
   render() {
     if (!this.hass || !this.config) return html``;
     const st = this._stateObj;
@@ -496,17 +533,7 @@ class MateriaVacuumHero extends HeroShellMixin(ActionMixin(LitElement)) {
         return html`
           <ha-card class="unavailable" style="--mh-bg:${g.bg};--mh-fg:${g.fg};">
             <div class="stack"><div class="hero">
-              <div class="content">
-                <div class="eyebrow"><ha-icon .icon=${g.icon}></ha-icon><span>${g.name}</span></div>
-                <div class="title">${g.title}</div>
-                ${g.value != null
-                  ? html`<div class="figure">
-                      <span class="value">${g.value}</span><span class="unit">%</span>
-                      <span class="caption">${g.caption}</span>
-                    </div>`
-                  : nothing}
-                ${g.secondary ? html`<div class="secondary">${g.secondary}</div>` : nothing}
-              </div>
+              ${this._renderContent(g)}
             </div></div>
           </ha-card>`;
       }
@@ -584,19 +611,7 @@ class MateriaVacuumHero extends HeroShellMixin(ActionMixin(LitElement)) {
             @click=${() => this._handleAction(this.config.tap_action || { action: "more-info", entity: this.config.entity })}
           >
             ${this._renderBurst({ alarm: isError, working })}
-            <div class="content">
-              <div class="eyebrow">
-                <ha-icon .icon=${icon}></ha-icon><span>${name}</span>
-              </div>
-              <div class="title">${title}</div>
-              ${value != null
-                ? html`<div class="figure">
-                    <span class="value">${value}</span><span class="unit">%</span>
-                    <span class="caption">${caption}</span>
-                  </div>`
-                : nothing}
-              ${secondary ? html`<div class="secondary">${secondary}</div>` : nothing}
-            </div>
+            ${this._renderContent(this._lastGood)}
           </div>
           ${alert
             ? html`<div
