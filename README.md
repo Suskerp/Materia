@@ -954,8 +954,7 @@ custom cards.
 | Lighting | Rooms that unfold, scenes, moods |
 | Shutters | All at once, or one by one |
 | Climate | Thermostat panel, dehumidifier, weekly schedule |
-| Music | Phone player with volume and stations in a sheet |
-| Music kiosk | Full-screen player for a wall tablet |
+| Music | Player with volume and stations, a second zone |
 | Security | Alarm, doorbell, lock, gate |
 | Weather | Conditions, warnings, forecasts, metrics |
 | Energy and car | Solar and charging, car readings with history |
