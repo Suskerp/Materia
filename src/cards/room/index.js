@@ -13,6 +13,7 @@ import { styles as roomStyles } from "./styles.js";
 import { t } from "../../utils/i18n.js";
 import { motionTokens } from "../../utils/motion.js";
 import { loadEditors } from "../../utils/load-editors.js";
+import { followFold } from "../../utils/follow-fold.js";
 
 class MateriaRoom extends MateriaCard {
   static properties = {
@@ -68,6 +69,10 @@ class MateriaRoom extends MateriaCard {
     super.updated?.(changedProps);
     if (changedProps.has("hass") && this.hass && this._childCards) {
       this._childCards.forEach(c => (c.hass = this.hass));
+    }
+    if (changedProps.has("_expanded")) {
+      this._stopFollow?.();
+      this._stopFollow = this._expanded ? followFold(this) : null;
     }
   }
 
