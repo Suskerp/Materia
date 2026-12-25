@@ -67,27 +67,30 @@ attributes:
 | Transport | `materia-button-group`, `group: transport` | Prev / play-pause / next. |
 | Toolbar | `materia-button-group`, `group: toolbar` | Shuffle, repeat, volume, custom buttons. |
 | Header | `materia-media-header` | Source, input, app · zone, stations + volume ring. |
-| Volume | `materia-volume-knob` | Knob, arc or tap-first panel with zones and linking. |
+| Volume | `materia-volume` | One player's volume: knob, arc or tap-first bar. |
 | Volume ring | `materia-volume-ring` | 48 px button that opens the volume panel. |
 | Tiles | `materia-tile-grid` | Square image tiles (`items`, `tile: logo` or `cover`, `tile_background`); the `active` one is ringed. |
 
 **Configure once, inherit everywhere.** Inside a `materia-art-scope`:
 - media cards without an `entity` take the scope's entity, also inside stacks;
-- the volume ring, the toolbar's volume button, the header's ring and the
-  kiosk volume panel use the scope's `volume:` block (`zones`,
-  `link_entity`, `style`) unless they have their own;
-- without any `volume:` block the volume panel has one zone, the card's own
-  entity, and zone names default to the friendly name.
+- the volume ring, the toolbar's volume button and the header's ring open the
+  panel named `volume` of the enclosing host. Without one they open the
+  player's own volume control in a bottom sheet.
 
 So a plain `group: toolbar` with only `entity` (or none, inside a scope)
-already has a working volume button. Every editor edits these settings with
-HA selectors (zones, link switch, style picker, button and station lists), so
-no YAML is needed in normal use.
+already has a working volume button.
 
-Buttons that open something (volume ring, toolbar volume, header stations,
-toolbar buttons with `card:`) open it in a **bottom sheet**. Inside a
-`materia-art-scope` with `layout: kiosk` that is at least 900 px wide, they
-open the kiosk's **side panel** instead.
+Panels are full card definitions, `{ heading, actions, card }` or
+`{ heading, actions, cards }`, under `panels:` of a host. The host is
+`materia-panel-host` (`mode: inline | sheet`), or a `materia-art-scope` with
+`layout: kiosk`, which opens them in its **side panel** and falls back to a
+bottom sheet when it is too narrow. Any button, chip or tile opens one with
+`tap_action: { action: materia-panel, panel: <id> }`. Compose zones from
+`materia-switcher` or a `materia-stack` row of `materia-volume` cards, and link
+them with a `materia-toggle-chip` in the panel's `actions:`.
+
+A complete phone player and kiosk are in the
+[example dashboard](examples/dashboard.yaml).
 
 ### materia-art-scope
 
@@ -98,17 +101,11 @@ material-color-utilities build and the user's `material_you_*` helpers
 
 ```yaml
 type: custom:materia-art-scope
-entity: media_player.arcam_living
+entity: media_player.living_room
 layout: stack            # stack | row | grid | kiosk
 columns: 2               # grid: a number or a grid-template-columns string
 gap: 16
 background: true         # false: colours only, no surface
-volume:                  # inherited by every volume button inside
-  zones:
-    - { entity: media_player.arcam_living, name: Living }
-    - { entity: media_player.arcam_eetkamer_keuken }      # name: the friendly name
-  link_entity: switch.arcam_zones_koppelen
-  style: knob            # knob | arc | tap
 cards: [ … ]
 ```
 
@@ -116,17 +113,28 @@ A phone player:
 
 ```yaml
 type: custom:materia-art-scope
-entity: media_player.arcam_living
-volume:
-  zones: [ { entity: media_player.arcam_living, name: Living }, { entity: media_player.arcam_eetkamer_keuken } ]
-  link_entity: switch.arcam_zones_koppelen
+entity: media_player.living_room
 cards:
-  - type: custom:materia-media-header
-    stations: [ { name: Radio 1, image: /local/radio/radio1.png, action: script.radio_1 } ]
-  - { type: custom:materia-media, variant: player }
-  - { type: custom:materia-media-progress, variant: player }
-  - { type: custom:materia-button-group, group: transport }
-  - { type: custom:materia-button-group, group: toolbar }
+  - type: custom:materia-panel-host
+    mode: sheet
+    panels:
+      volume:
+        heading: Volume
+        actions:
+          - { type: custom:materia-toggle-chip, entity: input_boolean.link_zones, name: Link zones, variant: switch }
+        cards:
+          - type: custom:materia-switcher
+            bar: connected
+            items:
+              - { name: Living room, card: { type: custom:materia-volume, entity: media_player.living_room } }
+              - { name: Kitchen, card: { type: custom:materia-volume, entity: media_player.kitchen } }
+    cards:
+      - type: custom:materia-media-header
+        stations: [ { name: Station one, image: /local/stations/one.png, action: script.station_one } ]
+      - { type: custom:materia-media, variant: player }
+      - { type: custom:materia-media-progress, variant: player }
+      - { type: custom:materia-button-group, group: transport }
+      - { type: custom:materia-button-group, group: toolbar }
 ```
 
 `grid` and `row` stack below 600 px.
@@ -145,8 +153,8 @@ at exactly 50/50.
   stacks. One measurement, the kiosk's own content width, decides all of it.
 - **Closing:** after `panel_timeout` seconds without a touch (default 10,
   0 = never), on a second tap of its button, or on ×.
-- **Overrides:** `panels.<id>` is merged over what a button asks for. The ids
-  are `volume` and `stations`, plus any `panel:` of a custom toolbar button.
+- **Panels:** `panels.<id>` holds the card or cards of one panel. The built-in
+  buttons open the ids `volume` and `stations`.
 - **Type:** in the kiosk the player title is headline-medium (28/36, two
   lines) and the byline title-large (22/28). The app chip moves to the
   header chip, which shows the source plus the app only when the app differs
@@ -157,21 +165,25 @@ at exactly 50/50.
 
 ```yaml
 type: custom:materia-art-scope
-entity: media_player.arcam_living
+entity: media_player.living_room
 layout: kiosk
 padding: 32
 gap: 20
 panel_timeout: 10
 panels:
-  volume: { style: tap }   # the kiosk panel taps; phones keep the knob
-volume:
-  zones: [ { entity: media_player.arcam_living, name: Living }, { entity: media_player.arcam_eetkamer_keuken } ]
-  link_entity: switch.arcam_zones_koppelen
+  volume:
+    heading: Volume
+    cards:
+      - type: custom:materia-stack
+        direction: row
+        cards:
+          - { type: custom:materia-volume, entity: media_player.living_room, style: tap, column: true }
+          - { type: custom:materia-volume, entity: media_player.kitchen, style: tap, column: true }
 cards:
   - { type: custom:materia-media, variant: player, art_size: fill, show_titles: false }
   - type: custom:materia-media-header
     variant: kiosk
-    stations: [ { name: Radio 1, image: /local/radio/radio1.png, action: script.radio_1 } ]
+    stations: [ { name: Station one, image: /local/stations/one.png, action: script.station_one } ]
   - { type: custom:materia-media, variant: player, show_art: false }
   - { type: custom:materia-media-progress, variant: player }
   - { type: custom:materia-button-group, group: transport }
@@ -185,7 +197,7 @@ cards:
 
 ```yaml
 type: custom:materia-media
-entity: media_player.arcam_living
+entity: media_player.living_room
 variant: player
 art_size: auto      # auto | fill | a number in px
 art_max: 420        # largest auto / fill size (or --materia-art-max)
@@ -209,7 +221,7 @@ fills the width up to `art_max`.
 
 ```yaml
 type: custom:materia-media-progress
-entity: media_player.arcam_living
+entity: media_player.living_room
 variant: player
 ```
 
@@ -232,7 +244,7 @@ overrides it.
 ```yaml
 type: custom:materia-button-group
 group: transport
-entity: media_player.arcam_living
+entity: media_player.living_room
 ```
 
 `group: toolbar` is a *connected* group on its own container (the M3
@@ -242,87 +254,75 @@ off → all → one. Outer corners follow the visible buttons. When only the
 volume button is left, it reads "Volume NN" at the play button's width.
 `{ type: volume, style: ring }` draws the volume ring. A custom button runs
 its `tap_action`, or opens `card:` (in kiosk panel `panel:`, else a sheet).
-`volume:` is the config of the volume panel it opens. `align: start`
-left-aligns the toolbar.
+`align: start` left-aligns the toolbar.
 
 ```yaml
 type: custom:materia-button-group
 group: toolbar
-entity: media_player.arcam_living
+entity: media_player.living_room
 buttons:
   - shuffle
   - repeat
   - volume
   - { icon: mdi:power, tap_action: { action: toggle } }
-volume:
-  zones:
-    - { entity: media_player.arcam_living, name: Living }
-    - { entity: media_player.arcam_eetkamer_keuken, name: Eetkamer & keuken }
-  link_entity: switch.arcam_zones_koppelen
-  style: knob
 ```
 
 ### materia-media-header
 
 ```yaml
 type: custom:materia-media-header
-entity: media_player.arcam_living
-zone_name: Living              # default: the friendly name
-stations_label: Zenders        # default: the translated "Stations"
-stations: [ { name: Radio 1, image: /local/radio/radio1.png, action: script.radio_1 } ]
-volume: { zones: [ … ], link_entity: switch.arcam_zones_koppelen }
+entity: media_player.living_room
+zone_name: Living room         # default: the friendly name
+stations_label: Radio          # default: the translated "Stations"
+stations: [ { name: Station one, image: /local/stations/one.png, action: script.station_one } ]
+source_menu: true              # the source button opens a menu instead of cycling
 # variant: kiosk  → an "input · app" chip and a labelled stations button
 # show_source: false / show_volume: false
 ```
 
-The source button cycles `source_list`. The stations button and the volume
+The source button cycles `source_list`, or lists it with `source_menu: true`. The stations button and the volume
 ring form a connected pair.
 
-### materia-volume-knob
+### materia-volume
+
+One player's volume. Heading, zones and linking belong to the panel around it.
 
 ```yaml
-type: custom:materia-volume-knob
-entity: media_player.arcam_living
+type: custom:materia-volume
+entity: media_player.living_room
 style: knob          # knob | arc | tap
-zones:
-  - { entity: media_player.arcam_living, name: Living }
-  - { entity: media_player.arcam_eetkamer_keuken, name: Eetkamer & keuken }
-link_entity: switch.arcam_zones_koppelen
+column: false        # tap: a narrow column with the zone name on top, for a row of zones
 ```
 
 - **Knob:** turns freely, 24 steps per turn, and coasts after a flick.
   The thin outer arc shows the volume the player reports.
 - **Arc:** a 270° dial with ticks.
-- **Tap (tablets):** a slim level bar next to a large number.
+- **Tap (tablets):** a level bar with a large number.
   - A tap moves at most 5 steps toward the spot.
   - Holding − or + repeats.
-  - The zone buttons show every zone's value.
-  - The link chip reads "gekoppeld −15" or "los".
 
-In every style, "limiet N" appears in the error colour from the `limit`
-attribute. The zone link line shows the second zone's value and `offset`.
+In every style the limit appears in the error colour from the `limit` attribute.
 
 ### materia-volume-ring
 
 ```yaml
 type: custom:materia-volume-ring
-entity: media_player.arcam_living
-volume: { zones: [ … ], link_entity: switch.arcam_zones_koppelen }
+entity: media_player.living_room
 ```
 
 ### materia-tile-grid
 
 ```yaml
 type: custom:materia-tile-grid
-entity: media_player.arcam_living     # rings the tile that plays now
+entity: media_player.living_room     # rings the tile that plays now
 columns: 3                            # default: as many as fit
 tile: logo                            # logo (on tile_background, default white) | cover
 items:
-  - name: Radio 1
-    image: /local/radio/radio1.png
-    match: [Radio 1]                  # default: the name, against album / title / channel
-    tap_action: { action: perform-action, perform_action: script.radio_1 }
-  - { name: Klara, image: /local/radio/klara.png, action: script.klara, data: {} }
+  - name: Station one
+    image: /local/stations/one.png
+    match: [Station one]                  # default: the name, against album / title / channel
+    tap_action: { action: perform-action, perform_action: script.station_one }
+  - { name: Station two, image: /local/stations/two.png, action: script.station_two, data: {} }
 ```
 
 In a sheet, a tap runs the action and closes the sheet. In a kiosk panel the

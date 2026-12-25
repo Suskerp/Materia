@@ -1,0 +1,828 @@
+# Materia example dashboard
+#
+# Modelled on a dashboard in daily use on phones and a wall tablet, with generic
+# names. It uses every Materia card at least once and no other custom cards.
+#
+# 1. Settings > Dashboards > Add dashboard > New dashboard from scratch, with the
+#    URL "materia-example" (the navigation paths below use it).
+# 2. Open it, choose Edit > Raw configuration editor and paste this file.
+# 3. Replace the entity IDs with your own. Every card also has a visual editor.
+#
+# The m3o: and m3of: icons come from the Material Symbols integration (see the README).
+
+views:
+  # ---------------------------------------------------------------- Home (phone)
+  - title: Home
+    path: home
+    icon: m3o:home
+    type: sections
+    max_columns: 1
+    header:
+      layout: center
+      badges_position: bottom
+      badges_wrap: scroll
+    badges:
+      - type: custom:materia-badge
+        variant: error-container
+        entity: scene.panic
+        name: Panic
+        icon: m3o:siren
+      - type: custom:materia-badge
+        variant: primary-state
+        entity: sensor.lights_on_count
+        name: Lights
+        icon: m3o:light-group
+        show_state: true
+        state_display: >-
+          {% set n = states('sensor.lights_on_count') | int(0) %}
+          {{ 'Off' if n == 0 else n ~ ' on' }}
+        color: >-
+          {% if states('sensor.lights_on_count') | int(0) > 0 %}var(--md-sys-cust-color-light-container){% endif %}
+        color_on: >-
+          {% if states('sensor.lights_on_count') | int(0) > 0 %}var(--md-sys-cust-color-on-light){% endif %}
+        tap_action: { action: navigate, navigation_path: /materia-example/lighting }
+      - type: custom:materia-badge
+        variant: device-state
+        entity: cover.all_shutters
+        name: Shutters
+        icon: "{{ 'mdi:window-shutter-open' if is_state('cover.all_shutters', 'open') else 'mdi:window-shutter' }}"
+        show_state: true
+        tap_action: { action: navigate, navigation_path: /materia-example/shutters }
+    sections:
+      - type: grid
+        cards:
+          # Shows only while a rule holds, most urgent first. "Later" moves a rule
+          # to the second attention card at the bottom of this page.
+          - type: custom:materia-attention
+            id: home
+            heading: Needs attention
+            grid_options: { columns: full, rows: auto }
+            items:
+              - name: Alarm triggered
+                icon: m3o:siren
+                level: urgent
+                entity: alarm_control_panel.home
+                conditions:
+                  - { condition: state, entity: alarm_control_panel.home, state: triggered }
+                action_label: Disarm
+                action:
+                  action: perform-action
+                  perform_action: alarm_control_panel.alarm_disarm
+                  target: { entity_id: alarm_control_panel.home }
+                  confirmation: { text: "Disarm the alarm?" }
+              - name: Water leak
+                icon: mdi:water-alert
+                level: urgent
+                entity: binary_sensor.bathroom_leak
+                later: true
+                conditions:
+                  - { condition: state, entity: binary_sensor.bathroom_leak, state: "on" }
+              - name: Leak sensor not responding
+                secondary: Replace the battery?
+                icon: mdi:water-off-outline
+                level: warning
+                entity: binary_sensor.bathroom_leak
+                for_minutes: 600
+                later: true
+                later_hours: 72
+                conditions:
+                  - { condition: state, entity: binary_sensor.bathroom_leak, state: unavailable }
+              - type: vacuum
+                entity: vacuum.robot
+                brand: ecovacs
+                errors_only: true
+                later: true
+
+          - type: custom:materia-heading
+            heading: Favourites
+            heading_style: title
+            grid_options: { columns: full, rows: 1 }
+          - type: custom:materia-card
+            entity: light.living_room_spots
+            name: Living room
+            icon: mdi:light-recessed
+            show_slider: true
+            grid_options: { columns: 6, rows: 1.5 }
+          - type: custom:materia-card
+            entity: scene.movie_night
+            name: Movie night
+            icon: m3o:auto-awesome
+            grid_options: { columns: 6, rows: 1.5 }
+          - type: custom:materia-card
+            entity: alarm_control_panel.home
+            name: Alarm
+            show_state: true
+            show_last_changed: true
+            icon: >-
+              {% set s = states('alarm_control_panel.home') %}
+              {{ {'armed_away': 'm3o:shield-lock', 'armed_home': 'm3o:shield-with-house',
+                  'triggered': 'm3o:siren', 'disarmed': 'm3o:remove-moderator'}.get(s, 'mdi:shield-outline') }}
+            tap_action: { action: navigate, navigation_path: /materia-example/security }
+            grid_options: { columns: 6, rows: 1.5 }
+          # Cover art as the card image while something plays
+          - type: custom:materia-card
+            entity: media_player.living_room
+            name: Music
+            icon: mdi:audio-video
+            image: "{{ state_attr('media_player.living_room', 'entity_picture') or '' }}"
+            subtitle: "{{ state_attr('media_player.living_room', 'media_title') or '' }}"
+            show_state: "{{ is_state('media_player.living_room', 'off') }}"
+            tap_action: { action: navigate, navigation_path: /materia-example/music }
+            grid_options: { columns: 6, rows: 1.5 }
+
+          - type: custom:materia-weather-glance
+            entity: weather.home
+            metrics: [precipitation, minmax, uv, wind, pressure]
+            priority: [minmax, precipitation, wind, humidity, uv, pressure]
+            sort_by_severity: true
+            max_metrics: 2
+            show_metric_icons: false
+            alerts_entity: binary_sensor.weather_warning
+            tap_action: { action: navigate, navigation_path: /materia-example/weather }
+            grid_options: { columns: 12, rows: auto }
+
+          # Entity-less navigation tiles
+          - type: custom:materia-card
+            name: Climate
+            icon: mdi:thermostat
+            tap_action: { action: navigate, navigation_path: /materia-example/climate }
+            grid_options: { columns: 6, rows: 1.5 }
+          - type: custom:materia-card
+            name: Energy and car
+            icon: m3o:electric-bolt
+            tap_action: { action: navigate, navigation_path: /materia-example/energy }
+            grid_options: { columns: 6, rows: 1.5 }
+          - type: custom:materia-card
+            entity: vacuum.robot
+            name: Vacuum
+            tap_action: { action: navigate, navigation_path: /materia-example/vacuum }
+            grid_options: { columns: 6, rows: 1.5 }
+          - type: custom:materia-card
+            name: Automations
+            icon: m3o:automation
+            tap_action: { action: navigate, navigation_path: /materia-example/automations }
+            grid_options: { columns: 6, rows: 1.5 }
+
+      - type: grid
+        cards:
+          - type: custom:materia-attention
+            mode: later
+            rules_from: home
+            heading: Later
+            grid_options: { columns: full, rows: auto }
+
+  # ------------------------------------------------------------------- Lighting
+  - title: Lighting
+    path: lighting
+    icon: m3o:light-group
+    type: sections
+    max_columns: 1
+    subview: true
+    sections:
+      - type: grid
+        cards:
+          - type: custom:materia-button-group
+            entity: light.all_lights
+            preset: light
+            size: m
+            grid_options: { columns: 12 }
+            options:
+              - label: "On"
+                value: "on"
+                tap_action: { action: perform-action, perform_action: light.turn_on, target: { entity_id: light.all_lights } }
+              - label: "Off"
+                value: "off"
+                tap_action: { action: perform-action, perform_action: light.turn_off, target: { entity_id: light.all_lights } }
+          - type: custom:materia-spacer
+            height: 8
+          - type: custom:materia-room
+            entity: light.living_room
+            name: Living room
+            icon: mdi:sofa-outline
+            columns: 2
+            color_on: var(--md-sys-cust-color-on-light)
+            cards:
+              - { type: custom:materia-card, entity: light.living_room_spots, name: Spots, icon: mdi:light-recessed, show_slider: true }
+              - { type: custom:materia-card, entity: light.living_room_beam, name: Beam, icon: mdi:track-light, show_slider: true }
+              - { type: custom:materia-card, entity: light.reading_lamp, name: Reading lamp, icon: mdi:floor-lamp-outline, show_slider: false }
+              - { type: custom:materia-card, entity: light.tv_cabinet, name: Cabinet, icon: mdi:led-strip-variant, show_slider: false }
+          - type: custom:materia-room
+            entity: light.kitchen
+            name: Kitchen
+            icon: mdi:countertop-outline
+            columns: 2
+            color_on: var(--md-sys-cust-color-on-light)
+            cards:
+              - { type: custom:materia-card, entity: light.kitchen_island, name: Island, icon: mdi:light-recessed, show_slider: true }
+              - { type: custom:materia-card, entity: light.kitchen_counter, name: Counter, icon: mdi:light-recessed, show_slider: true }
+          - type: custom:materia-room
+            entity: light.garden
+            name: Garden
+            icon: mdi:tree-outline
+            columns: 2
+            color_on: var(--md-sys-cust-color-on-light)
+            cards:
+              - { type: custom:materia-card, entity: light.terrace, name: Terrace, icon: mdi:post-lamp, show_slider: false }
+              - { type: custom:materia-card, entity: light.garden_wall, name: Wall, icon: mdi:wall-sconce-flat-outline, show_slider: false }
+
+          - type: custom:materia-heading
+            heading: Quick picks
+            heading_style: subtitle
+          # One main action with a menu of related ones
+          - type: custom:materia-split-button
+            label: Evening
+            icon: mdi:weather-night
+            variant: tonal
+            size: m
+            tap_action: { action: perform-action, perform_action: scene.turn_on, target: { entity_id: scene.evening } }
+            options:
+              - label: Bright
+                icon: mdi:brightness-7
+                tap_action: { action: perform-action, perform_action: light.turn_on, target: { entity_id: light.living_room }, data: { brightness_pct: 100 } }
+              - label: Dimmed
+                icon: mdi:brightness-5
+                tap_action: { action: perform-action, perform_action: light.turn_on, target: { entity_id: light.living_room }, data: { brightness_pct: 30 } }
+          - type: custom:materia-menu
+            entity: input_select.house_mode
+            name: House mode
+            icon: mdi:home-switch-outline
+            menu_variant: expressive
+          - type: custom:materia-chips
+            entity: input_select.light_mood
+            chips:
+              - { label: Relax, value: Relax, icon: mdi:sofa }
+              - { label: Focus, value: Focus, icon: mdi:head-lightbulb-outline }
+              - { label: Party, value: Party, icon: mdi:party-popper }
+
+  # ------------------------------------------------------------------- Shutters
+  - title: Shutters
+    path: shutters
+    icon: mdi:window-shutter
+    type: sections
+    max_columns: 1
+    subview: true
+    sections:
+      - type: grid
+        cards:
+          - type: custom:materia-button-group
+            entity: cover.all_shutters
+            preset: device
+            size: m
+            grid_options: { columns: 12 }
+            options:
+              - label: Open
+                value: open
+                tap_action: { action: perform-action, perform_action: cover.open_cover, target: { entity_id: cover.all_shutters } }
+              - label: Close
+                value: closed
+                tap_action: { action: perform-action, perform_action: cover.close_cover, target: { entity_id: cover.all_shutters } }
+          - { type: custom:materia-card, entity: cover.dining_room_left, name: Dining room left, grid_options: { columns: 12, rows: auto } }
+          - { type: custom:materia-card, entity: cover.dining_room_right, name: Dining room right, grid_options: { columns: 12, rows: auto } }
+
+  # --------------------------------------------------------------------- Climate
+  - title: Climate
+    path: climate
+    icon: mdi:thermostat
+    type: sections
+    max_columns: 2
+    subview: true
+    sections:
+      - type: grid
+        cards:
+          # Dial, modes and foldable sections holding any cards
+          - type: custom:materia-climate-panel
+            entity: climate.home
+            grid_options: { columns: 12, rows: auto }
+            sections:
+              - title: Zones
+                icon: mdi:heating-coil
+                info: "{{ states.switch | selectattr('entity_id', 'search', '_heating_zone$') | selectattr('state', 'eq', 'on') | list | count }} on"
+                cards:
+                  - { type: custom:materia-switch, entity: switch.living_room_heating_zone, name: Living room, flat: true }
+                  - { type: custom:materia-switch, entity: switch.bathroom_heating_zone, name: Bathroom, flat: true }
+              - title: Water heater
+                style: menu
+                entity: water_heater.home
+          - type: custom:materia-climate
+            entity: climate.bedroom
+            name: Bedroom
+            step: 0.5
+            humidity_entity: sensor.bedroom_humidity
+            outdoor_temp_entity: sensor.outdoor_temperature
+          - type: custom:materia-humidifier
+            entity: humidifier.basement
+            name: Basement dehumidifier
+            show_modes: true
+      - type: grid
+        cards:
+          # A week of periods, stored in Home Assistant schedule helpers
+          - type: custom:materia-weekly-scheduler
+            title: Weekly schedule
+            grid_options: { columns: 12, rows: auto }
+            groups:
+              - name: Bedroom
+                icon: mdi:bed
+                schedule: schedule.bedroom_heating
+                members:
+                  - entity: climate.bedroom
+              - name: Hallway lights
+                icon: mdi:ceiling-light
+                schedule: schedule.hallway_lights
+                members:
+                  - entity: light.hallway
+          # Actions and time windows through the Scheduler integration
+          - type: custom:materia-schedule
+            presentation: manager
+            manage_schedules: true
+            editor_presentation: popup
+            name: Pool schedules
+            show_triggers: false
+            grid_options: { columns: 12, rows: auto }
+            targets:
+              - entity: switch.pool_filter_pump
+                name: Filter pump
+                icon: m3o:filter-alt
+                actions:
+                  - { service: switch.turn_on, label: Turn on, icon: m3o:play-arrow }
+                  - { service: switch.turn_off, label: Turn off, icon: m3o:stop }
+
+  # ----------------------------------------------------------------- Music (phone)
+  - title: Music
+    path: music
+    icon: mdi:music
+    type: sections
+    max_columns: 1
+    subview: true
+    sections:
+      - type: grid
+        cards:
+          # Everything inside takes its colours, and its player, from the scope
+          - type: custom:materia-art-scope
+            entity: media_player.living_room
+            layout: stack
+            cards:
+              - type: custom:materia-panel-host
+                mode: sheet
+                panels:
+                  volume:
+                    heading: Volume
+                    actions:
+                      - type: custom:materia-toggle-chip
+                        entity: input_boolean.link_zones
+                        name: Link zones
+                        icon: mdi:link-variant
+                        variant: switch
+                    cards:
+                      - type: custom:materia-switcher
+                        bar: connected
+                        items:
+                          - name: Living room
+                            card: { type: custom:materia-volume, entity: media_player.living_room, style: knob }
+                          - name: Kitchen
+                            card: { type: custom:materia-volume, entity: media_player.kitchen, style: knob }
+                cards:
+                  - type: custom:materia-media-header
+                    source_menu: true
+                    show_volume: false
+                    stations:
+                      - name: Station one
+                        image: /local/stations/one.png
+                        tap_action: { action: perform-action, perform_action: script.play_station_one }
+                      - name: Station two
+                        image: /local/stations/two.png
+                        tap_action: { action: perform-action, perform_action: script.play_station_two }
+                    power_menu:
+                      items:
+                        - { entity: media_player.living_room, name: Living room }
+                        - { entity: media_player.kitchen, name: Kitchen }
+                        - { type: divider }
+                        - { type: all }
+                  - { type: custom:materia-media, variant: player, art_size: auto }
+                  - { type: custom:materia-media-progress, variant: player }
+                  - { type: custom:materia-button-group, group: transport }
+                  - { type: custom:materia-button-group, group: toolbar }
+
+          - type: custom:materia-heading
+            heading: Kitchen
+            heading_style: title
+          - type: custom:materia-media
+            entity: media_player.kitchen
+          - type: custom:materia-stack
+            direction: row
+            gap: 8
+            cards:
+              - { type: custom:materia-media-source, entity: media_player.kitchen, mode: menu }
+              - { type: custom:materia-volume-ring, entity: media_player.kitchen }
+
+  # ----------------------------------------------------------- Music (wall tablet)
+  - title: Music kiosk
+    path: music-kiosk
+    icon: mdi:tablet-dashboard
+    type: panel
+    subview: true
+    cards:
+      # First card: the cover. The rest: the player. Panels slide in beside them.
+      - type: custom:materia-art-scope
+        entity: media_player.living_room
+        layout: kiosk
+        padding: 32
+        gap: 20
+        panel_timeout: 10
+        panels:
+          volume:
+            heading: Volume
+            actions:
+              - type: custom:materia-toggle-chip
+                entity: input_boolean.link_zones
+                icon: mdi:link-variant
+                label_on: Linked
+                label_off: Unlinked
+            cards:
+              - type: custom:materia-stack
+                direction: row
+                cards:
+                  - { type: custom:materia-volume, entity: media_player.living_room, name: Living room, style: tap, column: true }
+                  - { type: custom:materia-volume, entity: media_player.kitchen, name: Kitchen, style: tap, column: true }
+          stations:
+            heading: Stations
+            card:
+              type: custom:materia-tile-grid
+              tile: cover
+              columns: 2
+              items:
+                - name: Station one
+                  image: /local/stations/one.png
+                  tap_action: { action: perform-action, perform_action: script.play_station_one }
+                - name: Station two
+                  image: /local/stations/two.png
+                  tap_action: { action: perform-action, perform_action: script.play_station_two }
+        cards:
+          - { type: custom:materia-media, variant: player, art_size: fill, show_titles: false }
+          - type: custom:materia-media-header
+            variant: kiosk
+            source_menu: true
+            stations_label: Stations
+            stations:
+              - name: Station one
+                image: /local/stations/one.png
+                tap_action: { action: perform-action, perform_action: script.play_station_one }
+              - name: Station two
+                image: /local/stations/two.png
+                tap_action: { action: perform-action, perform_action: script.play_station_two }
+          - { type: custom:materia-media, variant: player, show_art: false }
+          - { type: custom:materia-media-progress, variant: player }
+          - { type: custom:materia-button-group, group: transport }
+          - type: custom:materia-button-group
+            group: toolbar
+            align: start
+            buttons:
+              - shuffle
+              - repeat
+              - { type: volume, style: ring }
+
+  # -------------------------------------------------------------------- Security
+  - title: Security
+    path: security
+    icon: m3o:shield-lock
+    type: sections
+    max_columns: 2
+    subview: true
+    sections:
+      - type: grid
+        cards:
+          # Press and hold a mode to arm. Never put an alarm code in this file.
+          - type: custom:materia-alarm
+            entity: alarm_control_panel.home
+            hero: true
+            icon_home: m3o:shield-with-house
+            icon_away: m3o:shield-lock
+            disarmed_icon: m3o:remove-moderator
+            zones_start_expanded: false
+            grid_options: { columns: 12, rows: auto }
+            zones:
+              - { entity: binary_sensor.front_door, name: Front door }
+              - { entity: binary_sensor.kitchen_window, name: Kitchen window }
+          # Usually shown in a popup when someone rings
+          - type: custom:materia-doorbell
+            entity: binary_sensor.doorbell
+            timeout: 60
+            ring_seconds: 30
+            lock: lock.front_door
+            open_gesture: slide
+            mute_entity: input_boolean.doorbell_muted
+            buzz_action: { action: perform-action, perform_action: script.open_street_door }
+      - type: grid
+        cards:
+          - type: custom:materia-hero
+            entity: lock.front_door
+            name: Front door
+            active_state: unlocked
+            title: "{{ 'Locked' if is_state('lock.front_door', 'locked') else 'Open' }}"
+            burst: false
+          - type: custom:materia-lock
+            entity: lock.front_door
+            gesture: slide
+          # Hold to confirm, without a dialog
+          - type: custom:materia-button
+            label: Driveway gate
+            subtitle: "Hold: open, stop, close"
+            icon: mdi:gate
+            variant: filled
+            size: m
+            shape: round
+            wide: true
+            layout: stacked
+            confirm: hold
+            confirm_hold_ms: 900
+            tap_action: { action: perform-action, perform_action: button.press, target: { entity_id: button.driveway_gate } }
+            grid_options: { columns: full, rows: auto }
+
+  # -------------------------------------------------------------------- Weather
+  - title: Weather
+    path: weather
+    icon: mdi:weather-partly-cloudy
+    type: sections
+    max_columns: 1
+    subview: true
+    sections:
+      - type: grid
+        cards:
+          - { type: custom:materia-weather-hero, entity: weather.home }
+          - { type: custom:materia-alerts, entity: binary_sensor.weather_warning }
+          - { type: custom:materia-forecast-hourly, entity: weather.home }
+          - { type: custom:materia-forecast-daily, entity: weather.home, show_hourly: true }
+          - { type: custom:materia-weather-metric, metric: wind, entity: weather.home, grid_options: { columns: 6, rows: auto } }
+          - { type: custom:materia-weather-metric, metric: uv, entity: weather.home, grid_options: { columns: 6, rows: auto } }
+          - { type: custom:materia-weather-metric, metric: precipitation, entity: weather.home, grid_options: { columns: 6, rows: auto } }
+          - { type: custom:materia-weather-metric, metric: sun, grid_options: { columns: 6, rows: auto } }
+          - type: custom:materia-weather-metric
+            metric: pollen
+            entities: [sensor.pollen_grass, sensor.pollen_birch, sensor.pollen_alder]
+            max_shown: 3
+            grid_options: { columns: full, rows: auto }
+          - { type: custom:materia-weather-metric, metric: humidity, entity: weather.home, grid_options: { columns: 6, rows: auto } }
+          - { type: custom:materia-weather-metric, metric: pressure, entity: weather.home, grid_options: { columns: 6, rows: auto } }
+
+  # -------------------------------------------------------------- Energy and car
+  - title: Energy and car
+    path: energy
+    icon: m3o:electric-bolt
+    type: sections
+    max_columns: 2
+    subview: true
+    sections:
+      - type: grid
+        cards:
+          - type: custom:materia-heading
+            heading: Charging
+            heading_style: title
+          - type: custom:materia-bars
+            rows:
+              - { entity: sensor.solar_power, label: Solar, unit: W, color: "var(--md-sys-cust-color-scale-yellow, #C9A227)" }
+              - { entity: sensor.house_power, label: House, unit: W, color: var(--md-sys-color-primary) }
+              - { entity: sensor.solar_surplus, label: Surplus, unit: W, color: "var(--md-sys-cust-color-scale-green, #5E9E50)" }
+            meta: "{{ states('sensor.charger_power') | int(0) }} W to the charger"
+            status: >-
+              {{ 'Enough surplus to charge on solar.' if states('sensor.solar_surplus') | float(0) > 1400
+                 else 'Charging uses power from the grid.' }}
+          # Options come from the entity
+          - type: custom:materia-button-group
+            group: connected
+            entity: input_select.charging_mode
+            size: m
+            grid_options: { columns: 12, rows: auto }
+          - type: custom:materia-list
+            title: "{{ states('input_select.charging_mode') }}"
+            icon: m3of:eco
+            rows:
+              - { icon: "m3of:wb-sunny", text: Charges mostly on solar surplus. }
+              - { icon: "m3of:bolt", text: Uses the grid only when needed. }
+              - { entity: sensor.charger_power, name: Charging power }
+          # Starting takes a hold, stopping is a plain tap
+          - type: custom:materia-confirm
+            entity: input_boolean.force_charging
+            gesture: hold
+            hold_ms: 800
+            label: Hold to charge now
+            active_label: Charging now, tap to stop
+            caption: Ignores solar surplus and the schedule.
+      - type: grid
+        cards:
+          - type: custom:materia-heading
+            heading: Car
+            heading_style: title
+          - { type: custom:materia-glance-tile, variant: spark, entity: sensor.car_battery, name: Battery, hours: 24, show_delta: true, show_icon: false, grid_options: { columns: 12, rows: auto } }
+          - { type: custom:materia-glance-tile, variant: bar, entity: sensor.car_range, name: Range, max: 425, caption: "of {max} {unit}", show_icon: false, grid_options: { columns: 6, rows: auto } }
+          - { type: custom:materia-glance-tile, variant: ladder, entity: sensor.car_charging_limit, name: Charging limit, min: 0, max: 16, bars: 16, caption: "{value} of {max} {unit}", show_icon: false, grid_options: { columns: 6, rows: auto } }
+          - { type: custom:materia-glance-tile, variant: scale, entity: sensor.car_consumption, name: Consumption, min: 13, max: 22, good: low, show_delta: true, show_icon: false, grid_options: { columns: 12, rows: auto } }
+          - type: custom:materia-glance-tile
+            variant: detail
+            entity: sensor.car_last_trip_distance
+            name: Last trip
+            days: 7
+            aggregate: delta
+            show_icon: false
+            grid_options: { columns: 12, rows: auto }
+            metrics:
+              - { entity: sensor.car_last_trip_distance, label: When, value: "{history_changed}" }
+              - { entity: sensor.car_last_trip_speed, label: Average speed }
+          - { type: custom:materia-glance-tile, variant: weekbars, entity: sensor.car_odometer, name: Odometer, days: 7, aggregate: delta, show_icon: false, grid_options: { columns: 6, rows: auto } }
+          - { type: custom:materia-glance-tile, variant: binary, entity: binary_sensor.car_charging, name: Charging, show_icon: false, grid_options: { columns: 6, rows: auto } }
+          - type: custom:materia-glance-tile
+            variant: progress_summary
+            entity: sensor.car_distance_to_service
+            name: Service
+            min: 0
+            max: 30000
+            headline: "in {{ states('sensor.car_days_to_service') }} days"
+            caption: "{value} {unit} left, {percent}% of the interval"
+            show_icon: false
+            grid_options: { columns: 12, rows: auto }
+
+  # -------------------------------------------------------------------- Vacuum
+  - title: Vacuum
+    path: vacuum
+    icon: mdi:robot-vacuum
+    type: sections
+    max_columns: 2
+    subview: true
+    sections:
+      - type: grid
+        cards:
+          - type: custom:materia-vacuum-hero
+            entity: vacuum.robot
+            brand: ecovacs # or roborock
+            name: Robot
+            consumable_percent: 15
+            grid_options: { columns: 12, rows: auto }
+          - type: custom:materia-button-group
+            group: standard
+            size: m
+            gap: 4
+            padding: 0
+            grid_options: { columns: 12, rows: auto }
+            buttons:
+              - type: split
+                entity: vacuum.robot
+                preset_entity: select.robot_work_mode
+                active_state: cleaning
+                morph_on_active: true
+                variant: filled
+                wide: true
+                flex: 2.4
+                icon: "{{ 'm3o:pause' if is_state('vacuum.robot', 'cleaning') else 'm3o:play-arrow' }}"
+                label: "{{ 'Pause' if is_state('vacuum.robot', 'cleaning') else 'Clean' }}"
+                tap_action_map:
+                  cleaning: { action: perform-action, perform_action: vacuum.pause, target: { entity_id: vacuum.robot } }
+                  default: { action: perform-action, perform_action: vacuum.start, target: { entity_id: vacuum.robot } }
+                options:
+                  - label: Vacuum and mop
+                    icon: mdi:water
+                    value: vacuum_and_mop
+                    tap_action: { action: perform-action, perform_action: select.select_option, target: { entity_id: select.robot_work_mode }, data: { option: vacuum_and_mop } }
+                  - label: Vacuum only
+                    icon: mdi:water-off
+                    value: vacuum
+                    tap_action: { action: perform-action, perform_action: select.select_option, target: { entity_id: select.robot_work_mode }, data: { option: vacuum } }
+              - icon: m3o:stop
+                variant: tonal
+                shape: round
+                wide: true
+                flex: 1
+                disabled: "{{ states('vacuum.robot') not in ['cleaning', 'paused'] }}"
+                tap_action: { action: perform-action, perform_action: vacuum.stop, target: { entity_id: vacuum.robot } }
+              - icon: mdi:home-export-outline
+                variant: tonal
+                shape: round
+                wide: true
+                flex: 1
+                disabled: "{{ is_state('vacuum.robot', 'docked') }}"
+                tap_action: { action: perform-action, perform_action: vacuum.return_to_base, target: { entity_id: vacuum.robot } }
+          - type: custom:materia-select-hero
+            entity: select.robot_work_mode
+            name: Cleaning mode
+            variant: sidekick
+            grid_options: { columns: 12, rows: auto }
+            options:
+              - { value: vacuum, label: Vacuum, secondary: Dry. Also for carpet., glyph: "M6,8 H42 M6,17 H42 M6,26 H42" }
+              - { value: mop, label: Mop, secondary: A quick refresh., glyph: "M6,17 q6,-7 12,0 t12,0 t12,0" }
+              - { value: vacuum_and_mop, label: Both, secondary: The everyday choice., glyph: "M6,9 H42 M6,25 H42 M6,17 q6,-7 12,0 t12,0 t12,0" }
+          - type: custom:materia-bar-select
+            entity: vacuum.robot
+            attribute: fan_speed
+            label: Suction
+            options: [quiet, normal, max, max_plus]
+            grid_options: { columns: 12, rows: auto }
+          - type: custom:materia-switch
+            entity: switch.robot_child_lock
+            name: Child lock
+            icon: mdi:lock
+            grid_options: { columns: 12, rows: auto }
+      - type: grid
+        cards:
+          - type: custom:materia-tabs
+            vertical: false
+            grid_options: { columns: full, rows: auto }
+            items:
+              - label: Rooms
+                value: rooms
+                icon: mdi:view-grid
+                cards:
+                  - type: custom:materia-cards
+                    multi_select: true
+                    carousel: false
+                    grid_options: { columns: 12, rows: auto }
+                    items:
+                      - { label: Kitchen, entity: input_boolean.clean_kitchen, icon: "mdi:silverware-fork-knife" }
+                      - { label: Living room, entity: input_boolean.clean_living_room, icon: "mdi:sofa" }
+                      - { label: Hallway, entity: input_boolean.clean_hallway, icon: "mdi:door-open" }
+                    disabled_when:
+                      - { condition: state, entity: vacuum.robot, state_not: docked }
+              - label: Map
+                value: map
+                icon: mdi:map
+                cards:
+                  - { type: picture-entity, entity: image.robot_map, show_name: false, show_state: false }
+
+  # --------------------------------------------------------------- Automations
+  - title: Automations
+    path: automations
+    icon: m3o:automation
+    type: sections
+    max_columns: 1
+    subview: true
+    sections:
+      - type: grid
+        cards:
+          # The switch stays in view, its settings fold open
+          - type: custom:materia-expander
+            entity: automation.hallway_lights_off
+            title: Hallway lights
+            icon: mdi:lightbulb-auto-outline
+            secondary: "Off after {{ states('input_number.hallway_off_delay') | int(0) }} min"
+            grid_options: { columns: 12, rows: auto }
+            cards:
+              - { type: custom:materia-level, entity: input_number.hallway_off_delay, label: Turn off after, grid_options: { columns: 12, rows: auto } }
+          - type: custom:materia-expander
+            entity: automation.water_heater_off
+            title: Water heater
+            icon: mdi:water-boiler
+            secondary: "Off at {{ states('input_datetime.water_heater_off')[:5] }}"
+            grid_options: { columns: 12, rows: auto }
+            cards:
+              - { type: custom:materia-time-input, entity: input_datetime.water_heater_off, name: Turn off at, step: 60, grid_options: { columns: 12, rows: auto } }
+          - type: custom:materia-switch
+            entity: automation.keep_porch_light_on
+            name: Porch light always on
+            icon: mdi:outdoor-lamp
+            grid_options: { columns: 12, rows: auto }
+          - type: custom:materia-checkbox
+            entity: input_boolean.guest_mode
+            name: Guest mode
+
+  # -------------------------------------------------------------- Wall tablet
+  - title: Tablet
+    path: tablet
+    icon: mdi:tablet-dashboard
+    type: sections
+    max_columns: 3
+    subview: true
+    dense_section_placement: true
+    header:
+      card: { type: custom:materia-spacer, height: 24 }
+    badges:
+      - { type: custom:materia-badge, variant: secondary-container, entity: scene.all_off, name: All off, icon: "m3o:auto-awesome" }
+    sections:
+      - type: grid
+        cards:
+          - { type: custom:materia-clock, cookie: true, numbers: dots, digital: true, date: true, grid_options: { columns: 6, rows: auto } }
+          - { type: custom:materia-weather-tile, entity: weather.home, show_minmax: true, grid_options: { columns: 6, rows: auto } }
+          - { type: custom:materia-weather, entity: weather.home, name: Outside, humidity_entity: sensor.outdoor_humidity }
+          - type: custom:materia-pill
+            entity: sensor.living_room_co2
+            name: Air quality
+            icon: mdi:air-filter
+            ranges:
+              - { max: 800, label: Good, color: var(--md-sys-cust-color-water-eco) }
+              - { max: 1200, label: Moderate, color: var(--md-sys-cust-color-warning-container) }
+              - { label: Poor, color: var(--md-sys-color-error-container) }
+      - type: grid
+        cards:
+          - { type: custom:materia-heading, heading: Living room, heading_style: title }
+          - { type: custom:materia-card, entity: light.living_room_spots, name: Spots, icon: "mdi:light-recessed", show_slider: true, show_state: true, grid_options: { columns: 6, rows: 1.5 } }
+          - { type: custom:materia-card, entity: light.reading_lamp, name: Reading lamp, icon: "m3o:table-lamp", show_slider: false, show_state: true, grid_options: { columns: 6, rows: 1.5 } }
+      - type: grid
+        cards:
+          # Wraps another card: the alerts take its place while there are any
+          - type: custom:materia-attention
+            rules_from: home
+            grid_options: { columns: 12, rows: auto }
+            card:
+              type: custom:materia-room
+              entity: light.kitchen
+              name: Kitchen
+              icon: mdi:countertop-outline
+              columns: 2
+              cards:
+                - { type: custom:materia-card, entity: light.kitchen_island, name: Island, show_slider: true }
+                - { type: custom:materia-card, entity: light.kitchen_counter, name: Counter, show_slider: true }
