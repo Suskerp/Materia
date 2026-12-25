@@ -16,6 +16,7 @@ import { isActiveState } from "../../utils/active-state.js";
 import { PressController } from "../../utils/press.js";
 import { isPlainSubButton, subButtonConfigs, drawable, defaultCoverSubButtons } from "./sub-buttons.js";
 import "../../elements/button/index.js";
+import { warmArt } from "../../utils/art-palette.js";
 import { evalCustomStyles, applyCustomStyles } from "../../utils/custom-styles.js";
 
 /* ------------------------------------------------------------------ */
@@ -443,6 +444,8 @@ export class MateriaCard extends ActionMixin(LitElement) {
         })
       );
     }
+    // A player's card that shows its cover usually opens that player's page.
+    if (this._image && this.config.entity?.startsWith("media_player.")) warmArt(this._stateObj);
     if (!changedProps.has("hass") || !this.hass) return;
     this._resolveField("color", "_resolvedColor");
     this._resolveField("color_on", "_resolvedColorOn");
