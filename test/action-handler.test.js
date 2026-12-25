@@ -45,3 +45,37 @@ test("perform-action returns the service outcome to transactional callers", asyn
   assert.equal(result.ok, false);
   assert.equal(result.error, failure);
 });
+
+/** Runs a navigate action against a fake history entry; returns what it wrote. */
+function navigateFrom(state, action) {
+  const saved = { history: globalThis.history, location: globalThis.location };
+  const calls = [];
+  const define = (key, value) => Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
+  define("history", {
+    state,
+    pushState: (s, _t, url) => calls.push({ method: "push", state: s, url }),
+    replaceState: (s, _t, url) => calls.push({ method: "replace", state: s, url }),
+  });
+  define("location", { pathname: "/lovelace/devices" });
+  try {
+    new Harness(async () => {})._handleAction({ action: "navigate", ...action });
+  } finally {
+    define("history", saved.history);
+    define("location", saved.location);
+  }
+  return calls;
+}
+
+test("navigate records the page it left, so a subview's back button returns there", () => {
+  assert.deepEqual(navigateFrom(null, { navigation_path: "/lovelace/robot" }), [
+    { method: "push", state: { from: "/lovelace/devices" }, url: "/lovelace/robot" },
+  ]);
+});
+
+test("a replacing navigate keeps the page behind the replaced entry", () => {
+  const replace = { navigation_path: "/lovelace/robot", navigation_replace: true };
+  assert.deepEqual(navigateFrom({ from: "/lovelace/home", root: true, dialog: "x" }, replace), [
+    { method: "replace", state: { root: true, from: "/lovelace/home" }, url: "/lovelace/robot" },
+  ]);
+  assert.deepEqual(navigateFrom(null, replace)[0].state, {});
+});

@@ -8,6 +8,16 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.90.2 — 2026-12-25
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- **Back from a subview**: a subview opened from a Materia card goes back to the page it was opened from again, instead of to the dashboard's first page. Recent Home Assistant versions only go back when the page they came from is recorded, which Materia's navigate action did not do.
+
 ## 0.90.1 — 2026-12-25
 
 ### Breaking changes
