@@ -8,6 +8,16 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.90.3 — 2026-12-25
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- **Art scope**: a player's page opens in the colours of the current cover. It used to start in the previous cover's colours and change a moment later. A `materia-card` for a media player that shows its cover now analyses it in the background, so the page it opens has the colours on its first frame.
+
 ## 0.90.2 — 2026-12-25
 
 ### Breaking changes
