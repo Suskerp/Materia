@@ -8,8 +8,11 @@ Materia is an opinionated collection of native [Lit](https://lit.dev/) custom ca
 
 The collection is split into two categories:
 
-- **Cards** -- Dashboard content cards: a universal entity card, rooms, climate, weather, now-playing media + a wavy media seek bar, and an icon row.
-- **Elements** -- Smaller UI primitives: M3 buttons, button groups, badges, pills, checkboxes, and dropdown menus.
+- **Cards** -- Dashboard content cards: entities, rooms, climate, weather, media players, security, vacuums, energy, scheduling, alerts and layout.
+- **Elements** -- Smaller UI primitives: M3 buttons, button groups, badges, pills, checkboxes, menus and media controls.
+
+See [all cards](#all-cards) for the full list, or the
+[example dashboard](docs/examples/dashboard.yaml) for all of them in use.
 
 Not sure which of the specialized variants to use? Start with the
 [card selection guide](docs/CARD_CATALOG.md). It identifies the recommended
@@ -27,6 +30,8 @@ Key capabilities:
 
 - Home Assistant 2024.1 or later
 - [material-you-utilities-custom-harmonization](https://github.com/Suskerp/material-you-utilities-custom-harmonization) -- required for theming. This fork of material-you-utilities provides the semantic color tokens Materia depends on.
+- [Material Symbols](https://github.com/beecho01/material-symbols) -- for the `m3o:` and `m3of:` icons that several cards use by default and the examples use. `mdi:` icons work without it.
+- [Scheduler component](https://github.com/nielsfaber/scheduler-component) -- only for `materia-schedule`. `materia-weekly-scheduler` uses Home Assistant's own schedule helpers.
 
 ## Installation
 
@@ -105,6 +110,69 @@ To use your own colors, edit `src/custom_colors.json` and rebuild, edit the serv
 The semantic color names used across Materia cards are: `light`, `device`, `climate-heat`, `climate-cool`, `climate-auto`, `water-eco`, `water-performance`, `warning`, and their `on-*` / `*-container` variants. These are surfaced (with swatches) in the color picker of every card editor, alongside the standard `--md-sys-color-*` system roles.
 
 ## Card Reference
+
+### All cards
+
+Every type is used in the [example dashboard](docs/examples/dashboard.yaml). Linked names have an options table below; the others are configured in their visual editor, and the media family is described in the [card selection guide](docs/CARD_CATALOG.md#expressive-media-family).
+
+| | Card | What it does |
+|---|---|---|
+| **Everyday** | [`materia-card`](#materia-card) | Universal entity, navigation and action card |
+|  | [`materia-room`](#materia-room) | Entity card that unfolds a grid of cards |
+|  | `materia-expander` | Switch row whose settings fold open |
+|  | [`materia-switch`](#materia-switch) | Toggle row with an M3 switch |
+|  | `materia-level` | Slider row for volumes, dimmers, number helpers |
+|  | [`materia-list`](#materia-list) | Entity readings and lines of text |
+|  | [`materia-glance-tile`](#materia-glance-tile) | Sensor tile: gauges, history, summaries |
+|  | `materia-bars` | Readings as bars on one shared scale |
+|  | `materia-hero` | Large state headline for one entity |
+|  | `materia-heading` | Section heading |
+| **Choosing and confirming** | [`materia-button-group`](#materia-button-group) | Segmented control, button row, media transport or toolbar |
+|  | [`materia-button`](#materia-button) | M3 button, with optional hold to confirm |
+|  | [`materia-split-button`](#materia-split-button) | Main action plus a menu of related ones |
+|  | [`materia-menu`](#materia-menu) | Pick a value, or a menu of switches |
+|  | `materia-chips` | Filter chips, single or multi-select |
+|  | `materia-cards` | Selectable tiles, as a grid or carousel |
+|  | [`materia-checkbox`](#materia-checkbox) | Checkbox row with custom checked logic |
+|  | `materia-bar-select` | Climbing bars for an ordered select |
+|  | `materia-select-hero` | A select whose current option fills the card |
+|  | `materia-confirm` | Press and hold, or slide, to commit an action |
+|  | `materia-time-input` | Time, date or date and time picker |
+| **Status** | `materia-attention` | Rules that show only while they hold, most urgent first |
+|  | [`materia-badge`](#materia-badge) | View badge with state and colours |
+|  | [`materia-pill`](#materia-pill) | Compact status pill with ranges |
+|  | [`materia-clock`](#materia-clock) | Analog clock |
+| **Climate and schedules** | [`materia-climate-panel`](#materia-climate-panel) | Thermostat or humidity dial with foldable sections |
+|  | [`materia-climate`](#materia-climate) | Compact thermostat |
+|  | [`materia-humidifier`](#materia-humidifier) | Humidifier or dehumidifier control |
+|  | `materia-weekly-scheduler` | A week of periods for any group of devices |
+|  | `materia-schedule` | One-off actions, windows and plans via Scheduler |
+| **Weather** | [`materia-weather-glance`](#materia-weather-glance) | Weather pill for the home page |
+|  | [`materia-weather-hero`](#materia-weather-hero) | Current conditions, large |
+|  | [`materia-forecast-hourly`](#materia-forecast-daily--materia-forecast-hourly) | Hourly forecast strip |
+|  | [`materia-forecast-daily`](#materia-forecast-daily--materia-forecast-hourly) | Daily forecast |
+|  | [`materia-weather-metric`](#materia-weather-metric) | One metric: wind, UV, pollen, sun and more |
+|  | [`materia-weather-tile`](#materia-weather-tile) | Large tilted temperature tile |
+|  | [`materia-weather`](#materia-weather) | Compact condition card |
+|  | `materia-alerts` | Weather warnings, hidden when there are none |
+| **Media** | `materia-art-scope` | Colours the cards inside it from the cover; phone or kiosk layout |
+|  | [`materia-media`](#materia-media) | Now playing, compact or as a player |
+|  | [`materia-media-progress`](#materia-media-progress) | Wavy seek bar |
+|  | `materia-media-header` | Source, power, stations and volume |
+|  | `materia-media-source` | Source button |
+|  | `materia-volume` | Volume as a knob, arc or tap-first bar |
+|  | `materia-volume-ring` | Round button that opens the volume |
+|  | `materia-tile-grid` | Image tiles, such as radio stations |
+| **Security** | `materia-alarm` | Alarm panel: hold to arm, zones with bypass |
+|  | [`materia-lock`](#materia-lock) | Slide or hold to lock and unlock |
+|  | `materia-doorbell` | Ring countdown, buzz and unlock |
+| **Vacuum** | `materia-vacuum-hero` | Robot status, progress and maintenance warnings |
+| **Layout** | `materia-stack` | Cards in a row or column |
+|  | `materia-tabs` | Tabs, each with its own cards |
+|  | `materia-switcher` | Segmented bar over one card slot |
+|  | `materia-panel-host` | Buttons that open named panels, inline or as a sheet |
+|  | `materia-toggle-chip` | On/off chip or labelled switch, also for panel headers |
+|  | [`materia-spacer`](#materia-spacer) | Empty space of an exact height |
 
 ### Alarm code migration
 
@@ -741,35 +809,6 @@ options:
 
 ---
 
-#### `materia-button-stack`
-
-A vertical segmented button — stacked option segments (the M3 connected-buttons idea, vertical). The segment whose `value` matches the entity state is highlighted. Good for locks, alarm modes, fan speeds, etc.
-
-```yaml
-type: custom:materia-button-stack
-entity: lock.front_door
-name: Front Door
-options:
-  - icon: m3o:lock-open
-    value: [unlocked, open]
-    tap_action: { action: perform-action, perform_action: lock.unlock, target: { entity_id: lock.front_door } }
-  - icon: m3o:lock
-    value: [locked, locking]
-    tap_action: { action: perform-action, perform_action: lock.lock, target: { entity_id: lock.front_door } }
-```
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `options` | array | **required** | Segments `{ icon, label, value, tap_action }`, top→bottom |
-| `entity` | string | | Drives active matching + the state label |
-| `attribute` | string | | Match `value` against an attribute instead of state |
-| `value` (per option) | string \| list | | Matching option highlights; omit for a plain action button |
-| `show_state` | boolean | `true` | State label below the stack |
-| `name` | string | | Label above. *Templatable* |
-| `active_color` / `active_color_on` | string | device colors | Active-segment fill. *Templatable* |
-
----
-
 #### `materia-split-button`
 
 An [M3 Expressive split button](https://m3.material.io/components/split-button) — a leading action button plus a trailing menu button that rotates 180° and morphs its inner corner when opened, revealing a menu of related actions. Outer corners are fully rounded, the inner corner is small (the connected look), with the standard five sizes and four color variants.
@@ -858,7 +897,7 @@ Every card has a GUI editor organized into collapsible **Content / Appearance / 
 
 ### Jinja2 template support
 
-`name`, `subtitle`, `icon`, `color`, and `color_on` (and `state_display` on badges/pills) accept Jinja2 templates, rendered via Home Assistant's template REST API whenever `hass` updates.
+`name`, `subtitle`, `icon`, `color`, and `color_on` (and `state_display` on badges/pills) accept Jinja2 templates, rendered through Home Assistant's WebSocket template subscription.
 
 ```yaml
 type: custom:materia-card
@@ -905,7 +944,32 @@ All interactive cards support these `tap_action` (and `double_tap_action`) types
 
 ## Example Dashboard
 
-A minimal working example combining several Materia cards:
+[docs/examples/dashboard.yaml](docs/examples/dashboard.yaml) is a complete dashboard
+modelled on one in daily use, with generic names. It uses every Materia card and no other
+custom cards.
+
+| View | Shows |
+|---|---|
+| Home | Alerts, badges, favourites, weather, navigation tiles |
+| Lighting | Rooms that unfold, scenes, moods |
+| Shutters | All at once, or one by one |
+| Climate | Thermostat panel, dehumidifier, weekly schedule |
+| Music | Phone player with volume and stations in a sheet |
+| Music kiosk | Full-screen player for a wall tablet |
+| Security | Alarm, doorbell, lock, gate |
+| Weather | Conditions, warnings, forecasts, metrics |
+| Energy and car | Solar and charging, car readings with history |
+| Vacuum | Status, controls, modes, rooms, map |
+| Automations | Switches with their settings behind a fold |
+| Tablet | Three-column overview for a wall tablet |
+
+To try it:
+
+1. Add an empty dashboard with the URL `materia-example`; the navigation paths use it.
+2. Paste the file into **Edit > Raw configuration editor**.
+3. Replace the entity IDs with your own. Station images go in `config/www/stations/`.
+
+A smaller example to start from:
 
 ```yaml
 views:
