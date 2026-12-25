@@ -8,6 +8,16 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.90.0 — 2026-12-25
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **Room and expander cards stay in view when they open**: a card that opens at the bottom of the screen now scrolls the page along with it, just far enough to show the whole card above the navigation bar. A card taller than the screen stops with its title row below the header, and touching or scrolling the page stops the movement.
+
 ## 0.89.2 — 2026-12-24
 
 ### Breaking changes

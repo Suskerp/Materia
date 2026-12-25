@@ -7,6 +7,7 @@ import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
 import { motionTiming } from "../../utils/motion.js";
+import { followFold } from "../../utils/follow-fold.js";
 
 /**
  * Disclosure container (materia-expander): a materia-switch row that opens.
@@ -146,6 +147,11 @@ class MateriaExpander extends DisabledMixin(ActionMixin(LitElement)) {
       this.renderRoot.querySelector(".fold")?.getBoundingClientRect();
       this._unfolded = true;
       this.requestUpdate();
+    }
+    // _open is only ever set by a tap: a row that starts open never scrolls the page.
+    if (changed.has("_open")) {
+      this._stopFollow?.();
+      this._stopFollow = this._open ? followFold(this) : null;
     }
     if (changed.has("hass") && this.hass) {
       // name went through raw while secondary was resolved, so a templated
