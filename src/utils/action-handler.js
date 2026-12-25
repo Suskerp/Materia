@@ -145,7 +145,14 @@ export const ActionMixin = (superClass) =>
         case "navigate": {
           if (!actionConfig.navigation_path) break; // would push literal "undefined"
           const replace = !!actionConfig.navigation_replace;
-          history[replace ? "replaceState" : "pushState"](null, "", actionConfig.navigation_path);
+          // HA's back button only goes back when the entry says which page it
+          // came from; without `from` it jumps to the dashboard's first view.
+          // Same state as HA's own navigate(): a replaced entry keeps its own.
+          const { root, from } = history.state ?? {};
+          const state = replace
+            ? { ...(root && { root }), ...(from !== undefined && { from }) }
+            : { from: location.pathname };
+          history[replace ? "replaceState" : "pushState"](state, "", actionConfig.navigation_path);
           const ev = new Event("location-changed", { bubbles: true, composed: true });
           ev.detail = { replace };
           this.dispatchEvent(ev);
