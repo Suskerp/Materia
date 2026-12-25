@@ -8,6 +8,16 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.90.1 — 2026-12-25
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- **Vacuum hero**: the card keeps one height in every state. The sub-line, percentage and alert strip used to come and go with the robot's state, and long texts wrapped, so every card below it moved. Title and sub-line are now one line each, and the hero fills the strip's space while there is no strip. The card is therefore usually a little taller than before.
+
 ## 0.90.0 — 2026-12-25
 
 ### Breaking changes
