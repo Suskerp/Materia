@@ -644,7 +644,7 @@ battery_entity: sensor.roborock_qrevo_battery
 | `metrics` | array | | `detail` — up to three `{ entity, label, value, unit, tap_action }` supporting facts; metrics with an entity open that entity's more-info dialog by default |
 | `days` / `aggregate` | number / string | 7 / `delta` | `detail` — recorder-backed bars and their daily aggregation |
 | `headline` / `caption` / `footer` | string (templatable) | | `progress_summary` authored copy; supports `{value}`, `{min}`, `{max}`, `{unit}`, `{percent}` |
-| `footer_icon` | string | `m3o:trending-up` | `progress_summary` footer icon |
+| `footer_icon` | string | `m3of:trending-up` | `progress_summary` footer icon |
 | `accent` / `color` / `color_on` | string | | Colors |
 | `tap_action` | object | more-info | Tap |
 

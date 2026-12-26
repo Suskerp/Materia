@@ -15,10 +15,10 @@ import { PressController } from "../../utils/press.js";
  *  vacation without a code change. */
 const MODES = [
   { key: "home", feature: 1, state: "armed_home", service: "alarm_arm_home", icon: "m3o:home", hero: "m3o:shield-person" },
-  { key: "away", feature: 2, state: "armed_away", service: "alarm_arm_away", icon: "m3o:directions-walk", hero: "m3o:shield-lock" },
+  { key: "away", feature: 2, state: "armed_away", service: "alarm_arm_away", icon: "m3of:directions-walk", hero: "m3o:shield-lock" },
   { key: "night", feature: 4, state: "armed_night", service: "alarm_arm_night", icon: "m3o:bedtime", hero: "m3o:shield-moon" },
   { key: "vacation", feature: 32, state: "armed_vacation", service: "alarm_arm_vacation", icon: "m3o:beach-access", hero: "m3o:shield-lock" },
-  { key: "custom", feature: 16, state: "armed_custom_bypass", service: "alarm_arm_custom_bypass", icon: "m3o:tune", hero: "m3o:shield-lock" },
+  { key: "custom", feature: 16, state: "armed_custom_bypass", service: "alarm_arm_custom_bypass", icon: "m3of:tune", hero: "m3o:shield-lock" },
 ];
 
 const ARMED_STATES = new Set(MODES.map((m) => m.state));
@@ -1128,7 +1128,7 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
           // "Raam Pool Badkamer" is a room, "MC pool badkamer" is a wiring
           // label. An explicit config name still wins over both.
           name: z.name || st?.attributes?.friendly_name || st?.attributes?.name || z.entity,
-          icon: z.icon || st?.attributes?.icon || "m3o:sensors",
+          icon: z.icon || st?.attributes?.icon || "m3of:sensors",
         };
         out.skippable = this._canSkip(out);
         out.unskippable = this._canUnskip(out);
@@ -1759,7 +1759,7 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
     const idleFg = "var(--md-sys-color-on-secondary-container)";
 
     const heroIcon = triggered
-      ? (this.config.triggered_icon ?? "m3o:crisis-alert")
+      ? (this.config.triggered_icon ?? "m3of:crisis-alert")
       : active && ARMED_STATES.has(this._state)
       ? (this.config[`icon_${active.key}`] ?? active.hero)
       : (this.config.disarmed_icon ?? "m3o:shield");
@@ -2074,7 +2074,7 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
 
         ${unavailable.length
           ? this._zoneSummary({
-              icon: "m3o:sensors-off",
+              icon: "m3of:sensors-off",
               cls: "unavail",
               label: t(
                 unavailable.length === 1 ? "al_zones_unavailable_one" : "al_zones_unavailable",

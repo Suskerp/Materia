@@ -8,6 +8,16 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.90.4 — 2026-12-26
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- **Blank default icons**: eighteen icons that cards use by default do not exist under that name in Material Symbols, so they stayed empty. They now use a name that exists. This affects the schedule, alarm, glance tile and expander cards, for example the plus and check marks, the trend arrows, the sensor icon and the walking figure.
+
 ## 0.90.3 — 2026-12-25
 
 ### Breaking changes
