@@ -223,7 +223,7 @@ class MateriaExpander extends DisabledMixin(ActionMixin(LitElement)) {
     const icon =
       this.config.icon ||
       st?.attributes.icon ||
-      (hasEntity ? (on ? "mdi:toggle-switch" : "mdi:toggle-switch-off-outline") : "m3o:tune");
+      (hasEntity ? (on ? "mdi:toggle-switch" : "mdi:toggle-switch-off-outline") : "m3of:tune");
     const secondary = this.config.secondary
       ? this._isTemplate(this.config.secondary)
         ? this._resolvedSecondary

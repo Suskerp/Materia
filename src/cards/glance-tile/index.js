@@ -641,7 +641,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const lit = Math.max(0, Math.min(bars, Math.ceil(g.frac * bars)));
     return html`
       <div class="rect-tile left gauge">
-        ${this._header(opts.power ? "m3o:bolt" : "m3o:bar-chart")}
+        ${this._header(opts.power ? "m3o:bolt" : "m3of:bar-chart")}
         <!-- The ladder is a BAND across the card with the value beneath it,
              not a column beside the value. Tucked into a right-hand column it
              became a small cluster bottom-right, which throws away the one
@@ -685,7 +685,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const pct = g.frac * 100;
     return html`
       <div class="rect-tile left gauge">
-        ${this._header("m3o:donut-large")}
+        ${this._header("m3of:donut-large")}
         <div class="split-row">
           <div class="split-main">
             ${this._gaugeValueLine(g)}
@@ -1138,7 +1138,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
         ? this._interpolate(this._isTemplate(raw) ? this._resolvedDeltaLabel : raw, null, vars)
         : vars.delta;
     if (text == null || text === "") return nothing;
-    const glyph = d.abs > 0 ? "m3o:trending-up" : d.abs < 0 ? "m3o:trending-down" : "m3o:trending-flat";
+    const glyph = d.abs > 0 ? "m3of:trending-up" : d.abs < 0 ? "m3of:trending-down" : "m3of:trending-flat";
     return html`<div class="delta-pill">
       <ha-icon icon=${glyph}></ha-icon><span>${text}</span>
     </div>`;
@@ -1233,7 +1233,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
              rather than needing a z-index to undo a later sibling. -->
         ${opts.area ? chart : nothing}
         <div class="spark-head">
-          ${this._header("m3o:show-chart")}
+          ${this._header("m3of:show-chart")}
           ${opts.area ? this._deltaPill(series) : nothing}
         </div>
         ${this._valueRow({ display, unit: this._unit })}
@@ -1427,7 +1427,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
           </div>
         </div>
         ${footer
-          ? html`<div class="progress-footer"><ha-icon icon=${this.config.footer_icon || "m3o:trending-up"}></ha-icon>${footer}</div>`
+          ? html`<div class="progress-footer"><ha-icon icon=${this.config.footer_icon || "m3of:trending-up"}></ha-icon>${footer}</div>`
           : nothing}
       </div>
     `;
@@ -1518,7 +1518,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const v = this._num(this._stateObj.state);
     return html`
       <div class="rect-tile left gauge">
-        ${this._header("m3o:bar-chart")}
+        ${this._header("m3of:bar-chart")}
         <div class="gauge-main">
           ${v != null ? this._gaugeValueLine({ display: this._fmtNum(v), unit: this._unit }) : nothing}
           ${row}

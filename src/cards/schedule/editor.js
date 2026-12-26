@@ -196,7 +196,7 @@ class MateriaScheduleEditor extends SmartEditorBase {
       itemLabel: (trigger) => trigger?.label || trigger?.name,
       toForm: triggerForm,
       fromForm: triggerFromForm,
-      newItem: () => ({ key: `t_${randomId()}`, icon: "m3o:sensors" }),
+      newItem: () => ({ key: `t_${randomId()}`, icon: "m3of:sensors" }),
       addLabel: "e_non_clock_trigge",
       write,
     }));

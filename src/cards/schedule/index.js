@@ -259,12 +259,12 @@ class MateriaSchedule extends ActionMixin(LitElement) {
     if (["switch", "light", "fan", "input_boolean", "automation"].includes(domain)) {
       return [
         { service: `${domain}.turn_on`, label: t("state_on", this.hass), icon: "m3o:power-settings-new" },
-        { service: `${domain}.turn_off`, label: t("state_off", this.hass), icon: "m3o:power-off" },
+        { service: `${domain}.turn_off`, label: t("state_off", this.hass), icon: "m3o:power-plug-off" },
       ];
     }
     if (domain === "cover") return [
-      { service: "cover.open_cover", label: t("state_open", this.hass), icon: "m3o:open-in-full" },
-      { service: "cover.close_cover", label: t("state_closed", this.hass), icon: "m3o:close-fullscreen" },
+      { service: "cover.open_cover", label: t("state_open", this.hass), icon: "m3of:open-in-full" },
+      { service: "cover.close_cover", label: t("state_closed", this.hass), icon: "m3of:close-fullscreen" },
     ];
     if (domain === "lock") return [
       { service: "lock.unlock", label: t("state_unlocked", this.hass), icon: "m3o:lock-open" },
@@ -793,7 +793,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
 
   get _defaultTriggers() {
     return [
-      { key: "leave", label: t("sched_trigger_leave", this.hass), secondary: t("sched_trigger_leave_sub", this.hass), icon: "m3o:directions-walk" },
+      { key: "leave", label: t("sched_trigger_leave", this.hass), secondary: t("sched_trigger_leave_sub", this.hass), icon: "m3of:directions-walk" },
       { key: "empty", label: t("sched_trigger_empty", this.hass), secondary: t("sched_trigger_empty_sub", this.hass), icon: "m3o:person-off" },
       { key: "night", label: t("sched_trigger_night", this.hass), secondary: t("sched_trigger_night_sub", this.hass), icon: "m3o:bedtime" },
       { key: "sunset", label: t("sched_trigger_sunset", this.hass), secondary: t("sched_trigger_sunset_sub", this.hass), icon: "m3o:wb-twilight" },
@@ -811,7 +811,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
       key: trig.key ?? `t${i}`,
       name: trig.label ?? trig.name ?? "—",
       sub: trig.secondary ?? trig.sub ?? "",
-      icon: trig.icon ?? "m3o:sensors",
+      icon: trig.icon ?? "m3of:sensors",
       tap_action: trig.tap_action,
     }));
   }
@@ -879,7 +879,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
   get _tabConfig() {
     const LABELS = {
       clock: { label: this.config.time_tab_label ?? t("sched_at_a_time", this.hass), value: "clock", icon: "m3o:schedule" },
-      event: { label: this.config.trigger_tab_label ?? t("sched_when_ellipsis", this.hass), value: "event", icon: "m3o:sensors" },
+      event: { label: this.config.trigger_tab_label ?? t("sched_when_ellipsis", this.hass), value: "event", icon: "m3of:sensors" },
     };
     return {
       size: "m", // 56px, the M3 button ladder's medium rung
@@ -1542,7 +1542,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
     const a = this._armed;
     const head = a ? a.head : (this.config.empty_label ?? t("sched_not_scheduled", this.hass));
     const sub = a ? a.sub : (this.config.empty_sub ?? t("sched_tap_to_pick", this.hass));
-    const icon = a ? (a.mode === "event" ? "m3o:sensors" : "m3o:alarm") : "m3o:add";
+    const icon = a ? (a.mode === "event" ? "m3of:sensors" : "m3o:alarm") : "m3of:add";
 
     return html`
       <div
@@ -1749,7 +1749,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
             ><i></i></button>
           </div>`;
         }) : html`<button class="manager-empty" @click=${this._openNewSchedule}>
-          <ha-icon icon="m3o:add-alarm"></ha-icon>
+          <ha-icon icon="m3o:alarm-add"></ha-icon>
           <span><b>${t("sched_empty_head", this.hass)}</b>${t("sched_empty_sub", this.hass)}</span>
         </button>`}
       </div>
@@ -1769,7 +1769,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
           >
             <ha-icon icon=${selectedPlan?.icon || "m3o:event-upcoming"}></ha-icon>
             <span>${selectedPlan?.name || selectedPlan?.label || t("sched_choose_plan", this.hass)}</span>
-            <ha-icon class="expand" icon="m3o:expand-more"></ha-icon>
+            <ha-icon class="expand" icon="m3of:expand-more"></ha-icon>
           </button>
           ${this._targetPickerOpen ? html`<div class="target-options" role="listbox">
             ${this._plans.map((plan, index) => {
@@ -1787,7 +1787,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
               >
                 <ha-icon icon=${plan.icon || "m3o:event-upcoming"}></ha-icon>
                 <span>${plan.name || plan.label || key}</span>
-                ${selected ? html`<ha-icon icon="m3o:check"></ha-icon>` : nothing}
+                ${selected ? html`<ha-icon icon="m3of:check"></ha-icon>` : nothing}
               </button>`;
             })}
           </div>` : nothing}
@@ -1810,7 +1810,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
             ? (this._targetConfig(selectedTargets[0])?.icon || "m3o:toggle-on")
             : "m3o:devices"}></ha-icon>
           <span>${targetSummary}</span>
-          <ha-icon class="expand" icon="m3o:expand-more"></ha-icon>
+          <ha-icon class="expand" icon="m3of:expand-more"></ha-icon>
         </button>
         ${this._targetPickerOpen ? html`<div class="target-options" role="listbox" aria-multiselectable="true">
           ${this._managerTargets.map((item) => {
