@@ -3,7 +3,7 @@
  * where a tap on the day bar lands, and whether a whole-home plan is what
  * today already looks like. No Lit, no hass calls, so they are unit-tested.
  */
-import { DAYS, minutes, clock, presetDayBlocks } from "./model.js";
+import { DAYS, minutes, clock } from "./model.js";
 
 export const dayIndex = (date = new Date()) => (date.getDay() + 6) % 7;
 export const nowMinutes = (date = new Date()) => date.getHours() * 60 + date.getMinutes();
@@ -44,14 +44,13 @@ export function sameDay(a = [], b = []) {
   return key(a) === key(b);
 }
 
-/** True when every group in the plan already runs that plan's pattern today. */
-export function planMatchesDay(plan, lookup, day) {
+/** True when every group in the plan already runs that plan's pattern (`patternOf(entry)`: its day, or null) that day. */
+export function planMatchesDay(plan, lookup, day, patternOf) {
   const entries = plan?.groups || [];
   if (!entries.length) return false;
   return entries.every((entry) => {
-    const target = lookup[entry.schedule], source = lookup[entry.source];
-    if (!target || !source) return false;
-    return sameDay(target[DAYS[day]] || [], presetDayBlocks(source, entry.source_day));
+    const target = lookup[entry.schedule], pattern = patternOf(entry);
+    return !!target && !!pattern && sameDay(target[DAYS[day]] || [], pattern);
   });
 }
 

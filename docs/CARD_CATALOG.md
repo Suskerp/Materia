@@ -26,7 +26,8 @@ only when its extra interaction is the reason you chose it.
 - **Glance:** prefer `plain`, `percent`, or `detail` first. Gauge and recorder
   variants should only be used when their scale or history answers a real
   question. Recorder variants cost a history request and periodic refresh.
-- **Scheduling:** `presentation: manager` is the parent-facing Scheduler UI.
+- **Scheduling:** `materia-weekly-scheduler` is a week of periods per group of
+  devices, with presets kept in the card. `materia-schedule` is for one-off moments and Scheduler entries: `presentation: manager` is the parent-facing Scheduler UI.
   `inline` is a compact one-off picker. `sheet` and backend wiring fields are
   advanced integration seams, not normal dashboard choices.
 - **Humidity:** `materia-humidifier` and `materia-climate-panel` support both humidifiers and

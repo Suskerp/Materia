@@ -57,8 +57,8 @@ test('legacy temperature presets populate thermostats and preserve member defaul
   assert.throws(() => periodActions({ data: { materia_actions: 'broken' } }, members, hass), /Invalid stored/);
 });
 
-test('RoomMind schedules store only a temperature and honor configured defaults', () => {
-  const m = { entity: 'climate.room', backend: 'roommind', defaults: { temperature: 20 } };
+test('A thermostat that reads the helper stores only a temperature and honor configured defaults', () => {
+  const m = { entity: 'climate.room', backend: 'setpoint', defaults: { temperature: 20 } };
   assert.deepEqual(defaultSettings(m, hass), { temperature: 20 });
   assert.deepEqual(settingsSchema(m, hass, { temperature: 20 }).map(field => field.name), ['temperature']);
   assert.deepEqual(cleanSettings(m, { temperature: 20, hvac_mode: 'heat', target_temp_high: 25 }), { temperature: 20 });

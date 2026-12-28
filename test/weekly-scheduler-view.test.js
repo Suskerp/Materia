@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { slotAt, where, planMatchesDay, hhmm, sameDay } from "../src/cards/weekly-scheduler/view-model.js";
+import { presetDayBlocks } from "../src/cards/weekly-scheduler/model.js";
 import { quickTemperatures } from "../src/cards/weekly-scheduler/controls.js";
 
 const b = (from, to, temperature = 18) => ({ from: `${from}:00`, to: `${to}:00`, data: { temperature } });
@@ -20,6 +21,8 @@ test("where finds the current and next period", () => {
   assert.deepEqual(where(day, 23 * 60 + 30), { current: -1, next: -1 });
 });
 
+const patternOf0 = (lookup) => (e) => lookup[e.source] && presetDayBlocks(lookup[e.source], e.source_day);
+
 test("a plan matches today when every group already runs its pattern", () => {
   const lookup = {
     "schedule.bed": { wednesday: [b("08:00", "21:00")] },
@@ -28,9 +31,10 @@ test("a plan matches today when every group already runs its pattern", () => {
     "schedule.living_home": { monday: [b("17:00", "22:00")] },
   };
   const plan = { groups: [{ schedule: "schedule.bed", source: "schedule.bed_home" }] };
-  assert.equal(planMatchesDay(plan, lookup, 2), true);
-  assert.equal(planMatchesDay({ groups: [...plan.groups, { schedule: "schedule.living", source: "schedule.living_home" }] }, lookup, 2), false);
-  assert.equal(planMatchesDay({ groups: [] }, lookup, 2), false);
+  const patternOf = patternOf0(lookup);
+  assert.equal(planMatchesDay(plan, lookup, 2, patternOf), true);
+  assert.equal(planMatchesDay({ groups: [...plan.groups, { schedule: "schedule.living", source: "schedule.living_home" }] }, lookup, 2, patternOf), false);
+  assert.equal(planMatchesDay({ groups: [] }, lookup, 2, patternOf), false);
 });
 
 test("helpers", () => {

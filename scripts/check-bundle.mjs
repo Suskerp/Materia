@@ -37,12 +37,13 @@ const limits = {
   // 0.81.0: +4 KB / +1.5 KB gzip for child cards inside the hero, Ecovacs consumable chores and vacuum rows following the hero (last 1_190_000 / 297_500).
   // 0.89.0: +3 KB / +1 KB gzip for the spacer card (last 1_229_000 / 310_000, editors 342_000 / 81_500).
   // 0.90.0: +0.5 KB gzip for the page following an unfolding room or expander card (last 1_232_000 / 311_000).
-  main: { size: 1_232_000, gzipSize: 311_500 },
+  // 0.91.0: +4 KB / +1.5 KB gzip for the weekly scheduler carried out by the Scheduler integration, +5 KB / +2 KB for editing its presets in the card (last 1_232_000 / 311_500, editors 343_500 / 82_000).
+  main: { size: 1_238_000, gzipSize: 313_500 },
   // +1.5 KB / +0.5 KB gzip for the climate panel's hold option.
   // 0.79.0: +1.5 KB / +0.5 KB gzip for its water tank fields (last 329_000 / 78_000).
   // 0.80.0: +1.5 KB / +0.5 KB gzip for the attention card's layout and rules source fields (last 330_500 / 78_500).
   // 0.81.0: +0.5 KB for the hero's child cards and the row card's active state field (last 332_000 / 79_000).
-  editors: { size: 343_500, gzipSize: 82_000 },
+  editors: { size: 349_500, gzipSize: 84_500 },
 };
 
 const files = (await readdir(dist)).filter((name) => /^materia(-.+)?\.js$/.test(name)).sort();

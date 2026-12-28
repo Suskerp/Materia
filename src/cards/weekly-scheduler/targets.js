@@ -9,6 +9,17 @@ const number = (value, fallback) => value == null || value === '' || !Number.isF
 const select = (name, options, label, display = (value) => value.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase())) => ({ name, label, selector: { select: { options: options.map((value) => ({ value, label: display(value) })) } } });
 const numeric = (name, min, max, step, label, unit) => ({ name, label, selector: { number: { min, max, step, mode: 'box', ...(unit ? { unit_of_measurement: unit } : {}) } } });
 
+/** The RoomMind area of a group whose only device is a RoomMind thermostat, else null. */
+export const roommindArea = (members) => {
+  const ids = members.map(entityId).filter(Boolean);
+  return ids.length === 1 && ids[0].startsWith('climate.roommind_') ? ids[0].slice('climate.roommind_'.length) : null;
+};
+/** "setpoint" for a lone thermostat that reads the helper itself: its periods are only a temperature. */
+export const groupBackend = (runBy, members) => {
+  if (!['auto', 'thermostat'].includes(runBy || 'auto')) return undefined;
+  return roommindArea(members) || (runBy === 'thermostat' && members.length === 1 && entityId(members[0]).startsWith('climate.')) ? 'setpoint' : undefined;
+};
+
 export function defaultSettings(member, hass) {
   if (member.defaults) return structuredClone(member.defaults);
   const attributes = hass?.states?.[entityId(member)]?.attributes || {};
@@ -34,7 +45,7 @@ export function defaultSettings(member, hass) {
 export function settingsSchema(member, hass, settings, label = (key) => key) {
   const a = hass?.states?.[entityId(member)]?.attributes || {};
   const domain = domainOf(member);
-  if (member.backend === 'roommind') return [numeric('temperature', number(a.min_temp, 5), number(a.max_temp, 35), number(a.target_temp_step, 0.5), label('target_temperature'), hass?.config?.unit_system?.temperature || '°C')];
+  if (member.backend === 'setpoint') return [numeric('temperature', number(a.min_temp, 5), number(a.max_temp, 35), number(a.target_temp_step, 0.5), label('target_temperature'), hass?.config?.unit_system?.temperature || '°C')];
   const state = select('state', ['on', 'off'], label('state'), (value) => label(value));
   if (domain === 'climate') {
     const modes = a.hvac_modes?.length ? a.hvac_modes : ['heat', 'cool', 'heat_cool', 'off'];
@@ -66,7 +77,7 @@ export function settingsSchema(member, hass, settings, label = (key) => key) {
 
 export function cleanSettings(member, settings) {
   const data = structuredClone(settings || {});
-  if (member.backend === 'roommind') return data.temperature != null ? { temperature: data.temperature } : {};
+  if (member.backend === 'setpoint') return data.temperature != null ? { temperature: data.temperature } : {};
   if (domainOf(member) === 'climate') {
     if (data.hvac_mode === 'heat_cool') delete data.temperature;
     else { delete data.target_temp_low; delete data.target_temp_high; }
@@ -98,7 +109,7 @@ export function describeSettings(member, settings, label = (key) => key, unit = 
   if (!settings || !Object.keys(settings).length) return label('no_change');
   if (settings.hvac_mode === 'off' || settings.state === 'off') return label('off');
   const domain = domainOf(member);
-  if (member.backend === 'roommind') return `${settings.temperature ?? '–'} ${unit}`;
+  if (member.backend === 'setpoint') return `${settings.temperature ?? '–'} ${unit}`;
   if (domain === 'climate') {
     const mode = settings.hvac_mode ? label('mode_' + settings.hvac_mode) : '';
     const target = settings.hvac_mode === 'heat_cool' ? `${settings.target_temp_low ?? '–'}–${settings.target_temp_high ?? '–'} ${unit}` : settings.temperature != null ? `${settings.temperature} ${unit}` : '';

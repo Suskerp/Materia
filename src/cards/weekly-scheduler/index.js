@@ -2,9 +2,11 @@ import { LitElement, html, nothing } from "lit";
 import { t } from "../../utils/i18n.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { DAYS, clock, minutes, clone, validateBlock, applyPreset, presetDayBlocks, copyDays } from "./model.js";
-import { entityId, memberName, memberIcon, domainOf, cleanSettings, validateSettings, describeSettings, periodActions, actionData, defaultSettings, settingsSchema } from "./targets.js";
+import { entityId, memberName, memberIcon, domainOf, cleanSettings, validateSettings, describeSettings, periodActions, actionData, defaultSettings, settingsSchema, roommindArea, groupBackend } from "./targets.js";
+import { planPreset, presetWeek, blockPeriod } from "./presets.js";
 import { homePlanWeeks, saveScheduleBatch } from "./plans.js";
 import { dayIndex, nowMinutes, sortedBlocks, where, slotAt, planMatchesDay, span, sameOnDays, hhmm } from "./view-model.js";
+import { hasScheduler, syncScheduler } from "./runner.js";
 import { renderSettings, choiceGroup } from "./controls.js";
 import { styles } from "./styles.js";
 import { MOTION } from "../../utils/motion.js";
@@ -22,17 +24,15 @@ import "../../elements/button-group/index.js";
  * drawn per device from targets.js, so climate is one kind of device among
  * lights, switches, fans, humidifiers, numbers, selects and actions.
  *
- * Every group is just a schedule helper and its devices. A group whose one
- * device is a RoomMind thermostat (climate.roommind_<area>) is recognised by
- * itself: its periods store only a temperature (RoomMind reads the schedule)
- * and outside periods RoomMind's own Eco temperature applies.
+ * Every group is just a schedule helper and its devices. Who carries the
+ * periods out is the group's `run_by`:
+ *   auto        a RoomMind thermostat does it itself, else the Scheduler
+ *               integration when it is installed, else an automation
+ *   scheduler   the Scheduler integration (runner.js)
+ *   thermostat  something that reads the helper itself: a period stores only a
+ *               temperature, and outside periods its own eco temperature applies
+ *   automation  the card only stores the week
  */
-/** The RoomMind area of a group whose only device is a RoomMind thermostat, else null. */
-export const roommindArea = (members) => {
-  const ids = members.map(entityId).filter(Boolean);
-  return ids.length === 1 && ids[0].startsWith("climate.roommind_") ? ids[0].slice("climate.roommind_".length) : null;
-};
-
 /** "18 °C" never breaks between the number and its unit. */
 const keepUnit = (text) => String(text).replace(/ (°[CF]|%|K)(?=$|[\s·,])/g, "\u00a0$1");
 
@@ -45,6 +45,8 @@ class MateriaWeeklyScheduler extends LitElement {
   static properties = {
     hass: { attribute: false },
     config: { state: true },
+    /** Edit a preset instead of a helper: { group, periods }; fires "periods-changed". One day, no week. */
+    pattern: { attribute: false },
     _room: { state: true },
     _day: { state: true },
     _overview: { state: true },
@@ -80,9 +82,9 @@ class MateriaWeeklyScheduler extends LitElement {
     }
     const rooms = groups.map((group) => {
       const members = (group.members || (group.climate ? [{ entity: group.climate }] : [])).filter((m) => entityId(m));
-      const roommind = roommindArea(members);
-      const backend = roommind ? "roommind" : undefined;
-      return { ...group, backend, roommind_area: group.roommind_area || roommind || undefined, members: members.map((m) => ({ ...m, backend })) };
+      const runBy = group.run_by || "auto";
+      const backend = groupBackend(runBy, members);
+      return { ...group, backend, run_by: runBy, roommind_area: (backend && roommindArea(members)) || undefined, members: members.map((m) => ({ ...m, backend })) };
     });
     this.config = { ...config, rooms };
     this._room = Math.min(this._room ?? 0, rooms.length - 1);
@@ -103,6 +105,16 @@ class MateriaWeeklyScheduler extends LitElement {
     }
   }
   get hass() { return this._hass; }
+
+  willUpdate(changed) {
+    if (!changed.has("pattern") || !this.pattern) return;
+    const { name, icon, members, climate, run_by, mode } = this.pattern.group;
+    const config = { groups: [{ name, icon, members, climate, run_by, mode, schedule: "schedule.pattern" }] };
+    const key = JSON.stringify(config);
+    if (key !== this._patternKey) { this._patternKey = key; this.setConfig(config); }
+    this._day = 0;
+    this._schedules = [{ id: "pattern", ...presetWeek(this.pattern) }];
+  }
 
   connectedCallback() {
     super.connectedCallback();
@@ -128,11 +140,22 @@ class MateriaWeeklyScheduler extends LitElement {
     const f = new Intl.DateTimeFormat(this.hass?.locale?.language || "en", { weekday: style });
     return DAYS.map((_, i) => f.format(new Date(2024, 0, i + 1)));
   }
-  _isRoommind(group = this._group) { return group.backend === "roommind"; }
+  /** A thermostat that reads the helper itself: its periods are only a temperature. */
+  _isSetpoint(group = this._group) { return group.backend === "setpoint"; }
+  /** Whether the Scheduler integration carries this group out. */
+  _byScheduler(group) { return !this._isSetpoint(group) && ["auto", "scheduler"].includes(group.run_by) && hasScheduler(this.hass); }
+
+  /** Store a week in its helper, then let Scheduler follow. */
+  async _write(update) {
+    await this.hass.callWS(update);
+    const schedule = `schedule.${update.schedule_id}`;
+    const group = this.config.rooms.find((g) => g.schedule === schedule);
+    if (group) await syncScheduler(this.hass, { schedule, name: group.name || update.name, week: update, members: group.members, active: this._byScheduler(group) });
+  }
 
   _actions(block, group = this._group) {
     return periodActions(block, group.members, this.hass).map((a, i) =>
-      this._isRoommind(group) ? { entity: a.entity, start: cleanSettings(group.members[i], a.start), end: {} } : a);
+      this._isSetpoint(group) ? { entity: a.entity, start: cleanSettings(group.members[i], a.start), end: {} } : a);
   }
 
   /** What one period does, in a few words ("19 °C", "On · 60%", "3 devices"). */
@@ -141,9 +164,9 @@ class MateriaWeeklyScheduler extends LitElement {
     return keepUnit(describeSettings(group.members[0], this._actions(block, group)[0]?.start, (k) => this._label(k), this._unit));
   }
 
-  /** Outside periods: RoomMind's Eco temperature, or the group's own setting, or nothing. */
+  /** Outside periods: the thermostat's eco temperature (RoomMind's own, else the configured one), or nothing. */
   _outside(group = this._group) {
-    if (!this._isRoommind(group)) return null;
+    if (this.pattern || !this._isSetpoint(group)) return null;
     const room = this._roommind?.[group.roommind_area];
     const eco = room?.eco_heat ?? room?.eco_temp ?? group.eco_temperature;
     return eco != null ? keepUnit(`${eco} ${this._unit}`) : null;
@@ -177,12 +200,12 @@ class MateriaWeeklyScheduler extends LitElement {
   }
 
   async _load() {
-    if (this._loading || !this.hass || !this.config) return;
+    if (this._loading || !this.hass || !this.config || this.pattern) return;
     this._loading = true;
     try {
       const list = await this.hass.callWS({ type: "schedule/list" });
       this._schedules = Array.isArray(list) ? list : [];
-      if (this.config.rooms.some((g) => this._isRoommind(g))) {
+      if (this.config.rooms.some((g) => g.roommind_area)) {
         try { this._roommind = (await this.hass.callWS({ type: "roommind/rooms/list" })).rooms; } catch { this._roommind = null; }
       }
       this._error = null;
@@ -223,7 +246,7 @@ class MateriaWeeklyScheduler extends LitElement {
         <div class="plan-entry">
           ${(() => {
             // One row in the style of the preset list; the plan the chosen day already runs is named.
-            const match = this._schedules ? this.config.plans.findIndex((plan) => planMatchesDay(plan, lookup, this._day)) : -1;
+            const match = this._schedules ? this.config.plans.findIndex((plan) => planMatchesDay(plan, lookup, this._day, (entry) => this._knownPattern(entry))) : -1;
             return html`<button class="radio-item single" @click=${() => this._openPlan(Math.max(0, match))}>
               <span class="avatar neutral"><ha-icon icon="mdi:home-clock-outline"></ha-icon></span>
               <span class="text"><span class="headline">${this._label("home_plans")}</span>
@@ -265,7 +288,7 @@ class MateriaWeeklyScheduler extends LitElement {
   }
 
   /** Step the chosen day, wrapping around the week. */
-  _step(delta) { this._day = (this._day + delta + 7) % 7; }
+  _step(delta) { if (!this.pattern) this._day = (this._day + delta + 7) % 7; }
 
   /** A horizontal swipe on the day bar moves a day back or forward. */
   _swipeStart(e) {
@@ -385,11 +408,11 @@ class MateriaWeeklyScheduler extends LitElement {
   }
 
   _renderGroup() {
-    const group = this._group, blocks = this._blocks(), today = dayIndex();
+    const group = this._group, blocks = this._blocks(), today = this.pattern ? -1 : dayIndex();
     const long = this._days("long"), short = this._days("short");
     const outside = this._outside();
     const ready = !!this._schedule();
-    return html`
+    return html`${this.pattern ? nothing : html`
       <header class="appbar">
         ${this.config.rooms.length > 1 ? html`<button class="icon-button" aria-label=${this._label("back")} @click=${() => { this._overview = true; }}><ha-icon icon="mdi:arrow-left"></ha-icon></button>` : nothing}
         <div class="titles"><h2 class="title">${group.name || this._label("group")}</h2><div class="subtitle">${ready ? this._status(group) : this._label("unavailable")}</div></div>
@@ -401,14 +424,14 @@ class MateriaWeeklyScheduler extends LitElement {
         ${DAYS.map((_, i) => html`<button class="week-row" role="radio" aria-checked=${String(i === this._day)} aria-label=${long[i]} @click=${() => { this._day = i; }}>
           <span class="week-day ${i === today ? "today" : ""}">${short[i]}</span>${this._bar(this._blocks(group, i))}
         </button>`)}
-      </div>
+      </div>`}
 
       <section class="day-card">
-        <div class="day-head">
+        ${this.pattern ? nothing : html`<div class="day-head">
           <button class="icon-button small" aria-label=${this._label("previous_day")} @click=${() => this._step(-1)}><ha-icon icon="mdi:chevron-left"></ha-icon></button>
           <h3>${this._day === today ? this._label("today", { day: long[this._day] }) : long[this._day]}</h3>
           <button class="icon-button small" aria-label=${this._label("next_day")} @click=${() => this._step(1)}><ha-icon icon="mdi:chevron-right"></ha-icon></button>
-        </div>
+        </div>`}
         <div class="bar big ${this._drag?.lifted ? "dragging" : ""}" @pointerdown=${(e) => { this._swipeStart(e); this._pressStart(e); }} @pointermove=${(e) => this._pressMove(e)} @pointerup=${(e) => { if (!this._pressEnd(e)) this._swipeEnd(e); }} @pointercancel=${() => { this._swipe = null; this._pressCancel(); }} @click=${(e) => this._tapBar(e)}>
           <span class="grid" style="left:25%"></span><span class="grid" style="left:50%"></span><span class="grid" style="left:75%"></span>
           ${blocks.map((b, i) => {
@@ -418,7 +441,7 @@ class MateriaWeeklyScheduler extends LitElement {
             const length = minutes(shown.to) - minutes(shown.from);
             return html`<button class="seg ${d ? "lifted" : ""}" data-index=${i} style=${span(shown)} aria-label=${`${clock(b.from)}–${clock(b.to)} · ${this._blockLabel(b)}`} @click=${(e) => { e.stopPropagation(); if (this._swiped) { this._swiped = false; return; } this._openPeriod(i, null, e.currentTarget); }}>
               ${d ? html`<span class="handle-bar start"></span><span class="handle-bar end"></span>` : nothing}
-              ${length >= 210 ? html`<span class="seg-value">${this._blockLabel(b)}</span>` : nothing}${length >= 300 ? html`<span class="seg-time">${clock(shown.from)} – ${clock(shown.to)}</span>` : nothing}
+              ${length >= 210 ? html`<span class="seg-value">${this._blockLabel(b)}</span>` : nothing}${length >= (this.pattern ? 420 : 300) ? html`<span class="seg-time">${clock(shown.from)} – ${clock(shown.to)}</span>` : nothing}
             </button>`;
           })}
           ${this._drag?.lifted && this._drag.index < 0 ? html`<span class="seg ghost" style=${span(this._drag)}></span>` : nothing}
@@ -558,7 +581,7 @@ class MateriaWeeklyScheduler extends LitElement {
     const block = this._blocks()[index];
     const actions = this._actions(block);
     // A new period for something you switch on ends by switching it off again, not "leave as is".
-    if (!block && !this._isRoommind()) actions.forEach((a, i) => { if (!Object.keys(a.end || {}).length && ONOFF.has(domainOf(this._members[i]))) a.end = this._endDefault(this._members[i]); });
+    if (!block && !this._isSetpoint()) actions.forEach((a, i) => { if (!Object.keys(a.end || {}).length && ONOFF.has(domainOf(this._members[i]))) a.end = this._endDefault(this._members[i]); });
     this._origin = origin || null;
     this._showSheet({
       kind: "period", index,
@@ -566,7 +589,7 @@ class MateriaWeeklyScheduler extends LitElement {
       to: clock(block?.to || slot?.to || "09:00"),
       actions, open: this._members.length > 1 ? 0 : -1,
       // Editing a period that other days share (same times and settings) changes those days too.
-      days: block ? sameOnDays(this._schedule(), block, this._day) : [this._day],
+      days: block && !this.pattern ? sameOnDays(this._schedule(), block, this._day) : [this._day],
     });
   }
 
@@ -594,7 +617,7 @@ class MateriaWeeklyScheduler extends LitElement {
   }
 
   _renderPeriodSheet(s) {
-    const roommind = this._isRoommind();
+    const setpoint = this._isSetpoint();
     const outside = this._outside();
     const long = this._days("long"), letters = this._days("narrow");
     return html`
@@ -607,7 +630,7 @@ class MateriaWeeklyScheduler extends LitElement {
       </div>
 
       ${this._members.length === 1
-        ? html`<div class="device single">${this._renderPhases(s, 0, roommind)}</div>`
+        ? html`<div class="device single">${this._renderPhases(s, 0, setpoint)}</div>`
         : html`<h3 class="section in-sheet">${this._label("devices")}</h3><div class="devices">${s.actions.map((action, i) => {
             const member = this._members[i], open = s.open === i;
             return html`<div class="device ${open ? "open" : ""}">
@@ -616,17 +639,17 @@ class MateriaWeeklyScheduler extends LitElement {
                 <span class="text"><span class="headline">${memberName(member, this.hass)}</span><span class="supporting">${this._summary(member, action)}</span></span>
                 <ha-icon icon=${open ? "mdi:chevron-up" : "mdi:chevron-down"} aria-hidden="true"></ha-icon>
               </button>
-              ${open ? html`<div class="device-body">${this._renderPhases(s, i, roommind)}</div>` : nothing}
+              ${open ? html`<div class="device-body">${this._renderPhases(s, i, setpoint)}</div>` : nothing}
             </div>`;
           })}</div>`}
 
-      <h3 class="section in-sheet">${this._label("repeat_on")}</h3>
+      ${this.pattern ? nothing : html`<h3 class="section in-sheet">${this._label("repeat_on")}</h3>
       ${choiceGroup(this, DAYS.map((_, i) => ({ label: letters[i], aria_label: long[i], value: String(i), active: s.days.includes(i), disabled: i === this._day })), s.days.map(String), (v) => {
         const d = Number(v);
         if (d === this._day) return;
         this._sheet = { ...this._sheet, days: s.days.includes(d) ? s.days.filter((x) => x !== d) : [...s.days, d], error: null };
       }, { multi: true, label: this._label("repeat_on") })}
-      ${s.days.length > 1 ? html`<p class="supporting-text">${this._label(s.index >= 0 ? "also_changes" : "also_adds", { days: s.days.filter((d) => d !== this._day).sort().map((d) => this._days("short")[d]).join(", ") })}</p>` : nothing}
+      ${s.days.length > 1 ? html`<p class="supporting-text">${this._label(s.index >= 0 ? "also_changes" : "also_adds", { days: s.days.filter((d) => d !== this._day).sort().map((d) => this._days("short")[d]).join(", ") })}</p>` : nothing}`}
 
       <div class="info-row what"><ha-icon icon="mdi:clock-outline"></ha-icon><span>${this._whatWillHappen(s)}</span></div>`;
   }
@@ -643,7 +666,7 @@ class MateriaWeeklyScheduler extends LitElement {
   _whatWillHappen(s) {
     const long = this._days("long");
     const days = [...s.days].sort();
-    const list = days.length === 7 ? this._label("every_day") : days.length > 1 ? days.map((d) => long[d]).join(", ") : long[days[0] ?? this._day];
+    const list = this.pattern || days.length === 7 ? this._label("every_day") : days.length > 1 ? days.map((d) => long[d]).join(", ") : long[days[0] ?? this._day];
     const unit = this._unit, members = this._members;
     const what = members.length === 1 ? keepUnit(describeSettings(members[0], s.actions[0]?.start, (k) => this._label(k), unit)) : this._label("device_count", { count: members.length });
     const end = members.length === 1 && Object.keys(s.actions[0]?.end || {}).length ? keepUnit(describeSettings(members[0], s.actions[0].end, (k) => this._label(k), unit)) : this._outside();
@@ -656,11 +679,11 @@ class MateriaWeeklyScheduler extends LitElement {
     return `${start} · ${this._label("then_at", { to: this._sheet.to, what: describeSettings(member, action.end, (k) => this._label(k), this._unit) })}`;
   }
 
-  /** Start settings, then (except RoomMind) what happens when the period ends. */
-  _renderPhases(s, index, roommind) {
+  /** Start settings, then (except a thermostat that reads the helper) what happens when the period ends. */
+  _renderPhases(s, index, setpoint) {
     const member = this._members[index], action = s.actions[index];
     const start = renderSettings(this, member, action.start, (next) => this._updateAction(index, "start", next));
-    if (roommind) return start;
+    if (setpoint) return start;
     const hasEnd = !!Object.keys(action.end || {}).length;
     const simple = settingsSchema(member, this.hass, { state: "on" }).every((f) => f.name === "state");
     const endValue = !hasEnd ? "none" : simple ? action.end.state : "set";
@@ -751,10 +774,29 @@ class MateriaWeeklyScheduler extends LitElement {
     return week;
   }
 
+  /** A preset's week, from the card's config or its helper. */
+  async _presetWeek(preset) { return presetWeek(preset) || this._week(preset.schedule); }
+
+  /** A pattern as this group would store it. */
+  _mapped(week, group = this._group) {
+    return Object.fromEntries(DAYS.map((d) => [d, (week[d] || []).map((b) => {
+      const actions = this._actions(b, group);
+      return this._isSetpoint(group) ? { from: b.from, to: b.to, data: { temperature: actions[0].start.temperature } } : { ...b, data: actionData(b.data, actions) };
+    })]));
+  }
+
+  /** The day a plan's entry would copy, when it can be told without asking HA. */
+  _knownPattern(entry) {
+    const group = this.config.rooms.find((g) => g.schedule === entry.schedule);
+    const preset = group && planPreset(group, entry);
+    const week = preset && (presetWeek(preset) || this._lookup[preset.schedule]);
+    return week ? presetDayBlocks(this._mapped(week, group), entry.source_day) : null;
+  }
+
   // The content is read before the sheet opens, so it slides up once at its
   // final height instead of swapping "Loading" for a taller list mid-motion.
   async _openPresets() {
-    const weeks = await Promise.all(this._group.presets.map((p) => this._week(p.schedule).catch(() => null)));
+    const weeks = await Promise.all(this._group.presets.map((p) => this._presetWeek(p).catch(() => null)));
     await this._showSheet({ kind: "preset", index: 0, scope: "day", weeks, loading: false });
   }
 
@@ -784,8 +826,7 @@ class MateriaWeeklyScheduler extends LitElement {
   _applyPreset() {
     const s = this._sheet, preset = this._group.presets[s.index], week = s.weeks?.[s.index];
     if (!week) return;
-    const mapped = Object.fromEntries(DAYS.map((d) => [d, (week[d] || []).map((b) => ({ ...b, data: actionData(b.data, this._actions(b)) }))]));
-    this._save(applyPreset(this._schedule(), mapped, this._day, s.scope, preset?.source_day), "applied");
+    this._save(applyPreset(this._schedule(), this._mapped(week), this._day, s.scope, preset?.source_day), "applied");
   }
 
   /** Every plan's per-group pattern, read once, so the sheet can show them all side by side. */
@@ -794,11 +835,10 @@ class MateriaWeeklyScheduler extends LitElement {
     try {
       plans = await Promise.all(this.config.plans.map((plan) => Promise.all((plan.groups || []).map(async (item) => {
         const group = this.config.rooms.find((g) => g.schedule === item.schedule);
-        if (!group || !item.source) return null;
-        const source = await this._week(item.source).catch(() => null);
+        const preset = group && planPreset(group, item);
+        const source = preset && await this._presetWeek(preset).catch(() => null);
         if (!source) return null;
-        const week = Object.fromEntries(DAYS.map((d) => [d, (source[d] || []).map((b) => ({ ...b, data: actionData(b.data, this._actions(b, group)) }))]));
-        return { ...item, week, group, pattern: group.presets?.find((p) => p.schedule === item.source)?.name || "" };
+        return { ...item, week: this._mapped(source, group), group };
       })).then((list) => (list.some((e) => !e) ? null : list))));
     } catch (e) {
       error = e.message || String(e);
@@ -852,12 +892,12 @@ class MateriaWeeklyScheduler extends LitElement {
         updates.push(this._update(lookup[entity], week, group));
         originals.push(this._update(lookup[entity], lookup[entity]));
       }
-      await saveScheduleBatch((u) => this.hass.callWS(u), updates, originals);
+      await saveScheduleBatch((u) => this._write(u), updates, originals);
       this._closeSheet();
       await this._load();
       this._snack({ text: this._label("applied"), undo: async () => {
         this._snackbar = null;
-        try { await saveScheduleBatch((u) => this.hass.callWS(u), originals, updates); await this._load(); this._snack({ text: this._label("undone") }); }
+        try { await saveScheduleBatch((u) => this._write(u), originals, updates); await this._load(); this._snack({ text: this._label("undone") }); }
         catch (error) { this._error = error.message || String(error); }
       } });
     } catch (error) {
@@ -877,7 +917,7 @@ class MateriaWeeklyScheduler extends LitElement {
   async _restore(before, group) {
     this._snackbar = null;
     try {
-      await this.hass.callWS(this._update(before, before, group));
+      await this._write(this._update(before, before, group));
       await this._load();
       this._snack({ text: this._label("undone") });
     } catch (error) {
@@ -885,11 +925,11 @@ class MateriaWeeklyScheduler extends LitElement {
     }
   }
 
-  /** A schedule/update message for a whole week; RoomMind keeps only a temperature per period. */
+  /** A schedule/update message for a whole week; a thermostat that reads it keeps only a temperature per period. */
   _update(current, week, group) {
     const update = { type: "schedule/update", schedule_id: current.id, name: current.name, ...(current.icon ? { icon: current.icon } : {}) };
     for (const d of DAYS) update[d] = clone(week[d] || []);
-    if (group && this._isRoommind(group)) {
+    if (group && this._isSetpoint(group)) {
       for (const d of DAYS) update[d] = update[d].map((b) => ({ from: b.from, to: b.to, data: { temperature: cleanSettings(group.members[0], periodActions(b, group.members, this.hass)[0].start).temperature } }));
     }
     return update;
@@ -898,10 +938,16 @@ class MateriaWeeklyScheduler extends LitElement {
   async _save(week, message = "saved") {
     const current = this._schedule();
     if (!current || this._busy) return;
+    if (this.pattern) {
+      const periods = this._mapped(week)[DAYS[0]].map(blockPeriod);
+      await this._closeSheet();
+      this.dispatchEvent(new CustomEvent("periods-changed", { detail: { periods } }));
+      return;
+    }
     this._busy = true;
     const before = clone(current), group = this._group;
     try {
-      await this.hass.callWS(this._update(current, week, group));
+      await saveScheduleBatch((u) => this._write(u), [this._update(current, week, group)], [this._update(before, before)]);
       this._closeSheet();
       await this._load();
       this._snack({ text: this._label(message), undo: () => this._restore(before, group) });

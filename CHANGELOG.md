@@ -8,6 +8,32 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.91.0 — 2026-12-28
+
+The weekly scheduler can be carried out by the Scheduler component, and its presets no longer need
+schedule helpers of their own.
+
+### Breaking changes
+
+- **Weekly scheduler with your own automation:** when the Scheduler component is installed, a group
+  is handed to it at the next save. Set `run_by: automation` on that group to keep your automation
+  in charge, or remove the automation.
+
+### Added
+
+- **Weekly scheduler: `run_by`** per group, in the visual editor as "Carried out by". Automatic uses
+  the Scheduler component when it is installed, so lights, switches and other devices need no
+  automation. The week stays in the schedule helper.
+- **Weekly scheduler: presets kept in the card**, so a group needs only its one schedule helper. The
+  visual editor has a day bar to draw a preset's periods. Presets in helpers keep working, and
+  "Stored in: This card" copies one over, plans included.
+- **Weekly scheduler: any thermostat that reads a schedule helper**, not only RoomMind, with
+  `run_by: thermostat`. RoomMind is still recognised by itself.
+
+### Changed
+
+- **Schedule card:** the manager no longer lists the entries a weekly scheduler made.
+
 ## 0.90.4 — 2026-12-26
 
 ### Breaking changes

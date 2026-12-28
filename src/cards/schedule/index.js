@@ -222,6 +222,9 @@ class MateriaSchedule extends ActionMixin(LitElement) {
     const managerTag = this._managerTag;
     return Object.values(this.hass?.states || {})
       .filter((stateObj) => stateObj.entity_id.startsWith("switch.schedule_"))
+      // A weekly scheduler's entries are rebuilt from its helper: edit them there.
+      .filter((stateObj) => explicit.has(stateObj.entity_id)
+        || !(stateObj.attributes.tags || []).some((tag) => String(tag).startsWith("materia_week_")))
       .filter((stateObj) => explicit.has(stateObj.entity_id)
         || (stateObj.attributes.entities || []).some((entity) => targets.has(entity))
         || (managerTag && (stateObj.attributes.tags || []).includes(managerTag)))

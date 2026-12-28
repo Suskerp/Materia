@@ -315,8 +315,8 @@ views:
             show_modes: true
       - type: grid
         cards:
-          # A week of periods, stored in Home Assistant schedule helpers. The card only edits
-          # them: the README's automation, or RoomMind, carries them out
+          # A week of periods, stored in Home Assistant schedule helpers. Scheduler
+          # carries them out when it is installed, else the README's automation
           - type: custom:materia-weekly-scheduler
             title: Weekly schedule
             grid_options: { columns: 12, rows: auto }
@@ -324,13 +324,36 @@ views:
               - name: Bedroom
                 icon: mdi:bed
                 schedule: schedule.bedroom_heating
+                run_by: thermostat
                 members:
                   - entity: climate.bedroom
+                presets:
+                  - name: Workday
+                    periods:
+                      - { from: "06:30", to: "08:00", temperature: 20 }
+                      - { from: "18:00", to: "22:30", temperature: 20 }
+                  - name: Home day
+                    periods:
+                      - { from: "07:30", to: "22:30", temperature: 20 }
               - name: Hallway lights
                 icon: mdi:ceiling-light
                 schedule: schedule.hallway_lights
                 members:
                   - entity: light.hallway
+                presets:
+                  - name: Evening
+                    periods:
+                      - from: "18:00"
+                        to: "23:00"
+                        actions:
+                          - entity: light.hallway
+                            start: { state: "on", brightness_pct: 30 }
+                            end: { state: "off" }
+            plans:
+              - name: Working from home
+                groups:
+                  - { schedule: schedule.bedroom_heating, preset: Home day }
+                  - { schedule: schedule.hallway_lights, preset: Evening }
           # Actions and time windows through the Scheduler integration
           - type: custom:materia-schedule
             presentation: manager
