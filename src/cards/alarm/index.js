@@ -68,13 +68,11 @@ const BLOCKING_CLASSES = new Set([
 const SAFETY_CLASSES = new Set(["smoke", "gas", "heat", "moisture", "co", "safety", "problem"]);
 
 /* THIRD RUNG: THE INTEGRATION'S OWN ICON.
-   Measured across this install's 47 zones, 37 carry an integration-supplied
-   `icon` and it separates them cleanly where device_class cannot — these are
-   `sensor` entities, so not one of them has a device_class to read. The 12
-   mdi:motion-sensor zones are exactly the flapping population, and the 12
-   mdi:fire zones are exactly the smoke and heat detectors.
+   Some panel integrations expose zones as `sensor` entities, which have no
+   device_class to read, but do give them an `icon` that separates them cleanly:
+   mdi:motion-sensor for motion detectors, mdi:fire for smoke and heat.
 
-   Matched on mdi STEMS, not on the eight exact strings this panel happens to
+   Matched on mdi STEMS, not on the exact strings one panel happens to
    emit: mdi has a semantic naming scheme, so door / door-sliding /
    door-closed all mean door, and matching the stem means a firmware update
    that switches to an icon VARIANT cannot silently reclassify a zone. The
@@ -500,7 +498,7 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
   /** When the current transitional phase started.
    *
    *  Prefers the ENTITY's own last_changed, which means a dashboard opened
-   *  part-way through a 90-second exit delay resumes at the right point
+   *  part-way through a long exit delay resumes at the right point
    *  instead of starting a fresh sweep — the anchor is a fact about the panel,
    *  not about when this card happened to mount. When we also hold an
    *  optimistic pin, the earlier of the two wins: the phase really began when
@@ -636,7 +634,7 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
   /** Bypassed, from the zone's OWN word rather than from a helper: a panel
    *  that bypasses natively is the authority on what it is currently ignoring.
    *  Matched on the "bypass" STEM, case-insensitively, because the exact
-   *  spelling is unobserved on this install (nothing is bypassed right now) —
+   *  spelling differs between panels —
    *  so "Bypassed", "Bypass" and "Bypassing" all have to land. Guessing one
    *  exact string and being wrong would silently show a skipped zone as armed. */
   _zoneBypassed(st) {
@@ -719,7 +717,7 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
   }
 
   get _zonePattern() {
-    // The UltraSync entity_id shape, which is also the pattern the user wrote.
+    // The UltraSync entity_id shape, a sensible default for numbered zones.
     return this.config.zone_pattern ?? "zone(\\d+)state$";
   }
 
@@ -747,11 +745,8 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
   }
 
   /* ---- the zone stability book ------------------------------------------
-     THE PROBLEM, in the user's words: "zones can quickly constantly switch
-     between ready and not ready, which makes it feel like the card resizes
-     constantly." Measured on this install, zone sensors alternate every 2-5
-     seconds for minutes at a time, and roughly a third of the 47 zones are
-     PIRs. Every flap moved a zone between the not-ready group and the ready
+     THE PROBLEM: motion zones can alternate between ready and not ready
+     every few seconds for minutes at a time. Every flap moved a zone between the not-ready group and the ready
      group, which changed the height of both, which resized the card under the
      reader's thumb — possibly mid-hold on an arm gesture.
 
@@ -780,7 +775,7 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
      because a getter called during render must not mutate anything. */
 
   get _settleMs() {
-    /* Must clear the 2-5s flap band measured on this install by a comfortable
+    /* Must clear a flap band of a few seconds by a comfortable
        margin, or an unclassified flapper could still thrash the list in the
        seconds before mechanism 1 has enough evidence to demote it. It only
        ever delays a zone LEAVING the list, which is the safe direction: the
@@ -804,9 +799,9 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
   /** True when a zone has changed state often enough, recently enough, to be
    *  behaving like a detector rather than like a door.
    *
-   *  This is the fallback for zones carrying NO device_class at all — which is
-   *  every zone on this install, because they are `sensor` entities from the
-   *  panel integration rather than binary_sensors. Observed behaviour is the
+   *  This is the fallback for zones carrying NO device_class at all — as
+   *  when a panel integration exposes them as `sensor` entities rather than
+   *  binary_sensors. Observed behaviour is the
    *  most real signal available in that case, it needs no hand-maintained
    *  list, and it is self-correcting: a door opened once does not flap, a PIR
    *  does. It is also deliberately conservative — six transitions in a minute
@@ -1010,7 +1005,7 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
   _canSkip(z) {
     if (z.unavailable) return false;
     /* A 24-HOUR ZONE DOES NOT OFFER SKIP, even though the panel permits it.
-       can_bypass is true on every zone on this install, but that says the panel
+       can_bypass may be true on such a zone, but that only says the panel
        ALLOWS it, not that it is a sensible thing to put one tap away: skipping
        a smoke or heat detector means arming a house with fire detection
        deliberately excluded. It also would not fix anything — a detector
@@ -1453,9 +1448,8 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
 
   /** The pin expiry guards ONE failure: nothing came back at all. It must not
    *  fire while the panel is visibly on its way, because arming and pending
-   *  mean the panel answered and is counting down — measured on this very
-   *  install, an UltraSync exit delay runs 90 SECONDS (Exit Delay 1 -> Armed
-   *  Away at 90.0s, -> Armed Stay at 90.9s). The old flat 10s expiry therefore
+   *  mean the panel answered and is counting down — an exit
+   *  delay easily runs longer than a minute. A flat 10s expiry
    *  dropped the pin, announced a revert and shook the card while the alarm was
    *  doing exactly what it had been asked to do. So a transitional read
    *  RESCHEDULES instead of expiring, and only silence ever gives up. */

@@ -4,10 +4,7 @@ A working reference for agents who build or review Materia cards. It translates
 Material 3 Expressive (M3E) from Jetpack Compose into what Materia ships: Lit 3
 elements, CSS custom properties and Home Assistant cards.
 
-Read [HANDOVER §4](HANDOVER.md#4-material-3-and-expressive) first. That section
-covers the four token families and the colour traps (02–04), and this guide does
-not repeat it. Where the two disagree, §12 of this guide says so and gives the
-reason.
+Where Materia itself differs from the spec, §12 says so.
 
 **Contents**
 
@@ -97,9 +94,7 @@ deliberately leans standard for anything ambient.
 
 ## 3. Colour
 
-HANDOVER §4.1 is the canonical colour section: accent roles, container pairs,
-the surface ladder and the state layer. What follows adds the roles M3E leans on
-and the decisions agents most often get wrong.
+The roles M3E leans on, and the decisions agents most often get wrong.
 
 ### 3.1 Roles Materia may use
 
@@ -111,7 +106,7 @@ and the decisions agents most often get wrong.
 | Surface ladder | `--md-sys-color-surface-container`, `-lowest`, `-low`, `-high`, `-highest` | Elevation *inside* a card. |
 | Surface ends | `--md-sys-color-surface`, `surface-dim`, `surface-bright` **[U]** | Backgrounds. Rarely needed in a card. |
 | Inverse | `--md-sys-color-inverse-surface`, `inverse-on-surface`, `inverse-primary` | Tooltips, the slider value indicator **[T]**, snackbars. |
-| Outline | `--md-sys-color-outline`, `outline-variant` | Borders. Expressive outlined buttons use `outline-variant`. Draw unknown values in `outline-variant` (Trap 18). |
+| Outline | `--md-sys-color-outline`, `outline-variant` | Borders. Expressive outlined buttons use `outline-variant`. Draw unknown values in `outline-variant`. |
 
 **Containers or fixed?** Use a container pair by default. It follows the
 theme's light/dark tone mapping, so contrast with the surrounding surface holds
@@ -122,7 +117,8 @@ card. Do not use fixed roles for anything that has to contrast with
 `surface-*`, because in one of the two modes the tones will sit close together.
 The theme Materia depends on (material-you-utilities-custom-harmonization) may
 not emit fixed roles. Grep a real theme before you use one, and always give it a
-fallback. Trap 04 applies:
+fallback. Without one, a
+missing role paints nothing:
 
 ```css
 background: var(--md-sys-color-primary-fixed, var(--md-sys-color-primary-container));
@@ -157,12 +153,12 @@ or important thing gets a *container fill*, not an outline or a shadow:
 ### 3.2 Colour rules that recur in review
 
 - Text and the fill beneath it never come from the same accent role at partial
-  alpha (Trap 02).
+  alpha.
 - A card background is `var(--ha-card-background, …)`, never a bare surface rung
-  (Trap 03).
+ .
 - A Materia custom role (`--md-sys-cust-color-*`) never replaces a spec role
   when the spec names one. For example, the slider handle is `primary`, not the
-  device tint (HANDOVER §4).
+  device tint.
 - Warning and error colours are for actual problems. Absence of data is
   `outline-variant`.
 
@@ -183,12 +179,11 @@ in sp, which you should treat as px.
 | body-large / medium / small | 16/24 · 14/20 · 12/16 | 400 | 0.5 · 0.2 · 0.4 |
 | label-large / medium / small | 14/20 · 12/16 · 11/16 | 500 | 0.1 · 0.5 · 0.5 |
 
-title-large is 22px. HANDOVER says "22px is not on the scale". That holds for
-*body* text, but title-large is 22. See §12.
+title-large is 22px. 22px is not on the scale for *body* text.
 
 Tracking is in px. The table follows the current androidx token file. Older
 M3 material gives body-medium 0.25, display-large −0.25 and title-medium 0.15,
-which is what HANDOVER and much of Materia use. The difference is sub-pixel, so
+which is what much of Materia uses. The difference is sub-pixel, so
 either set is acceptable. Do not invent a third value.
 
 ### 4.2 Emphasized styles (M3E) [T]
@@ -220,7 +215,7 @@ headings in general. Two emphasized styles in one card cancel each other out.
 - Figtree is a variable font (300–900), so emphasized weights cost nothing.
   Weights outside the scale (600, 800) are not tokens.
 - Add `font-variant-numeric: tabular-nums` anywhere digits change in place.
-  Outfit has proportional figures, so reserve width by measuring (Trap 16).
+  Outfit has proportional figures, so reserve width by measuring.
 - The spec's variable-font axes (width, roundness on Google Sans Flex) are not
   available in Figtree. Do not fake them with `transform: scaleX`.
 
@@ -251,7 +246,7 @@ one of the values above, or derived from one with a stated reason.
 corners are equal. When some corners are full and others small (connected
 buttons, slider track ends), the overlapping-curves rule in CSS Backgrounds
 §5.5 scales **every** corner by one factor and the small corners disappear.
-HANDOVER §4.3 covers this, and `slider.js` explains it in its comments. Write
+`slider.js` explains it in its comments. Write
 the full radius as `calc(var(--h) / 2)` instead.
 
 **Asymmetric shapes** such as a leading or trailing connected button, or a
@@ -294,7 +289,7 @@ Pitfalls:
   values.
 - Morph the **shape**, not the box. Use `transform: scale()` only for the
   brief press squash. Never use it to change layout size, because `transform`
-  does not affect layout (Trap 19).
+  does not affect layout.
 
 ### 5.3 The 35-shape library
 
@@ -635,8 +630,8 @@ adding a card.
 ### 8.6 Loading indicator [T]
 
 This is for waits **under about five seconds**. It replaces most indeterminate
-circular spinners [T, MCA]. HANDOVER §4.4 has the determinate-versus-indeterminate
-test.
+circular spinners [T, MCA]. A wait with a known end
+gets a determinate indicator instead.
 
 - Container 48 × 48, full radius. Indicator 38 dp.
 - Uncontained: `primary`. Contained: `on-primary-container` on
@@ -679,7 +674,7 @@ Materia element implements this yet.
 Web translation: draw the wave as an SVG path, sampling `sin` across the
 width, and clip it to the progress. Animate the phase with a CSS `translateX`
 of one wavelength (as `materia-media-progress` does). For rings, use
-`pathLength="100"` (Trap 19).
+`pathLength="100"`.
 
 ### 8.8 Sliders [T]
 
@@ -744,7 +739,7 @@ track, handle, inactive track and inset icon (optional).
   inside corners collapse (§5.1).
 - For vertical sliders, rotate a horizontal slider with
   `writing-mode: vertical-lr; direction: rtl` on the input. Do not use
-  `transform: rotate`, which leaves layout untouched (Trap 19).
+  `transform: rotate`, which leaves layout untouched.
 - Move the handle with an **effects** spring, never a spatial one (§2).
 - Animate the pressed narrowing with **fast effects**.
 
@@ -806,7 +801,7 @@ Never pin a bar inside a card.
 | 4 dp track + 20 dp round thumb slider | 16 dp+ track, 4 dp bar handle | [T] |
 | Navigation drawer in many layouts | Expanded navigation rail | [U] |
 | `ScrollableTabRow` | Primary/secondary scrollable tab rows | [T, Compose] |
-| Colour roles `background`, `on-background`, `surface-variant` | `surface`, `on-surface`, `surface-container-*` | HANDOVER §4 |
+| Colour roles `background`, `on-background`, `surface-variant` | `surface`, `on-surface`, `surface-container-*` | [T] |
 
 ---
 
@@ -840,7 +835,7 @@ Use this when reviewing a card or element.
 **Do**
 
 - [ ] Every colour is a role, with a fallback chain for anything non-spec
-      (Trap 04). Text on a fill comes from a container pair.
+     . Text on a fill comes from a container pair.
 - [ ] Every radius is on the §5.1 scale, or derived from height with a comment.
 - [ ] Every font size, line height and weight is a §4 style, or its emphasized
       twin.
@@ -854,13 +849,13 @@ Use this when reviewing a card or element.
 - [ ] Interactive targets are at least 48 × 48 even when the visual is smaller.
 - [ ] `prefers-reduced-motion` stops continuous animation, and JS-driven
       animation checks it.
-- [ ] The card renders well at ≈236px and ≈484px column widths (HANDOVER §8).
-- [ ] Unknown and zero values are drawn differently (Trap 18).
+- [ ] The card renders well at ≈236px and ≈484px column widths.
+- [ ] Unknown and zero values are drawn differently.
 - [ ] Sizes are the smallest that do the job. One emphasized element per card.
 
 **Don't**
 
-- Add a new card where an option on an existing one would do (HANDOVER §1).
+- Add a new card where an option on an existing one would do.
 - Use explanatory small text, helper sentences or captions in production
       UI. Labels and state words only.
 - Use `999px` on a shape with mixed corner sizes.
@@ -869,9 +864,9 @@ Use this when reviewing a card or element.
 - Use `transform: scale()` to change a component's layout size.
 - Use a segmented button, bottom app bar or speed dial (§8.13).
 - Use a shape from the 35-shape library as a control's container.
-- Put a spinner on something that has a known end (HANDOVER §4.4).
+- Put a spinner on something that has a known end.
 - Add more than one wavy, morphing or looping animation visible per card.
-- Put a backtick anywhere inside a `css` template (Trap 11).
+- Put a backtick anywhere inside a `css` template.
 
 ---
 
@@ -893,7 +888,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Loading indicator (plain / contained) | — | — | `shapes.js` already has SoftBurst and the cookies. |
 | Linear progress, wavy | `materia-media-progress` | ≈ | Amplitude 2 / wavelength 32 (spec 3 / 40). Check the 10 %–95 % amplitude ramp. |
 | Circular progress, wavy | `materia-climate-panel` dial | ≈ | Bespoke dial, not the component. |
-| Determinate ring | glance-tile and select-hero rings, doorbell countdown | ≈ | glance-tile and select-hero use `pathLength="100"` (Trap 19). Check the doorbell ring before reusing it. |
+| Determinate ring | glance-tile and select-hero rings, doorbell countdown | ≈ | glance-tile and select-hero use `pathLength="100"`. Check the doorbell ring before reusing it. |
 | Slider XS / S / M | `materia-slider` (primitive), `materia-level` | ✓ | Tokens cited in source. |
 | Slider L / XL | — | — | Handle height must grow to 68 / 108. |
 | Slider inset icon | — | — | M/L/XL only. |
@@ -923,24 +918,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 These are recorded so that the next agent fixes them deliberately rather than
 copying them. None was changed as part of writing this guide.
 
-**HANDOVER §4 versus the spec**
-
-1. **§4.2 Type scale** says 22px is not on the scale. title-large *is* 22/28.
-   The guidance still holds for body text. M3E emphasized styles are not
-   mentioned there (see §4.2 here).
-2. **§4.3 Shape** lists the baseline corners only. M3E adds large-increased
-   20, extra-large-increased 32 and extra-extra-large 48. "30px means
-   extra-large" is defensible, but 32 is now an equally near token. Choose by
-   the component's spec, not by proximity.
-3. **§4.1 State layer** says "5–12 %". The tokens are 8 % hover, 10 % focus
-   and press (12 % in older material-web), and 16 % dragged. There is no 5 %
-   step.
-4. **§4.4 Motion** names `MotionScheme.expressive()` but not its values. The
-   values are in §6.2 here.
-
-**Code versus the spec**
-
-5. **`motion.js` spatial springs.** The shipped expressive spatial curves peak
+1. **`motion.js` spatial springs.** The shipped expressive spatial curves peak
    at about 1.148, 1.12 and 1.08 (fast, default, slow). The tokens (800/0.6,
    380/0.8, 200/0.8) peak at about 1.095, 1.015 and 1.015. Default and slow
    are therefore visibly bouncier than spec. The standard spatial curves settle
@@ -948,36 +926,31 @@ copying them. None was changed as part of writing this guide.
    and 300 at damping 0.9. The effects curves match. Fix: regenerate the table
    from §6.2 in one change, then re-check the humidifier, button group and lock
    by eye. `springAt()` defaults (560 / 0.56) are not a token either.
-6. **Undefined motion tokens.** `src/cards/humidifier/styles.js` uses
-   `--md-sys-motion-default-spatial` and `--md-sys-motion-fast-spatial`, which
-   `motion.js` does not define. An undefined `var()` invalidates the whole
-   `transition` declaration, so those buttons currently have **no**
-   transitions, including the colour fade.
-7. **Hand-written curves** in lock, alarm, bar-select, select-hero, doorbell
-   and the button element's WAAPI call. HANDOVER says not to hand-write
-   `cubic-bezier`. Doorbell also pairs a spring easing with a `0.3s` duration
+2. **Hand-written curves** in lock, alarm, bar-select, select-hero, doorbell
+   and the button element's WAAPI call. `cubic-bezier` should not be
+   written by hand. Doorbell also pairs a spring easing with a `0.3s` duration
    (§6.3).
-8. **Connected button group.** The `SIZES.pressedCorner` for S is 8, but the
+3. **Connected button group.** The `SIZES.pressedCorner` for S is 8, but the
    spec pressed inner corner is 4 (extra-small) [T]. Pressed corners are only
    applied in multi-select mode, so single-select connected groups have no
    press morph. The selection feedback is a `scale(0.96)` squash, which is not
    in the spec. The spec uses a corner morph.
-9. **Standard button group.** It has no 15 % width morph on press and
+4. **Standard button group.** It has no 15 % width morph on press and
    defaults to an 8px gap (spec S: 12).
-10. **Split button.** Its inner corners reuse button square radii instead of
+5. **Split button.** Its inner corners reuse button square radii instead of
     the split-button tokens (§8.3).
-11. **Slider.** XS, S and M are correct. L and XL, the inset icon, centred,
+6. **Slider.** XS, S and M are correct. L and XL, the inset icon, centred,
     range and vertical configurations are missing. End stops are centred in the
     cap rather than placed at the 6 dp trailing space. These agree at XS and
     differ at S and M **[U]**.
-12. **Focus rings.** Several elements use `primary`, and the button group uses
+7. **Focus rings.** Several elements use `primary`, and the button group uses
     a −3px inset ring. The spec ring is `secondary`, 3px, offset 2px outward.
     The inset ring is a reasonable choice for 2px-seamed groups, where an
     outward ring would overlap the neighbour. Keep it there and document it.
-13. **Radii off the scale.** The `materia-level` tile and the data-state
+8. **Radii off the scale.** The `materia-level` tile and the data-state
     placeholder use 24px. The `materia-level` control's "on" shape uses 18px.
     Neither is a token (nearest: 20 or 28, and 16).
-14. **Wavy media progress.** Amplitude 2 and wavelength 32 against the spec's
+9. **Wavy media progress.** Amplitude 2 and wavelength 32 against the spec's
     3 and 40. The code comment says "kept low per M3 spec", but the tokens say
     3.
 

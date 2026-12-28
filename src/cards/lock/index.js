@@ -118,7 +118,7 @@ class MateriaLock extends ActionMixin(LitElement) {
 
   static getStubConfig() {
     // No entity by default: the card is useful and demonstrable immediately,
-    // and this install has no lock to point at.
+    // and there may be no lock to point at.
     return { gesture: "slide" };
   }
 

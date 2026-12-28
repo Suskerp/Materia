@@ -1,8 +1,10 @@
 # Agent instructions: Materia
 
-Materia is a Material 3 Expressive card library for Home Assistant, in daily
-use on a family dashboard. Read [docs/HANDOVER.md](docs/HANDOVER.md) before any
-change. It is the operating manual, and its traps fail silently.
+Materia is a Material 3 Expressive card library for Home Assistant.
+
+**This repository is public.** Never commit details of a real home: entity
+names, addresses, alarm or lock behaviour, device lists, people. That goes for
+docs, examples, code comments, tests and commit messages. Use generic names.
 
 ## Stack
 
@@ -19,9 +21,26 @@ change. It is the operating manual, and its traps fail silently.
 - Run `npm run check`. It runs a syntax check of every source file, the version
   agreement check, `node --test`, the build and the bundle-size budget. For
   docs-only changes, nothing needs to run.
-- Releasing (version bump, build, tag, HACS fetch, served-file check) follows
-  [HANDOVER §3](docs/HANDOVER.md#3-the-release-loop) step by step.
-- Stage explicit paths. Never use `git add -A`.
+- Stage explicit paths, and `dist` as a directory (the editors chunk changes
+  name). Never use `git add -A`.
+
+## Releasing
+
+1. `npm version <x.y.z> --no-git-tag-version`, and add a section to
+   `CHANGELOG.md` that starts with "### Breaking changes" (or "None.").
+2. `npm run check`, and check that the new code is in `dist/`.
+3. Commit, tag `v<x.y.z>`, push both, and publish a GitHub release with that
+   changelog section as its notes. Do not attach assets.
+
+## Code
+
+- A templated text field needs both `_resolveField` in the card and
+  `template: true` in its editor.
+- Text a card renders lives in `src/utils/i18n.js` (English and Dutch), text of
+  the editors in `src/utils/i18n-editor.js`. A missing key shows its own name.
+- Never call a config key `disabled`: Home Assistant hides such a card.
+- Never put a backtick inside a `css` template, including in comments. It ends
+  the template without an error.
 
 ## UI work
 
@@ -41,5 +60,3 @@ change. It is the operating manual, and its traps fail silently.
   finger is. Large and XL sizes are for a single deliberate action.
 - Use `--md-sys-motion-*` tokens (from `src/utils/motion.js`) for every
   transition, and respect `prefers-reduced-motion`.
-- Never put a backtick inside a `css` template, including in comments
-  (HANDOVER Trap 11).

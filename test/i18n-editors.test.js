@@ -151,7 +151,7 @@ test("the editor-only table and the runtime table share no key", () => {
   const runtime = Object.keys(STRINGS).filter((k) => !(k in EDITOR_STRINGS));
   assert.ok(runtime.length > 100, "i18n.js keeps the runtime strings");
   // i18n-editor.js merges into STRINGS; a key defined in both files would
-  // silently overwrite the runtime copy (trap 09, across two files).
+  // silently overwrite the runtime copy (a duplicate key keeps the last definition).
   const runtimeSource = readFileSync(join(root, "src/utils/i18n.js"), "utf8");
   const dup = Object.keys(EDITOR_STRINGS).filter((k) => new RegExp(`^  ${k}:`, "m").test(runtimeSource));
   assert.deepEqual(dup, []);

@@ -18,7 +18,7 @@ import { loadEditors } from "../../utils/load-editors.js";
    makes a poor neighbour to it.
 
    Beyond three, the harmonised scale roles carry the cycle. Those are NOT
-   defined by any theme file on this install — the library always writes them
+   defined by every theme — the library always writes them
    with a hex fallback, and a bare var() on them paints nothing at all. So every
    one here carries its light-mode default from dist/custom_colors.json.
 
@@ -38,7 +38,7 @@ const BAR_COLORS = [
 
 /** Everything a numeric reading can be when it is not a number. `None` is in
  *  here as a literal string because that is what a Python-side attribute
- *  serialises to when a template exposes it, and on this install it is the
+ *  serialises to when a template exposes it, and it can be the
  *  NORMAL value for a meter that has not reported yet — not an error. */
 const UNKNOWN = new Set(["", "none", "null", "unknown", "unavailable", "nan", "undefined", "-"]);
 

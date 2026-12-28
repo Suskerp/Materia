@@ -130,7 +130,7 @@ class MateriaAlarmEditor extends SmartEditorBase {
       // 20000, matching _armPinExpiry. This said 10000 while the card had
       // already moved to 20000, which is exactly the seeding bug this whole
       // method exists to prevent: opening the editor and saving wrote the old
-      // value back and re-broke the 90-second exit delay.
+      // value back and re-broke long exit delays.
       pending_timeout_ms: 20000,
       zone_settle_ms: 8000,
       zone_flap_detect: true,

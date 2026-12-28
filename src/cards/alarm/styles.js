@@ -780,8 +780,8 @@ export const styles = [
 
     /* UNAVAILABLE is deliberately NOT the warning role. A zone the panel
        cannot see is an unknown, not an open door, and spending the amber here
-       would leave nothing louder to say "this one is actually open" — the
-       seven permanently unavailable zones on this install would have owned the
+       would leave nothing louder to say "this one is actually open" — a
+       permanently unavailable zone would own the
        warning colour forever. Outline-variant ink on the plain row: present,
        readable, and visibly not a verdict. */
     .zrow.unavail {
