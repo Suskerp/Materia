@@ -2,7 +2,7 @@ import { LitElement, html, nothing } from "lit";
 import { t } from "../../utils/i18n.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { DAYS, clock, minutes, clone, validateBlock, applyPreset, presetDayBlocks, copyDays } from "./model.js";
-import { entityId, memberName, memberIcon, domainOf, cleanSettings, validateSettings, describeSettings, periodActions, actionData, defaultSettings, settingsSchema, roommindArea, groupBackend } from "./targets.js";
+import { entityId, memberName, memberIcon, domainOf, cleanSettings, validateSettings, describeSettings, periodActions, actionData, defaultSettings, settingsSchema, roommindArea, groupBackend, runBy } from "./targets.js";
 import { planPreset, presetWeek, blockPeriod } from "./presets.js";
 import { homePlanWeeks, saveScheduleBatch } from "./plans.js";
 import { dayIndex, nowMinutes, sortedBlocks, where, slotAt, planMatchesDay, span, sameOnDays, hhmm } from "./view-model.js";
@@ -24,14 +24,10 @@ import "../../elements/button-group/index.js";
  * drawn per device from targets.js, so climate is one kind of device among
  * lights, switches, fans, humidifiers, numbers, selects and actions.
  *
- * Every group is just a schedule helper and its devices. Who carries the
- * periods out is the group's `run_by`:
- *   auto        a RoomMind thermostat does it itself, else the Scheduler
- *               integration when it is installed, else an automation
- *   scheduler   the Scheduler integration (runner.js)
- *   thermostat  something that reads the helper itself: a period stores only a
- *               temperature, and outside periods its own eco temperature applies
- *   automation  the card only stores the week
+ * Every group is just a schedule helper and its devices. The card only sets
+ * the schedule; who acts on it is the group's `run_by`:
+ *   scheduler  the Scheduler component (runner.js), the default when installed
+ *   other      whatever reads the helper: RoomMind, an automation, …
  */
 /** "18 °C" never breaks between the number and its unit. */
 const keepUnit = (text) => String(text).replace(/ (°[CF]|%|K)(?=$|[\s·,])/g, "\u00a0$1");
@@ -82,9 +78,8 @@ class MateriaWeeklyScheduler extends LitElement {
     }
     const rooms = groups.map((group) => {
       const members = (group.members || (group.climate ? [{ entity: group.climate }] : [])).filter((m) => entityId(m));
-      const runBy = group.run_by || "auto";
-      const backend = groupBackend(runBy, members);
-      return { ...group, backend, run_by: runBy, roommind_area: (backend && roommindArea(members)) || undefined, members: members.map((m) => ({ ...m, backend })) };
+      const backend = groupBackend(group, members);
+      return { ...group, backend, run_by: runBy(group, members), roommind_area: (backend && roommindArea(members)) || undefined, members: members.map((m) => ({ ...m, backend })) };
     });
     this.config = { ...config, rooms };
     this._room = Math.min(this._room ?? 0, rooms.length - 1);
@@ -140,10 +135,10 @@ class MateriaWeeklyScheduler extends LitElement {
     const f = new Intl.DateTimeFormat(this.hass?.locale?.language || "en", { weekday: style });
     return DAYS.map((_, i) => f.format(new Date(2024, 0, i + 1)));
   }
-  /** A thermostat that reads the helper itself: its periods are only a temperature. */
+  /** A RoomMind thermostat: its periods are only a temperature. */
   _isSetpoint(group = this._group) { return group.backend === "setpoint"; }
   /** Whether the Scheduler integration carries this group out. */
-  _byScheduler(group) { return !this._isSetpoint(group) && ["auto", "scheduler"].includes(group.run_by) && hasScheduler(this.hass); }
+  _byScheduler(group) { return group.run_by === "scheduler" && hasScheduler(this.hass); }
 
   /** Store a week in its helper, then let Scheduler follow. */
   async _write(update) {

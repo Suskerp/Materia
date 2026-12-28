@@ -67,6 +67,8 @@ class MateriaItemListEditor extends LitElement {
     /** (item, update(nextItem)) -> extra controls under the form (a card slot …) */
     itemExtra: { attribute: false },
     addLabel: { type: String },
+    /** the items are chosen elsewhere: no add or delete here */
+    fixed: { type: Boolean },
     _expanded: { state: true },
   };
 
@@ -168,7 +170,7 @@ class MateriaItemListEditor extends LitElement {
     return html`
       <div class="head">
         <span>${tr(this.addLabel, this.hass) ?? ""}</span>
-        <ha-icon-button .label=${t("e_add", this.hass)} @click=${this._add}><ha-icon icon="mdi:plus"></ha-icon></ha-icon-button>
+        ${this.fixed ? nothing : html`<ha-icon-button .label=${t("e_add", this.hass)} @click=${this._add}><ha-icon icon="mdi:plus"></ha-icon></ha-icon-button>`}
       </div>
       ${sortableList(
         (from, to) => this._move(from, to),
@@ -180,7 +182,7 @@ class MateriaItemListEditor extends LitElement {
               <ha-icon-button @click=${() => (this._expanded = this._expanded === i ? null : i)}>
                 <ha-icon icon=${this._expanded === i ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
               </ha-icon-button>
-              <ha-icon-button @click=${() => this._remove(i)}><ha-icon icon="mdi:delete"></ha-icon></ha-icon-button>
+              ${this.fixed ? nothing : html`<ha-icon-button @click=${() => this._remove(i)}><ha-icon icon="mdi:delete"></ha-icon></ha-icon-button>`}
             </div>
             ${this._expanded === i
               ? html`<div class="item-body">

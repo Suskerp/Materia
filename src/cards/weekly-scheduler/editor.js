@@ -2,6 +2,8 @@ import { html } from "lit";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { t } from "../../utils/i18n.js";
 import { DAYS } from "./model.js";
+import { hasScheduler } from "./runner.js";
+import { entityId, pickMembers, runBy } from "./targets.js";
 import { presetKey, planPreset, planEntry, presetFromWeek, relinkPlans } from "./presets.js";
 
 /*
@@ -11,24 +13,23 @@ import { presetKey, planPreset, planEntry, presetFromWeek, relinkPlans } from ".
  * needs YAML. Labels are ed_ws_* keys, translated by the item-list editor.
  */
 const DAY_KEYS = DAYS;
+const groupMembers = (group) => group?.members || (group?.climate ? [{ entity: group.climate }] : []);
 
 const memo = new Map();
 /* One schema object per shape, so ha-form keeps its controls across renders. */
 const once = (key, make) => (memo.has(key) ? memo.get(key) : memo.set(key, make()).get(key));
 
-/* A group is a schedule helper and its devices, whatever they are. Automatic
-   recognises a RoomMind thermostat and the Scheduler integration. */
-const groupSchema = (thermostat, unit) => once(`g${thermostat}${unit}`, () => [
+/* A group is a schedule helper and its devices, whatever they are. Who acts on
+   it is only a choice when the Scheduler component is there. */
+const groupSchema = (scheduler) => once(`g${scheduler}`, () => [
   { name: "name", label: "ed_ws_group_name", selector: { text: {} } },
+  { name: "entities", label: "ed_ws_entities", required: true, selector: { entity: { multiple: true, domain: ["climate", "humidifier", "light", "switch", "input_boolean", "fan", "number", "input_number", "select", "input_select", "button", "input_button", "scene", "script"] } } },
   { name: "icon", label: "ed_ws_icon", selector: { icon: {} } },
   { name: "schedule", label: "ed_ws_schedule", helper: "ed_ws_schedule_help", required: true, selector: { entity: { domain: "schedule" } } },
-  { name: "run_by", label: "ed_ws_run_by", helper: "ed_ws_run_by_help", selector: { select: { mode: "dropdown", options: [
-    { value: "", label: "ed_ws_run_auto" },
+  ...(scheduler ? [{ name: "run_by", label: "ed_ws_run_by", helper: "ed_ws_run_by_help", required: true, selector: { select: { mode: "dropdown", options: [
     { value: "scheduler", label: "ed_ws_run_scheduler" },
-    { value: "thermostat", label: "ed_ws_run_thermostat" },
-    { value: "automation", label: "ed_ws_run_automation" },
-  ] } } },
-  ...(thermostat ? [{ name: "eco_temperature", label: "ed_ws_eco", helper: "ed_ws_eco_help", selector: { number: { min: 5, max: 35, step: 0.5, mode: "box", unit_of_measurement: unit } } }] : []),
+    { value: "other", label: "ed_ws_run_other" },
+  ] } } }] : []),
   { name: "mode", label: "ed_ws_colour", helper: "ed_ws_colour_help", selector: { select: { mode: "dropdown", options: [
     { value: "", label: "ed_ws_colour_auto" },
     { value: "heat", label: "ed_ws_colour_heat" },
@@ -40,7 +41,6 @@ const groupSchema = (thermostat, unit) => once(`g${thermostat}${unit}`, () => [
 ]);
 
 const memberSchema = (climate, unit) => once(`m${climate}${unit}`, () => [
-  { name: "entity", label: "ed_ws_entity", required: true, selector: { entity: { domain: ["climate", "humidifier", "light", "switch", "input_boolean", "fan", "number", "input_number", "select", "input_select", "button", "input_button", "scene", "script"] } } },
   { name: "name", label: "ed_ws_member_name", selector: { text: {} } },
   { name: "icon", label: "ed_ws_icon", selector: { icon: {} } },
   ...(climate
@@ -97,9 +97,10 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
 
   _name(entity) { return this.hass?.states?.[entity]?.attributes?.friendly_name || entity || ""; }
 
-  _members(group, index, update) {
+  _members(group, update) {
     const unit = this.hass?.config?.unit_system?.temperature || "°C";
-    const members = group.members || (group.climate ? [{ entity: group.climate }] : []);
+    const members = groupMembers(group);
+    if (!members.length) return "";
     return html`<materia-item-list-editor
       .hass=${this.hass}
       .items=${members}
@@ -116,7 +117,7 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
         else delete next.defaults;
         return next;
       }}
-      .newItem=${() => ({})}
+      fixed
       addLabel="ed_ws_devices"
       @value-changed=${(e) => {
         e.stopPropagation();
@@ -213,18 +214,24 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
         <materia-item-list-editor
           .hass=${this.hass}
           .items=${groups}
-          .schema=${(g) => groupSchema(g?.run_by === "thermostat", this.hass?.config?.unit_system?.temperature || "°C")}
+          .schema=${(g) => groupSchema(hasScheduler(this.hass))}
           .itemLabel=${(g) => g?.name || this._name(g?.schedule) || t("ed_ws_group", this.hass)}
-          .toForm=${(g) => ({ mode: "", run_by: "", ...g })}
-          .fromForm=${(g, v) => {
+          .toForm=${(g) => ({ mode: "", ...g, entities: groupMembers(g).map(entityId).filter(Boolean), run_by: runBy(g, groupMembers(g)) })}
+          .fromForm=${(g, { entities, ...v }) => {
             // RoomMind is recognised from the device now; the old switches go.
             const { backend, roommind_area, ...next } = clean({ ...g, ...v });
-            if (next.run_by === "auto") delete next.run_by;
+            // Store the choice only when it differs from what the card picks itself.
+            if (next.run_by === runBy(g, groupMembers(g))) next.run_by = g.run_by;
+            else if (next.run_by === runBy({}, groupMembers(g))) delete next.run_by;
+            if (!next.run_by) delete next.run_by;
+            // An entity that stays keeps its own name, icon and defaults.
+            const members = pickMembers(groupMembers(g), entities);
+            if (members !== g.members) { next.members = members; delete next.climate; }
             return next;
           }}
           .newItem=${() => ({ name: "", members: [] })}
           .itemExtra=${(group, update) => html`
-            <div class="ws-nested">${this._members(group, 0, update)}</div>
+            <div class="ws-nested">${this._members(group, update)}</div>
             <div class="ws-nested">${this._presets(group, update)}</div>`}
           addLabel="ed_ws_groups"
           @value-changed=${(e) => {

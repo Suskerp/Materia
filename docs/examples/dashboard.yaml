@@ -324,7 +324,6 @@ views:
               - name: Bedroom
                 icon: mdi:bed
                 schedule: schedule.bedroom_heating
-                run_by: thermostat
                 members:
                   - entity: climate.bedroom
                 presets:

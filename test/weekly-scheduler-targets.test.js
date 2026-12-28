@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultSettings, settingsSchema, cleanSettings, validateSettings, periodActions, actionData } from '../src/cards/weekly-scheduler/targets.js';
+import { pickMembers, runBy, groupBackend, defaultSettings, settingsSchema, cleanSettings, validateSettings, periodActions, actionData } from '../src/cards/weekly-scheduler/targets.js';
 import { copyDays } from '../src/cards/weekly-scheduler/model.js';
 const hass = { states: {
   'climate.room': { attributes: { hvac_modes: ['heat', 'cool', 'heat_cool', 'off'], min_temp: 7, max_temp: 30, target_temp_step: 0.5, temperature: 18 } },
@@ -67,4 +67,22 @@ test('A thermostat that reads the helper stores only a temperature and honor con
   const actions = periodActions({ data: { temperature: 21 } }, [m], hass);
   assert.equal(actions[0].start.temperature, 21);
   assert.equal(actionData({}, actions).temperature, 21);
+});
+
+test('a group goes to Scheduler unless RoomMind or another reader has it', () => {
+  const light = [{ entity: 'light.a' }], roommind = [{ entity: 'climate.roommind_a' }];
+  assert.equal(runBy({}, light), 'scheduler');
+  assert.equal(runBy({}, roommind), 'other');
+  assert.equal(runBy({ run_by: 'scheduler' }, roommind), 'scheduler');
+  for (const run_by of ['other', 'thermostat', 'automation']) assert.equal(runBy({ run_by }, light), 'other');
+  assert.equal(groupBackend({}, roommind), 'setpoint');
+  assert.equal(groupBackend({ run_by: 'scheduler' }, roommind), undefined);
+  assert.equal(groupBackend({ run_by: 'other' }, [{ entity: 'climate.a' }]), undefined);
+});
+
+test('picking entities keeps the settings of the ones that stay', () => {
+  const members = [{ entity: 'light.a', name: 'A' }, { entity: 'switch.b' }];
+  assert.equal(pickMembers(members, ['light.a', 'switch.b']), members);
+  assert.deepEqual(pickMembers(members, ['fan.c', 'light.a']), [{ entity: 'fan.c' }, members[0]]);
+  assert.deepEqual(pickMembers(members, []), []);
 });

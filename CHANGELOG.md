@@ -8,6 +8,22 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.91.1 — 2026-12-28
+
+### Breaking changes
+
+None. The `run_by` values `auto`, `thermostat` and `automation` from 0.91.0 keep working; the last two
+now mean `other`.
+
+### Changed
+
+- **Weekly scheduler: `run_by` is now `scheduler` or `other`.** The card only sets the schedule, and
+  "other" is anything that reads it, such as RoomMind or your own automation. The visual editor shows
+  the choice only when the Scheduler component is installed, with the detected one selected.
+- **Weekly scheduler editor:** pick all entities of a group in one field, right under its name. Name, icon
+  and default temperature per entity are in the list below it.
+- **README:** an example of a light schedule.
+
 ## 0.91.0 — 2026-12-28
 
 The weekly scheduler can be carried out by the Scheduler component, and its presets no longer need

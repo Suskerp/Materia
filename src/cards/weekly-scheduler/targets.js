@@ -14,11 +14,22 @@ export const roommindArea = (members) => {
   const ids = members.map(entityId).filter(Boolean);
   return ids.length === 1 && ids[0].startsWith('climate.roommind_') ? ids[0].slice('climate.roommind_'.length) : null;
 };
-/** "setpoint" for a lone thermostat that reads the helper itself: its periods are only a temperature. */
-export const groupBackend = (runBy, members) => {
-  if (!['auto', 'thermostat'].includes(runBy || 'auto')) return undefined;
-  return roommindArea(members) || (runBy === 'thermostat' && members.length === 1 && entityId(members[0]).startsWith('climate.')) ? 'setpoint' : undefined;
+/** The devices for the picked entities; the same list when nothing was added, removed or moved. */
+export const pickMembers = (members, ids = []) => {
+  if (ids.length === members.length && ids.every((id, i) => id === entityId(members[i]))) return members;
+  return [...new Set(ids)].map((id) => members.find((m) => entityId(m) === id) || { entity: id });
 };
+/**
+ * Who acts on a group's week: "scheduler" (runner.js) or "other", anything
+ * that reads the helper. Unset, a RoomMind thermostat is "other" and the rest
+ * goes to Scheduler. 0.91.0's "thermostat" and "automation" are "other".
+ */
+export const runBy = (group, members) => {
+  if (!group.run_by || group.run_by === 'auto') return roommindArea(members) ? 'other' : 'scheduler';
+  return group.run_by === 'scheduler' ? 'scheduler' : 'other';
+};
+/** "setpoint" for a lone RoomMind thermostat, which reads only a temperature from the helper. */
+export const groupBackend = (group, members) => (runBy(group, members) === 'other' && roommindArea(members) ? 'setpoint' : undefined);
 
 export function defaultSettings(member, hass) {
   if (member.defaults) return structuredClone(member.defaults);

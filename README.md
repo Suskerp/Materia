@@ -648,20 +648,20 @@ A week of periods for any group of devices. Each group is stored in one of Home 
 
 ##### Who carries it out
 
-The card edits the schedule. Something else switches the devices, set per group with `run_by`:
+The card only sets the schedule. Something else acts on it, per group with `run_by`:
 
-| `run_by` | Who switches the devices |
+| `run_by` | Who acts on the schedule |
 |--------|-------------|
-| `auto` (default) | A [RoomMind](https://github.com/snazzybean/roommind) thermostat itself. For other devices the Scheduler component when it is installed, else your own automation |
 | `scheduler` | The Scheduler component. The card makes its entries and keeps them up to date |
-| `thermostat` | Any thermostat or integration that reads the schedule helper itself. Its periods hold only a temperature |
-| `automation` | Your own automation, [see below](#carrying-out-the-periods) |
+| `other` | Anything that reads the schedule helper, such as [RoomMind](https://github.com/snazzybean/roommind) or [your own automation](#carrying-out-the-periods) |
+
+You rarely need to set it. The default is `scheduler` when that component is installed, and `other` when it is not or when the group is a RoomMind thermostat.
 
 ##### Setup
 
 1. **Create a schedule helper per group**: Settings > Devices & services > Helpers > Create helper > Schedule. Leave the week empty and do not change its entity ID afterwards: the card finds the helper by its original ID.
-2. **Add the card** and, in its visual editor, add a group with that helper and the devices it is for.
-3. **Have the periods carried out.** With the Scheduler component there is nothing to do. For RoomMind or another thermostat, pick the helper as the room's schedule there. Otherwise add the [automation](#carrying-out-the-periods) below.
+2. **Add the card** and, in its visual editor, add a group and pick its **entities**, everything you want to switch together, and that helper. A name, icon or default temperature per entity goes under **Settings per entity**.
+3. **Have the periods carried out.** With the Scheduler component there is nothing to do. For RoomMind, pick the helper as the room's schedule there. Otherwise add the [automation](#carrying-out-the-periods) below.
 4. Optional: add **presets** to a group and draw their day right there in the visual editor, then combine presets into **plans**. They are kept in the card, so a group needs only its one helper.
 
 Needs Home Assistant 2024.10 or later. Presets in schedule helpers written in YAML need 2025.3.
@@ -724,8 +724,7 @@ plans:
 | `members` | list | | The devices, see below. An entity can appear once per group |
 | `name` / `icon` | string | first device's icon | Group identity |
 | `presets` | list | | Patterns to copy from, see below. Give each its own name within the group |
-| `run_by` | `auto` \| `scheduler` \| `thermostat` \| `automation` | `auto` | Who carries the periods out, see above |
-| `eco_temperature` | number | from RoomMind | With `run_by: thermostat`: the temperature to show outside periods. The thermostat itself decides what it does |
+| `run_by` | `scheduler` \| `other` | detected | Who acts on the schedule, see above |
 | `mode` | `heat` \| `cool` \| `auto` \| `light` \| `neutral` | from the first device | Colour of the group |
 
 **Member**
@@ -734,18 +733,58 @@ plans:
 |--------|------|---------|-------------|
 | `entity` | string | **required** | `climate`, `humidifier`, `light`, `switch`, `input_boolean`, `fan`, `number`, `input_number`, `select`, `input_select`, `button`, `input_button`, `scene` or `script` |
 | `name` / `icon` | string | entity | Device identity |
-| `defaults` | object | from the entity | What a new period starts with. Give a thermostat its mode as well: `{ hvac_mode: heat, temperature: 19 }`. A thermostat that reads the helper needs only `temperature` |
+| `defaults` | object | from the entity | What a new period starts with. Give a thermostat its mode as well: `{ hvac_mode: heat, temperature: 19 }`. RoomMind needs only `temperature` |
 
 **Preset**
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `name` | string | **required** | Shown in the preset list, and used by plans |
-| `periods` | list | | Kept in the card: `{from, to, temperature}` for a thermostat that reads the helper, else `{from, to, actions: [{entity, start, end}]}`. The same every day. `24:00` is midnight |
+| `periods` | list | | Kept in the card: `{from, to, temperature}` for a single thermostat, else `{from, to, actions: [{entity, start, end}]}`. The same every day. `24:00` is midnight |
 | `schedule` | string | | Instead of `periods`: a schedule helper to copy from. Use it for a preset that differs per day |
 | `source_day` | `monday` to `sunday` | first day with periods | With `schedule`: the day that is copied to a single day. The whole week copies the whole week |
 
 In the visual editor a preset has the same day bar as the card: tap empty time to add a period, tap one to edit it, hold to drag. **Stored in** switches between the card and a helper. Choosing **This card** for a preset that is in a helper copies the periods of one day, and plans keep working. Afterwards that helper can be deleted if nothing else uses it.
+
+##### Example: a light schedule
+
+One group with one light. In the morning it comes on bright and cool, in the evening dimmed and warm, and it goes off at the end of each period. With the Scheduler component this is all you need.
+
+```yaml
+type: custom:materia-weekly-scheduler
+groups:
+  - name: Living room lights
+    icon: mdi:floor-lamp
+    schedule: schedule.living_room_lights      # an empty schedule helper
+    members:
+      - entity: light.living_room
+        defaults: { state: "on", brightness_pct: 40 }   # what a new period starts with
+    presets:
+      - name: Workday
+        periods:
+          - from: "06:30"
+            to: "08:00"
+            actions:
+              - entity: light.living_room
+                start: { state: "on", brightness_pct: 80, color_temp_kelvin: 4000 }
+                end: { state: "off" }
+          - from: "18:00"
+            to: "23:00"
+            actions:
+              - entity: light.living_room
+                start: { state: "on", brightness_pct: 40, color_temp_kelvin: 2700 }
+                end: { state: "off" }
+      - name: Evening only
+        periods:
+          - from: "18:00"
+            to: "23:30"
+            actions:
+              - entity: light.living_room
+                start: { state: "on", brightness_pct: 40, color_temp_kelvin: 2700 }
+                end: { state: "off" }
+```
+
+The presets are only patterns. Open the group on the card, choose a preset and apply it to a day or to the whole week, or draw the periods on the day bar yourself. Leave out `color_temp_kelvin` for a light without colour temperature, and use `end: {}` to leave the light as it is.
 
 ##### How it works
 
@@ -759,14 +798,14 @@ attributes:
 ```
 
 - **With Scheduler.** Each time you save, the card also writes the week to Scheduler, with one entry for all days that do the same. The helper stays the original, and the entries carry the tag `materia_week_<helper>`. Edit the week on the card, not in Scheduler. An edit to a period that is running applies at once; scenes, scripts and buttons only run at the start.
-- **With a thermostat that reads the helper.** Its periods hold only a `temperature` attribute. A group whose only device is `climate.roommind_<area>` is recognised by itself, and its eco temperature is shown outside periods. Keep such a thermostat in a group of its own.
-- **With your own automation.** The helper only goes on and off, and the automation does the rest. A period with one thermostat also gets a plain `temperature` attribute.
+- **With something else.** The helper goes on and off, and whatever reads it does the rest. A period with one thermostat also gets a plain `temperature` attribute, for thermostats that take their target from the helper.
+- **With RoomMind.** A group whose only device is `climate.roommind_<area>` is recognised by itself. Its periods hold only a temperature, and RoomMind's eco temperature is shown outside them. Pick the helper as the room's schedule in RoomMind.
 - **Presets and plans are copies.** Applying one writes its periods into the group's helper, and changing the preset later changes nothing in the group. They are never carried out themselves.
 - **Saving writes the whole week** to the helper at once. The card offers Undo for a few seconds. If a plan fails halfway, the card puts the groups it already changed back.
 
 ##### Carrying out the periods
 
-Only for groups without Scheduler and without a thermostat that reads the helper. One automation serves them all. Create an automation, choose **Edit in YAML**, paste this and list your groups' helpers under `entity_id` (not the presets).
+Only for groups with `run_by: other` that nothing else, such as RoomMind, acts on. One automation serves them all. Create an automation, choose **Edit in YAML**, paste this and list your groups' helpers under `entity_id` (not the presets).
 
 <details>
 <summary>Automation</summary>
