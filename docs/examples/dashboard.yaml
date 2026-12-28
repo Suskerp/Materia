@@ -315,7 +315,8 @@ views:
             show_modes: true
       - type: grid
         cards:
-          # A week of periods, stored in Home Assistant schedule helpers
+          # A week of periods, stored in Home Assistant schedule helpers. The card only edits
+          # them: the README's automation, or RoomMind, carries them out
           - type: custom:materia-weekly-scheduler
             title: Weekly schedule
             grid_options: { columns: 12, rows: auto }

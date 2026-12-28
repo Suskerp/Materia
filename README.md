@@ -36,7 +36,7 @@ Key capabilities:
 - Home Assistant 2024.1 or later
 - [material-you-utilities-custom-harmonization](https://github.com/Suskerp/material-you-utilities-custom-harmonization) -- required for theming. This fork of material-you-utilities provides the semantic color tokens Materia depends on.
 - [Material Symbols](https://github.com/beecho01/material-symbols) -- for the `m3o:` and `m3of:` icons that several cards use by default and the examples use. `mdi:` icons work without it.
-- [Scheduler component](https://github.com/nielsfaber/scheduler-component) -- only for `materia-schedule`. `materia-weekly-scheduler` uses Home Assistant's own schedule helpers.
+- [Scheduler component](https://github.com/nielsfaber/scheduler-component) -- only for `materia-schedule`. [`materia-weekly-scheduler`](#materia-weekly-scheduler) does not need it: it uses Home Assistant's own schedule helpers.
 
 ## Installation
 
@@ -150,8 +150,8 @@ Every type is used in the [example dashboard](docs/examples/dashboard.yaml). Lin
 | **Climate and schedules** | [`materia-climate-panel`](#materia-climate-panel) | Thermostat or humidity dial with foldable sections |
 |  | [`materia-climate`](#materia-climate) | Compact thermostat |
 |  | [`materia-humidifier`](#materia-humidifier) | Humidifier or dehumidifier control |
-|  | `materia-weekly-scheduler` | A week of periods for any group of devices |
-|  | `materia-schedule` | One-off actions, windows and plans via Scheduler |
+|  | [`materia-weekly-scheduler`](#materia-weekly-scheduler) | A week of periods for any group of devices |
+|  | [`materia-schedule`](#materia-schedule) | One-off actions, windows and plans via Scheduler |
 | **Weather** | [`materia-weather-glance`](#materia-weather-glance) | Weather pill for the home page |
 |  | [`materia-weather-hero`](#materia-weather-hero) | Current conditions, large |
 |  | [`materia-forecast-hourly`](#materia-forecast-daily--materia-forecast-hourly) | Hourly forecast strip |
@@ -576,6 +576,250 @@ sections:
 | `wave` | `auto` \| `always` \| `never` | `auto` | Dial wave animation |
 
 Zone switches inside the panel automatically sync their track/thumb colors to the active hvac mode.
+
+---
+
+#### `materia-schedule`
+
+Picks a moment or a daily window for something that should happen later. It works with the [Scheduler component](https://github.com/nielsfaber/scheduler-component), which must be installed first (only the `datetime` variant works without it). For a week of periods per room, use [`materia-weekly-scheduler`](#materia-weekly-scheduler).
+
+What the card is for is set with `presentation`:
+
+| `presentation` | Purpose | Stored in |
+|--------|-------------|---------|
+| `moment` | One date and time that runs a list of `steps`, each some time before or after it | One Scheduler entry per step |
+| `datetime` | One date and time for your own automations to trigger on | An `input_datetime` helper |
+| `manager` | List, add, edit, pause and delete the schedules of chosen devices | Scheduler entries |
+| `inline` (default) / `sheet` | A picker that hands the chosen moment to `confirm_action`; `sheet` is always open, for use in a popup | Whatever the action does |
+
+```yaml
+# "I'm home on Friday at 18:00": heat three hours before, light at arrival
+type: custom:materia-schedule
+presentation: moment
+name: I'm arriving home
+steps:
+  - offset_minutes: -180
+    action:
+      action: perform-action
+      perform_action: climate.set_hvac_mode
+      target: { entity_id: climate.living_room }
+      data: { hvac_mode: heat }
+  - offset_minutes: 0
+    action:
+      action: perform-action
+      perform_action: light.turn_on
+      target: { entity_id: light.hallway }
+```
+
+```yaml
+# Manage the running times of a pump
+type: custom:materia-schedule
+presentation: manager
+name: Pool schedules
+editor_presentation: popup
+schedule_types: [window, once]
+targets:
+  - entity: switch.pool_pump
+    name: Pump
+```
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `presentation` | string | `inline` | See above |
+| `name` / `icon` | string | | Card identity |
+| `steps` | list | | `moment`: `{offset_minutes, action}`; negative is before the moment |
+| `datetime_entity` | string | | `datetime`: the `input_datetime` helper to set |
+| `targets` | list | | `manager`: `{entity, name, icon, actions}`. `actions` (`{service, label, icon, service_data}`) is only needed for devices without a plain on/off, open/close or lock/unlock |
+| `schedule_types` | list | `[window]` | `manager`: `window` (weekly start and stop), `once` and `plan` |
+| `plans` | list | | `manager`: `{key, name, icon, phases}`, needed for the type `plan` |
+| `editor_presentation` | `inline` \| `popup` | `inline` | `manager`: where a schedule is edited |
+| `manager_tag` | string | from `name` for `moment` | Scheduler tag that keeps this card's entries together. Give every card its own |
+| `presets` | list | built in for the picker | Quick picks: `{label, offset: 90m}` (`m`, `h`, `d`) or `{label, at: "18:00"}` with optional `days` (days from now) or `weekday` (1 is Monday) |
+| `confirm_action` | action | | `inline` / `sheet`: runs on confirm. Its data can use `$datetime`, `$date`, `$time`, `$duration`, `$weekdays`, `$repeat`, `$trigger` and `$label` |
+| `schedule_entity` | string | | `inline` / `sheet`: an existing `switch.schedule_*` window to edit |
+
+**How it works.** Scheduler runs the actions, not the card, so they also run with every dashboard closed. The entries appear as `switch.schedule_*`. A one-time entry is deleted by Scheduler once it has run, after which the card is empty again. More on [plans and one-time moments](docs/SCHEDULER_PLANS.md).
+
+---
+
+#### `materia-weekly-scheduler`
+
+A week of periods for any group of devices. Each group is stored in one of Home Assistant's own [schedule helpers](https://www.home-assistant.io/integrations/schedule/), so no extra integration is needed to keep the schedule. Tap empty time to add a period, tap a period to edit it, or hold it to drag it. Copy a day to other days, apply a preset, or set the whole home at once with a plan.
+
+> [!IMPORTANT]
+> The card edits the schedule. It does not switch your devices. That is done by RoomMind for a RoomMind thermostat, or by [one automation](#carrying-out-the-periods) for everything else.
+
+##### Setup
+
+1. **Create a schedule helper per group**: Settings > Devices & services > Helpers > Create helper > Schedule. Leave the week empty and do not change its entity ID afterwards: the card finds the helper by its original ID.
+2. **Add the card** and, in its visual editor, add a group with that helper and the devices it is for.
+3. **Have the periods carried out**: pick the helper as the room's schedule in RoomMind, or add the [automation](#carrying-out-the-periods) below.
+4. Optional: create more schedule helpers with example days and add them as **presets**, then combine presets into **plans**.
+
+Needs Home Assistant 2024.10 or later. Presets from schedules written in YAML need 2025.3.
+
+```yaml
+type: custom:materia-weekly-scheduler
+title: Weekly schedule
+groups:
+  - name: Bedroom                              # RoomMind thermostat: no automation needed
+    icon: mdi:bed-outline
+    schedule: schedule.bedroom_heating
+    members:
+      - entity: climate.roommind_bedroom
+    presets:
+      - name: Workday
+        schedule: schedule.bedroom_preset_workday
+      - name: Home day
+        schedule: schedule.bedroom_preset_home
+  - name: Hallway                              # other devices: carried out by the automation
+    icon: mdi:ceiling-light
+    schedule: schedule.hallway_lights
+    members:
+      - entity: light.hallway
+      - entity: switch.hallway_plug
+    presets:
+      - name: Evening
+        schedule: schedule.hallway_preset_evening
+plans:
+  - name: Working from home
+    groups:
+      - schedule: schedule.bedroom_heating     # the group to change
+        source: schedule.bedroom_preset_home   # the preset to copy into it
+      - schedule: schedule.hallway_lights
+        source: schedule.hallway_preset_evening
+```
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `groups` | list | **required** | The schedule groups, see below |
+| `title` | string | translated | Title of the overview, shown with two or more groups |
+| `plans` | list | | `{name, groups: [{schedule, source, source_day}]}`: per group, which preset to copy |
+
+**Group**
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `schedule` | string | **required** | The schedule helper that stores this group. Must be made in the UI, not in YAML |
+| `members` | list | | The devices, see below. An entity can appear once per group |
+| `name` / `icon` | string | first device's icon | Group identity |
+| `presets` | list | | `{name, schedule, source_day}`: weeks to copy from |
+| `mode` | `heat` \| `cool` \| `auto` \| `light` \| `neutral` | from the first device | Colour of the group |
+
+**Member**
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `entity` | string | **required** | `climate`, `humidifier`, `light`, `switch`, `input_boolean`, `fan`, `number`, `input_number`, `select`, `input_select`, `button`, `input_button`, `scene` or `script` |
+| `name` / `icon` | string | entity | Device identity |
+| `defaults` | object | from the entity | What a new period starts with. Give a thermostat its mode as well: `{ hvac_mode: heat, temperature: 19 }`. RoomMind needs only `temperature` |
+
+`source_day` (`monday` to `sunday`) picks the preset's day that is copied to a single day. Without it, that is the first day that has periods. Applying a preset to the whole week copies the whole week.
+
+##### How it works
+
+A schedule helper is `on` during a period and `off` outside it. Home Assistant lets every period carry extra data, and shows that data as attributes of the helper while the period runs. The card stores there what each device should do at the start and at the end:
+
+```yaml
+# schedule.hallway_lights while a period runs
+state: "on"
+attributes:
+  materia_actions: '[{"entity":"light.hallway","start":{"state":"on","brightness_pct":30},"end":{"state":"off"}}]'
+```
+
+- **RoomMind.** A group whose only device is `climate.roommind_<area>` is recognised by itself. Its periods store only a `temperature`, which RoomMind reads from the helper. Outside the periods RoomMind uses the room's eco temperature. Keep such a thermostat in a group of its own.
+- **Everything else.** The helper only goes on and off, and the automation below does the rest. A period with one thermostat also gets a plain `temperature` attribute, for automations of your own.
+- **Presets and plans are copies.** They are helpers that are only read. Applying one writes its periods into the group's helper, and changing the preset later changes nothing in the group. They are never carried out themselves.
+- **Saving writes the whole week** to the helper at once. The card offers Undo for a few seconds. If a plan fails halfway, the card puts the groups it already changed back.
+
+##### Carrying out the periods
+
+One automation serves all groups that are not RoomMind. Create an automation, choose **Edit in YAML**, paste this and list your groups' helpers under `entity_id` (not the presets, and not RoomMind's).
+
+<details>
+<summary>Automation</summary>
+
+```yaml
+alias: Weekly schedule actions
+description: Carries out the periods of materia-weekly-scheduler
+mode: queued
+triggers:
+  - trigger: state
+    entity_id:   # your groups' schedule helpers
+      - schedule.hallway_lights
+      - schedule.basement_air
+variables:
+  before: >-
+    {% set s = trigger.from_state %}
+    {{ (s.attributes.get('materia_actions') or '[]') | from_json if s and s.state == 'on' else [] }}
+  after: >-
+    {% set s = trigger.to_state %}
+    {{ (s.attributes.get('materia_actions') or '[]') | from_json if s and s.state == 'on' else [] }}
+conditions:
+  - condition: template
+    value_template: "{{ before != after }}"
+actions:
+  - variables:
+      calls: >-
+        {% set ns = namespace(todo=[], calls=[]) %}
+        {% set starting = after | map(attribute='entity') | list %}
+        {% for a in before if a.entity not in starting and a.end %}
+          {% set ns.todo = ns.todo + [(a.entity, a.end)] %}
+        {% endfor %}
+        {% for a in after %}
+          {% set ns.todo = ns.todo + [(a.entity, a.start)] %}
+        {% endfor %}
+        {% for entity, s in ns.todo %}
+          {% set domain = entity.split('.')[0] %}
+          {% set id = {'entity_id': entity} %}
+          {% set rest = dict(s.items() | rejectattr(0, 'eq', 'state'), **id) %}
+          {% if s.action is defined %}
+            {% if s.action.action == 'toggle' %}
+              {% set ns.calls = ns.calls + [{'action': 'homeassistant.toggle', 'data': id}] %}
+            {% else %}
+              {% set ns.calls = ns.calls + [{'action': s.action.perform_action or s.action.service,
+                'data': dict(s.action.data or {}, **(s.action.target or {}))}] %}
+            {% endif %}
+          {% elif domain == 'climate' %}
+            {% set only_mode = 'temperature' not in s and 'target_temp_low' not in s %}
+            {% set ns.calls = ns.calls + [{'action': 'climate.set_hvac_mode' if only_mode else 'climate.set_temperature', 'data': rest}] %}
+          {% elif domain == 'humidifier' %}
+            {% set ns.calls = ns.calls + [{'action': 'humidifier.turn_' ~ s.state, 'data': id}] %}
+            {% if 'humidity' in s %}
+              {% set ns.calls = ns.calls + [{'action': 'humidifier.set_humidity', 'data': dict(id, humidity=s.humidity)}] %}
+            {% endif %}
+            {% if 'mode' in s %}
+              {% set ns.calls = ns.calls + [{'action': 'humidifier.set_mode', 'data': dict(id, mode=s.mode)}] %}
+            {% endif %}
+          {% elif domain in ['number', 'input_number'] %}
+            {% set ns.calls = ns.calls + [{'action': domain ~ '.set_value', 'data': rest}] %}
+          {% elif domain in ['select', 'input_select'] %}
+            {% set ns.calls = ns.calls + [{'action': domain ~ '.select_option', 'data': rest}] %}
+          {% else %}
+            {% set ns.calls = ns.calls + [{'action': domain ~ '.turn_' ~ s.state, 'data': rest}] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.calls }}
+  - repeat:
+      for_each: "{{ calls }}"
+      sequence:
+        - action: "{{ repeat.item.action }}"
+          data: "{{ repeat.item.data }}"
+          continue_on_error: true
+```
+
+</details>
+
+When a period starts, every device gets its start settings. When it ends, the devices that have end settings get those; "Leave as is" changes nothing. If the next period follows directly, a device that is in both goes straight to its new settings. Changing the period that is running takes effect at once.
+
+##### Good to know
+
+- **Only administrators can save.** Home Assistant does not let other users change helpers. They can look at the schedule.
+- **"Schedule unavailable"** means that the helper does not exist, is written in YAML, or that its entity ID was changed.
+- **A period made in Home Assistant's own helper editor** has no actions yet. Open it in the card and save it once.
+- **Periods stay within a day** and cannot overlap. For a night, end one at 24:00 and start the next at 00:00.
+- **After a restart** nothing is sent until the next start or end. A start or end that passes while Home Assistant is down is skipped.
+- **A change by hand** stays until the next start or end.
 
 ---
 

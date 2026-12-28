@@ -16,8 +16,8 @@ icon: mdi:home-clock        # optional, default mdi:calendar-clock
 The strip shows the helper's moment while it is still ahead, and "Not set"
 once it has passed or is unknown. Confirm calls `input_datetime.set_datetime`
 with `datetime: "YYYY-MM-DD HH:MM:SS"` (local time). Clear (two taps) sets the
-helper to the current minute, so it reads as passed. A date-only helper gets a
-date picker and is cleared to yesterday. A time-only helper gets a time picker
+helper to 2000-01-01 00:00, so it reads as passed and no automation triggers on
+it. A date-only helper gets a date picker and is cleared to 2000-01-01. A time-only helper gets a time picker
 and has no Clear, because a time cannot be in the past. Quick picks are
 optional, as on the one-moment card.
 
@@ -57,9 +57,8 @@ is not shown as scheduled. Quick-pick chips (`presets`) and the "When…" tab
 
 ## Manager
 
-This feature is local-only until it is deliberately added to a dashboard and
-deployed. Existing `materia-schedule` cards remain recurring-window cards,
-because the new modes are opt-in through `schedule_types`.
+The manager lists the schedules of its `targets`. Without `schedule_types` it
+offers recurring windows only; add `once` and `plan` to offer those as well.
 
 ```yaml
 type: custom:materia-schedule
