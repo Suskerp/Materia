@@ -41,13 +41,17 @@ const limits = {
   // 0.92.0: +1 KB for the count on tabs (last 1_238_000).
   // 0.93.0: +2 KB / +0.5 KB gzip for tabs and tile rows that open on the selection (last 1_239_000 / 313_500).
   // 0.94.0: +1.5 KB for buttons at the end of the tabs bar (last 1_241_000 / 314_000).
-  main: { size: 1_242_500, gzipSize: 314_500 },
+  // Glance tile zones and forecast: +11.5 KB / +3.5 KB gzip (last 1_242_500 / 314_500).
+  // Hero and panel host at full height from the first frame, seven-day detail bars, spark without its number: +1.5 KB / +0.5 KB gzip (last 1_254_000 / 318_000).
+  main: { size: 1_255_500, gzipSize: 318_500 },
   // +1.5 KB / +0.5 KB gzip for the climate panel's hold option.
   // 0.79.0: +1.5 KB / +0.5 KB gzip for its water tank fields (last 329_000 / 78_000).
   // 0.80.0: +1.5 KB / +0.5 KB gzip for the attention card's layout and rules source fields (last 330_500 / 78_500).
   // 0.81.0: +0.5 KB for the hero's child cards and the row card's active state field (last 332_000 / 79_000).
   // 0.92.0: +5 KB / +1 KB gzip for panels in every action field (last 349_500 / 84_500).
-  editors: { size: 351_000, gzipSize: 84_500 },
+  // Glance tile zone list and forecast fields: +7 KB / +1 KB gzip (last 351_000 / 84_500).
+  // Colour picker with translated names and text colour pairs, colour steps for bars: +8.5 KB / +2.5 KB gzip (last 358_000 / 85_500).
+  editors: { size: 366_500, gzipSize: 88_000 },
 };
 
 const files = (await readdir(dist)).filter((name) => /^materia(-.+)?\.js$/.test(name)).sort();

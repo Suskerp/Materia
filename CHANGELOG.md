@@ -8,6 +8,38 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.95.0 — 2026-12-29
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **Glance tile: `zones`**, a range cut into named stretches and filled to the value, such as a tank or a battery
+  with a charge limit. Each limit is a number or another entity. A closed zone and an unknown reading are hatched.
+- **Glance tile: `forecast`**, a bar per hour of an entity's forecast attribute, such as solar production or
+  electricity prices. With `actual_entity` the bars fill with what was measured. Up to three extra readings below.
+- **Bars: `ramp`**, a solid colour per bar by how full it is, set up in the visual editor as a list of colours with a
+  limit. `max` can be a template, for a full bar that follows the season.
+
+### Changed
+
+- **Glance tile: `spark` and `sparkline`** can hide their number (`show_value: false`).
+- **Colour picker:** choosing a background also sets the text colour that belongs on it, unless you chose your own.
+  Colours have plain names in English and Dutch, the everyday ones come first, and text colours are only listed
+  where a field colours text. Colours now also show on a theme that does not define Materia's own.
+
+### Fixed
+
+- **Chips:** the label of a chip that is not selected sat right of the middle.
+- **Hero and panel host** no longer grow while a page opens. Lines that wait for a template keep their place, and
+  Materia cards inside are there from the first frame.
+- **Bars:** the track was invisible on a theme whose cards have the colour it used.
+- **Glance tile: `detail`** in half a row draws its bars at full width under the number, and a day without readings
+  keeps its place in the week.
+- **Glance tile:** the `plain` variant stayed empty, and so did `vacuum` for a vacuum without a battery reading.
+
 ## 0.94.0 — 2026-12-29
 
 ### Breaking changes

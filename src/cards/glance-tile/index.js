@@ -3,7 +3,9 @@ import { t } from "../../utils/i18n.js";
 import { vacuumReading } from "../../utils/vacuum-status.js";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { roundedPolygonPath } from "../../utils/shapes.js";
-import { fetchNumericHistory, resample, segments, bucketDays, delta, withLiveSample, lastDistinctChange } from "../../utils/history.js";
+import { fetchNumericHistory, resample, segments, bucketDays, fillDays, delta, withLiveSample, lastDistinctChange } from "../../utils/history.js";
+import { layoutZones, findForecast, forecastBars, unitFactor } from "./model.js";
+import { rampStep } from "../../utils/ramp.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
@@ -96,6 +98,15 @@ const SPARK_DEFAULT_DAYS = 3;
  *                  means something next to something else. Passes no
  *                  judgement unless the author names a direction or supplies
  *                  colour stops; otherwise the ramp is a neutral track.
+ *   zones        — the range cut into named stretches, filled to the value.
+ *                  Each boundary is a number or another entity, so a limit
+ *                  moves on the bar when somebody changes it.
+ *
+ * AND ONE THAT LOOKS AHEAD:
+ *
+ *   forecast     — a bar per hour of a forecast attribute (solar production,
+ *                  electricity prices), with what really happened filled in
+ *                  when `actual_entity` is set.
  *
  * View only: tap opens more-info (or any configured tap_action).
  */
@@ -159,6 +170,9 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
       // path (same machinery materia-bars and materia-schedule use).
       (Array.isArray(this.config.markers) ? this.config.markers : []).forEach((m, i) =>
         this._resolveTemplateValue(`marker_${i}`, m?.label)
+      );
+      (Array.isArray(this.config.zones) ? this.config.zones : []).forEach((z, i) =>
+        this._resolveTemplateValue(`zone_${i}`, z?.label)
       );
       this._configuredMetrics().forEach((m, i) => {
         this._resolveTemplateValue(`metric_label_${i}`, m?.label);
@@ -229,6 +243,8 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
       bar: () => this._bar(),
       ring: () => this._ring(),
       scale: () => this._scale(),
+      zones: () => this._zones(),
+      forecast: () => this._forecast(),
       spark: () => this._spark({ area: true }),
       sparkline: () => this._spark({ area: false }),
       weekbars: () => this._bucketBars({ events: false }),
@@ -464,18 +480,9 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const adapted = preset?.adapt ? preset.adapt(raw, st) : {};
     const value = adapted.value ?? raw;
     const unit = adapted.unit ?? this._unit;
-
-    const a = st.attributes || {};
-    const min = this._num(this.config.min) ?? this._num(a.min) ?? adapted.minDefault ?? 0;
-    // A "%" here is the ENTITY declaring its own range, not this card
-    // special-casing a unit — the same reading of unit_of_measurement the
-    // formatting uses. Any other unit without a max simply has no gauge.
-    const max =
-      this._num(this.config.max) ??
-      this._num(a.max) ??
-      adapted.maxDefault ??
-      (unit === "%" ? 100 : null);
-    if (max == null || !(max > min)) return null;
+    const range = this._range(unit, adapted);
+    if (!range) return null;
+    const { min, max } = range;
 
     const frac = Math.min(1, Math.max(0, (value - min) / (max - min)));
     const shown = preset?.displayValue ? preset.displayValue(value) : value;
@@ -485,6 +492,22 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     // means no caption — but a caption the AUTHOR set is honoured by all four.
     g.caption = this._caption(g, this._variant === "bar");
     return g;
+  }
+
+  /** The range alone, by the chain above. The zones variant needs it without a
+   *  value: its limits are still true while the reading is unknown. */
+  _range(unit = this._unit, adapted = {}) {
+    const a = this._stateObj?.attributes || {};
+    const min = this._num(this.config.min) ?? this._num(a.min) ?? adapted.minDefault ?? 0;
+    // A "%" here is the ENTITY declaring its own range, not this card
+    // special-casing a unit — the same reading of unit_of_measurement the
+    // formatting uses. Any other unit without a max simply has no gauge.
+    const max =
+      this._num(this.config.max) ??
+      this._num(a.max) ??
+      adapted.maxDefault ??
+      (unit === "%" ? 100 : null);
+    return max == null || !(max > min) ? null : { min, max };
   }
 
   /** Locale-aware, unit-agnostic, and the same shape _energy() has always
@@ -546,15 +569,8 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
    *  regression. That is the last rung, and it is overridable. */
   _gaugeAccent(frac) {
     if (this.config.accent) return this.config.accent;
-    const ramp = this.config.ramp;
-    if (Array.isArray(ramp) && ramp.length) {
-      const pct = frac * 100;
-      for (const stop of ramp) {
-        const below = this._num(stop?.below);
-        if (below == null || pct <= below) return stop?.color || "var(--md-sys-color-primary, #6750a4)";
-      }
-      return ramp[ramp.length - 1]?.color || "var(--md-sys-color-primary, #6750a4)";
-    }
+    const step = rampStep(this.config.ramp, frac);
+    if (step) return step.color || "var(--md-sys-color-primary, #6750a4)";
     if (this._stateObj?.attributes?.device_class === "battery") return this._batteryColor(frac);
     return "var(--md-sys-color-primary, #6750a4)";
   }
@@ -829,6 +845,129 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     `;
   }
 
+  /* ---- zones: a range cut into stretches, filled to the value --------------
+     `scale` says where a value sits; this says which LIMITS it lives between.
+     A closed zone is one the value should not enter (above a charge limit) and
+     is hatched. An unknown reading hatches the whole bar, because an empty one
+     would claim the value is at the bottom. */
+  _zones() {
+    const range = this._range();
+    if (!range) return this._plain();
+    const value = this._num(this._stateObj.state);
+    const unit = this._unit;
+    const { segments: cut, marks } = layoutZones(this.config.zones, { ...range, value }, (id) =>
+      this._num(this.hass?.states?.[id]?.state)
+    );
+    const colorOf = (zone) => zone.color || this.config.accent || "var(--md-sys-color-primary, #6750a4)";
+    const withUnit = (n) => (n == null ? "-" : `${this._fmtNum(n)}${unit === "%" ? "%" : unit ? ` ${unit}` : ""}`);
+    const labelOf = (zone, raw) =>
+      this._isTemplate(raw) ? this._tplResults?.[`zone_${this.config.zones.indexOf(zone)}`] ?? "" : raw;
+    const labels = marks.map((m) => ({ ...m, text: labelOf(m.zone, m.label) }));
+    const spoken = [value == null ? "" : withUnit(value), ...labels.map((m) => `${m.text} ${withUnit(m.at)}`)];
+    return html`
+      <div class="rect-tile left row-tile">
+        ${this._rowHead("m3o:straighten", this.config.show_value === false ? null : withUnit(value))}
+        <div class="zones" role="img" aria-label=${[this._name, ...spoken].filter(Boolean).join(", ")}>
+          ${cut.map(
+            (s) => html`<i
+              class=${value == null || s.zone.closed ? "closed" : ""}
+              style="flex-grow:${s.to - s.from};--zone-color:${colorOf(s.zone)}"
+              ><b style="width:${(s.fill * 100).toFixed(2)}%"></b
+            ></i>`
+          )}
+        </div>
+        ${labels.length
+          ? html`<div class="facts">
+              ${labels.map(
+                (m) => html`<div class="fact">
+                  <span><i class="dot" style="background:${colorOf(m.zone)}"></i>${m.text}</span>
+                  <strong>${withUnit(m.at)}</strong>
+                </div>`
+              )}
+            </div>`
+          : nothing}
+      </div>
+    `;
+  }
+
+  /** Head of the full-width tiles: name left, reading right, and a chevron when
+   *  a tap leads somewhere. */
+  _rowHead(icon, reading, unit = "") {
+    return html`<div class="row-head">
+      ${this._header(icon)}
+      ${reading == null
+        ? nothing
+        : html`<div class="row-reading">${reading}${unit ? html`<span>${unit}</span>` : nothing}</div>`}
+      ${this._hasNavigateAction ? html`<ha-icon class="row-chevron" icon="mdi:chevron-right"></ha-icon>` : nothing}
+    </div>`;
+  }
+
+  /* ---- forecast: an hour per bar, what is expected and what came of it -----
+     The pale bar is the forecast, the full colour inside it what was measured.
+     Without a measuring entity there is nothing to fill, so the current hour
+     takes the colour instead. */
+  _forecast() {
+    const st = this._stateObj;
+    const points = findForecast(st.attributes, {
+      attribute: this.config.forecast_attribute,
+      valueKey: this.config.forecast_key,
+    });
+    const actual = this.config.actual_entity ? this.hass.states[this.config.actual_entity] : null;
+    const unit = this._unit;
+    const bars = forecastBars(points, {
+      series: actual ? this._histSeries : null,
+      counter: ["total", "total_increasing"].includes(actual?.attributes?.state_class),
+      factor: unitFactor(actual?.attributes?.unit_of_measurement, unit),
+    });
+    const top = Math.max(0, ...bars.map((b) => Math.max(b.v, b.actual ?? 0)));
+    const known = bars.filter((b) => b.actual != null);
+    const state = this._num(st.state);
+    const expected = state == null ? this._fmtState() : this._fmtNum(state);
+    // Only an amount adds up over the hours; an average of a price does not.
+    const reading =
+      known.length && /h$/.test(unit)
+        ? `${this._fmtNum(known.reduce((sum, b) => sum + b.actual, 0))} / ${expected}`
+        : expected;
+    const locale = this.hass?.locale?.language || "en";
+    const clock = (ms) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+    const height = (v) => (top > 0 ? Math.max(0, (v / top) * 100) : 0);
+    const facts = this._configuredMetrics().slice(0, 3);
+    return html`
+      <div class="rect-tile left row-tile">
+        ${this._rowHead("m3of:bar-chart", reading, state == null ? "" : unit)}
+        ${bars.length
+          ? html`<div>
+              <div class="hours" style="--g-accent:${this.config.accent || "var(--md-sys-color-primary, #6750a4)"}"
+                role="img" aria-label=${`${this._name}, ${reading} ${unit}`}>
+                ${bars.map((b) => {
+                  const full = Math.max(b.v, b.actual ?? 0);
+                  const share = full > 0 && b.actual != null ? (b.actual / full) * 100 : !actual && b.current ? 100 : 0;
+                  return html`<i style="height:${height(full).toFixed(1)}%"><b style="height:${share.toFixed(1)}%"></b></i>`;
+                })}
+              </div>
+              <div class="hour-labels">
+                ${[0, 1, 2, 3].map((i) => html`<span>${clock(bars[Math.round((i * (bars.length - 1)) / 3)].t)}</span>`)}
+              </div>
+            </div>`
+          : nothing}
+        ${facts.length
+          ? html`<div class="facts">
+              ${facts.map((m, i) => {
+                const s = m.entity ? this.hass.states[m.entity] : null;
+                const label = this._isTemplate(m.label) ? this._tplResults?.[`metric_label_${i}`] : m.label;
+                const value = this._isTemplate(m.value) ? this._tplResults?.[`metric_value_${i}`] : m.value;
+                const time = s?.attributes?.device_class === "timestamp" ? Date.parse(s.state) : NaN;
+                return html`<div class="fact">
+                  <span>${label || s?.attributes?.friendly_name || ""}</span>
+                  <strong>${value || (Number.isFinite(time) ? clock(time) : s ? this.hass.formatEntityState?.(s) ?? s.state : "-")}</strong>
+                </div>`;
+              })}
+            </div>`
+          : nothing}
+      </div>
+    `;
+  }
+
   /* ---- energy: value + quiet bolt glyph ------------------------------------ */
   _energy() {
     const v = this._num(this._stateObj.state);
@@ -893,7 +1032,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
       : html`<div class="big small-big">${this._fmtState()}</div>`;
 
     const battSt = this.config.battery_entity ? this.hass.states[this.config.battery_entity] : null;
-    const battVal = battSt ? this._num(battSt.state) : hero?.battery ?? null;
+    const battVal = battSt ? this._num(battSt.state) : null;
     if (battVal != null) {
       const frac = Math.min(1, Math.max(0, battVal / 100));
       const color = this._batteryColor(frac);
@@ -958,62 +1097,6 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
 
     const battSt = this.config.battery_entity ? this.hass.states[this.config.battery_entity] : null;
     const battVal = battSt ? this._num(battSt.state) : hero?.battery ?? null;
-    if (battVal != null) {
-      const frac = Math.min(1, Math.max(0, battVal / 100));
-      const color = this._batteryColor(frac);
-      return html`
-        <div class="rect-tile left">
-          ${this._header("mdi:eye-outline")}
-          <div class="split-row">
-            <div class="split-main">
-              ${value}
-              ${this._label ? html`<div class="sub">${this._label}</div>` : ""}
-            </div>
-            <div class="thermo">
-              <i style="height:${Math.max(8, frac * 100)}%;background:${color}"></i>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    return html`
-      <div class="rect-tile">
-        ${this._header("mdi:eye-outline")}
-        ${value}
-        ${this._label ? html`<div class="sub">${this._label}</div>` : ""}
-      </div>
-    `;
-  }
-
-  /* ---- vacuum: name top-left, state centered, room at the bottom while
-     cleaning, battery bar on the right. Pairs the vacuum entity with optional
-     status_entity (richer state text) / room_entity / battery_entity — direct
-     entity lookups, not templates, since the room should only show while the
-     vacuum is actually cleaning. --------------------------------------------- */
-  _fmtObj(stateObj) {
-    return this.hass.formatEntityState?.(stateObj) ?? stateObj.state;
-  }
-
-  /** Vacuum-specific state text: our own table first, formatEntityState as
-   *  fallback. See VACUUM_STATE_KEYS above for why. */
-  _vacuumStateText(stateObj) {
-    const key = VACUUM_STATE_KEYS[String(stateObj.state).toLowerCase()];
-    return key ? t(key, this.hass) : this._fmtObj(stateObj);
-  }
-
-  _vacuum() {
-    const st = this._stateObj;
-    const active = st.state === "cleaning";
-
-    const statusSt = this.config.status_entity ? this.hass.states[this.config.status_entity] : null;
-    const stateText = this._vacuumStateText(statusSt ?? st);
-
-    const roomSt = this.config.room_entity ? this.hass.states[this.config.room_entity] : null;
-    const roomText = active && roomSt ? this._fmtObj(roomSt) : "";
-
-    const battSt = this.config.battery_entity ? this.hass.states[this.config.battery_entity] : null;
-    const battVal = battSt ? this._num(battSt.state) : hero?.battery ?? null;
     const battFrac = battVal != null ? Math.min(1, Math.max(0, battVal / 100)) : null;
     const battColor = battFrac != null ? this._batteryColor(battFrac) : null;
 
@@ -1046,6 +1129,11 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
   /** Hours of history this variant wants. The bucketed variants think in days
    *  and the line variants in hours, but the transport only speaks hours. */
   get _histHours() {
+    if (this._variant === "forecast") {
+      // From local midnight. The recorder adds the state in effect at the
+      // start, which is what a meter's first hour is measured from.
+      return Math.ceil((Date.now() - new Date().setHours(0, 0, 0, 0)) / 3600000) + 1;
+    }
     if (this._variant === "weekbars" || this._variant === "events" || this._variant === "detail") {
       const days = this._num(this.config.days) ?? (this._variant === "detail" ? 7 : SPARK_DEFAULT_DAYS);
       let wanted = Math.max(1, Math.min(90, Math.round(days)));
@@ -1066,7 +1154,14 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
    *  so it cannot exist without one, and no other variant should be costing
    *  the recorder a fetch it will not draw. */
   get _needsHistory() {
+    if (this._variant === "forecast") return !!this.config.actual_entity;
     return SPARK_VARIANTS.has(this._variant) || this.config?.show_delta === true;
+  }
+
+  /** Whose past is read: the tile's own entity, except for a forecast, where
+   *  it is the entity that measures what the forecast predicts. */
+  get _histEntity() {
+    return this._variant === "forecast" ? this.config.actual_entity : this.config?.entity;
   }
 
   /** The fetched series with the entity's live state appended — see
@@ -1074,7 +1169,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
    *  Everything that draws the past reads THIS, never `_hist` directly, so the
    *  line, the bars and the delta all agree about where the series ends. */
   get _histSeries() {
-    return withLiveSample(this._hist || [], this._stateObj);
+    return withLiveSample(this._hist || [], this.hass?.states[this._histEntity]);
   }
 
   connectedCallback() {
@@ -1098,12 +1193,12 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
    *  drops a reply that a later request has already superseded — otherwise a
    *  slow answer for the previous entity can land after the new one's. */
   _loadHistory(force = false) {
-    if (!this._needsHistory || !this.hass || !this.config?.entity) return;
-    const key = `${this.config.entity}|${this._histHours}`;
+    if (!this._needsHistory || !this.hass || !this._histEntity) return;
+    const key = `${this._histEntity}|${this._histHours}`;
     if (!force && this._histKey === key) return;
     this._histKey = key;
     const token = (this._histToken = (this._histToken || 0) + 1);
-    fetchNumericHistory(this.hass, this.config.entity, this._histHours).then((series) => {
+    fetchNumericHistory(this.hass, this._histEntity, this._histHours).then((series) => {
       if (token !== this._histToken) return;
       this._hist = series;
     });
@@ -1225,7 +1320,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
 
     return html`
       <div
-        class="rect-tile left gauge spark-tile ${opts.area ? "spark-bleed" : ""} ${paths.length
+        class="rect-tile left gauge spark-tile ${opts.area ? "spark-bleed" : ""} ${this.config.show_value === false ? "bare" : ""} ${paths.length
           ? "has-spark"
           : ""}"
       >
@@ -1236,7 +1331,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
           ${this._header("m3of:show-chart")}
           ${opts.area ? this._deltaPill(series) : nothing}
         </div>
-        ${this._valueRow({ display, unit: this._unit })}
+        ${this.config.show_value === false ? nothing : this._valueRow({ display, unit: this._unit })}
         ${!opts.area ? chart : nothing}
         ${caption ? html`<div class="gauge-caption">${caption}</div>` : nothing}
       </div>
@@ -1337,10 +1432,11 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
           </div>
           ${buckets.length
             ? html`<div class="detail-bars" style="--g-accent:${accent}">
-                ${buckets.map((b, i) => {
+                ${fillDays(buckets, { days }).map((b) => {
+                  if (b.v == null) return html`<s></s>`;
                   const val = Math.max(0, b.v);
                   const h = val <= 0 || vmax <= 0 ? 8 : Math.max(8, (val / vmax) * 52);
-                  const on = picked ? b === picked : i === buckets.length - 1;
+                  const on = picked ? b === picked : b === todayBucket;
                   return html`<i
                     class=${on ? "current" : ""}
                     role="button"
@@ -1532,7 +1628,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
    *  to read at 6 and at 12 columns; the two ROW presentations start wide
    *  because squeezing a row into a third of the grid wastes it. */
   getGridOptions() {
-    if (["events", "detail", "progress_summary"].includes(this._variant)) {
+    if (["events", "detail", "progress_summary", "zones", "forecast"].includes(this._variant)) {
       return { columns: 12, rows: "auto", min_columns: 6 };
     }
     if (this._variant === "spark") return { columns: 12, rows: "auto", min_columns: 4 };

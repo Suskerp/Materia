@@ -77,15 +77,20 @@ export const styles = [
       /* FilterChipTokens.IconSize. */
       --mdc-icon-size: 18px;
       width: 0;
+      /* Takes the chip's gap back while there is no check, or the label sits
+         8px right of the middle. */
+      margin-inline-end: -8px;
       opacity: 0;
       overflow: hidden;
       flex-shrink: 0;
       transition: width var(--md-sys-motion-standard-fast-spatial),
+        margin var(--md-sys-motion-standard-fast-spatial),
         opacity var(--md-sys-motion-fast-effects);
     }
 
     .chip.on .check {
       width: 17px;
+      margin-inline-end: 0;
       opacity: 1;
     }
 

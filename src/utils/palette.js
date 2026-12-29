@@ -2,9 +2,10 @@
  * Material You color palette for the editors' friendly color picker.
  *
  * Each option stores:
- *   value  — what gets written to config (a CSS custom property reference)
- *   swatch — what the preview circle renders; the SAME runtime variable, with
- *            the light-mode hex as a fallback. This guarantees the swatch shows
+ *   value  — what gets written to config: a CSS custom property reference with
+ *            the light-mode hex as a fallback, so the card also has its colour
+ *            on a theme that does not define the token
+ *   swatch — what the preview circle renders; the SAME reference. This guarantees the swatch shows
  *            exactly what the card will show (even if you customise
  *            custom_colors.json), while still rendering a sensible color when
  *            the material-you-utilities theme hasn't injected the token yet.
@@ -12,134 +13,142 @@
  * The hex fallbacks mirror the light-mode defaults in custom_colors.json.
  */
 
-const cust = (key, label, hex) => ({
-  value: `var(--md-sys-cust-color-${key})`,
-  swatch: `var(--md-sys-cust-color-${key}, ${hex})`,
+/** Dark ink for a full colour. Every colour paired with it reaches 4.5:1 in
+ *  light and in dark mode (test/palette.test.js). */
+export const INK = "#1F1A12";
+
+const token = (name, hex) => (hex ? `var(${name}, ${hex})` : `var(${name})`);
+/** `on`: the ink that belongs on this colour, written along with it when the
+ *  field has a text twin. `ink: true` marks an option that is itself an ink. */
+const cust = (key, label, hex, extra) => ({
+  value: token(`--md-sys-cust-color-${key}`, hex),
+  swatch: token(`--md-sys-cust-color-${key}`, hex),
   label,
+  ...extra,
 });
-const sys = (key, label) => ({
-  value: `var(--md-sys-color-${key})`,
-  swatch: `var(--md-sys-color-${key})`,
+const sys = (key, label, extra) => ({
+  value: token(`--md-sys-color-${key}`),
+  swatch: token(`--md-sys-color-${key}`),
   label,
+  ...extra,
 });
+const on = (key, hex) => ({ on: token(`--md-sys-cust-color-${key}`, hex) });
+const sysOn = (key) => ({ on: token(`--md-sys-color-on-${key}`) });
+const ink = { ink: true };
+const full = { on: INK };
 
 export const COLOR_GROUPS = [
   {
-    title: "Light",
+    title: "e_pal_colors",
     options: [
-      cust("light", "Light", "#FEE082"),
-      cust("light-container", "Light container", "#FEEFCA"),
-      cust("on-light", "On light", "#745D00"),
+      cust("weather-sun", "e_pal_sun", "#F2B500", full),
+      cust("scale-yellow", "e_pal_yellow", "#C7A128", full),
+      cust("scale-orange", "e_pal_orange", "#D9713C", full),
+      cust("scale-red", "e_pal_red", "#C94D42"),
+      cust("scale-maroon", "e_pal_maroon", "#7A4040"),
+      cust("scale-purple", "e_pal_purple", "#8A4DA3"),
+      cust("weather-rain", "e_pal_blue", "#2E86E0", full),
+      cust("scale-green", "e_pal_green", "#5E9E50", full),
+      cust("weather-cloud", "e_pal_cloud", "#9FA9B7", full),
+      cust("weather-cloud-dark", "e_pal_cloud_dark", "#6F7A8A"),
+      cust("weather-snow", "e_pal_snow", "#AEB8C4", full),
+      cust("weather-moon", "e_pal_moon", "#5961C2"),
+      { value: INK, swatch: INK, label: "e_pal_dark_ink", ink: true },
     ],
   },
   {
-    title: "Device",
+    title: "e_pal_theme",
     options: [
-      cust("device", "Device", "#D9E2FE"),
-      cust("device-container", "Device container", "#EDF0FF"),
-      cust("on-device", "On device", "#0156CF"),
+      sys("primary", "e_pal_primary", sysOn("primary")),
+      sys("primary-container", "e_pal_primary_soft", sysOn("primary-container")),
+      sys("secondary", "e_pal_secondary", sysOn("secondary")),
+      sys("secondary-container", "e_pal_secondary_soft", sysOn("secondary-container")),
+      sys("tertiary", "e_pal_tertiary", sysOn("tertiary")),
+      sys("tertiary-container", "e_pal_tertiary_soft", sysOn("tertiary-container")),
+      sys("surface-container", "e_pal_surface", { on: token("--md-sys-color-on-surface") }),
+      sys("on-surface", "e_pal_on_surface", ink),
     ],
   },
   {
-    title: "Climate · Heat",
+    title: "e_pal_states",
     options: [
-      cust("climate-heat", "Heat", "#FFDFD4"),
-      cust("climate-heat-container", "Heat container", "#FFEEE9"),
-      cust("on-climate-heat", "On heat", "#A14614"),
-      cust("climate-heat-accent", "Heat accent", "#A14614"),
+      cust("light", "e_pal_light", "#FEE082", on("on-light", "#745D00")),
+      cust("light-container", "e_pal_light_soft", "#FEEFCA", on("on-light", "#745D00")),
+      cust("on-light", "e_pal_light_ink", "#745D00", ink),
+      cust("device", "e_pal_device", "#D9E2FE", on("on-device", "#0156CF")),
+      cust("device-container", "e_pal_device_soft", "#EDF0FF", on("on-device", "#0156CF")),
+      cust("on-device", "e_pal_device_ink", "#0156CF", ink),
+      cust("warning", "e_pal_warning", "#D9A000", on("on-warning", "#4A3A00")),
+      cust("warning-container", "e_pal_warning_soft", "#FEEFCA", on("on-warning-container", "#745D00")),
+      cust("on-warning", "e_pal_warning_ink", "#4A3A00", ink),
+      cust("on-warning-container", "e_pal_warning_soft_ink", "#745D00", ink),
+      cust("error", "e_pal_error", "#B3261E", on("on-error", "#FFFFFF")),
+      cust("error-container", "e_pal_error_soft", "#F9DEDC", on("on-error-container", "#410E0B")),
+      cust("on-error", "e_pal_error_ink", "#FFFFFF", ink),
+      cust("on-error-container", "e_pal_error_soft_ink", "#410E0B", ink),
+      sys("error", "e_pal_theme_error", sysOn("error")),
+      sys("error-container", "e_pal_theme_error_soft", sysOn("error-container")),
     ],
   },
   {
-    title: "Climate · Cool",
+    title: "e_pal_climate",
     options: [
-      cust("climate-cool", "Cool", "#D3E8FF"),
-      cust("climate-cool-container", "Cool container", "#EAF3FF"),
-      cust("on-climate-cool", "On cool", "#205F82"),
-      cust("climate-cool-accent", "Cool accent", "#205F82"),
-    ],
-  },
-  {
-    title: "Climate · Auto",
-    options: [
-      cust("climate-auto", "Auto", "#D4EBDD"),
-      cust("climate-auto-container", "Auto container", "#EAF6EE"),
-      cust("on-climate-auto", "On auto", "#2E5E44"),
-      cust("climate-auto-accent", "Auto accent", "#2E5E44"),
-    ],
-  },
-  {
-    title: "Water · Eco",
-    options: [
-      cust("water-eco", "Eco", "#C8E6C9"),
-      cust("water-eco-container", "Eco container", "#E6F4EA"),
-      cust("on-water-eco", "On eco", "#256029"),
-    ],
-  },
-  {
-    title: "Water · Performance",
-    options: [
-      cust("water-performance", "Performance", "#FFD1B0"),
-      cust("water-performance-container", "Performance container", "#FFEDE0"),
-      cust("on-water-performance", "On performance", "#9C3A00"),
-    ],
-  },
-  {
-    title: "Warning",
-    options: [
-      cust("warning", "Warning", "#D9A000"),
-      cust("warning-container", "Warning container", "#FEEFCA"),
-      cust("on-warning", "On warning", "#4A3A00"),
-      cust("on-warning-container", "On warning container", "#745D00"),
-    ],
-  },
-  {
-    title: "Error",
-    options: [
-      cust("error", "Error", "#B3261E"),
-      cust("error-container", "Error container", "#F9DEDC"),
-      cust("on-error", "On error", "#FFFFFF"),
-      cust("on-error-container", "On error container", "#410E0B"),
-    ],
-  },
-  {
-    title: "Weather",
-    options: [
-      cust("weather-sun", "Sun", "#F2B500"),
-      cust("weather-cloud", "Cloud", "#9FA9B7"),
-      cust("weather-cloud-dark", "Cloud (dark)", "#6F7A8A"),
-      cust("weather-rain", "Rain", "#2E86E0"),
-      cust("weather-snow", "Snow", "#AEB8C4"),
-      cust("weather-moon", "Moon", "#5961C2"),
-    ],
-  },
-  {
-    title: "Severity scale",
-    options: [
-      cust("scale-green", "Scale green", "#5E9E50"),
-      cust("scale-yellow", "Scale yellow", "#C7A128"),
-      cust("scale-orange", "Scale orange", "#D9713C"),
-      cust("scale-red", "Scale red", "#C94D42"),
-      cust("scale-purple", "Scale purple", "#8A4DA3"),
-      cust("scale-maroon", "Scale maroon", "#7A4040"),
-    ],
-  },
-  {
-    title: "System (theme)",
-    options: [
-      sys("primary", "Primary"),
-      sys("primary-container", "Primary container"),
-      sys("secondary", "Secondary"),
-      sys("secondary-container", "Secondary container"),
-      sys("tertiary", "Tertiary"),
-      sys("tertiary-container", "Tertiary container"),
-      sys("error", "Error"),
-      sys("error-container", "Error container"),
-      sys("surface-container", "Surface container"),
+      cust("climate-heat", "e_pal_heat", "#FFDFD4", on("on-climate-heat", "#A14614")),
+      cust("climate-heat-container", "e_pal_heat_soft", "#FFEEE9", on("on-climate-heat", "#A14614")),
+      cust("climate-heat-accent", "e_pal_heat_accent", "#A14614"),
+      cust("on-climate-heat", "e_pal_heat_ink", "#A14614", ink),
+      cust("climate-cool", "e_pal_cool", "#D3E8FF", on("on-climate-cool", "#205F82")),
+      cust("climate-cool-container", "e_pal_cool_soft", "#EAF3FF", on("on-climate-cool", "#205F82")),
+      cust("climate-cool-accent", "e_pal_cool_accent", "#205F82"),
+      cust("on-climate-cool", "e_pal_cool_ink", "#205F82", ink),
+      cust("climate-auto", "e_pal_auto", "#D4EBDD", on("on-climate-auto", "#2E5E44")),
+      cust("climate-auto-container", "e_pal_auto_soft", "#EAF6EE", on("on-climate-auto", "#2E5E44")),
+      cust("climate-auto-accent", "e_pal_auto_accent", "#2E5E44"),
+      cust("on-climate-auto", "e_pal_auto_ink", "#2E5E44", ink),
+      cust("water-eco", "e_pal_eco", "#C8E6C9", on("on-water-eco", "#256029")),
+      cust("water-eco-container", "e_pal_eco_soft", "#E6F4EA", on("on-water-eco", "#256029")),
+      cust("on-water-eco", "e_pal_eco_ink", "#256029", ink),
+      cust("water-performance", "e_pal_perf", "#FFD1B0", on("on-water-performance", "#9C3A00")),
+      cust("water-performance-container", "e_pal_perf_soft", "#FFEDE0", on("on-water-performance", "#9C3A00")),
+      cust("on-water-performance", "e_pal_perf_ink", "#9C3A00", ink),
     ],
   },
 ];
 
-/** Flat set of every known palette value, for fast membership checks. */
-export const COLOR_VALUES = new Set(
-  COLOR_GROUPS.flatMap((g) => g.options.map((o) => o.value))
-);
+const OPTIONS = COLOR_GROUPS.flatMap((g) => g.options);
+
+/** `var(--x)` and `var(--x, #hex)` name the same colour: configs written before
+ *  the fallback was added must still be recognised. */
+const tokenOf = (value) => /^\s*var\(\s*(--[\w-]+)\s*(?:,[^()]*)?\)\s*$/.exec(value)?.[1] ?? null;
+const BY_TOKEN = new Map(OPTIONS.map((o) => [tokenOf(o.value) ?? o.value, o]));
+
+/** The palette entry a config value stands for, or null for a custom colour. */
+export function findColor(value) {
+  if (typeof value !== "string") return null;
+  return BY_TOKEN.get(tokenOf(value) ?? value) ?? null;
+}
+
+/** Same colour, written either way. */
+export const sameColor = (a, b) => a === b || (!!findColor(a) && findColor(a) === findColor(b));
+
+/**
+ * `config` with colour `name` set to `value`, and its text twin `<name>_on`
+ * along with it, so a background never ends up under an ink made for another.
+ *
+ * The twin only moves while it is unset or still the ink the previous
+ * background brought. An ink the user chose, or a template, stays.
+ */
+export function withColor(config, name, value, hasTwin = true) {
+  const next = { ...config };
+  if (value) next[name] = value;
+  else delete next[name];
+  if (!hasTwin) return next;
+  const twin = `${name}_on`;
+  const brought = findColor(config?.[name])?.on;
+  const free = !config?.[twin] || (!!brought && (config[twin] === brought || sameColor(config[twin], brought)));
+  if (!free) return next;
+  const inkValue = findColor(value)?.on;
+  if (inkValue) next[twin] = inkValue;
+  else delete next[twin];
+  return next;
+}

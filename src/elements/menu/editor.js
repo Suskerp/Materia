@@ -2,6 +2,7 @@ import { html, css } from "lit";
 import { computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { localize, t } from "../../utils/i18n.js";
+import { withColor } from "../../utils/palette.js";
 import { menuItemsField } from "../../utils/media-editors.js";
 
 class MateriaMenuEditor extends SmartEditorBase {
@@ -257,12 +258,13 @@ class MateriaMenuEditor extends SmartEditorBase {
                 .hass=${this.hass}
                 .label=${t("e_background", this.hass)}
                 .value=${it.color || ""}
-                @value-changed=${(e) => { e.stopPropagation(); this._updateStateColor(i, "color", e.detail.value); }}
+                @value-changed=${(e) => { e.stopPropagation(); this._updateStateBackground(i, e.detail.value); }}
               ></materia-color-picker>
               <materia-color-picker
                 .hass=${this.hass}
                 .label=${t("e_text_icon", this.hass)}
                 .value=${it.color_on || ""}
+                .ink=${true}
                 @value-changed=${(e) => { e.stopPropagation(); this._updateStateColor(i, "color_on", e.detail.value); }}
               ></materia-color-picker>
             </div>
@@ -294,6 +296,13 @@ class MateriaMenuEditor extends SmartEditorBase {
     if (list.length) next.state_colors = list;
     else delete next.state_colors;
     this._commit(next);
+  }
+
+  _updateStateBackground(i, value) {
+    const list = [...(this._config.state_colors || [])];
+    if (!list[i]) return;
+    list[i] = withColor(list[i], "color", value);
+    this._commit({ ...this._config, state_colors: list });
   }
 
   _updateStateColor(i, key, value) {

@@ -1,0 +1,174 @@
+/**
+ * The arithmetic behind the glance tile's `zones` and `forecast` variants,
+ * free of the DOM so it can be tested against a fixed clock.
+ */
+
+const HOUR = 3600 * 1000;
+
+const num = (v) => {
+  if (v == null || v === "" || typeof v === "boolean") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+/**
+ * A range cut into consecutive zones. Each zone runs from the end of the one
+ * before it up to its own boundary: `entity` when set, else the number `to`,
+ * else the end of the range.
+ *
+ * A boundary that cannot be read (its entity is gone or unknown) does not cut:
+ * its stretch joins the next zone, and its mark carries `at: null`. Guessing a
+ * place for a limit would state one that nobody set.
+ *
+ * @param read (entityId) => number | null
+ * @returns {{ segments: {from,to,fill,zone}[], marks: {label,at,zone}[] }}
+ *   `fill` is the filled share of the segment, 0..1.
+ */
+export function layoutZones(zones, { min, max, value }, read = () => null) {
+  const segments = [];
+  const marks = [];
+  let from = min;
+  for (const zone of Array.isArray(zones) ? zones : []) {
+    if (!zone || typeof zone !== "object") continue;
+    const bounded = zone.entity || num(zone.to) != null;
+    const raw = zone.entity ? num(read(zone.entity)) : num(zone.to);
+    if (zone.label) marks.push({ label: zone.label, at: bounded ? raw : max, zone });
+    if (bounded && raw == null) continue;
+    // Never backwards and never past the range: a limit set below the one
+    // before it leaves an empty zone, not a negative one.
+    const to = Math.min(max, Math.max(from, bounded ? raw : max));
+    if (to > from) segments.push({ from, to, zone });
+    from = to;
+  }
+  // What the zones leave over is still part of the range.
+  if (from < max) segments.push({ from, to: max, zone: {} });
+  for (const s of segments) {
+    s.fill = value == null ? 0 : Math.min(1, Math.max(0, (value - s.from) / (s.to - s.from)));
+  }
+  return { segments, marks };
+}
+
+const TIME_KEYS = ["period_start", "start", "start_time", "datetime", "time", "from", "hour"];
+const VALUE_KEYS = ["pv_estimate", "value", "price", "total", "estimate", "power", "energy"];
+
+const readTime = (raw) => {
+  if (raw instanceof Date) return raw.getTime();
+  if (typeof raw === "number") return raw < 1e12 ? raw * 1000 : raw;
+  if (typeof raw !== "string") return null;
+  const t = Date.parse(raw);
+  return Number.isFinite(t) ? t : null;
+};
+
+/** A forecast attribute as `[{ t, v }]`, oldest first: a list of objects that
+ *  each hold a time and a number. Anything else is an empty list. */
+export function readForecast(list, valueKey) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const row of list) {
+    if (!row || typeof row !== "object") continue;
+    const timeKey = TIME_KEYS.find((k) => readTime(row[k]) != null);
+    const key = valueKey || VALUE_KEYS.find((k) => num(row[k]) != null);
+    const v = key ? num(row[key]) : null;
+    if (timeKey && v != null) out.push({ t: readTime(row[timeKey]), v });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+/** The attribute that holds the forecast: the one asked for, else the
+ *  shortest-named one that reads as a forecast (a per-roof copy of the same
+ *  list carries a longer name than the total). */
+export function findForecast(attributes, { attribute, valueKey } = {}) {
+  if (attribute) return readForecast(attributes?.[attribute], valueKey);
+  const names = Object.keys(attributes || {}).sort((a, b) => a.length - b.length || a.localeCompare(b));
+  for (const name of names) {
+    const points = readForecast(attributes[name], valueKey);
+    if (points.length) return points;
+  }
+  return [];
+}
+
+const localDay = (t) => new Date(t).setHours(0, 0, 0, 0);
+const localHour = (t) => new Date(t).setMinutes(0, 0, 0);
+
+/** One day of a forecast, one point per hour (shorter steps are averaged):
+ *  today when the list holds today, else its first day. */
+export function forecastHours(points, now = Date.now()) {
+  if (!points?.length) return [];
+  const today = localDay(now);
+  const day = points.some((p) => localDay(p.t) === today) ? today : localDay(points[0].t);
+  const hours = new Map();
+  for (const p of points) {
+    if (localDay(p.t) !== day) continue;
+    const t = localHour(p.t);
+    if (!hours.has(t)) hours.set(t, []);
+    hours.get(t).push(p.v);
+  }
+  return [...hours].sort((a, b) => a[0] - b[0]).map(([t, vs]) => ({ t, v: vs.reduce((a, b) => a + b, 0) / vs.length }));
+}
+
+/** What really happened in the hour that starts at `t`, or null when it is not
+ *  known. `counter`: how far a meter moved in the hour. Otherwise the average
+ *  over the elapsed part of the hour, each value weighted by how long it held. */
+export function actualInHour(series, t, { counter, now = Date.now() }) {
+  if (t >= now || !series?.length) return null;
+  const end = Math.min(t + HOUR, now);
+  let held = null;
+  let seen = false;
+  const steps = [];
+  for (const p of series) {
+    if (p.t > end) break;
+    if (p.t <= t) {
+      held = p.v;
+      seen = true;
+    } else steps.push(p);
+  }
+  if (counter) {
+    let last = held;
+    let sum = 0;
+    let known = seen && held != null;
+    for (const p of steps) {
+      if (p.v == null) continue;
+      // A meter that starts again from zero has moved by its new reading.
+      if (last != null) sum += p.v >= last ? p.v - last : p.v;
+      last = p.v;
+      known = true;
+    }
+    return known ? sum : null;
+  }
+  let at = t;
+  let area = 0;
+  let span = 0;
+  for (const p of [...steps, { t: end, v: null }]) {
+    if (held != null) {
+      area += held * (p.t - at);
+      span += p.t - at;
+    }
+    held = p.v;
+    at = p.t;
+  }
+  return span > 0 ? area / span : null;
+}
+
+/** The hours to draw, each with `v` (expected) and `actual` (null when there is
+ *  none). Empty hours at both ends, a solar forecast's night, are left out. */
+export function forecastBars(points, { series = null, counter = false, factor = 1, now = Date.now() } = {}) {
+  const bars = forecastHours(points, now).map(({ t, v }) => {
+    const actual = series ? actualInHour(series, t, { counter, now }) : null;
+    return { t, v, actual: actual == null ? null : actual * factor, current: now >= t && now < t + HOUR };
+  });
+  const used = (b) => b.v !== 0 || (b.actual ?? 0) !== 0;
+  const first = bars.findIndex(used);
+  if (first < 0) return bars;
+  let last = bars.length - 1;
+  while (!used(bars[last])) last--;
+  return bars.slice(first, last + 1);
+}
+
+/** Factor from one unit to another that differs only by "k": W to kW. */
+export function unitFactor(from, to) {
+  if (!from || !to || from === to) return 1;
+  const stem = (u) => u.replace(/^k/, "").replace(/h$/, "");
+  if (stem(from) !== stem(to)) return 1;
+  const kilo = (u) => (u.startsWith("k") ? 1000 : 1);
+  return kilo(from) / kilo(to);
+}

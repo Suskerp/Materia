@@ -2,6 +2,7 @@ import { LitElement, html, nothing } from "lit";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { DisabledMixin } from "../../utils/conditions.js";
 import { t } from "../../utils/i18n.js";
+import { rampStep } from "../../utils/ramp.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 
@@ -75,6 +76,7 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
     hass: { attribute: false },
     config: { state: true },
     _resolvedEyebrow: { state: true },
+    _resolvedMax: { state: true },
     _resolvedMeta: { state: true },
     _resolvedStatus: { state: true },
     _resolvedStatusIcon: { state: true },
@@ -109,6 +111,7 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
        its own language. The card hardcodes no prose — the only strings it owns
        are the two fallbacks for a missing reading and an empty config. */
     this._resolveField("eyebrow", "_resolvedEyebrow");
+    this._resolveField("max", "_resolvedMax");
     this._resolveField("meta", "_resolvedMeta");
     this._resolveField("status", "_resolvedStatus");
     this._resolveField("status_icon", "_resolvedStatusIcon");
@@ -132,6 +135,14 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
     if (!this._isTemplate(raw)) return raw;
     const v = this._tplResults?.[`row_label_${i}`];
     return typeof v === "string" ? v.trim() : v;
+  }
+
+  /** A row's own colour, else the `ramp`'s for how much of the scale the bar
+   *  fills, else the row's default. */
+  _rowColor(row, i, scale) {
+    if (row.color) return row.color;
+    const step = row.unknown || !scale ? null : rampStep(this.config.ramp, Math.min(1, Math.abs(row.value) / scale));
+    return step?.color || BAR_COLORS[i % BAR_COLORS.length];
   }
 
   /** The raw reading for a row: an attribute when asked for, else the state. */
@@ -175,7 +186,6 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
           // An explicit unit wins; otherwise the entity's own, which is absent
           // for an attribute read and that is fine.
           unit: row.unit ?? (row.attribute ? "" : st?.attributes?.unit_of_measurement ?? ""),
-          color: row.color || BAR_COLORS[i % BAR_COLORS.length],
         };
       });
   }
@@ -185,7 +195,7 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
    *  reading moves. Otherwise the largest value present, ignoring unknowns —
    *  and never zero, or every bar would be a divide-by-nothing. */
   _scale(rows) {
-    const configured = Number(this.config.max);
+    const configured = Number(this._field("max", "_resolvedMax"));
     if (Number.isFinite(configured) && configured > 0) return configured;
     const values = rows.filter((r) => !r.unknown).map((r) => Math.abs(r.value));
     const largest = values.length ? Math.max(...values) : 0;
@@ -258,7 +268,7 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
             : nothing}
 
           ${rows.length
-            ? html`<div class="rows">${rows.map((row) => this._renderRow(row, scale))}</div>`
+            ? html`<div class="rows">${rows.map((row, i) => this._renderRow(row, scale, i))}</div>`
             : html`<div class="note">${t("bars_no_rows", this.hass)}</div>`}
 
           ${status || footnote
@@ -280,7 +290,7 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
     `;
   }
 
-  _renderRow(row, scale) {
+  _renderRow(row, scale, i) {
     const formatted = this._format(row);
     /* The accessible name carries the whole row, because a bar is invisible to
        a screen reader and "0.4" on its own says nothing about what of. An
@@ -293,7 +303,7 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
       <div class="row" role="group" aria-label=${aria}>
         <span class="label">${row.label}</span>
         <div class="track ${row.unknown ? "unknown" : ""}" aria-hidden="true">
-          <div class="indicator" style="--mb-p:${this._pct(row, scale)};--mb-row-color:${row.color};"></div>
+          <div class="indicator" style="--mb-p:${this._pct(row, scale)};--mb-row-color:${this._rowColor(row, i, scale)};"></div>
         </div>
         <span class="reading">
           ${row.unknown

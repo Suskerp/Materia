@@ -578,6 +578,11 @@ export const styles = [
       min-height: 172px;
     }
 
+    /* Without the number the chart needs less room under the name. */
+    .spark-tile.bare.has-spark {
+      min-height: 132px;
+    }
+
     /* Shared by every variant that leads with a number and may carry a pill.
        flex-end rather than baseline: the pill is a fixed-height box, and
        baseline-aligning it against a 36sp numeral hangs it off the digits'
@@ -797,6 +802,200 @@ export const styles = [
       }
     }
 
+    /* ---- zones and forecast: full-width tiles with a head row ----------- */
+    .rect-tile.left.row-tile {
+      aspect-ratio: auto;
+      justify-content: flex-start;
+      align-items: stretch;
+      gap: 12px;
+      padding: 16px;
+      max-width: var(--ms-size-row, none);
+    }
+
+    .row-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 24px;
+    }
+
+    /* title-medium */
+    .row-head .header {
+      flex: 1;
+      min-width: 0;
+      justify-content: flex-start;
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 24px;
+      letter-spacing: 0.15px;
+      opacity: 1;
+    }
+
+    .row-head .header ha-icon {
+      --mdc-icon-size: 20px;
+    }
+
+    /* title-large */
+    .row-reading {
+      flex: none;
+      font-family: var(--materia-font-display, inherit);
+      font-size: 22px;
+      line-height: 28px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* label-medium */
+    .row-reading span {
+      margin-left: 0.25em;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      opacity: 0.75;
+    }
+
+    .row-chevron {
+      flex: none;
+      --mdc-icon-size: 24px;
+      opacity: 0.7;
+    }
+
+    /* Half a phone wide, the name needs the room more than the glyph does. */
+    @container (max-width: 260px) {
+      .row-head .header ha-icon {
+        display: none;
+      }
+
+      .row-reading {
+        font-size: 16px;
+        line-height: 24px;
+      }
+    }
+
+    /* The connected-group shape: 2px seams, small inner corners (4), medium
+       outer ones (12). */
+    .zones {
+      display: flex;
+      gap: 2px;
+      height: 36px;
+    }
+
+    .zones i {
+      flex: 1 1 0;
+      min-width: 2px;
+      overflow: hidden;
+      border-radius: 4px;
+      background: var(--md-sys-color-secondary-container, color-mix(in srgb, currentColor 12%, transparent));
+    }
+
+    .zones i:first-child {
+      border-start-start-radius: 12px;
+      border-end-start-radius: 12px;
+    }
+
+    .zones i:last-child {
+      border-start-end-radius: 12px;
+      border-end-end-radius: 12px;
+    }
+
+    .zones i.closed {
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--md-sys-color-secondary-container, transparent) 0 5px,
+        color-mix(in srgb, var(--md-sys-color-outline-variant, currentColor) 55%, transparent) 5px 10px
+      );
+    }
+
+    .zones b {
+      display: block;
+      height: 100%;
+      background: var(--zone-color);
+      transition: width var(--md-sys-motion-default-effects);
+    }
+
+    .hours {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 72px;
+    }
+
+    .hours i {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 4px;
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--g-accent) 32%, transparent);
+    }
+
+    .hours b {
+      width: 100%;
+      background: var(--g-accent);
+      transition: height var(--md-sys-motion-default-effects);
+    }
+
+    /* body-small */
+    .hour-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-size: 12px;
+      line-height: 16px;
+      letter-spacing: 0.4px;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.75;
+    }
+
+    .facts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+      gap: 8px;
+    }
+
+    .fact {
+      min-width: 0;
+    }
+
+    /* label-medium */
+    .fact span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      opacity: 0.75;
+    }
+
+    .fact .dot {
+      flex: none;
+      width: 8px;
+      height: 8px;
+      border-radius: 4px;
+    }
+
+    /* title-medium */
+    .fact strong {
+      display: block;
+      font-family: var(--materia-font-display, inherit);
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 24px;
+      letter-spacing: 0.15px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .zones b,
+      .hours b {
+        transition: none;
+      }
+    }
+
     /* ---- week bars ------------------------------------------------------ */
     .weekbars {
       display: flex;
@@ -939,6 +1138,32 @@ export const styles = [
 
     .detail-bars i.current {
       background: var(--g-accent);
+    }
+
+    /* A day without readings: a stub, so the week keeps its seven places. */
+    .detail-bars s {
+      width: clamp(8px, 3.2cqi, 20px);
+      height: 4px;
+      border-radius: 2px;
+      background: var(--md-sys-color-outline-variant, currentColor);
+    }
+
+    /* Two tiles side by side: the bars get the full width under the number. */
+    @container (max-width: 320px) {
+      .detail-top {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+      .detail-bars {
+        flex: none;
+        gap: 4px;
+      }
+      .detail-bars i,
+      .detail-bars s {
+        flex: 1 1 0;
+        max-width: none;
+      }
     }
 
     .detail-metrics {

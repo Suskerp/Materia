@@ -2,6 +2,20 @@ import { html, css } from "lit";
 import { computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import { localize, t } from "../../utils/i18n.js";
+import { sortRamp } from "../../utils/ramp.js";
+import { findColor } from "../../utils/palette.js";
+
+/** One object, so the selector keeps its identity (and focus) across renders. */
+const RAMP_LIMIT = { number: { min: 0, max: 100, step: 1, mode: "box", unit_of_measurement: "%" } };
+
+const palette = (key) => findColor(`var(--md-sys-cust-color-${key})`).value;
+/** What a new list starts from: low is cool, high is warm. */
+const RAMP_START = [
+  { below: 30, color: palette("weather-rain") },
+  { below: 60, color: palette("scale-yellow") },
+  { below: 85, color: palette("weather-sun") },
+  { color: palette("scale-orange") },
+];
 
 class MateriaBarsEditor extends SmartEditorBase {
   static properties = {
@@ -51,6 +65,25 @@ class MateriaBarsEditor extends SmartEditorBase {
         flex-direction: column;
         gap: 8px;
       }
+      .ramp-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 14px;
+      }
+      .ramp-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .ramp-row materia-color-picker {
+        flex: 1;
+        min-width: 0;
+      }
+      .ramp-row ha-selector {
+        width: 112px;
+      }
       .option-body ha-form {
         display: block;
         width: 100%;
@@ -89,6 +122,7 @@ class MateriaBarsEditor extends SmartEditorBase {
         fields: [
           {
             name: "max",
+            template: true,
             label: "e_full_scale_value",
             helper:
               "e_all_bars_share",
@@ -144,6 +178,7 @@ class MateriaBarsEditor extends SmartEditorBase {
         title: "e_appearance",
         icon: "mdi:palette-outline",
         fields: [
+          { name: "ramp", render: () => this._renderRamp() },
           { name: "background", label: "e_card_backgr", color: true, selector: { text: {} } },
           { name: "background_on", label: "e_card_text", color: true, selector: { text: {} } },
         ],
@@ -169,7 +204,6 @@ class MateriaBarsEditor extends SmartEditorBase {
       },
       { name: "label", label: "e_label_option_defaul", template: true, selector: { text: {} } },
       { name: "unit", label: "e_unit_option_defaul", selector: { text: {} } },
-      { name: "color", label: "e_bar_colour", color: true, selector: { text: {} } },
     ];
   }
 
@@ -209,6 +243,81 @@ class MateriaBarsEditor extends SmartEditorBase {
     const rows = [...this._rows()];
     // Spread preserves keys the form does not manage.
     rows[index] = { ...rows[index], ...value };
+    this._commitRows(rows);
+  }
+
+  _ramp() {
+    return Array.isArray(this._config?.ramp) ? this._config.ramp : [];
+  }
+
+  _setRamp(steps) {
+    const next = { ...this._config };
+    if (steps.length) next.ramp = sortRamp(steps);
+    else delete next.ramp;
+    this._commit(next);
+  }
+
+  _updateStep(index, change) {
+    this._setRamp(this._ramp().map((step, i) => {
+      if (i !== index) return step;
+      const next = { ...step, ...change };
+      if (next.below == null || next.below === "") delete next.below;
+      return next;
+    }));
+  }
+
+  /** A solid colour per bar, by how full it is. The step without a limit is
+   *  the one for everything above the others. */
+  _renderRamp() {
+    const steps = this._ramp();
+    return html`
+      <div class="ramp-title">
+        <span>${t("e_ramp", this.hass)}</span>
+        <ha-icon-button
+          .label=${t("e_ramp_add", this.hass)}
+          @click=${() => this._setRamp(steps.length ? [{ below: 10, color: steps[0].color }, ...steps] : RAMP_START)}
+        >
+          <ha-icon icon="mdi:plus"></ha-icon>
+        </ha-icon-button>
+      </div>
+      ${steps.map(
+        (step, i) => html`
+          <div class="ramp-row">
+            <materia-color-picker
+              .hass=${this.hass}
+              .value=${step.color || ""}
+              @value-changed=${(e) => {
+                e.stopPropagation();
+                this._updateStep(i, { color: e.detail.value });
+              }}
+            ></materia-color-picker>
+            <ha-selector
+              .hass=${this.hass}
+              .selector=${RAMP_LIMIT}
+              .label=${t("e_ramp_to", this.hass)}
+              .value=${step.below}
+              .required=${false}
+              @value-changed=${(e) => {
+                e.stopPropagation();
+                this._updateStep(i, { below: e.detail.value });
+              }}
+            ></ha-selector>
+            <ha-icon-button
+              .label=${t("e_ramp_remove", this.hass)}
+              @click=${() => this._setRamp(steps.filter((_, n) => n !== i))}
+            >
+              <ha-icon icon="mdi:delete"></ha-icon>
+            </ha-icon-button>
+          </div>
+        `
+      )}
+    `;
+  }
+
+  _setRowColor(index, value) {
+    const rows = [...this._rows()];
+    rows[index] = { ...rows[index], color: value };
+    if (!value) delete rows[index].color;
     this._commitRows(rows);
   }
 
@@ -262,6 +371,15 @@ class MateriaBarsEditor extends SmartEditorBase {
                         .computeLabel=${computeLabel}
                         @value-changed=${(e) => this._updateRow(i, e.detail.value)}
                       ></ha-form>
+                      <materia-color-picker
+                        .hass=${this.hass}
+                        .label=${t("e_bar_colour", this.hass)}
+                        .value=${row.color || ""}
+                        @value-changed=${(e) => {
+                          e.stopPropagation();
+                          this._setRowColor(i, e.detail.value);
+                        }}
+                      ></materia-color-picker>
                     </div>
                   `
                 : ""}

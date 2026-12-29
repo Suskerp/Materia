@@ -125,3 +125,25 @@ export async function createCard(config, hass) {
   if (hass) el.hass = hass;
   return el;
 }
+
+/**
+ * Child cards built on the spot, so a container has its full height in its
+ * first frame instead of growing once Home Assistant's card helpers answer.
+ * Only possible when every child is a custom card that is already defined;
+ * otherwise, or when a child refuses its config, null: build them with the
+ * helpers, which also draw the error card.
+ */
+export function createCardsNow(configs, hass) {
+  const tags = configs.map((c) => (typeof c?.type === "string" && c.type.startsWith("custom:") ? c.type.slice(7) : ""));
+  if (!tags.every((tag) => tag && customElements.get(tag))) return null;
+  try {
+    return configs.map((c, i) => {
+      const el = document.createElement(tags[i]);
+      el.setConfig(c);
+      if (hass) el.hass = hass;
+      return el;
+    });
+  } catch {
+    return null;
+  }
+}

@@ -200,6 +200,20 @@ export function bucketDays(series, { days = 7, aggregate = "delta", now = Date.n
   return out;
 }
 
+/** Every day of the window, oldest first: the day's bucket, or `v: null` for a
+ *  day the recorder knows nothing about. Nothing at all stays nothing. */
+export function fillDays(buckets, { days = 7, now = Date.now() } = {}) {
+  if (!buckets.length) return [];
+  const byDay = new Map(buckets.map((b) => [b.t, b]));
+  const n = Math.max(1, Math.min(90, Math.round(days)));
+  return Array.from({ length: n }, (_, i) => {
+    const day = new Date(now);
+    day.setHours(0, 0, 0, 0);
+    day.setDate(day.getDate() - (n - 1) + i);
+    return byDay.get(day.getTime()) ?? { t: day.getTime(), v: null };
+  });
+}
+
 /**
  * The entity's CURRENT state, appended as a real sample.
  *

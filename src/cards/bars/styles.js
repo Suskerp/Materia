@@ -18,7 +18,7 @@ import { motionTokens } from "../../utils/motion.js";
      comparison the reader is meant to measure by eye rather than a progress
      readout to glance at — flagged as the one derived dimension here.
    * Track and indicator roles from the M3 progress indicator pair:
-     surface-container-highest for the track, the row's own colour for the
+     secondary-container for the track, the row's own colour for the
      indicator. Default row colour is primary.
    * M3 shape scale for the card surface: extra-large 28dp.
    * Motion from src/utils/motion.js only.
@@ -138,7 +138,7 @@ export const styles = [
       min-width: 48px;
       height: 14px;
       border-radius: 7px;
-      background: var(--md-sys-color-surface-container-highest, color-mix(in srgb, var(--mb-fg) 12%, transparent));
+      background: var(--md-sys-color-secondary-container, color-mix(in srgb, var(--mb-fg) 12%, transparent));
       overflow: hidden;
       position: relative;
     }
@@ -167,7 +167,7 @@ export const styles = [
     .track.unknown {
       background: repeating-linear-gradient(
         -45deg,
-        var(--md-sys-color-surface-container-highest, transparent) 0 5px,
+        var(--md-sys-color-secondary-container, transparent) 0 5px,
         color-mix(in srgb, var(--md-sys-color-outline-variant, var(--mb-fg)) 55%, transparent) 5px 10px
       );
     }

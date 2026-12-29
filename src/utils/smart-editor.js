@@ -5,7 +5,7 @@ import { localize, resolveLanguage, t } from "./i18n.js";
 import "./i18n-editor.js";
 import { offersPanel } from "./action-model.js";
 import "./action-editor.js";
-import { COLOR_GROUPS, COLOR_VALUES } from "./palette.js";
+import { COLOR_GROUPS, findColor, withColor } from "./palette.js";
 
 /** Jinja2 template detection — mirrors the cards' own _isTemplate(). */
 export function isTemplate(val) {
@@ -29,6 +29,8 @@ export class MateriaColorPicker extends LitElement {
     hass: { attribute: false },
     label: {},
     value: {},
+    /** This field colours text: offer the inks first. Elsewhere they are left out. */
+    ink: { type: Boolean },
     _open: { state: true },
     _customOpen: { state: true },
   };
@@ -111,6 +113,15 @@ export class MateriaColorPicker extends LitElement {
       flex-shrink: 0;
       border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.25));
     }
+    /* A colour that brings its own text colour shows the two together. */
+    .swatch.pair {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+    }
     .swatch.none {
       border-style: dashed;
       background: transparent;
@@ -123,27 +134,31 @@ export class MateriaColorPicker extends LitElement {
   `;
 
   get _isCustom() {
-    return !!this.value && !COLOR_VALUES.has(this.value);
+    return !!this.value && !findColor(this.value);
   }
 
-  _option(value) {
-    for (const g of COLOR_GROUPS) {
-      const found = g.options.find((o) => o.value === value);
-      if (found) return found;
+  /** The groups this field offers: inks lead a text field and stay out of any
+   *  other, where they are never the colour somebody is looking for. */
+  get _groups() {
+    if (!this.ink) {
+      return COLOR_GROUPS.map((g) => ({ ...g, options: g.options.filter((o) => !o.ink) }));
     }
-    return null;
+    return [
+      { title: "e_text_color", options: COLOR_GROUPS.flatMap((g) => g.options.filter((o) => o.ink)) },
+      ...COLOR_GROUPS.map((g) => ({ ...g, options: g.options.filter((o) => !o.ink) })),
+    ];
+  }
+
+  _swatch(option) {
+    return option.on && !this.ink
+      ? html`<span class="swatch pair" style="background:${option.swatch};color:${option.on}" aria-hidden="true">A</span>`
+      : html`<span class="swatch" style="background:${option.swatch}"></span>`;
   }
 
   get _currentLabel() {
     if (!this.value) return t("e_default", this.hass);
-    const opt = this._option(this.value);
-    return opt ? opt.label : t("al_mode_custom", this.hass);
-  }
-
-  get _currentHex() {
-    if (!this.value) return null;
-    const opt = this._option(this.value);
-    return opt ? opt.swatch : this.value;
+    const opt = findColor(this.value);
+    return t(opt ? opt.label : "al_mode_custom", this.hass);
   }
 
   disconnectedCallback() {
@@ -152,12 +167,14 @@ export class MateriaColorPicker extends LitElement {
   }
 
   render() {
-    const hex = this._currentHex;
+    const current = findColor(this.value);
     const check = html`<ha-icon class="check" icon="mdi:check"></ha-icon>`;
     return html`
       ${this.label ? html`<div class="label">${this.label}</div>` : ""}
       <button type="button" class="trigger ${this._open ? "open" : ""}" @click=${this._toggle}>
-        <span class="swatch ${hex ? "" : "none"}" style=${hex ? `background:${hex}` : ""}></span>
+        ${current
+          ? this._swatch(current)
+          : html`<span class="swatch ${this.value ? "" : "none"}" style=${this.value ? `background:${this.value}` : ""}></span>`}
         <span class="value">${this._currentLabel}</span>
         <ha-icon class="chev" icon=${this._open ? "mdi:menu-up" : "mdi:menu-down"}></ha-icon>
       </button>
@@ -170,15 +187,15 @@ export class MateriaColorPicker extends LitElement {
                 <span class="opt-label">${t("e_default_auto", this.hass)}</span>
                 ${!this.value ? check : ""}
               </button>
-              ${COLOR_GROUPS.map(
+              ${this._groups.map(
                 (g) => html`
-                  <div class="grp">${g.title}</div>
+                  <div class="grp">${t(g.title, this.hass)}</div>
                   ${g.options.map(
                     (o) => html`
-                      <button type="button" class="opt ${this.value === o.value ? "sel" : ""}" @click=${() => this._pick(o.value)}>
-                        <span class="swatch" style="background:${o.swatch};"></span>
-                        <span class="opt-label">${o.label}</span>
-                        ${this.value === o.value ? check : ""}
+                      <button type="button" class="opt ${current === o ? "sel" : ""}" @click=${() => this._pick(o.value)}>
+                        ${this._swatch(o)}
+                        <span class="opt-label">${t(o.label, this.hass)}</span>
+                        ${current === o ? check : ""}
                       </button>
                     `
                   )}
@@ -588,6 +605,7 @@ export class SmartEditorBase extends LitElement {
           .hass=${this.hass}
           .label=${label}
           .value=${value || ""}
+          .ink=${field.name.endsWith("_on")}
         ></materia-color-picker>
       `;
     } else if (offersPanel(field)) {
@@ -640,7 +658,17 @@ export class SmartEditorBase extends LitElement {
     ev.stopPropagation();
     const value = ev.detail?.value;
     if (isImplicitDefaultEvent(this._config, name, value, this.__displayedFieldValues?.get(name))) return;
+    if (this._hasInkTwin(name)) {
+      this._commit(withColor(this._config, name, value));
+      return;
+    }
     this._setField(name, value);
+  }
+
+  /** A colour field with a text field of its own (`color` and `color_on`). */
+  _hasInkTwin(name) {
+    const fields = this._sectionsMemo.flatMap((s) => s.fields || []);
+    return fields.some((f) => f.color && f.name === name) && fields.some((f) => f.color && f.name === `${name}_on`);
   }
 
   _setField(name, value) {

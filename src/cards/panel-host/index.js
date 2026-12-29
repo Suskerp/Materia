@@ -1,5 +1,5 @@
 import { LitElement, html, css, nothing } from "lit";
-import { loadCardHelpers } from "../../styles/shared.js";
+import { createCardsNow, loadCardHelpers } from "../../styles/shared.js";
 import { PanelHostMixin, panelChromeStyles } from "../../primitives/panels.js";
 import { loadEditors } from "../../utils/load-editors.js";
 
@@ -79,6 +79,11 @@ class MateriaPanelHost extends PanelHostMixin(LitElement) {
   }
 
   async _buildCards() {
+    const now = createCardsNow(this.config.cards, this.hass);
+    if (now) {
+      this._cards = now;
+      return;
+    }
     const sig = this.__sig;
     const helpers = await loadCardHelpers();
     const els = await Promise.all(
