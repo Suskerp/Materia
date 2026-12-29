@@ -188,13 +188,13 @@ class MateriaIconRowEditor extends SmartEditorBase {
                             ${this._expandedOption === j
                               ? html`
                                   <div class="opt-body">
-                                    <ha-form
+                                    <materia-form
                                       .hass=${this.hass}
                                       .data=${opt}
                                       .schema=${localize(this._optionSchema(opt), this.hass)}
                                       .computeLabel=${computeLabel}
                                       @value-changed=${(e) => this._optionChanged(i, j, e.detail.value)}
-                                    ></ha-form>
+                                    ></materia-form>
                                   </div>
                                 `
                               : ""}

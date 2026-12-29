@@ -46,7 +46,7 @@ class MateriaCarouselEditor extends SmartEditorBase {
         flex-direction: column;
         gap: 8px;
       }
-      .option-body ha-form {
+      .option-body materia-form {
         display: block;
         width: 100%;
       }
@@ -179,13 +179,13 @@ class MateriaCarouselEditor extends SmartEditorBase {
               ${this._expanded === i
                 ? html`
                     <div class="option-body">
-                      <ha-form
+                      <materia-form
                         .hass=${this.hass}
                         .data=${item}
                         .schema=${localize(this._itemSchema, this.hass)}
                         .computeLabel=${computeLabel}
                         @value-changed=${(e) => this._updateItem(i, e.detail.value)}
-                      ></ha-form>
+                      ></materia-form>
                     </div>
                   `
                 : ""}

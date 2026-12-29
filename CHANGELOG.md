@@ -8,6 +8,25 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.92.0 — 2026-12-29
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **Panels in the visual editor.** The action of a card, button, tab, chip or list item has a switch "Open a
+  panel", with the panel's id, heading, head row actions and cards below it. It was YAML only.
+- **A panel action takes `cards`** (a list) next to `card`.
+- **Tabs: `count` per tab**, a number or template shown after the label, such as how many rooms are selected.
+  Nothing shows at 0.
+
+### Changed
+
+- **A card, pill or climate card that opens a panel shows a right chevron**, like one that navigates. The chevron follows the M3
+  list trailing icon: 24 px, 16 px from the edge.
+
 ## 0.91.1 — 2026-12-28
 
 ### Breaking changes

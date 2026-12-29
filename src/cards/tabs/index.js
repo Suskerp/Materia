@@ -124,6 +124,7 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
   updated(changed) {
     super.updated?.(changed);
     this._watchMaxHeights();
+    if (this.hass) this._items().forEach((item, i) => this._resolveTemplateValue(`count${i}`, item.count));
     if (changed.has("hass") && this._panes) {
       for (const pane of this._panes) {
         if (pane) for (const el of pane) el.hass = this.hass;
@@ -226,6 +227,14 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
     return this._sel ?? String(this.config.selected ?? first?.value ?? first?.label ?? "");
   }
 
+  /** The item's `count` (number or template) as text, or null when there is
+   *  nothing to count: a zero would only add noise to the label. */
+  _count(item, i) {
+    const raw = this._isTemplate(item.count) ? this._tplResults?.[`count${i}`] : item.count;
+    const text = String(raw ?? "").trim();
+    return ["", "0", "None", "unknown", "unavailable"].includes(text) ? null : text;
+  }
+
   _tap(item) {
     this._fireHaptic?.("selection");
     if (item.tap_action) {
@@ -302,6 +311,7 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
           const value = String(item.value ?? item.label);
           const on = current === value;
           const radius = this._segmentRadius(i, items.length, on, vertical);
+          const count = this._count(item, i);
           return html`
             <button
               class="tab ${on ? "on" : ""}"
@@ -316,6 +326,7 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
             >
               ${item.icon ? html`<ha-icon class="glyph" .icon=${item.icon}></ha-icon>` : nothing}
               <span class="label">${item.label ?? value}</span>
+              ${count ? html`<span class="count">${count}</span>` : nothing}
             </button>
           `;
         })}

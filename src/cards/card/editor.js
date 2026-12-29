@@ -168,13 +168,13 @@ export class MateriaCardEditor extends SmartEditorBase {
             ${this._expandedButton === i
               ? html`
                   <div class="button-body">
-                    <ha-form
+                    <materia-form
                       .hass=${this.hass}
                       .data=${btn}
                       .schema=${localize(this._subButtonSchema(btn), this.hass)}
                       .computeLabel=${computeLabel}
                       @value-changed=${(e) => this._subButtonChanged(i, e.detail.value)}
-                    ></ha-form>
+                    ></materia-form>
                   </div>
                 `
               : ""}

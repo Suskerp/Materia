@@ -279,7 +279,7 @@ icon: mdi:sofa
 | `show_stop` | boolean | `true` | Include the stop button on cover sub-buttons |
 | `active_state` | string \| list | domain default | Override the state(s) considered "active" |
 | `sub_buttons` | array | | Custom buttons `{ icon, name, tap_action }` (overrides the auto cover buttons) |
-| `tap_action` | object | toggle | Tap action. `navigate` adds a chevron |
+| `tap_action` | object | toggle | Tap action. `navigate` and `materia-panel` add a chevron |
 
 See [Domain-aware active states](#domain-aware-active-states) for the auto-detected behavior per domain.
 
@@ -1437,6 +1437,7 @@ All interactive cards support these `tap_action` (and `double_tap_action`) types
 - `toggle` -- toggles the entity via `homeassistant.toggle`
 - `call-service` / `perform-action` -- calls a service with `service_data`/`data` and optional `target`
 - `navigate` -- navigates to a path (adds a chevron to the card)
+- `materia-panel` -- opens a panel: the `panel` id of a surrounding `materia-panel-host`, or its own `card` / `cards` in a bottom sheet, with an optional `heading` and head row `actions` (adds a chevron to the card)
 - `more-info` -- opens the entity more-info dialog
 - `fire-dom-event` -- fires a `ll-custom` DOM event with the config (for browser_mod popups, etc.)
 - `none` -- no action

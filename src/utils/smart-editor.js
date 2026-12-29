@@ -3,6 +3,8 @@ import { effectiveEditorValue, isImplicitDefaultEvent } from "./editor-defaults.
 import { computeLabel } from "./editor-helpers.js";
 import { localize, resolveLanguage, t } from "./i18n.js";
 import "./i18n-editor.js";
+import { offersPanel } from "./action-model.js";
+import "./action-editor.js";
 import { COLOR_GROUPS, COLOR_VALUES } from "./palette.js";
 
 /** Jinja2 template detection — mirrors the cards' own _isTemplate(). */
@@ -587,6 +589,16 @@ export class SmartEditorBase extends LitElement {
           .label=${label}
           .value=${value || ""}
         ></materia-color-picker>
+      `;
+    } else if (offersPanel(field)) {
+      control = html`
+        <materia-action-field
+          class="field-control"
+          .hass=${this.hass}
+          .lovelace=${this.lovelace}
+          .selector=${field.selector}
+          .value=${value}
+        ></materia-action-field>
       `;
     } else {
       control = html`

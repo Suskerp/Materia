@@ -84,6 +84,14 @@ export const styles = [
       white-space: nowrap;
     }
 
+    .count {
+      flex: none;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      font-variant-numeric: tabular-nums;
+    }
+
     /* M3 state layer */
     .tab::before {
       content: "";

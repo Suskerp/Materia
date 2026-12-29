@@ -47,7 +47,7 @@ class MateriaButtonEditor extends SmartEditorBase {
         flex-direction: column;
         gap: 8px;
       }
-      .mapping-body ha-form {
+      .mapping-body materia-form {
         display: block;
         width: 100%;
       }
@@ -228,13 +228,13 @@ class MateriaButtonEditor extends SmartEditorBase {
             ${this._expanded === i
               ? html`
                   <div class="mapping-body">
-                    <ha-form
+                    <materia-form
                       .hass=${this.hass}
                       .data=${row}
                       .schema=${localize(this._mappingSchema, this.hass)}
                       .computeLabel=${computeLabel}
                       @value-changed=${(e) => this._updateMapping(i, e.detail.value)}
-                    ></ha-form>
+                    ></materia-form>
                   </div>
                 `
               : ""}

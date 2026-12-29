@@ -129,10 +129,11 @@ export const rowCardStyles = css`
     white-space: nowrap;
   }
 
+  /* M3 list trailing icon: 24 px, 16 px from the edge, toned like the state line. */
   .chevron {
-    --mdc-icon-size: 20px;
-    opacity: 0.5;
-    margin-right: 12px;
+    --mdc-icon-size: 24px;
+    opacity: 0.7;
+    margin-inline-end: 16px;
     flex-shrink: 0;
     position: relative;
     z-index: 1;

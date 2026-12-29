@@ -21,6 +21,7 @@ export function panelSpec(entry, request = {}) {
   if (e?.type) cards = [e];
   else if (Array.isArray(e?.cards)) cards = e.cards;
   else if (e?.card) cards = [e.card];
+  else if (Array.isArray(request.cards)) cards = request.cards;
   else if (request.card) cards = [request.card];
   const heading = own?.heading ?? request.heading ?? "";
   const actions = own?.actions ?? request.actions;
@@ -45,7 +46,7 @@ export function hasPanelContent(entry) {
 
 /** Whether `registry` (a host's `panels:`) can show the request, or it brings its own card. */
 export function hostCanShow(registry, request) {
-  return !!(request?.panel && hasPanelContent(registry?.[request.panel])) || !!request?.card;
+  return !!(request?.panel && hasPanelContent(registry?.[request.panel])) || !!request?.card || !!request?.cards?.length;
 }
 
 let sheetFallback = null;

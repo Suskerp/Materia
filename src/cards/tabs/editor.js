@@ -47,7 +47,7 @@ class MateriaTabsEditor extends SmartEditorBase {
         flex-direction: column;
         gap: 8px;
       }
-      .option-body ha-form {
+      .option-body materia-form {
         display: block;
         width: 100%;
       }
@@ -96,6 +96,7 @@ class MateriaTabsEditor extends SmartEditorBase {
       { name: "label", selector: { text: {} } },
       { name: "value", label: "e_value_entity_state", selector: { text: {} } },
       { name: "icon", selector: { icon: {} } },
+      { name: "count", label: "e_tabs_count", selector: { template: {} } },
       { name: "tap_action", label: "e_action_overri_select2", selector: { ui_action: { default_action: "none" } } },
     ];
   }
@@ -142,13 +143,13 @@ class MateriaTabsEditor extends SmartEditorBase {
     const cards = this._itemCards(item);
     return html`
       <div class="option-body">
-        <ha-form
+        <materia-form
           .hass=${this.hass}
           .data=${item}
           .schema=${localize(this._itemSchema, this.hass)}
           .computeLabel=${computeLabel}
           @value-changed=${(e) => this._updateItem(i, e.detail.value)}
-        ></ha-form>
+        ></materia-form>
 
         <materia-card-list-editor
           .hass=${this.hass}

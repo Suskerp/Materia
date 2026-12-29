@@ -17,7 +17,7 @@ function editorFiles() {
       if (existsSync(file)) files.push(file);
     }
   }
-  for (const name of ["media-editors.js", "smart-editor.js", "editor-helpers.js", "card-list-editor.js", "panels-editor.js"]) {
+  for (const name of ["media-editors.js", "smart-editor.js", "editor-helpers.js", "card-list-editor.js", "panels-editor.js", "action-editor.js"]) {
     files.push(join(root, "src/utils", name));
   }
   return files;

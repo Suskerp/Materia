@@ -172,8 +172,8 @@ export const ActionMixin = (superClass) =>
           break;
 
         case "materia-panel": {
-          // { panel: id, card?, heading? } — opened by the nearest panel host
-          // that offers `panel`, else `card` in a bottom sheet (panels.js).
+          // { panel: id, card? | cards?, heading? } — opened by the nearest panel
+          // host that offers `panel`, else its cards in a bottom sheet (panels.js).
           if (this._requestPanel) {
             this._requestPanel(this, actionConfig);
             break;
@@ -431,7 +431,7 @@ export const ActionMixin = (superClass) =>
 
     /** Check if tap_action is navigate (for chevron rendering). */
     get _hasNavigateAction() {
-      return this.config?.tap_action?.action === "navigate";
+      return ["navigate", "materia-panel"].includes(this.config?.tap_action?.action);
     }
 
     /** Check if entity is unavailable. */

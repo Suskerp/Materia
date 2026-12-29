@@ -176,13 +176,13 @@ class MateriaSelectHeroEditor extends SmartEditorBase {
               ${this._expanded === i
                 ? html`
                     <div class="option-body">
-                      <ha-form
+                      <materia-form
                         .hass=${this.hass}
                         .data=${opt}
                         .schema=${localize(this._optionSchema, this.hass)}
                         .computeLabel=${computeLabel}
                         @value-changed=${(e) => this._updateOptionForm(i, e.detail.value)}
-                      ></ha-form>
+                      ></materia-form>
                     </div>
                   `
                 : ""}

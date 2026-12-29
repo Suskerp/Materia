@@ -52,7 +52,7 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
         flex-direction: column;
         gap: 8px;
       }
-      .option-body ha-form {
+      .option-body materia-form {
         display: block;
         width: 100%;
       }
@@ -284,13 +284,13 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
               ${this._expanded === i
                 ? html`
                     <div class="option-body">
-                      <ha-form
+                      <materia-form
                         .hass=${this.hass}
                         .data=${opt}
                         .schema=${localize(schema, this.hass)}
                         .computeLabel=${computeLabel}
                         @value-changed=${(e) => this._updateOptionForm(i, e.detail.value)}
-                      ></ha-form>
+                      ></materia-form>
                     </div>
                   `
                 : ""}

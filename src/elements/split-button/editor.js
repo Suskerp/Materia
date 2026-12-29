@@ -46,7 +46,7 @@ class MateriaSplitButtonEditor extends SmartEditorBase {
         flex-direction: column;
         gap: 8px;
       }
-      .opt-body ha-form {
+      .opt-body materia-form {
         display: block;
         width: 100%;
       }
@@ -159,13 +159,13 @@ class MateriaSplitButtonEditor extends SmartEditorBase {
               ${this._expanded === i
                 ? html`
                     <div class="opt-body">
-                      <ha-form
+                      <materia-form
                         .hass=${this.hass}
                         .data=${opt}
                         .schema=${localize(this._optionSchema(opt), this.hass)}
                         .computeLabel=${computeLabel}
                         @value-changed=${(e) => this._optionChanged(i, e.detail.value)}
-                      ></ha-form>
+                      ></materia-form>
                     </div>
                   `
                 : ""}

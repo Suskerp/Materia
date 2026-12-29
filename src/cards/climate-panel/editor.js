@@ -226,7 +226,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
             </button>
           </div>
           <div style="margin-top:8px;" @value-changed=${(e) => { e.stopPropagation(); patchAct(ai, { tap_action: e.detail.value }); }}>
-            <ha-selector .hass=${this.hass} .selector=${{ ui_action: {} }} .value=${a.tap_action} .label=${t("sched_action", this.hass)}></ha-selector>
+            <materia-action-field .hass=${this.hass} .value=${a.tap_action} .label=${t("sched_action", this.hass)}></materia-action-field>
           </div>
         </div>
       `)}

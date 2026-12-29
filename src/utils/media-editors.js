@@ -186,7 +186,7 @@ class MateriaItemListEditor extends LitElement {
             </div>
             ${this._expanded === i
               ? html`<div class="item-body">
-                  <ha-form
+                  <materia-form
                     .hass=${this.hass}
                     .data=${this.toForm ? this.toForm(item) : item}
                     .schema=${localize(typeof this.schema === "function" ? this.schema(item) : this.schema, this.hass)}
@@ -195,7 +195,7 @@ class MateriaItemListEditor extends LitElement {
                       e.stopPropagation();
                       this._update(i, e.detail.value);
                     }}
-                  ></ha-form>
+                  ></materia-form>
                   ${this.itemExtra ? this.itemExtra(item, (next) => this._replace(i, next)) : nothing}
                 </div>`
               : nothing}
