@@ -43,7 +43,8 @@ const limits = {
   // 0.94.0: +1.5 KB for buttons at the end of the tabs bar (last 1_241_000 / 314_000).
   // Glance tile zones and forecast: +11.5 KB / +3.5 KB gzip (last 1_242_500 / 314_500).
   // Hero and panel host at full height from the first frame, seven-day detail bars, spark without its number: +1.5 KB / +0.5 KB gzip (last 1_254_000 / 318_000).
-  main: { size: 1_255_500, gzipSize: 318_500 },
+  // Hours of the forecast tile that can be tapped: +1.5 KB / +0.5 KB gzip (last 1_255_500 / 318_500).
+  main: { size: 1_257_000, gzipSize: 319_000 },
   // +1.5 KB / +0.5 KB gzip for the climate panel's hold option.
   // 0.79.0: +1.5 KB / +0.5 KB gzip for its water tank fields (last 329_000 / 78_000).
   // 0.80.0: +1.5 KB / +0.5 KB gzip for the attention card's layout and rules source fields (last 330_500 / 78_500).

@@ -909,6 +909,8 @@ export const styles = [
     .zones b {
       display: block;
       height: 100%;
+      border-start-end-radius: 4px;
+      border-end-end-radius: 4px;
       background: var(--zone-color);
       transition: width var(--md-sys-motion-default-effects);
     }
@@ -916,12 +918,41 @@ export const styles = [
     .hours {
       display: flex;
       align-items: flex-end;
-      gap: 3px;
       height: 72px;
     }
 
-    .hours i {
+    /* The whole column is the target, seams included, however low its bar is. */
+    .hours button {
       flex: 1 1 0;
+      min-width: 0;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      margin: 0;
+      padding: 0 1.5px;
+      border: 0;
+      border-radius: 4px;
+      background: none;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: opacity var(--md-sys-motion-default-effects);
+    }
+    .hours button:first-child {
+      padding-inline-start: 0;
+    }
+    .hours button:last-child {
+      padding-inline-end: 0;
+    }
+    .hours button:focus-visible {
+      outline: 2px solid var(--g-accent);
+      outline-offset: 2px;
+    }
+    .hours.picking button[aria-pressed="false"] {
+      opacity: 0.45;
+    }
+
+    .hours i {
+      flex: 1;
       min-width: 0;
       min-height: 4px;
       display: flex;
@@ -959,6 +990,17 @@ export const styles = [
       min-width: 0;
     }
 
+    /* Limits stand under the ends they belong to: the last one, the top of the
+       range, ends where the bar ends. In a column of its own it stood halfway,
+       under the end of the fill, and seemed to name that. */
+    .facts.limits {
+      display: flex;
+      justify-content: space-between;
+    }
+    .facts.limits .fact:last-child:not(:first-child) {
+      text-align: end;
+    }
+
     /* label-medium */
     .fact span {
       display: flex;
@@ -991,7 +1033,8 @@ export const styles = [
 
     @media (prefers-reduced-motion: reduce) {
       .zones b,
-      .hours b {
+      .hours b,
+      .hours button {
         transition: none;
       }
     }

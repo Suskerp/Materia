@@ -128,6 +128,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     _resolvedActiveState: { state: true },
     /** Detail variant: the day (bucket start) whose bar was tapped, or null. */
     _detailDay: { state: true },
+    _pickedHour: { state: true },
     /** The fetched series. Reactive: arriving history must repaint. */
     _hist: { state: true },
   };
@@ -877,7 +878,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
           )}
         </div>
         ${labels.length
-          ? html`<div class="facts">
+          ? html`<div class="facts limits">
               ${labels.map(
                 (m) => html`<div class="fact">
                   <span><i class="dot" style="background:${colorOf(m.zone)}"></i>${m.text}</span>
@@ -932,17 +933,35 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const clock = (ms) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
     const height = (v) => (top > 0 ? Math.max(0, (v / top) * 100) : 0);
     const facts = this._configuredMetrics().slice(0, 3);
+    // An hour is a fraction of the day: 0.13 at the tile's one decimal says 0.1.
+    const fine = (n) => n.toLocaleString(locale, { maximumFractionDigits: 2 });
+    const hourText = (b) => (b.actual == null ? fine(b.v) : `${fine(b.actual)} / ${fine(b.v)}`);
+    // A tapped bar takes over the reading and lets go by itself, as in `detail`.
+    const picked = bars.find((b) => b.t === this._pickedHour) ?? null;
+    const pick = (ev, b) => {
+      ev.stopPropagation();
+      clearTimeout(this._pickedHourTimer);
+      this._pickedHour = b === picked ? null : b.t;
+      if (this._pickedHour != null) this._pickedHourTimer = setTimeout(() => { this._pickedHour = null; }, 10000);
+    };
     return html`
       <div class="rect-tile left row-tile">
-        ${this._rowHead("m3of:bar-chart", reading, state == null ? "" : unit)}
+        ${picked
+          ? this._rowHead("m3of:bar-chart", hourText(picked), [unit, clock(picked.t)].filter(Boolean).join(" · "))
+          : this._rowHead("m3of:bar-chart", reading, state == null ? "" : unit)}
         ${bars.length
           ? html`<div>
-              <div class="hours" style="--g-accent:${this.config.accent || "var(--md-sys-color-primary, #6750a4)"}"
-                role="img" aria-label=${`${this._name}, ${reading} ${unit}`}>
+              <div class="hours ${picked ? "picking" : ""}" style="--g-accent:${this.config.accent || "var(--md-sys-color-primary, #6750a4)"}"
+                role="group" aria-label=${`${this._name}, ${reading} ${unit}`}>
                 ${bars.map((b) => {
                   const full = Math.max(b.v, b.actual ?? 0);
                   const share = full > 0 && b.actual != null ? (b.actual / full) * 100 : !actual && b.current ? 100 : 0;
-                  return html`<i style="height:${height(full).toFixed(1)}%"><b style="height:${share.toFixed(1)}%"></b></i>`;
+                  return html`<button
+                    type="button"
+                    aria-pressed=${b === picked ? "true" : "false"}
+                    aria-label=${`${clock(b.t)}: ${hourText(b)} ${unit}`}
+                    @click=${(ev) => pick(ev, b)}
+                  ><i style="height:${height(full).toFixed(1)}%"><b style="height:${share.toFixed(1)}%"></b></i></button>`;
                 })}
               </div>
               <div class="hour-labels">
@@ -1187,6 +1206,8 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     clearInterval(this._histTimer);
     this._histTimer = null;
     clearTimeout(this._detailDayTimer);
+    clearTimeout(this._pickedHourTimer);
+    this._pickedHour = null;
   }
 
   /** Fetch once per (entity, window), then only on the poll tick. `_histToken`

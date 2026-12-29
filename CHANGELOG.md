@@ -8,6 +8,21 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.96.0 — 2026-12-29
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **Glance tile: `forecast`** shows an hour's own numbers when you tap its bar.
+
+### Fixed
+
+- **Glance tile: `zones`** puts its last limit under the end of the bar instead of halfway, where it seemed to name the
+  end of the fill. The fill has a rounded end.
+
 ## 0.95.0 — 2026-12-29
 
 ### Breaking changes
