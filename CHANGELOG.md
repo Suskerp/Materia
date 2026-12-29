@@ -8,6 +8,22 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.93.0 — 2026-12-29
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **Tabs open on the right tab.** `selected` takes a template, read each time the page opens or comes back
+  after more than a minute away, such as the tab that has something selected.
+
+### Changed
+
+- **A row of tiles (`materia-cards` with `carousel: true`) opens on the selection**: it scrolls to the first
+  selected tile when that one is out of view.
+
 ## 0.92.0 — 2026-12-29
 
 ### Breaking changes

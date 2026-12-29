@@ -6,6 +6,7 @@ import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { DragScroll } from "../../utils/drag-scroll.js";
 import { PressController } from "../../utils/press.js";
+import { PageOpenController, revealDelta } from "../../utils/page-open.js";
 
 /**
  * Selectable tile cards (materia-cards): rows of tiles — icon top-left,
@@ -25,6 +26,7 @@ import { PressController } from "../../utils/press.js";
 class MateriaCards extends DisabledMixin(ActionMixin(LitElement)) {
   /** Holds the pressed shape on touch (see utils/press.js). */
   _pressController = new PressController(this, ".tile");
+  _pageOpen = new PageOpenController(this, () => this._revealOnOpen());
   static properties = {
     hass: { attribute: false },
     config: { state: true },
@@ -232,14 +234,40 @@ class MateriaCards extends DisabledMixin(ActionMixin(LitElement)) {
     });
   }
 
+  _railDown = (ev) => {
+    this._stopReveal();
+    this._drag.down(ev);
+  };
+
   /* Mouse drag-to-scroll with a kinetic release (utils/drag-scroll.js,
      shared with the attention card's carousel); touch pans natively. */
   get _drag() {
     return (this.__drag ??= new DragScroll());
   }
 
+  /** The page opened: bring the first selected tile into view. Tried a few
+   *  times, because layout and the history order arrive later, and dropped as
+   *  soon as the rail is touched. */
+  _revealOnOpen() {
+    this._stopReveal();
+    this._revealTimers = [100, 1000, 2500].map((ms) => setTimeout(() => this._reveal(), ms));
+  }
+
+  _stopReveal = () => {
+    this._revealTimers?.forEach(clearTimeout);
+    this._revealTimers = null;
+  };
+
+  _reveal() {
+    const rail = this.renderRoot?.querySelector(".rail");
+    const tile = rail?.querySelector(".tile.on");
+    if (!tile || rail.scrollWidth <= rail.clientWidth) return;
+    rail.scrollLeft += revealDelta(tile.getBoundingClientRect(), rail.getBoundingClientRect());
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback();
+    this._stopReveal();
     this.__drag?.stop();
   }
 
@@ -291,7 +319,9 @@ class MateriaCards extends DisabledMixin(ActionMixin(LitElement)) {
       <ha-card style="--mcar-bg:${bg};--mcar-fg:${fg};">
         <div
           class="rail"
-          @pointerdown=${this._drag.down}
+          @wheel=${this._stopReveal}
+          @focusin=${this._stopReveal}
+          @pointerdown=${this._railDown}
           @pointermove=${this._drag.move}
           @pointerup=${this._drag.up}
           @pointercancel=${this._drag.up}

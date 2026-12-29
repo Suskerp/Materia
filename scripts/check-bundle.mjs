@@ -39,7 +39,8 @@ const limits = {
   // 0.90.0: +0.5 KB gzip for the page following an unfolding room or expander card (last 1_232_000 / 311_000).
   // 0.91.0: +4 KB / +1.5 KB gzip for the weekly scheduler carried out by the Scheduler integration, +5 KB / +2 KB for editing its presets in the card (last 1_232_000 / 311_500, editors 343_500 / 82_000).
   // 0.92.0: +1 KB for the count on tabs (last 1_238_000).
-  main: { size: 1_239_000, gzipSize: 313_500 },
+  // 0.93.0: +2 KB / +0.5 KB gzip for tabs and tile rows that open on the selection (last 1_239_000 / 313_500).
+  main: { size: 1_241_000, gzipSize: 314_000 },
   // +1.5 KB / +0.5 KB gzip for the climate panel's hold option.
   // 0.79.0: +1.5 KB / +0.5 KB gzip for its water tank fields (last 329_000 / 78_000).
   // 0.80.0: +1.5 KB / +0.5 KB gzip for the attention card's layout and rules source fields (last 330_500 / 78_500).

@@ -1,6 +1,6 @@
 {
   "name": "materia",
-  "version": "0.92.0",
+  "version": "0.93.0",
   "description": "Material You / Expressive card collection for Home Assistant",
   "main": "dist/materia.js",
   "scripts": {

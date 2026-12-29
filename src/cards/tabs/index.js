@@ -6,6 +6,7 @@ import { loadCardHelpers } from "../../styles/shared.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
+import { PageOpenController } from "../../utils/page-open.js";
 
 /** M3 tab row height (48dp) and its stadium/seam radii — the SAME formula
  *  materia-button-group's connected mode uses, ported rather than shared
@@ -43,6 +44,10 @@ let tabInstance = 0;
  * the selection must be shared or drive things elsewhere; the contract is
  * then materia-chips': state picks the tab, tapping writes it back.
  *
+ * `selected` names the tab to start on. As a template it is read once each
+ * time the page opens (the tab that has a selection, say) and then left
+ * alone: a tab must not change under a thumb because a state did.
+ *
  * Embedded pages all stay MOUNTED, stacked in one grid cell and hidden
  * with visibility — so the card never resizes when switching, and a map's
  * zoom/pan survives a round-trip through another tab.
@@ -50,10 +55,13 @@ let tabInstance = 0;
 class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
   /** Holds the pressed shape on touch (see utils/press.js). */
   _pressController = new PressController(this, ".tab");
+  /** A templated `selected` picks the tab again each time the page opens. */
+  _pageOpen = new PageOpenController(this, (back) => this._pickOnOpen(back));
   static properties = {
     hass: { attribute: false },
     config: { state: true },
     _sel: { state: true },
+    _openTab: { state: true },
     _panes: { state: true },
   };
 
@@ -80,12 +88,17 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
 
   setConfig(config) {
     if (!config.items?.length) throw new Error("Materia Tabs: at least one item is required");
+    const newSelected = config.selected !== this.config?.selected;
     this.config = { ...config, vertical: config.variant === "secondary" ? false : config.vertical };
     this.toggleAttribute("secondary", config.variant === "secondary");
     this.toggleAttribute("primary-preset", config.preset === "primary");
     // vertical rail by default; vertical: false lays the tabs out as a
     // horizontal bar (above the pages, when pages are embedded).
     this.toggleAttribute("horizontal", this.config.vertical === false);
+    if (newSelected) {
+      this._openTab = null;
+      this._pickOnOpen(false);
+    }
     this._panes = null;
     this._buildPanes();
   }
@@ -124,7 +137,16 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
   updated(changed) {
     super.updated?.(changed);
     this._watchMaxHeights();
-    if (this.hass) this._items().forEach((item, i) => this._resolveTemplateValue(`count${i}`, item.count));
+    if (this.hass) {
+      this._items().forEach((item, i) => this._resolveTemplateValue(`count${i}`, item.count));
+      this._resolveTemplateValue("selected", this.config.entity ? undefined : this.config.selected);
+      const picked = this._tplResults?.selected;
+      if (this._picking && picked != null) {
+        this._picking = false;
+        this._sel = null;
+        this._openTab = String(picked);
+      }
+    }
     if (changed.has("hass") && this._panes) {
       for (const pane of this._panes) {
         if (pane) for (const el of pane) el.hass = this.hass;
@@ -223,8 +245,19 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
       const cur = this.config.attribute ? st.attributes?.[this.config.attribute] : st.state;
       return cur == null ? null : String(cur);
     }
-    const first = this._items()[0];
-    return this._sel ?? String(this.config.selected ?? first?.value ?? first?.label ?? "");
+    const values = this._items().map((item) => String(item.value ?? item.label));
+    if (this._sel != null) return this._sel;
+    if (this._isTemplate(this.config.selected)) return values.includes(this._openTab) ? this._openTab : values[0];
+    return String(this.config.selected ?? values[0]);
+  }
+
+  /** The page opened: the next result of a templated `selected` picks the tab.
+   *  After a disconnect the last result is old, and a new one is on its way. */
+  _pickOnOpen(back) {
+    if (!this._isTemplate(this.config?.selected)) return;
+    this._picking = true;
+    if (!back && this._tplResults) delete this._tplResults.selected;
+    this.requestUpdate();
   }
 
   /** The item's `count` (number or template) as text, or null when there is
@@ -237,6 +270,7 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
 
   _tap(item) {
     this._fireHaptic?.("selection");
+    this._picking = false;
     if (item.tap_action) {
       this._handleAction(item.tap_action);
       return;
