@@ -1016,6 +1016,7 @@ export const EDITOR_STRINGS = {
   e_tabs_selected: { en: "Tab to open on", nl: "Tab bij het openen" },
   e_tabs_selected_help: { en: "The value of a tab (empty = the first). A template picks it each time the page opens.", nl: "De waarde van een tab (leeg = de eerste). Een template kiest hem telkens als de pagina opent." },
   e_tabs_count: { en: "Count after the label (0 = hidden)", nl: "Aantal achter het label (0 = verborgen)" },
+  e_tabs_buttons: { en: "Buttons at the end of the bar", nl: "Knoppen aan het einde van de balk" },
   e_tabs_preset: { en: "Selected colour", nl: "Kleur van de geselecteerde tab" },
   e_tabs_preset_secondary: { en: "Secondary container", nl: "Secundaire container" },
   e_tabs_preset_primary: { en: "Primary", nl: "Primair" },

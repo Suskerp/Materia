@@ -101,37 +101,61 @@ class MateriaTabsEditor extends SmartEditorBase {
     ];
   }
 
+  get _buttonSchema() {
+    return [
+      { name: "name", label: "e_name", selector: { text: {} } },
+      { name: "icon", selector: { icon: {} } },
+      { name: "active", label: "e_active_templa_overri", selector: { template: {} } },
+      { name: "disabled_when", label: "e_disabl_when", selector: { condition: {} } },
+      { name: "tap_action", label: "sched_action", selector: { ui_action: { default_action: "none" } } },
+    ];
+  }
+
   _itemCards(item) {
     if (Array.isArray(item?.cards)) return item.cards;
     return item?.card ? [item.card] : [];
   }
 
+  /** Buttons only exist on the horizontal bar, so their list only shows there. */
   _renderExtra() {
-    const items = this._config.items || [];
+    const horizontal = this._config.vertical === false || this._config.variant === "secondary";
+    return html`
+      ${this._renderList("items", "e_tabs", "e_tab_n", (item, i) => this._renderItemBody(item, i))}
+      ${horizontal
+        ? this._renderList("buttons", "e_tabs_buttons", "e_button_n", (button, i) => html`
+            <div class="option-body">${this._renderForm("buttons", this._buttonSchema, button, i)}</div>
+          `)
+        : ""}
+    `;
+  }
+
+  _renderList(key, title, rowTitle, body) {
+    const items = this._config[key] || [];
+    const isOpen = (i) => this._expanded?.key === key && this._expanded.i === i;
     return html`
       <div class="options-header">
-        <span>${t("e_tabs", this.hass)}</span>
-        <ha-icon-button @click=${this._addItem}>
+        <span>${t(title, this.hass)}</span>
+        <ha-icon-button @click=${() => this._addItem(key)}>
           <ha-icon icon="mdi:plus"></ha-icon>
         </ha-icon-button>
       </div>
 
       ${sortableList(
-        (from, to) => this._moveItem(from, to),
+        (from, to) => this._moveItem(key, from, to),
         items.map(
           (item, i) => html`
             <div class="option-card">
               <div class="option-header">
                 <ha-icon class="drag-handle" icon="mdi:drag"></ha-icon>
-                <span>${item.label || item.value || t("e_tab_n", this.hass, { n: i + 1 })}</span>
-                <ha-icon-button @click=${() => this._toggleExpand(i)}>
-                  <ha-icon icon=${this._expanded === i ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
+                <span>${item.label || item.name || item.value || t(rowTitle, this.hass, { n: i + 1 })}</span>
+                <ha-icon-button @click=${() => (this._expanded = isOpen(i) ? null : { key, i })}>
+                  <ha-icon icon=${isOpen(i) ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
                 </ha-icon-button>
-                <ha-icon-button @click=${() => this._removeItem(i)}>
+                <ha-icon-button @click=${() => this._removeItem(key, i)}>
                   <ha-icon icon="mdi:delete"></ha-icon>
                 </ha-icon-button>
               </div>
-              ${this._expanded === i ? this._renderItemBody(item, i) : ""}
+              ${isOpen(i) ? body(item, i) : ""}
             </div>
           `
         )
@@ -139,17 +163,23 @@ class MateriaTabsEditor extends SmartEditorBase {
     `;
   }
 
+  _renderForm(key, schema, data, i) {
+    return html`
+      <materia-form
+        .hass=${this.hass}
+        .data=${data}
+        .schema=${localize(schema, this.hass)}
+        .computeLabel=${computeLabel}
+        @value-changed=${(e) => this._updateItem(key, i, e.detail.value)}
+      ></materia-form>
+    `;
+  }
+
   _renderItemBody(item, i) {
     const cards = this._itemCards(item);
     return html`
       <div class="option-body">
-        <materia-form
-          .hass=${this.hass}
-          .data=${item}
-          .schema=${localize(this._itemSchema, this.hass)}
-          .computeLabel=${computeLabel}
-          @value-changed=${(e) => this._updateItem(i, e.detail.value)}
-        ></materia-form>
+        ${this._renderForm("items", this._itemSchema, item, i)}
 
         <materia-card-list-editor
           .hass=${this.hass}
@@ -176,36 +206,33 @@ class MateriaTabsEditor extends SmartEditorBase {
     this._commit({ ...this._config, items });
   }
 
-  _addItem() {
-    const items = [...(this._config.items || []), { label: "", value: "", icon: "" }];
-    this._expanded = items.length - 1;
-    this._commit({ ...this._config, items });
+  _addItem(key) {
+    const added = key === "items" ? { label: "", value: "", icon: "" } : { name: "", icon: "" };
+    const items = [...(this._config[key] || []), added];
+    this._expanded = { key, i: items.length - 1 };
+    this._commit({ ...this._config, [key]: items });
   }
 
-  _removeItem(index) {
-    const items = [...(this._config.items || [])];
+  _removeItem(key, index) {
+    const items = [...(this._config[key] || [])];
     items.splice(index, 1);
-    if (this._expanded === index) this._expanded = null;
-    this._commit({ ...this._config, items });
+    if (this._expanded?.key === key) this._expanded = null;
+    this._commit({ ...this._config, [key]: items });
   }
 
-  _moveItem(from, to) {
-    const items = [...(this._config.items || [])];
+  _moveItem(key, from, to) {
+    const items = [...(this._config[key] || [])];
     const [m] = items.splice(from, 1);
     items.splice(to, 0, m);
-    if (this._expanded === from) this._expanded = to;
-    this._commit({ ...this._config, items });
+    if (this._expanded?.key === key) this._expanded = this._expanded.i === from ? { key, i: to } : null;
+    this._commit({ ...this._config, [key]: items });
   }
 
-  _updateItem(index, value) {
-    const items = [...(this._config.items || [])];
+  _updateItem(key, index, value) {
+    const items = [...(this._config[key] || [])];
     // Spread preserves keys the form doesn't manage (cards, card).
     items[index] = { ...items[index], ...value };
-    this._commit({ ...this._config, items });
-  }
-
-  _toggleExpand(i) {
-    this._expanded = this._expanded === i ? null : i;
+    this._commit({ ...this._config, [key]: items });
   }
 }
 

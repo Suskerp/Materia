@@ -161,6 +161,7 @@ class MateriaButtonEditor extends SmartEditorBase {
         icon: "mdi:tune",
         fields: [
           { name: "active_state", label: "e_active_state", helper: "e_state_s_consid", selector: { text: {} } },
+          { name: "active", label: "e_active_templa_overri", template: true, selector: { text: {} } },
           { name: "morph_on_active", label: "e_morph_shape_when", selector: { boolean: {} } },
           {
             name: "active_variant",

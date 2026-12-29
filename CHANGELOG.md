@@ -8,6 +8,19 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.94.0 — 2026-12-29
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **Tabs: `buttons` at the end of a horizontal bar**, round icon buttons for what belongs to the tabs but is
+  not one of them, such as selecting everything or opening a map in a panel. Each has a name, icon, action,
+  `active` and `disabled_when`. The tabs then hug their labels, so the bar can replace a heading above it.
+- **Button: `active`**, a template that says when the button is on, instead of its entity's state.
+
 ## 0.93.0 — 2026-12-29
 
 ### Breaking changes

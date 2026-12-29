@@ -184,6 +184,39 @@ export const styles = [
       min-width: 0;
     }
 
+    /* Buttons at the end of the bar: the tabs hug their labels, the free
+       space goes between them and the buttons. */
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bar .rail {
+      flex: 0 1 auto;
+      min-width: 0;
+      margin-inline-end: auto;
+    }
+
+    :host(:not([secondary])) .bar .tab {
+      flex: 0 1 auto;
+      padding-inline: 20px;
+    }
+
+    :host([secondary]) .bar .rail {
+      flex: 1;
+    }
+
+    /* materia-button's colour channels: the unselected tab's surface at rest
+       (tonal), the selected tab's when active (filled). */
+    .action {
+      flex: none;
+      --materia-button-container: var(--md-sys-color-surface-container, color-mix(in srgb, var(--md-sys-color-on-surface, #1c1b1f) 5%, transparent));
+      --materia-button-on-container: var(--md-sys-color-on-surface-variant);
+      --materia-button-accent: var(--md-sys-color-secondary-container);
+      --materia-button-on-accent: var(--md-sys-color-on-secondary-container);
+    }
+
     /* M3 secondary-navigation-tab: 48dp row, 2dp full-width primary
        indicator, title-small labels. Peer navigation uses surface roles. */
     :host([secondary]) .rail {

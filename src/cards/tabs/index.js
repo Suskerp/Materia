@@ -7,6 +7,7 @@ import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
 import { PageOpenController } from "../../utils/page-open.js";
+import "../../elements/button/index.js";
 
 /** M3 tab row height (48dp) and its stadium/seam radii — the SAME formula
  *  materia-button-group's connected mode uses, ported rather than shared
@@ -47,6 +48,10 @@ let tabInstance = 0;
  * `selected` names the tab to start on. As a template it is read once each
  * time the page opens (the tab that has a selection, say) and then left
  * alone: a tab must not change under a thumb because a state did.
+ *
+ * `buttons` puts round icon buttons at the end of a horizontal bar, for what
+ * belongs to the pages but is not one of them (select all, open the map). The
+ * tabs then hug their labels, so the bar can stand in for a heading.
  *
  * Embedded pages all stay MOUNTED, stacked in one grid cell and hidden
  * with visibility — so the card never resizes when switching, and a map's
@@ -101,6 +106,22 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
     }
     this._panes = null;
     this._buildPanes();
+  }
+
+  /** The bar's buttons as materia-button configs: icon only, the tabs' height,
+   *  quiet until `active`, when they take the selected tab's colours. */
+  _buttons() {
+    if (this.config.vertical !== false) return [];
+    return (this.config.buttons || [])
+      .filter((b) => b?.icon)
+      .map(({ name, ...b }) => ({
+        ...b,
+        aria_label: name || undefined,
+        size: "default",
+        variant: "tonal",
+        active_variant: "filled",
+        morph_on_active: true,
+      }));
   }
 
   _items() {
@@ -368,7 +389,14 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
       </div>
     `;
 
-    if (!this._panes) return html`<ha-card>${rail}</ha-card>`;
+    const buttons = this._buttons();
+    const bar = buttons.length
+      ? html`<div class="bar">
+          ${rail}${buttons.map((b) => html`<materia-button class="action" .hass=${this.hass} .config=${b}></materia-button>`)}
+        </div>`
+      : rail;
+
+    if (!this._panes) return html`<ha-card>${bar}</ha-card>`;
 
     // Embedded pages: every pane stays in the DOM, stacked in one grid
     // cell — the stage is always as tall as the tallest pane, so switching
@@ -395,7 +423,7 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
                 : nothing;
             })}
           </div>
-          ${rail}
+          ${bar}
         </div>
       </ha-card>
     `;

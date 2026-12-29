@@ -38,6 +38,7 @@ class MateriaButton extends ActionMixin(LitElement) {
     _resolvedLabel: { state: true },
     _resolvedSubtitle: { state: true },
     _resolvedDisabled: { state: true },
+    _resolvedActive: { state: true },
     /** Cycle button: the option tapped to, until the entity catches up. */
     _cyclePending: { state: true },
   };
@@ -91,6 +92,7 @@ class MateriaButton extends ActionMixin(LitElement) {
       this._resolveField("icon", "_resolvedIcon");
       this._resolveField("label", "_resolvedLabel");
       this._resolveField("subtitle", "_resolvedSubtitle");
+      this._resolveField("active", "_resolvedActive");
       this._resolveField(this.config?.disabled_when != null ? "disabled_when" : "disabled", "_resolvedDisabled");
 
       // A toggle's resting shape changes with its live entity state. The CSS
@@ -104,8 +106,8 @@ class MateriaButton extends ActionMixin(LitElement) {
         this._cyclePending = null;
         clearTimeout(this.__cycleRelease);
       }
-      const active = this._isActive(stateObj);
-      if (this.__lastActive !== undefined && active !== this.__lastActive) {
+      const active = this._activePending ? undefined : this._isActive(stateObj);
+      if (active !== undefined && this.__lastActive !== undefined && active !== this.__lastActive) {
         this._animateStateMorph(this.__lastActive, active);
       }
       this.__lastActive = active;
@@ -139,7 +141,17 @@ class MateriaButton extends ActionMixin(LitElement) {
     );
   }
 
+  /** A templated `active` that has not rendered yet: neither on nor off. */
+  get _activePending() {
+    return this._isTemplate(this.config?.active) && this._resolvedActive == null;
+  }
+
+  /** `active` (boolean or template) wins over the entity's state. */
   _isActive(stateObj) {
+    if (this.config.active != null) {
+      const value = this._isTemplate(this.config.active) ? this._resolvedActive : this.config.active;
+      return ["true", "on", "yes", "1"].includes(String(value ?? "").trim().toLowerCase());
+    }
     if (!stateObj) return false;
     const domain = stateObj.entity_id.split(".")[0];
     const active = this.config.active_state ?? DOMAIN_ACTIVE[domain] ?? "on";
@@ -461,7 +473,7 @@ class MateriaButton extends ActionMixin(LitElement) {
         ?disabled=${disabled || unavailable}
         aria-disabled=${disabled || unavailable ? "true" : "false"}
         aria-label=${iconOnly ? accessibleName : nothing}
-        aria-pressed=${this.config.entity && !option ? (active ? "true" : "false") : nothing}
+        aria-pressed=${(this.config.entity || this.config.active != null) && !option ? (active ? "true" : "false") : nothing}
         @click=${this._handleTap}
         @pointerdown=${confirm ? this._onConfirmDown : undefined}
         @keydown=${confirm ? this._onConfirmKey : undefined}

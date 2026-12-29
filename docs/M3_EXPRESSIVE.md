@@ -903,7 +903,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Menu | `materia-menu`, split-button menu | ✓ | Verify against M3E vertical menu styling [U]. |
 | Carousel | `materia-cards` / `materia-carousel` | ≈ | Equal-tile rail. No multi-browse masks. |
 | List (segmented / expanded) | `materia-list` | ≈ | Tonal surface option. No segmented items. |
-| Navigation rail / tabs | `materia-tabs` | ≈ | Vertical rail with a growing indicator. |
+| Navigation rail / tabs | `materia-tabs` | ≈ | Vertical rail with a growing indicator, or a horizontal bar with icon buttons (`buttons`) at its end. |
 | Navigation bar | — | — | HA owns page navigation. |
 | Top app bar (flexible) | `materia-heading`, hero cards | ≈ | Visual role only. |
 | Expressive shapes library | `src/utils/shapes.js` | ≈ | Subset of the 35, drawn as SVG. No `Morph` port. |
