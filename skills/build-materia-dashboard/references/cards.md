@@ -66,6 +66,8 @@ https://github.com/Suskerp/Materia. Cards without a table there are in
 the same `max`. A gauge needs a real minimum and maximum. A history variant asks the recorder
 for data, so use a few per page. `forecast` takes `actual_entity` (what was
 measured), `show_y_axis` (values at the side) and `show_x_axis: false`.
+`auto_unit` on `energy`, `detail` and `forecast` writes small amounts in Wh and
+large ones in kWh, and the same for W and kW.
 
 ## Attention and status
 

@@ -260,6 +260,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
         { name: "actual_entity", label: "e_actual_entity", helper: "e_actual_entity_hint", selector: { entity: { domain: "sensor" } } },
         { name: "show_x_axis", label: "e_show_x_axis", selector: { boolean: {} } },
         { name: "show_y_axis", label: "e_show_y_axis", selector: { boolean: {} } },
+        { name: "auto_unit", label: "e_auto_unit", helper: "e_auto_unit_hint", selector: { boolean: {} } },
         { name: "precision", label: "e_decima_places_defaul", selector: { number: { min: 0, max: 6, mode: "box" } } },
         ...[1, 2, 3].flatMap((i) => [
           { name: `metric_${i}_entity`, label: `e_suppor_metric_${i}`, selector: { entity: {} } },
@@ -270,8 +271,12 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
     if (v === "plain") {
       extras.fields.push({ name: "battery_entity", label: "e_paired_batter_sensor", selector: { entity: { domain: "sensor" } } });
     }
+    if (v === "energy") {
+      extras.fields.push({ name: "auto_unit", label: "e_auto_unit", helper: "e_auto_unit_hint", selector: { boolean: {} } });
+    }
     if (v === "detail") {
       extras.fields.push(
+        { name: "auto_unit", label: "e_auto_unit", helper: "e_auto_unit_hint", selector: { boolean: {} } },
         { name: "days", label: "e_histor_bars_days", selector: { number: { min: 1, max: 90, mode: "box" } } },
         {
           name: "aggregate",

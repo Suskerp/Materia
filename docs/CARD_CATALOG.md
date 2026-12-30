@@ -31,6 +31,8 @@ only when its extra interaction is the reason you chose it.
   with reference marks. `forecast` draws a bar per hour of a forecast attribute
   (solar production, electricity prices) and fills in what was measured.
   `show_y_axis` adds values at the side, `show_x_axis: false` hides the hours.
+  `auto_unit` on `energy`, `detail` and `forecast` switches between Wh and kWh,
+  or W and kW, by the size of the number.
 - **Scheduling:** `materia-weekly-scheduler` is a week of periods per group of
   devices, with presets kept in the card. `materia-schedule` is for one-off moments and Scheduler entries: `presentation: manager` is the parent-facing Scheduler UI.
   `inline` is a compact one-off picker. `sheet` and backend wiring fields are

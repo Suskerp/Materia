@@ -8,6 +8,16 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.100.0 — 2026-12-30
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **`auto_unit`** on `materia-bars` and on `materia-glance-tile` with `variant: energy`, `detail` or `forecast`: readings below 1 kWh are written in Wh and below 1 kW in W, larger ones in kWh and kW. Each bar row picks its own unit, and the bars stay on one scale. Off by default.
+
 ## 0.99.1 — 2026-12-30
 
 ### Breaking changes

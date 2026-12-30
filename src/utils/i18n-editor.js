@@ -338,6 +338,8 @@ export const EDITOR_STRINGS = {
   e_actual_entity: { en: "Measured by", nl: "Gemeten door" },
   e_show_x_axis: { en: "Show the hours below", nl: "Uren onderaan tonen" },
   e_show_y_axis: { en: "Show values at the side", nl: "Waarden aan de zijkant tonen" },
+  e_auto_unit: { en: "Switch units automatically", nl: "Eenheid automatisch wisselen" },
+  e_auto_unit_hint: { en: "Wh below 1 kWh, W below 1 kW.", nl: "Wh onder 1 kWh, W onder 1 kW." },
   e_actual_entity_hint: { en: "A meter in kWh or a power sensor. Fills the bars with what really happened.", nl: "Een kWh-teller of een vermogenssensor. Vult de balken met wat er echt gebeurde." },
   e_histor_area_sparkl: { en: "History · area sparkline hero", nl: "Geschiedenis · vlakgrafiek" },
   e_histor_bare_line: { en: "History · bare line", nl: "Geschiedenis · kale lijn" },

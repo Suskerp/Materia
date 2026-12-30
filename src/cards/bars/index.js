@@ -3,6 +3,7 @@ import { ActionMixin } from "../../utils/action-handler.js";
 import { DisabledMixin } from "../../utils/conditions.js";
 import { t } from "../../utils/i18n.js";
 import { rampStep } from "../../utils/ramp.js";
+import { autoUnit } from "../../utils/units.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 
@@ -211,12 +212,20 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
     return `${(frac * 100).toFixed(2)}%`;
   }
 
+  /** The unit a row's reading is written in. The bar keeps the entity's own,
+   *  so rows stay comparable when their units differ. */
+  _scaled(row) {
+    return autoUnit(this.config.auto_unit && row.value, row.unit);
+  }
+
   _format(row) {
     if (row.unknown) return null;
     const dp = Number(this.config.precision);
-    const digits = Number.isFinite(dp) ? dp : this._autoPrecision(row.value);
+    const { factor, small } = this._scaled(row);
+    const shown = row.value * factor;
+    const digits = small ? 0 : Number.isFinite(dp) ? dp : this._autoPrecision(shown);
     const locale = this.hass?.locale?.language || "en";
-    return row.value.toLocaleString(locale, {
+    return shown.toLocaleString(locale, {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     });
@@ -292,12 +301,13 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
 
   _renderRow(row, scale, i) {
     const formatted = this._format(row);
+    const { unit } = this._scaled(row);
     /* The accessible name carries the whole row, because a bar is invisible to
        a screen reader and "0.4" on its own says nothing about what of. An
        unknown row says so in words rather than reading as a zero. */
     const aria = row.unknown
       ? t("bars_aria_unknown", this.hass, { label: row.label })
-      : `${row.label}: ${formatted}${row.unit ? " " + row.unit : ""}`;
+      : `${row.label}: ${formatted}${unit ? " " + unit : ""}`;
 
     return html`
       <div class="row" role="group" aria-label=${aria}>
@@ -310,7 +320,7 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
             ? html`<span class="value unknown" title=${t("bars_unknown_title", this.hass)}>—</span>`
             : html`
                 <span class="value">${formatted}</span>
-                ${row.unit ? html`<span class="unit">${row.unit}</span>` : nothing}
+                ${unit ? html`<span class="unit">${unit}</span>` : nothing}
               `}
         </span>
       </div>

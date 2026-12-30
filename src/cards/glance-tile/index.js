@@ -5,6 +5,7 @@ import { ActionMixin } from "../../utils/action-handler.js";
 import { roundedPolygonPath } from "../../utils/shapes.js";
 import { fetchNumericHistory, resample, segments, bucketDays, fillDays, delta, withLiveSample, lastDistinctChange } from "../../utils/history.js";
 import { layoutZones, findForecast, forecastBars, unitFactor, valueAxis } from "./model.js";
+import { autoUnit } from "../../utils/units.js";
 import { rampStep } from "../../utils/ramp.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -526,6 +527,15 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     return (Math.round(n * 10) / 10).toLocaleString(locale);
   }
 
+  /** The unit to write `n` in, and how: the entity's own, or with `auto_unit`
+   *  the one that fits the size of the number. */
+  _scaled(n) {
+    const scaled = autoUnit(this.config.auto_unit && n, this._unit);
+    const locale = this.hass?.locale?.language || "en";
+    const fmt = (v) => (scaled.small ? Math.round(v * scaled.factor).toLocaleString(locale) : this._fmtNum(v * scaled.factor));
+    return { ...scaled, fmt };
+  }
+
   /** Placeholders an author can put in `caption`, resolved against the model
    *  so one string works for a battery, a range or a rain gauge. */
   _interpolate(text, g, extra = null) {
@@ -924,23 +934,27 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
       factor: unitFactor(actual?.attributes?.unit_of_measurement, unit),
     });
     const highest = Math.max(0, ...bars.map((b) => Math.max(b.v, b.actual ?? 0)));
-    const axis = this.config.show_y_axis ? valueAxis(highest) : null;
-    const top = axis?.max ?? highest;
     const known = bars.filter((b) => b.actual != null);
     const state = this._num(st.state);
-    const expected = state == null ? this._fmtState() : this._fmtNum(state);
     // Only an amount adds up over the hours; an average of a price does not.
-    const reading =
-      known.length && /h$/.test(unit)
-        ? `${this._fmtNum(known.reduce((sum, b) => sum + b.actual, 0))} / ${expected}`
-        : expected;
+    const sum = known.length && /h$/.test(unit) ? known.reduce((total, b) => total + b.actual, 0) : null;
+    // One unit for both numbers, and for the values at the side.
+    const day = this._scaled(Math.max(state ?? 0, sum ?? 0));
+    const axis = this.config.show_y_axis ? valueAxis(highest * day.factor) : null;
+    const top = axis ? axis.max / day.factor : highest;
+    const expected = state == null ? this._fmtState() : day.fmt(state);
+    const reading = sum == null ? expected : `${day.fmt(sum)} / ${expected}`;
     const locale = this.hass?.locale?.language || "en";
     const clock = (ms) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
     const height = (v) => (top > 0 ? Math.max(0, (v / top) * 100) : 0);
     const facts = this._configuredMetrics().slice(0, 3);
     // An hour is a fraction of the day: 0.13 at the tile's one decimal says 0.1.
-    const fine = (n) => n.toLocaleString(locale, { maximumFractionDigits: 2 });
-    const hourText = (b) => (b.actual == null ? fine(b.v) : `${fine(b.actual)} / ${fine(b.v)}`);
+    const hourUnit = (b) => this._scaled(Math.max(b.v, b.actual ?? 0));
+    const hourText = (b) => {
+      const { factor, small } = hourUnit(b);
+      const fine = (n) => (n * factor).toLocaleString(locale, { maximumFractionDigits: small ? 0 : 2 });
+      return b.actual == null ? fine(b.v) : `${fine(b.actual)} / ${fine(b.v)}`;
+    };
     // A tapped bar takes over the reading and lets go by itself, as in `detail`.
     const picked = bars.find((b) => b.t === this._pickedHour) ?? null;
     const pick = (ev, b) => {
@@ -952,12 +966,12 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     return html`
       <div class="rect-tile left row-tile">
         ${picked
-          ? this._rowHead("m3of:bar-chart", hourText(picked), [unit, clock(picked.t)].filter(Boolean).join(" · "))
-          : this._rowHead("m3of:bar-chart", reading, state == null ? "" : unit)}
+          ? this._rowHead("m3of:bar-chart", hourText(picked), [hourUnit(picked).unit, clock(picked.t)].filter(Boolean).join(" · "))
+          : this._rowHead("m3of:bar-chart", reading, state == null ? "" : day.unit)}
         ${bars.length
           ? html`<div class="plot">
               <div class="hours ${picked ? "picking" : ""}" style="--g-accent:${this.config.accent || "var(--md-sys-color-primary, #6750a4)"}"
-                role="group" aria-label=${`${this._name}, ${reading} ${unit}`}>
+                role="group" aria-label=${`${this._name}, ${reading} ${day.unit}`}>
                 ${bars.map((b) => {
                   const full = Math.max(b.v, b.actual ?? 0);
                   const share = full > 0 && b.actual != null ? (b.actual / full) * 100 : !actual && b.current ? 100 : 0;
@@ -965,7 +979,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
                   return html`<button
                     type="button"
                     aria-pressed=${b === picked ? "true" : "false"}
-                    aria-label=${`${clock(b.t)}: ${hourText(b)} ${unit}`}
+                    aria-label=${`${clock(b.t)}: ${hourText(b)} ${hourUnit(b).unit}`}
                     @click=${(ev) => pick(ev, b)}
                   ><i class=${beaten ? "beaten" : ""} style="height:${height(full).toFixed(1)}%;--at:${beaten ? ((b.v / full) * 100).toFixed(1) : 0}%"><b style="height:${share.toFixed(1)}%"></b></i></button>`;
                 })}
@@ -1005,11 +1019,13 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const v = this._num(this._stateObj.state);
     if (v == null) return this._plain();
     const locale = this.hass?.locale?.language || navigator.language || "en";
-    const display = (Math.round(v * 10) / 10).toLocaleString(locale);
+    const { factor, unit, small } = this._scaled(v);
+    const shown = v * factor;
+    const display = (small ? Math.round(shown) : Math.round(shown * 10) / 10).toLocaleString(locale);
     return html`
       <div class="rect-tile left">
         ${this._header("mdi:lightning-bolt")}
-        <div class="big">${display}<span class="unit"> ${this._unit}</span></div>
+        <div class="big">${display}<span class="unit"> ${unit}</span></div>
         <div class="energy-bottom">
           ${this._label ? html`<div class="sub">${this._label}</div>` : html`<span></span>`}
           <ha-icon class="glyph" icon="mdi:lightning-bolt"></ha-icon>
@@ -1451,6 +1467,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
       : v;
     const locale = this.hass?.locale?.language || "en";
     const dayLabel = (t) => new Date(t).toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
+    const head = this._scaled(headline);
     const pickDay = (ev, b) => {
       ev.stopPropagation();
       clearTimeout(this._detailDayTimer);
@@ -1462,7 +1479,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
         <div class="detail-top">
           <div class="detail-primary">
             ${this._header("m3o:analytics")}
-            ${this._gaugeValueLine({ display: headline == null ? "-" : this._fmtNum(headline), unit: picked ? [this._unit, dayLabel(picked.t)].filter(Boolean).join(" · ") : this._unit })}
+            ${this._gaugeValueLine({ display: headline == null ? "-" : head.fmt(headline), unit: picked ? [head.unit, dayLabel(picked.t)].filter(Boolean).join(" · ") : head.unit })}
           </div>
           ${buckets.length
             ? html`<div class="detail-bars" style="--g-accent:${accent}">
@@ -1476,7 +1493,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
                     role="button"
                     tabindex="0"
                     aria-pressed=${b === picked ? "true" : "false"}
-                    aria-label=${`${dayLabel(b.t)}: ${this._fmtNum(val)} ${this._unit || ""}`}
+                    aria-label=${`${dayLabel(b.t)}: ${this._scaled(val).fmt(val)} ${this._scaled(val).unit}`}
                     style="height:${h.toFixed(1)}px"
                     @click=${(ev) => pickDay(ev, b)}
                     @keydown=${(ev) => {

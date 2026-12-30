@@ -134,6 +134,7 @@ class MateriaBarsEditor extends SmartEditorBase {
             helper: "e_leave_empty_choose",
             selector: { number: { min: 0, max: 4, step: 1, mode: "box" } },
           },
+          { name: "auto_unit", label: "e_auto_unit", helper: "e_auto_unit_hint", selector: { boolean: {} } },
         ],
       },
       {
