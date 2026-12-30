@@ -1,6 +1,6 @@
 import { LitElement, html, nothing } from "lit";
 import { sensorIds } from "../../utils/sensor-average.js";
-import { ActionMixin } from "../../utils/action-handler.js";
+import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { loadCardHelpers } from "../../styles/shared.js";
 import { t } from "../../utils/i18n.js";
 import { humidifierAction, humidifierModes } from "../humidifier/model.js";
@@ -8,6 +8,7 @@ import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
 import "./dial.js";
+import { refusedCard, sectionPanel } from "./section-cards.js";
 import { roommindRoom, isHeld, nextChange, overrideMessage } from "./roommind.js";
 
 /**
@@ -16,9 +17,11 @@ import { roommindRoom, isHeld, nextChange, overrideMessage } from "./roommind.js
  * section open, muted bars morph large on tap).
  *
  * MODULAR: everything below the mode group comes from `sections:` — no
- * built-ins. Each section is style "section" (wallet accordion around any
- * nested cards) or "menu" (compact row opening a materia-menu from an
- * entity's options or manual options). Sections take `info` (text or Jinja
+ * built-ins. Each section is style "section" (cards for settings, see
+ * section-cards.js) or "menu" (compact row opening a materia-menu from an
+ * entity's options or manual options). `section_mode` says how the first kind
+ * opens, for the whole card: "fold" (wallet accordion) or "link" (two-line
+ * rows, each opening its cards in a pop-up). Sections take `info` (text or Jinja
  * template) and `actions: [{label, icon?, tap_action}]` chips for the open
  * bar. The card also works with no sections at all (dial + modes only).
  */
@@ -50,7 +53,7 @@ const HUMIDIFIER_MODE_ICONS = {
 
 class MateriaClimatePanel extends ActionMixin(LitElement) {
   /** Holds the pressed shape on touch (see utils/press.js). */
-  _pressController = new PressController(this, ".mini");
+  _pressController = new PressController(this, ".mini, .link");
   static properties = {
     hass: { attribute: false },
     config: { state: true },
@@ -76,6 +79,10 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
 
   setConfig(config) {
     if (!config.entity) throw new Error("Materia Climate Panel: entity is required");
+    for (const s of config.sections || []) {
+      const refused = refusedCard(s);
+      if (refused) throw new Error(`Materia Climate Panel: a section cannot hold "${refused}". It takes cards for settings, such as custom:materia-switch or custom:materia-level; for a choice, use custom:materia-button-group or a section with style: menu.`);
+    }
     this.config = { ...config };
     this._extraEls = null;
     if (this.isConnected) this._createExtraCards();
@@ -88,7 +95,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
   updated(changedProps) {
     if (changedProps.has("hass") && this._extraEls) {
       // Only the OPEN section's nested cards need live updates.
-      const idx = this._openSection ?? 0;
+      const idx = this._openSection ?? this._firstFold;
       this._extraEls[idx]?.forEach((el) => { el.hass = this.hass; });
     }
     this._reserveHeight();
@@ -334,9 +341,37 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
        { style: "section" | "menu", title, icon,
          cards: [...]                     (section style)
          entity, options?, substate?      (menu style)
+         heading                          (link mode: the pop-up's, default title)
          info | info_entity, actions: [{label, icon?, tap_action}] } */
   get _sectionConfigs() {
     return (this.config.sections || []).map((s) => ({ style: "section", ...s }));
+  }
+
+  /** One wallet section is always open, by default the first that folds. */
+  get _firstFold() {
+    return this._sectionConfigs.findIndex((s) => s.style !== "menu");
+  }
+
+  get _links() {
+    return this.config.section_mode === "link";
+  }
+
+  /** A section's title or icon; BLANK while its template is pending. */
+  _sectionField(i, key, raw) {
+    this._resolveTemplateValue(`sec_${key}_${i}`, raw);
+    return this._isTemplate(raw) ? this._tplResults?.[`sec_${key}_${i}`] ?? BLANK : raw;
+  }
+
+  _renderLink(s, i) {
+    return html`
+      <button type="button" class="seg link" @click=${() => this._handleAction(sectionPanel(this._sectionConfigs[i], s.title))}>
+        ${s.icon ? html`<ha-icon class="link-icon" .icon=${s.icon}></ha-icon>` : nothing}
+        <span class="link-text">
+          <span class="link-title">${s.title}</span>
+          ${s.info ? html`<span class="link-sub">${s.info}</span>` : nothing}
+        </span>
+        <ha-icon class="link-chev" icon="mdi:chevron-right"></ha-icon>
+      </button>`;
   }
 
   /** materia-menu config for a menu-style section (also the nested card when
@@ -362,7 +397,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
     const helpers = await loadCardHelpers();
     const els = await Promise.all(
       secs.map(async (s) => {
-        if (s.style === "menu") return []; // rendered live, not as nested cards
+        if (s.style === "menu" || this._links) return []; // rendered live, not as nested cards
         const cards = s.cards ?? (s.entity ? [this._menuCardConfig(s)] : []);
         return (await Promise.all(
           cards.map(async (c) => {
@@ -390,7 +425,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
       if (s.info != null) {
         if (this._isTemplate(s.info)) {
           this._resolveTemplateValue(`secInfo${i}`, s.info);
-          info = this._tplResults?.[`secInfo${i}`] ?? "";
+          info = this._tplResults?.[`secInfo${i}`] ?? BLANK;
         } else {
           info = s.info;
         }
@@ -413,8 +448,8 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
       return {
         style: s.style,
         menuConfig: s.style === "menu" ? this._menuCardConfig(s) : null,
-        title: s.title ?? t("cp_section_default", this.hass, { n: i + 1 }),
-        icon: s.icon,
+        title: this._sectionField(i, "title", s.title) ?? t("cp_section_default", this.hass, { n: i + 1 }),
+        icon: this._sectionField(i, "icon", s.icon),
         info,
         actions,
         body: this._extraEls?.[i]?.length ? html`<div class="acc-cards">${this._extraEls[i]}</div>` : nothing,
@@ -454,9 +489,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
     if (!this.hass || !this.config) return html``;
     if (!this._entity) return html`<ha-card class="panel">Unknown entity: ${this.config.entity}</ha-card>`;
     const secs = this._accordionSections();
-    // One wallet section is always open — default to the first non-menu one.
-    const firstAcc = secs.findIndex((s) => s.style !== "menu");
-    const open = this._openSection ?? firstAcc;
+    const open = this._openSection ?? this._firstFold;
     // Mode sync via inherited CSS vars: every nested materia-switch picks up
     // the active mode's pair (strong accent track, light container thumb) —
     // no per-row templates needed. Mode off → unset → the spec primary pair.
@@ -497,6 +530,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
               <div class="seg menu-seg">
                 <materia-menu .hass=${this.hass} .config=${s.menuConfig}></materia-menu>
               </div>`
+            : this._links ? this._renderLink(s, i)
             : html`
               <div class="seg acc-sec ${open === i ? "open" : ""}">
                 <div class="acc-bar" @click=${() => this._openAcc(i)}>

@@ -110,6 +110,67 @@ export const styles = [
       display: block;
     }
 
+    /* Link mode: a two-line row, laid out like the menu rows beside it. The
+       height is fixed, so a pending or empty line never moves the page. */
+    .stack > .seg.link {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      height: 56px;
+      padding: 0 16px 0 17px;
+      border: 0;
+      color: inherit;
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color var(--md-sys-motion-fast-effects);
+    }
+    @media (hover: hover) {
+      .stack > .seg.link:hover {
+        background: color-mix(in srgb, currentColor 8%, var(--ha-card-background, var(--card-background-color)));
+      }
+    }
+    .stack > .seg.link:active,
+    .stack > .seg.link[data-pressed] {
+      background: color-mix(in srgb, currentColor 10%, var(--ha-card-background, var(--card-background-color)));
+    }
+    .stack > .seg.link:focus-visible {
+      outline: 3px solid var(--md-sys-color-secondary, currentColor);
+      outline-offset: -3px;
+    }
+    .link-icon,
+    .link-chev {
+      --mdc-icon-size: 24px;
+      width: 24px;
+      height: 24px;
+      flex: none;
+    }
+    .link-chev {
+      opacity: 0.7;
+    }
+    .link-text {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      line-height: 18px;
+      margin-inline: 17px;
+    }
+    .link-text > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .link-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .link-sub {
+      font-size: 12px;
+      opacity: 0.7;
+    }
+
     /* reserve_height: the stack gets a JS-measured min-height (tallest
        section); the open section absorbs the reserved space. */
     .stack.reserve > .seg.acc-sec.open {

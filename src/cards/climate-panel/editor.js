@@ -1,9 +1,10 @@
 import { roommindRoom } from "./roommind.js";
 import { sensorIds } from "../../utils/sensor-average.js";
 import { html, nothing } from "lit";
-import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
 import { localize, t, tr } from "../../utils/i18n.js";
-import { ensureHuiEditors } from "../../utils/card-list-editor.js";
+import "../../utils/card-list-editor.js";
+import { SECTION_CARDS } from "./section-cards.js";
 
 const ROW =
   "display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;" +
@@ -20,32 +21,14 @@ const ADD_BTN =
 class MateriaClimatePanelEditor extends SmartEditorBase {
   static properties = {
     _secIdx: { state: true },
-    _cardIdx: { state: true },
-    _huiReady: { state: true },
   };
-
-  connectedCallback() {
-    super.connectedCallback();
-    this._loadHui();
-  }
-
-  /** Force-load HA's stack editor deps so hui-card-picker and
-   *  hui-card-element-editor are defined. */
-  async _loadHui() {
-    if (customElements.get("hui-card-picker") && customElements.get("hui-card-element-editor")) {
-      this._huiReady = true;
-      return;
-    }
-    await ensureHuiEditors();
-    this._huiReady = !!customElements.get("hui-card-picker");
-  }
 
   _formData() {
     // The sensor pickers take several: a single one saved earlier shows as a list of one.
     const sensors = Object.fromEntries(["temperature_entity", "humidity_entity"]
       .filter((k) => this._config?.[k] != null)
       .map((k) => [k, sensorIds(this._config[k])]));
-    return { steppers: "side", wave: "auto", show_modes: true, hold_default: "next", hold_choices: true, ...this._config, ...sensors };
+    return { steppers: "side", section_mode: "fold", wave: "auto", show_modes: true, hold_default: "next", hold_choices: true, ...this._config, ...sensors };
   }
 
   /* ---- sections plumbing --------------------------------------------------- */
@@ -85,15 +68,10 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
     this._secIdx = idx;
   }
 
-  _patchCards(i, cards) {
-    this._patchSec(i, { cards });
-  }
-
   /* ---- views ---------------------------------------------------------------- */
 
   render() {
     if (!this.hass || !this._config) return html``;
-    if (this._secIdx != null && this._cardIdx != null) return this._renderCardView();
     if (this._secIdx != null) return this._renderSectionView();
     return super.render();
   }
@@ -115,6 +93,11 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
     `;
   }
 
+  /** A section's title, unless that is a template. */
+  _secName(s) {
+    return s.title && !isTemplate(s.title) ? s.title : "";
+  }
+
   /* Sections manager appended to the normal editor. */
   _renderExtra() {
     return html`
@@ -125,7 +108,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
             <div style=${ROW} @click=${() => { this._secIdx = i; }}>
               <span style="opacity:.6;font-weight:600;">${i + 1}</span>
               <span style="flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-                ${s.title || t(s.style === "menu" ? "e_menu" : "e_section", this.hass)}
+                ${this._secName(s) || t(s.style === "menu" ? "e_menu" : "e_section", this.hass)}
               </span>
               <span style="opacity:.6;font-size:12px;">${s.style === "menu" ? t("e_menu", this.hass).toLowerCase() : t("e_n_cards", this.hass, { n: (s.cards || []).length })}</span>
               <button style=${ICON_BTN} title=${t("e_move_up", this.hass)} @click=${(e) => { e.stopPropagation(); this._moveSec(i, -1); }}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
@@ -150,16 +133,27 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
       return html``;
     }
     const style = s.style === "menu" ? "menu" : "section";
+    const name = (key) => `sec_${i}_${key}`;
     return html`
-      ${this._back(s.title || t("e_section_n", this.hass, { n: i + 1 }), () => { this._secIdx = null; })}
-      ${this._sel("e_title", { text: {} }, s.title, (v) => this._patchSec(i, { title: v }))}
-      ${this._sel("e_icon", { icon: {} }, s.icon, (v) => this._patchSec(i, { icon: v }))}
+      ${this._back(this._secName(s) || t("e_section_n", this.hass, { n: i + 1 }), () => { this._secIdx = null; })}
+      ${style === "menu"
+        ? html`${this._sel("e_title", { text: {} }, s.title, (v) => this._patchSec(i, { title: v }))}
+          ${this._sel("e_icon", { icon: {} }, s.icon, (v) => this._patchSec(i, { icon: v }))}`
+        : html`${this._renderField({ name: name("title"), label: "e_title", selector: { text: {} }, template: true }, { [name("title")]: s.title })}
+          ${this._renderField({ name: name("icon"), label: "e_icon", selector: { icon: {} }, template: true }, { [name("icon")]: s.icon })}`}
       ${this._sel("e_style", { select: { mode: "dropdown", options: [
         { value: "section", label: "e_wallet_sectio_nested" },
         { value: "menu", label: "e_menu_tap_opens" },
       ] } }, style, (v) => this._patchSec(i, { style: v }))}
       ${style === "menu" ? this._renderMenuFields(i, s) : this._renderSectionCards(i, s)}
     `;
+  }
+
+  /** Title and icon have a template toggle; they write into their section. */
+  _setField(name, value) {
+    const own = /^sec_(\d+)_(title|icon)$/.exec(name);
+    if (own) this._patchSec(Number(own[1]), { [own[2]]: value });
+    else super._setField(name, value);
   }
 
   /* Menu style: entity options come free; manual options: label/value/icon. */
@@ -236,64 +230,23 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
     `;
   }
 
-  /* Section style: cards list + HA's own picker to add. */
   _renderSectionCards(i, s) {
-    const cards = s.cards || [];
-    const move = (ci, d) => {
-      const j = ci + d;
-      if (j < 0 || j >= cards.length) return;
-      const next = [...cards];
-      [next[ci], next[j]] = [next[j], next[ci]];
-      this._patchCards(i, next);
-    };
     return html`
       ${this._sel("e_cp_info", { template: {} }, s.info, (v) => this._patchSec(i, { info: v }))}
       ${this._sel("e_cp_info_entity", { entity: {} }, s.info_entity, (v) => this._patchSec(i, { info_entity: v }))}
-      ${this._renderActions(i, s)}
-      <div style="font-weight:600;font-size:13px;margin:6px 0 8px;">${t("e_cards", this.hass)}</div>
-      ${cards.map((c, ci) => html`
-        <div style=${ROW} @click=${() => { this._cardIdx = ci; }}>
-          <span style="opacity:.6;font-weight:600;">${ci + 1}</span>
-          <span style="flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.type || t("e_card", this.hass)}</span>
-          <button style=${ICON_BTN} title=${t("e_move_up", this.hass)} @click=${(e) => { e.stopPropagation(); move(ci, -1); }}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
-          <button style=${ICON_BTN} title=${t("e_move_down", this.hass)} @click=${(e) => { e.stopPropagation(); move(ci, 1); }}><ha-icon icon="mdi:arrow-down"></ha-icon></button>
-          <button style=${ICON_BTN} title=${t("e_edit", this.hass)} @click=${(e) => { e.stopPropagation(); this._cardIdx = ci; }}><ha-icon icon="mdi:pencil"></ha-icon></button>
-          <button style=${ICON_BTN} title=${t("e_delete", this.hass)} @click=${(e) => { e.stopPropagation(); this._patchCards(i, cards.filter((_, j) => j !== ci)); }}><ha-icon icon="mdi:delete"></ha-icon></button>
-        </div>
-      `)}
-      ${this._huiReady
-        ? html`<hui-card-picker
-            .hass=${this.hass}
-            .lovelace=${this.lovelace}
-            @config-changed=${(e) => { e.stopPropagation(); this._patchCards(i, [...cards, e.detail.config]); }}
-          ></hui-card-picker>`
-        : html`<div style="opacity:.7;font-size:12px;margin-top:8px;">${t("e_picker_na", this.hass)}</div>`}
-    `;
-  }
-
-  _renderCardView() {
-    const i = this._secIdx;
-    const ci = this._cardIdx;
-    const card = this._secs[i]?.cards?.[ci];
-    if (!card) {
-      this._cardIdx = null;
-      return html``;
-    }
-    return html`
-      ${this._back(card.type || t("e_card", this.hass), () => { this._cardIdx = null; })}
-      ${customElements.get("hui-card-element-editor")
-        ? html`<hui-card-element-editor
-            .hass=${this.hass}
-            .lovelace=${this.lovelace}
-            .value=${card}
-            @config-changed=${(e) => {
-              e.stopPropagation();
-              const cards = [...(this._secs[i].cards || [])];
-              cards[ci] = e.detail.config;
-              this._patchCards(i, cards);
-            }}
-          ></hui-card-element-editor>`
+      ${this._config.section_mode === "link"
+        ? this._sel("ed_panel_heading", { text: {} }, s.heading, (v) => this._patchSec(i, { heading: v }))
         : nothing}
+      ${this._renderActions(i, s)}
+      <materia-card-list-editor
+        add-button
+        .hass=${this.hass}
+        .lovelace=${this.lovelace}
+        .label=${t("e_cards", this.hass)}
+        .types=${SECTION_CARDS}
+        .cards=${s.cards}
+        @value-changed=${(e) => { e.stopPropagation(); this._patchSec(i, { cards: e.detail.value }); }}
+      ></materia-card-list-editor>
     `;
   }
 
@@ -306,6 +259,10 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
         icon: "mdi:card-text-outline",
         fields: [
           { name: "entity", required: true, selector: { entity: { domain: ["climate", "humidifier"] } } },
+          { name: "section_mode", label: "ed_cp_section_mode", selector: { select: { mode: "dropdown", options: [
+            { value: "fold", label: "ed_cp_mode_fold" },
+            { value: "link", label: "ed_cp_mode_link" },
+          ] } } },
           { name: "reserve_height", label: "e_keep_height_talles", selector: { boolean: {} } },
           { name: "show_modes", label: "ed_climate_show_modes", selector: { boolean: {} } },
           {

@@ -174,6 +174,8 @@ class MateriaCardListEditor extends HuiHost {
   static properties = {
     cards: { attribute: false },
     hint: { type: String },
+    /** Card types that can be added; without it, HA's picker offers them all. */
+    types: { attribute: false },
     /** Show the picker only after a + tap (for lists that sit beside others). */
     addButton: { type: Boolean, attribute: "add-button" },
     _editing: { state: true },
@@ -210,6 +212,21 @@ class MateriaCardListEditor extends HuiHost {
     this._write(cards);
   }
 
+  /** HA's card picker cannot be narrowed, so a limited list gets a dropdown. */
+  _typePicker(onPick) {
+    return html`<div @value-changed=${(e) => {
+      e.stopPropagation();
+      const type = e.detail.value;
+      if (!type) return;
+      const stub = customElements.get(type.replace("custom:", ""))?.getStubConfig?.(this.hass);
+      Promise.resolve(stub).then((c) => onPick({ type, ...c }));
+    }}><ha-selector
+      .hass=${this.hass}
+      .label=${t("ed_add_card", this.hass)}
+      .selector=${{ select: { mode: "dropdown", options: this.types.map((type) => ({ value: type, label: cardType({ type }) })) } }}
+    ></ha-selector></div>`;
+  }
+
   render() {
     const cards = this._cards;
     const i = this._editing;
@@ -243,7 +260,7 @@ class MateriaCardListEditor extends HuiHost {
         )
       )}
       ${picking
-        ? this._picker((c) => {
+        ? (this.types ? this._typePicker : this._picker).call(this, (c) => {
             this._adding = false;
             this._write([...this._cards, c]);
           })

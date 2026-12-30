@@ -8,6 +8,21 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.97.0 — 2026-12-30
+
+### Breaking changes
+
+- **Climate panel**: a section only takes cards for settings (switch, level, time input, button group, bar select, chips, menu, checkbox, button, split button, toggle chip, heading, spacer, schedule, weekly scheduler, also inside a `conditional` or `materia-stack`). A section with any other card, such as `materia-card` or `tile`, now shows an error. Use a button group or a section with `style: menu` for a choice, and put other cards beside the panel. Sections with only the cards above need no change.
+
+### Added
+
+- **Climate panel: `section_mode: link`** shows every section as a two-line row that opens its cards in a pop-up, with the section's `actions` in the head row. The default, `fold`, folds them out in the card as before.
+- **Climate panel**: the `title` and `icon` of a section take templates, and `heading` names its pop-up.
+
+### Changed
+
+- **Climate panel editor**: the card list of a section offers only the cards it can hold.
+
 ## 0.96.1 — 2026-12-30
 
 ### Breaking changes

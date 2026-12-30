@@ -541,7 +541,7 @@ buttons:
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-climate-panel-light.png" width="432" alt="materia-climate-panel">
 </picture>
 
-The full climate surface for both `climate` and `humidifier` entities: a temperature or humidity dial as hero, the applicable mode group as a connected segment, and below them wallet-style sections you compose yourself — each one either an accordion section around **any nested cards** or a compact **menu** row. Exactly one section is open; bars show live `info` (templates supported) and optional action chips. Humidifiers and dehumidifiers automatically use `%`, their reported target range and step, and the native `humidifier` services.
+The full climate surface for both `climate` and `humidifier` entities: a temperature or humidity dial as hero, the applicable mode group as a connected segment, and below them wallet-style sections you compose yourself — each one either a section with **cards for settings** or a compact **menu** row. Rows show live `info` (templates supported) and optional action chips. `section_mode` decides for the whole card how sections open: folded out in the card with exactly one open (`fold`), or as rows that each open a pop-up (`link`). Humidifiers and dehumidifiers automatically use `%`, their reported target range and step, and the native `humidifier` services.
 
 ```yaml
 type: custom:materia-climate-panel
@@ -562,10 +562,32 @@ sections:
     entity: water_heater.home
 ```
 
+With pop-ups, a row can show what a schedule is doing now and open its settings:
+
+```yaml
+type: custom:materia-climate-panel
+entity: climate.home
+section_mode: link
+sections:
+  - title: "Day until {{ states('input_datetime.night_start')[:5] }}"
+    heading: Climate schedule     # title of the pop-up
+    icon: mdi:calendar-clock
+    info: Follows the schedule
+    cards:
+      - type: custom:materia-switch
+        entity: input_boolean.follow_schedule
+      - type: custom:materia-time-input
+        entity: input_datetime.night_start
+  - title: Water heater
+    style: menu
+    entity: water_heater.home
+```
+
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Climate, humidifier, or dehumidifier entity |
-| `sections` | list | `[]` | `{title, icon, style: section\|menu, cards / entity+options, info, info_entity, actions}` |
+| `section_mode` | `fold` \| `link` | `fold` | Sections fold out in the card, or each open a pop-up |
+| `sections` | list | `[]` | `{title, icon, heading, style: section\|menu, cards / entity+options, info, info_entity, actions}`. `title` and `icon` of a section take templates |
 | `reserve_height` | boolean | `false` | Keep the height of the tallest section |
 | `temperature_entity` | string | | Current-temp sensor (marker on the dial) |
 | `humidity_entity` | string | | Current-humidity sensor (marker on a humidity dial) |
@@ -575,7 +597,9 @@ sections:
 | `steppers` | `side` \| `below` | `side` | Stepper placement |
 | `wave` | `auto` \| `always` \| `never` | `auto` | Dial wave animation |
 
-Zone switches inside the panel automatically sync their track/thumb colors to the active hvac mode.
+A section holds cards for settings only: `materia-switch`, `-level`, `-time-input`, `-button-group`, `-bar-select`, `-chips`, `-menu`, `-checkbox`, `-button`, `-split-button`, `-toggle-chip`, `-heading`, `-spacer`, `-schedule`, `-weekly-scheduler`, and Home Assistant's `heading`. `conditional` and `materia-stack` are fine around those. Any other card, such as `materia-card`, shows an error; for a choice between options use a button group or a menu row.
+
+Zone switches folded out in the panel automatically sync their track/thumb colors to the active hvac mode.
 
 ---
 
