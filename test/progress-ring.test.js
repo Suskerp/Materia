@@ -18,10 +18,10 @@ test("anything that is no number shows no ring", () => {
 });
 
 test("the wave is flat at the start and at the end", () => {
-  assert.equal(waveAmplitude(0.05), 0);
+  assert.equal(waveAmplitude(0.1), 0);
   assert.equal(waveAmplitude(0.5), 1.6);
   assert.equal(waveAmplitude(1), 0);
-  assert.ok(waveAmplitude(0.07) > 0 && waveAmplitude(0.07) < 1.6);
+  assert.ok(waveAmplitude(0.12) > 0 && waveAmplitude(0.12) < 1.6);
 });
 
 test("the ring stays inside its 48 px box", () => {

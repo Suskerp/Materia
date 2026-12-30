@@ -8,6 +8,16 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.102.1 — 2026-12-30
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- `materia-expander` with `progress`: the icon sits in the middle of the ring, and the ring stays flat below 10 % instead of sticking out of the circle.
+
 ## 0.102.0 — 2026-12-30
 
 ### Breaking changes

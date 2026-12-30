@@ -27,10 +27,10 @@ export function progressValue(raw) {
   return Math.min(1, Math.max(0, Number(text) / 100));
 }
 
-/** Flat below 5 %, full from 10 % to 95 %, flat again at the end. */
+/** Flat below 10 % (less than one wave), full from 15 % to 95 %, flat again at the end. */
 export function waveAmplitude(p) {
   const ramp = (x) => Math.min(1, Math.max(0, x));
-  return AMPLITUDE * ramp((p - 0.05) / 0.05) * ramp((1 - p) / 0.05);
+  return AMPLITUDE * ramp((p - 0.1) / 0.05) * ramp((1 - p) / 0.05);
 }
 
 /** A closed circle from twelve o'clock, clockwise, with the wave on it. */

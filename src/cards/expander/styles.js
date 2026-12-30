@@ -146,6 +146,10 @@ export const styles = [
     }
 
     .has-progress .r-icon {
+      /* The icon is smaller than its box here: keep it in the middle. */
+      display: flex;
+      align-items: center;
+      justify-content: center;
       --mdc-icon-size: 16px;
       color: var(--exp-progress, var(--md-sys-color-primary, var(--primary-color)));
     }
