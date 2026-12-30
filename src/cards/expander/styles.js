@@ -151,7 +151,6 @@ export const styles = [
       align-items: center;
       justify-content: center;
       --mdc-icon-size: 16px;
-      color: var(--exp-progress, var(--md-sys-color-primary, var(--primary-color)));
     }
 
     .large.has-progress .r-icon {
