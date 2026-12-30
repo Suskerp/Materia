@@ -59,6 +59,9 @@ test("a power sensor's hour is its time-weighted average", () => {
   assert.equal(actualInHour(series, at(9), { counter: false, now: at(12) }), 1750);
   assert.equal(actualInHour(series, at(9), { counter: false, now: at(9, 30) }), 1500);
   assert.equal(actualInHour(series, at(7), { counter: false, now: at(12) }), null);
+  // As energy, the running hour holds what was made so far, not a full hour of it.
+  assert.equal(actualInHour(series, at(9), { counter: false, energy: true, now: at(12) }), 1750);
+  assert.equal(actualInHour(series, at(9), { counter: false, energy: true, now: at(9, 30) }), 750);
 });
 
 test("the night is left out and units differ by a factor", () => {

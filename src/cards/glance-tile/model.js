@@ -109,7 +109,7 @@ export function forecastHours(points, now = Date.now()) {
 /** What really happened in the hour that starts at `t`, or null when it is not
  *  known. `counter`: how far a meter moved in the hour. Otherwise the average
  *  over the elapsed part of the hour, each value weighted by how long it held. */
-export function actualInHour(series, t, { counter, now = Date.now() }) {
+export function actualInHour(series, t, { counter, energy, now = Date.now() }) {
   if (t >= now || !series?.length) return null;
   const end = Math.min(t + HOUR, now);
   let held = null;
@@ -146,14 +146,15 @@ export function actualInHour(series, t, { counter, now = Date.now() }) {
     held = p.v;
     at = p.t;
   }
-  return span > 0 ? area / span : null;
+  // An amount grows through the hour; only a finished hour equals its average.
+  return span > 0 ? area / (energy ? HOUR : span) : null;
 }
 
 /** The hours to draw, each with `v` (expected) and `actual` (null when there is
  *  none). Empty hours at both ends, a solar forecast's night, are left out. */
-export function forecastBars(points, { series = null, counter = false, factor = 1, now = Date.now() } = {}) {
+export function forecastBars(points, { series = null, counter = false, energy = false, factor = 1, now = Date.now() } = {}) {
   const bars = forecastHours(points, now).map(({ t, v }) => {
-    const actual = series ? actualInHour(series, t, { counter, now }) : null;
+    const actual = series ? actualInHour(series, t, { counter, energy, now }) : null;
     return { t, v, actual: actual == null ? null : actual * factor, current: now >= t && now < t + HOUR };
   });
   const used = (b) => b.v !== 0 || (b.actual ?? 0) !== 0;

@@ -8,6 +8,16 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.101.2 — 2026-12-30
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- `materia-glance-tile` with `variant: forecast`, an energy forecast and a power sensor as `actual_entity`: the running hour counts what was produced so far, instead of a full hour at the average power.
+
 ## 0.101.1 — 2026-12-30
 
 ### Breaking changes

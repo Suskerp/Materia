@@ -931,6 +931,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const bars = forecastBars(points, {
       series: actual ? this._histSeries : null,
       counter: ["total", "total_increasing"].includes(actual?.attributes?.state_class),
+      energy: /h$/.test(unit),
       factor: unitFactor(actual?.attributes?.unit_of_measurement, unit),
     });
     const highest = Math.max(0, ...bars.map((b) => Math.max(b.v, b.actual ?? 0)));
