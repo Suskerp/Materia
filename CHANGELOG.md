@@ -8,6 +8,18 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.101.0 — 2026-12-30
+
+### Breaking changes
+
+None.
+
+### Added
+
+- `materia-tabs`: `fill` lets the tabs of a horizontal bar take the free space beside its `buttons`, instead of hugging their labels.
+- The `materia-panel` action takes `size: large`: a pop-up that uses the height of the screen and gives it to the card inside, for a map or a 3D view. The card keeps the theme's own background there.
+- `materia-hero`: `unit` accepts a template.
+
 ## 0.100.0 — 2026-12-30
 
 ### Breaking changes

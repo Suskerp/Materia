@@ -13,6 +13,8 @@ export const DISMISS_EVENT = "materia-dismiss";
  * (has `type`), { heading?, card }, or { heading?, cards: [...] }. The last two
  * also take `actions: [card configs]` (drawn in the head row, before the
  * close button) and `head: false` (no head row: the content brings its own).
+ * A request with `size: large` opens a sheet that fills the screen's height,
+ * for a map or a 3D view.
  */
 export function panelSpec(entry, request = {}) {
   const e = hasPanelContent(entry) ? entry : null;
@@ -26,7 +28,7 @@ export function panelSpec(entry, request = {}) {
   const heading = own?.heading ?? request.heading ?? "";
   const actions = own?.actions ?? request.actions;
   const head = (own?.head ?? request.head) !== false;
-  return { heading, cards, actions: Array.isArray(actions) ? actions : [], head };
+  return { heading, cards, actions: Array.isArray(actions) ? actions : [], head, ...(request.size === "large" && { large: true }) };
 }
 
 /**

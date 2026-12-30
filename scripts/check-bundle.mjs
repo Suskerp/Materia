@@ -46,7 +46,8 @@ const limits = {
   // Hours of the forecast tile that can be tapped: +1.5 KB / +0.5 KB gzip (last 1_255_500 / 318_500).
   // The climate panel's sections in a pop-up and their card check: +4.5 KB / +1.5 KB gzip (last 1_257_000 / 319_000).
   // Expander: size large and a templated icon: +1.5 KB (last 1_261_500).
-  main: { size: 1_265_000, gzipSize: 321_000 },
+  // 0.101.0: large sheets and tabs that fill the bar: +1.5 KB / +0.5 KB gzip (last 1_265_000 / 321_000).
+  main: { size: 1_266_500, gzipSize: 321_500 },
   // +1.5 KB / +0.5 KB gzip for the climate panel's hold option.
   // 0.79.0: +1.5 KB / +0.5 KB gzip for its water tank fields (last 329_000 / 78_000).
   // 0.80.0: +1.5 KB / +0.5 KB gzip for the attention card's layout and rules source fields (last 330_500 / 78_500).
@@ -54,7 +55,8 @@ const limits = {
   // 0.92.0: +5 KB / +1 KB gzip for panels in every action field (last 349_500 / 84_500).
   // Glance tile zone list and forecast fields: +7 KB / +1 KB gzip (last 351_000 / 84_500).
   // Colour picker with translated names and text colour pairs, colour steps for bars: +8.5 KB / +2.5 KB gzip (last 358_000 / 85_500).
-  editors: { size: 366_500, gzipSize: 88_000 },
+  // 0.101.0: their fields: +1 KB (last 366_500).
+  editors: { size: 367_500, gzipSize: 88_000 },
 };
 
 const files = (await readdir(dist)).filter((name) => /^materia(-.+)?\.js$/.test(name)).sort();

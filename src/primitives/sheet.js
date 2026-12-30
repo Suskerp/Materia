@@ -111,6 +111,26 @@ class MateriaSheet extends LitElement {
           display: none;
         }
       }
+      /* A map or a 3D view: as large as the screen allows, and the card gets all of it. */
+      :host([large]) .sheet {
+        display: flex;
+        flex-direction: column;
+        height: 92svh;
+      }
+      :host([large]) .sheet > * {
+        flex: none;
+      }
+      :host([large]) ::slotted(*) {
+        flex: 1 1 0 !important;
+        min-height: 0;
+      }
+      @media (min-width: 840px) and (min-height: 480px) {
+        :host([large]) .sheet {
+          width: min(1200px, calc(100vw - 48px));
+          height: calc(100svh - 48px);
+          max-height: none;
+        }
+      }
       .grab {
         padding: 16px 0 12px;
         cursor: grab;
@@ -151,7 +171,9 @@ class MateriaSheet extends LitElement {
         --ha-card-box-shadow: none;
         --ha-card-border-width: 0;
       }
-      ::slotted(*) {
+      /* A small card melts into the sheet. One that fills a large sheet keeps the
+         theme's surface: its own overlays are often painted with it. */
+      :host(:not([large])) ::slotted(*) {
         --ha-card-background: transparent;
         --ha-card-box-shadow: none;
         --ha-card-border-width: 0;
@@ -279,8 +301,8 @@ export function createCardContent(cardConfig) {
  * Opens a card config in a sheet. Returns a controller: setHass() keeps the
  * content live (the opener forwards its own hass updates), close() closes it,
  * and `open` reports whether it is still showing. `options` (a panel spec)
- * may carry `actions` (card configs beside the heading) and `head: false`
- * (no heading row).
+ * may carry `actions` (card configs beside the heading), `head: false`
+ * (no heading row) and `large` (fills the height).
  */
 export function openSheet(origin, cardConfig, hass, heading, onClose, options = {}) {
   current?.close();
@@ -289,6 +311,7 @@ export function openSheet(origin, cardConfig, hass, heading, onClose, options = 
   const sheet = document.createElement("materia-sheet");
   sheet.heading = heading || "";
   sheet.head = options.head !== false;
+  sheet.toggleAttribute("large", !!options.large);
   sheet.actions = sheet.head
     ? (options.actions ?? []).map((c) => {
         const a = createCardContent(c);

@@ -30,7 +30,7 @@ class MateriaHeroEditor extends SmartEditorBase {
           { name: "icon", label: "e_eyebro_icon", selector: { icon: {} }, context: { icon_entity: "entity" } },
           { name: "title", label: "e_big_title_defaul", template: true, selector: { text: {} } },
           { name: "value", label: "e_headli_number_defaul", template: true, selector: { text: {} } },
-          { name: "unit", label: "e_unit_after_number", selector: { text: {} } },
+          { name: "unit", label: "e_unit_after_number", template: true, selector: { text: {} } },
           { name: "caption", label: "e_captio_beside_number", template: true, selector: { text: {} } },
           { name: "secondary", label: "e_sub_line", template: true, selector: { text: {} } },
         ],

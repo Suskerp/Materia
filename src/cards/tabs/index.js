@@ -51,7 +51,8 @@ let tabInstance = 0;
  *
  * `buttons` puts round icon buttons at the end of a horizontal bar, for what
  * belongs to the pages but is not one of them (select all, open the map). The
- * tabs then hug their labels, so the bar can stand in for a heading.
+ * tabs then hug their labels, so the bar can stand in for a heading; with
+ * `fill` they take the free space, as they do without buttons.
  *
  * Embedded pages all stay MOUNTED, stacked in one grid cell and hidden
  * with visibility — so the card never resizes when switching, and a map's
@@ -96,6 +97,7 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
     const newSelected = config.selected !== this.config?.selected;
     this.config = { ...config, vertical: config.variant === "secondary" ? false : config.vertical };
     this.toggleAttribute("secondary", config.variant === "secondary");
+    this.toggleAttribute("fill", !!config.fill);
     this.toggleAttribute("primary-preset", config.preset === "primary");
     // vertical rail by default; vertical: false lays the tabs out as a
     // horizontal bar (above the pages, when pages are embedded).

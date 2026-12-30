@@ -203,7 +203,12 @@ export const styles = [
       padding-inline: 20px;
     }
 
-    :host([secondary]) .bar .rail {
+    :host([secondary]) .bar .rail,
+    :host([fill]) .bar .rail {
+      flex: 1;
+    }
+
+    :host([fill]:not([secondary])) .bar .tab {
       flex: 1;
     }
 

@@ -90,6 +90,12 @@ class MateriaActionField extends LitElement {
     this._emit(id ? { ...rest, panel: id } : rest);
   }
 
+  _setLarge(e) {
+    e.stopPropagation();
+    const { size, ...rest } = this.value;
+    this._emit(e.detail.value ? { ...rest, size: "large" } : rest);
+  }
+
   _renderPanel() {
     const h = this.hass;
     const v = panelView(this.value);
@@ -125,6 +131,13 @@ class MateriaActionField extends LitElement {
         .label=${t("ed_panel_head", h)}
         .value=${v.head}
         @value-changed=${this._on("head")}
+      ></ha-selector>
+      <ha-selector
+        .hass=${h}
+        .selector=${BOOL}
+        .label=${t("ed_panel_large", h)}
+        .value=${this.value.size === "large"}
+        @value-changed=${this._setLarge}
       ></ha-selector>
       ${v.head ? list("actions", t("ed_panel_actions", h)) : nothing}
       ${list("cards", t("ed_panel_cards", h))}

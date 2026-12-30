@@ -51,6 +51,7 @@ class MateriaHero extends HeroShellMixin(ActionMixin(LitElement)) {
     config: { state: true },
     _resolvedTitle: { state: true },
     _resolvedValue: { state: true },
+    _resolvedUnit: { state: true },
     _resolvedCaption: { state: true },
     _resolvedSecondary: { state: true },
     _resolvedColor: { state: true },
@@ -110,6 +111,7 @@ class MateriaHero extends HeroShellMixin(ActionMixin(LitElement)) {
     if (changedProps.has("hass") && this.hass) {
       this._resolveField("title", "_resolvedTitle");
       this._resolveField("value", "_resolvedValue");
+      this._resolveField("unit", "_resolvedUnit");
       this._resolveField("caption", "_resolvedCaption");
       this._resolveField("secondary", "_resolvedSecondary");
       this._resolveField("color", "_resolvedColor");
@@ -235,7 +237,7 @@ class MateriaHero extends HeroShellMixin(ActionMixin(LitElement)) {
       const n = this._num(st.state);
       if (n != null) value = String(Math.round(n));
     }
-    const unit = valuePending ? null : this.config.unit ?? (value != null ? st?.attributes?.unit_of_measurement : null);
+    const unit = valuePending || this._templatePending("unit", "_resolvedUnit") ? null : this._field("unit", "_resolvedUnit") ?? (value != null ? st?.attributes?.unit_of_measurement : null);
     const caption = this._field("caption", "_resolvedCaption");
     const secondary = this._templatePending("secondary", "_resolvedSecondary")
       ? BLANK

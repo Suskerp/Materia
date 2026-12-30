@@ -1478,7 +1478,7 @@ All interactive cards support these `tap_action` (and `double_tap_action`) types
 - `toggle` -- toggles the entity via `homeassistant.toggle`
 - `call-service` / `perform-action` -- calls a service with `service_data`/`data` and optional `target`
 - `navigate` -- navigates to a path (adds a chevron to the card)
-- `materia-panel` -- opens a panel: the `panel` id of a surrounding `materia-panel-host`, or its own `card` / `cards` in a bottom sheet, with an optional `heading` and head row `actions` (adds a chevron to the card)
+- `materia-panel` -- opens a panel: the `panel` id of a surrounding `materia-panel-host`, or its own `card` / `cards` in a bottom sheet, with an optional `heading`, head row `actions` and `size: large` for a map or 3D view (adds a chevron to the card)
 - `more-info` -- opens the entity more-info dialog
 - `fire-dom-event` -- fires a `ll-custom` DOM event with the config (for browser_mod popups, etc.)
 - `none` -- no action
