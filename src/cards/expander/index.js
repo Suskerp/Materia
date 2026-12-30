@@ -8,7 +8,7 @@ import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
 import { motionTiming } from "../../utils/motion.js";
 import { followFold } from "../../utils/follow-fold.js";
-import { progressRing, progressValue } from "../../utils/progress-ring.js";
+import { glideTime, progressRing, progressValue } from "../../utils/progress-ring.js";
 
 /**
  * Disclosure container (materia-expander): a materia-switch row that opens.
@@ -122,6 +122,7 @@ class MateriaExpander extends DisabledMixin(ActionMixin(LitElement)) {
      next update, so the grid-template-rows transition has a start to run from. */
   willUpdate(changed) {
     super.willUpdate?.(changed);
+    this._trackProgress();
     const open = this._bodyOpen;
     if (open && !this._mounted) {
       this._mounted = true;
@@ -204,9 +205,20 @@ class MateriaExpander extends DisabledMixin(ActionMixin(LitElement)) {
     return progressValue(this.hass?.states[raw]?.state ?? raw);
   }
 
+  /** Times the steps of the progress, so the ring can glide from one to the next. */
+  _trackProgress() {
+    const p = this._progress;
+    const last = this._lastProgress;
+    if (p === (last?.p ?? null)) return;
+    const at = performance.now();
+    this._glide = p === null || !last ? null : glideTime(last.p, p, at - last.at);
+    this._lastProgress = p === null ? null : { p, at };
+  }
+
   _renderRing(p) {
     const ring = progressRing(p);
-    return html`<svg class="ring" viewBox="0 0 48 48" aria-hidden="true">
+    return html`<svg class="ring" viewBox="0 0 48 48" aria-hidden="true"
+      style=${this._glide ? `--exp-glide:${this._glide}ms linear` : ""}>
       ${ring.track
         ? svg`<path class="ring-track" pathLength="360" d=${ring.circle}
             stroke-dasharray=${ring.track.dash} stroke-dashoffset=${ring.track.offset}></path>`

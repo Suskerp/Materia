@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { progressRing, progressValue, ringPath, waveAmplitude } from "../src/utils/progress-ring.js";
+import { glideTime, progressRing, progressValue, ringPath, waveAmplitude } from "../src/utils/progress-ring.js";
 
 test("progress is read from numbers and numeric text, and clamped", () => {
   assert.equal(progressValue(24), 0.24);
@@ -31,7 +31,7 @@ test("the ring stays inside its 48 px box", () => {
 
 test("a full ring is closed, still and has no track", () => {
   const full = progressRing(1);
-  assert.equal(full.active, "none");
+  assert.equal(full.active, "360 0");
   assert.equal(full.track, null);
   assert.equal(full.waving, false);
 });
@@ -44,4 +44,16 @@ test("the active part and the track never overlap", () => {
     assert.ok(start > Number(active.split(" ")[0]));
     assert.ok(start + Number(track.dash.split(" ")[0]) < 360);
   }
+});
+
+test("a small step forward glides for as long as the last one took", () => {
+  assert.equal(glideTime(0.4, 0.41, 3000), 3750);
+  assert.equal(glideTime(0.4, 0.41, 100), 500);
+  assert.equal(glideTime(0.4, 0.41, 600_000), 60_000);
+});
+
+test("a jump, a step back or an unknown pace uses the normal transition", () => {
+  assert.equal(glideTime(0.1, 0.4, 3000), null);
+  assert.equal(glideTime(0.4, 0.39, 3000), null);
+  assert.equal(glideTime(0.4, 0.41, NaN), null);
 });

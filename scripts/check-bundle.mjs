@@ -48,7 +48,8 @@ const limits = {
   // Expander: size large and a templated icon: +1.5 KB (last 1_261_500).
   // 0.101.0: large sheets and tabs that fill the bar: +1.5 KB / +0.5 KB gzip (last 1_265_000 / 321_000).
   // 0.102.0: the expander's wavy progress ring: +3 KB / +1 KB gzip (last 1_266_500 / 321_500).
-  main: { size: 1_270_500, gzipSize: 323_000 },
+  // 0.102.3: the ring glides between reports: +1 KB / +0.5 KB gzip (last 1_270_500 / 323_000).
+  main: { size: 1_271_500, gzipSize: 323_500 },
   // +1.5 KB / +0.5 KB gzip for the climate panel's hold option.
   // 0.79.0: +1.5 KB / +0.5 KB gzip for its water tank fields (last 329_000 / 78_000).
   // 0.80.0: +1.5 KB / +0.5 KB gzip for the attention card's layout and rules source fields (last 330_500 / 78_500).

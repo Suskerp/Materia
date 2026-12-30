@@ -8,6 +8,16 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.102.3 — 2026-12-30
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- `materia-expander` with `progress`: the ring glides from one report to the next instead of stepping and waiting, and the rest of the ring moves along with it.
+
 ## 0.102.2 — 2026-12-30
 
 ### Breaking changes

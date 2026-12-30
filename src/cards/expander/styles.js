@@ -168,7 +168,11 @@ export const styles = [
 
     .ring-active,
     .ring-track {
-      transition: stroke-dasharray var(--md-sys-motion-standard-default-spatial);
+      --exp-ring-motion: var(--exp-glide, var(--md-sys-motion-standard-default-spatial));
+      transition:
+        stroke-dasharray var(--exp-ring-motion),
+        stroke-dashoffset var(--exp-ring-motion),
+        d var(--exp-ring-motion);
     }
 
     .ring-active.waving {

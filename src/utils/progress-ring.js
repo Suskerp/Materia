@@ -45,6 +45,18 @@ export function ringPath(amplitude) {
   return `M${points.join("L")}Z`;
 }
 
+/**
+ * How long the ring takes to reach a new value, in ms, or null for the normal
+ * transition. Sources report in steps (1 % every few seconds), so a small step
+ * forward is spread over the time the last one took: the ring keeps moving
+ * instead of stepping and waiting. A little longer, as reports are not regular.
+ */
+export function glideTime(from, to, sinceLast) {
+  const step = to - from;
+  if (!(step > 0 && step <= 0.05) || !(sinceLast > 0)) return null;
+  return Math.round(Math.min(60_000, Math.max(500, sinceLast * 1.25)));
+}
+
 /** Everything the template needs for progress p (0..1). */
 export function progressRing(p) {
   const active = p * 360;
@@ -55,7 +67,7 @@ export function progressRing(p) {
     circle: ringPath(0),
     waving: amplitude > 0,
     // A full ring has no ends, so no gap either.
-    active: p >= 1 ? "none" : `${active.toFixed(2)} ${(360 - active).toFixed(2)}`,
+    active: p >= 1 ? "360 0" : `${active.toFixed(2)} ${(360 - active).toFixed(2)}`,
     track: rest > 0 ? { dash: `${rest.toFixed(2)} ${(360 - rest).toFixed(2)}`, offset: (-(active + GAP)).toFixed(2) } : null,
   };
 }
