@@ -227,7 +227,9 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
   render() {
     if (!this.hass || !this.config) return html``;
     const st = this._stateObj;
-    if (!st || this._isUnavailable(st)) {
+    // A solar inverter goes offline every night; the days it measured are still known.
+    const pastOnly = this._variant === "detail" && this._hist?.length > 0;
+    if (!st || (this._isUnavailable(st) && !pastOnly)) {
       return html`<ha-card><div class="rect-tile unavailable">
         <div class="header"><ha-icon icon=${this._icon("mdi:help-circle-outline")}></ha-icon><span>${this._name}</span></div>
         <div class="sub hint">${st ? this._fmtState() : t("entity_not_found", this.hass)}</div>
@@ -1416,7 +1418,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
 
   _detail() {
     const v = this._num(this._stateObj.state);
-    if (v == null) return this._plain();
+    if (v == null && !this._hist?.length) return this._plain();
     const days = this._num(this.config.days) ?? 7;
     const buckets = bucketDays(this._histSeries, { days, aggregate: this.config.aggregate || "delta" });
     const vmax = Math.max(...buckets.map((b) => Math.max(0, b.v)), 0);
@@ -1449,7 +1451,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
         <div class="detail-top">
           <div class="detail-primary">
             ${this._header("m3o:analytics")}
-            ${this._gaugeValueLine({ display: this._fmtNum(headline), unit: picked ? [this._unit, dayLabel(picked.t)].filter(Boolean).join(" · ") : this._unit })}
+            ${this._gaugeValueLine({ display: headline == null ? "-" : this._fmtNum(headline), unit: picked ? [this._unit, dayLabel(picked.t)].filter(Boolean).join(" · ") : this._unit })}
           </div>
           ${buckets.length
             ? html`<div class="detail-bars" style="--g-accent:${accent}">

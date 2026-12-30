@@ -1,14 +1,11 @@
 import { LitElement, html, nothing } from "lit";
-import { ActionMixin } from "../../utils/action-handler.js";
+import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { HeroShellMixin, heroShellStyles } from "./shell.js";
 import { OptimismBus } from "../../utils/optimism-bus.js";
 import { settledLockState, isLockBusy } from "../../utils/lock-state.js";
 import { t } from "../../utils/i18n.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { createCardsNow, loadCardHelpers } from "../../styles/shared.js";
-
-/** Holds the height of a line that has no text yet. */
-const BLANK = "\u00a0";
 
 /** Default "active" state per domain — the state that flips the hero to its
  *  accent pair and starts the burst turning. */
@@ -157,12 +154,6 @@ class MateriaHero extends HeroShellMixin(ActionMixin(LitElement)) {
     return v == null || v === "" ? null : v;
   }
 
-  /** A template Home Assistant has not answered yet. Its line is drawn empty
-   *  meanwhile: leaving it out makes the hero grow while the page opens. */
-  _pending(key, resolved) {
-    return this._isTemplate(this.config[key]) && this[resolved] === undefined;
-  }
-
   get _stateObj() {
     return this.hass?.states[this.config.entity];
   }
@@ -230,7 +221,7 @@ class MateriaHero extends HeroShellMixin(ActionMixin(LitElement)) {
     // Title defaults to the localized state ("Cleaning", "Charging").
     const title = predicted
       ? this._predictedLabel(predicted)
-      : this._pending("title", "_resolvedTitle")
+      : this._templatePending("title", "_resolvedTitle")
         ? BLANK
         : this._field("title", "_resolvedTitle")
         ?? (effSt ? (this.hass.formatEntityState?.(effSt) ?? effSt.state) : "—");
@@ -238,7 +229,7 @@ class MateriaHero extends HeroShellMixin(ActionMixin(LitElement)) {
     // Value defaults to the entity's own numeric state; a non-numeric state
     // simply leaves the big numeral out rather than printing a word at 108px.
     let value = this._field("value", "_resolvedValue");
-    const valuePending = this._pending("value", "_resolvedValue");
+    const valuePending = this._templatePending("value", "_resolvedValue");
     if (valuePending) value = BLANK;
     else if (value == null && st) {
       const n = this._num(st.state);
@@ -246,7 +237,7 @@ class MateriaHero extends HeroShellMixin(ActionMixin(LitElement)) {
     }
     const unit = valuePending ? null : this.config.unit ?? (value != null ? st?.attributes?.unit_of_measurement : null);
     const caption = this._field("caption", "_resolvedCaption");
-    const secondary = this._pending("secondary", "_resolvedSecondary")
+    const secondary = this._templatePending("secondary", "_resolvedSecondary")
       ? BLANK
       : this._field("secondary", "_resolvedSecondary");
 

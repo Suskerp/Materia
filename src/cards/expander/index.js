@@ -1,5 +1,5 @@
 import { LitElement, html, nothing } from "lit";
-import { ActionMixin } from "../../utils/action-handler.js";
+import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
 import { loadCardHelpers } from "../../styles/shared.js";
 import { t } from "../../utils/i18n.js";
@@ -225,9 +225,11 @@ class MateriaExpander extends DisabledMixin(ActionMixin(LitElement)) {
       st?.attributes.icon ||
       (hasEntity ? (on ? "mdi:toggle-switch" : "mdi:toggle-switch-off-outline") : "m3of:tune");
     const secondary = this.config.secondary
-      ? this._isTemplate(this.config.secondary)
-        ? this._resolvedSecondary
-        : this.config.secondary
+      ? this._templatePending("secondary", "_resolvedSecondary")
+        ? BLANK
+        : this._isTemplate(this.config.secondary)
+          ? this._resolvedSecondary
+          : this.config.secondary
       : st
         ? (this.hass.formatEntityState?.(st) ?? st.state)
         : "";

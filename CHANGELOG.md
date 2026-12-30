@@ -8,6 +8,17 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.96.1 — 2026-12-30
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- **Switch, expander, confirm and media**: a line with a template (`secondary`, `caption`, `eyebrow`, `subtitle`) keeps its height while Home Assistant works out the text, so a pop-up no longer jumps while it opens. A template that returns nothing still gives a card without that line.
+- **Glance tile: `detail`** keeps its bars while the entity is unavailable, such as a solar inverter at night.
+
 ## 0.96.0 — 2026-12-29
 
 ### Breaking changes

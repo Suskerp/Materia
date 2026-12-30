@@ -1,5 +1,5 @@
 import { LitElement, html, nothing } from "lit";
-import { ActionMixin } from "../../utils/action-handler.js";
+import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { DisabledMixin } from "../../utils/conditions.js";
 import { t } from "../../utils/i18n.js";
 import { OptimismBus } from "../../utils/optimism-bus.js";
@@ -124,6 +124,11 @@ class MateriaConfirm extends DisabledMixin(ActionMixin(LitElement)) {
     return typeof resolved === "string" ? resolved.trim() : resolved;
   }
 
+  /** A field with a line of its own, BLANK while its template is pending. */
+  _line(configKey, propKey) {
+    return this._templatePending(configKey, propKey) ? BLANK : this._field(configKey, propKey);
+  }
+
   get _stateObj() {
     return this.config?.entity ? this.hass?.states[this.config.entity] : null;
   }
@@ -211,10 +216,10 @@ class MateriaConfirm extends DisabledMixin(ActionMixin(LitElement)) {
     const handle = this.config.handle_color ?? "var(--md-sys-color-primary)";
     const handleInk = this.config.handle_color_on ?? "var(--md-sys-color-on-primary)";
 
-    const eyebrow = this._field("eyebrow", "_resolvedEyebrow");
+    const eyebrow = this._line("eyebrow", "_resolvedEyebrow");
     const caption = active
-      ? (this._field("active_caption", "_resolvedActiveCaption") ?? this._field("caption", "_resolvedCaption"))
-      : this._field("caption", "_resolvedCaption");
+      ? (this._line("active_caption", "_resolvedActiveCaption") ?? this._line("caption", "_resolvedCaption"))
+      : this._line("caption", "_resolvedCaption");
 
     const label = this._field("label", "_resolvedLabel") ?? t("cf_hold_to_confirm", this.hass);
 

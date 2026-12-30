@@ -33,6 +33,9 @@ const STATE_CHANGING_ACTIONS = new Set(["toggle", "perform-action", "call-servic
  *  exact same window the timer fires on — two numbers here WILL drift. */
 export const HOLD_MS = 500;
 
+/** What a line shows while its template is pending: it takes its height, not yet its words. */
+export const BLANK = "\u00a0";
+
 export const ActionMixin = (superClass) =>
   class extends superClass {
     /**
@@ -337,6 +340,12 @@ export const ActionMixin = (superClass) =>
           }
           return null;
         });
+    }
+
+    /** A template Home Assistant has not answered yet. Its line is drawn BLANK
+     *  meanwhile: leaving it out makes the card grow while a page or sheet opens. */
+    _templatePending(configKey, propKey) {
+      return this._isTemplate(this.config?.[configKey]) && this[propKey] === undefined;
     }
 
     /** Tear down all live template subscriptions (called on disconnect). */

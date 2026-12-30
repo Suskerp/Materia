@@ -79,3 +79,13 @@ test("a replacing navigate keeps the page behind the replaced entry", () => {
   ]);
   assert.deepEqual(navigateFrom(null, replace)[0].state, {});
 });
+
+test("a templated line is pending until Home Assistant answers, also with nothing", () => {
+  const card = new Harness();
+  card.config = { secondary: "{{ states('sensor.a') }}", caption: "plain" };
+  assert.equal(card._templatePending("secondary", "_resolvedSecondary"), true);
+  card._resolvedSecondary = "";
+  assert.equal(card._templatePending("secondary", "_resolvedSecondary"), false);
+  assert.equal(card._templatePending("caption", "_resolvedCaption"), false);
+  assert.ok(!card._templatePending("missing", "_resolvedMissing"));
+});

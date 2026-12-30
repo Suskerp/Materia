@@ -1,5 +1,5 @@
 import { LitElement, html } from "lit";
-import { ActionMixin } from "../../utils/action-handler.js";
+import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -80,7 +80,8 @@ class MateriaSwitch extends DisabledMixin(ActionMixin(LitElement)) {
     const name = this.config.name || st.attributes.friendly_name || this.config.entity;
     const icon = this.config.icon || st.attributes.icon || (on ? "mdi:toggle-switch" : "mdi:toggle-switch-off-outline");
     const secondary = this.config.secondary
-      ? (this._isTemplate(this.config.secondary) ? this._resolvedSecondary : this.config.secondary)
+      ? (this._templatePending("secondary", "_resolvedSecondary") ? BLANK
+        : this._isTemplate(this.config.secondary) ? this._resolvedSecondary : this.config.secondary)
       : (this.hass.formatEntityState?.(st) ?? st.state);
     const bg = this._isTemplate(this.config.color) ? (this._resolvedColor || "").trim() : this.config.color;
     const fg = this._isTemplate(this.config.color_on) ? (this._resolvedColorOn || "").trim() : this.config.color_on;

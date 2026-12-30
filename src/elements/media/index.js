@@ -1,6 +1,6 @@
 import "../shape-morph/index.js";
 import { LitElement, html, nothing } from "lit";
-import { ActionMixin } from "../../utils/action-handler.js";
+import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { styles } from "./styles.js";
 import { powerTransition,
   isLive,
@@ -297,6 +297,7 @@ class MateriaMedia extends ActionMixin(LitElement) {
 
   get _subtitle() {
     if (this.config.subtitle) {
+      if (this._templatePending("subtitle", "_resolvedSubtitle")) return BLANK;
       return this._isTemplate(this.config.subtitle) ? this._resolvedSubtitle : this.config.subtitle;
     }
     const a = this._stateObj?.attributes;
