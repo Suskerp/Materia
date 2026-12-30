@@ -8,6 +8,21 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.101.1 — 2026-12-30
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- A `size: large` pop-up stayed 640 px wide on a large screen. It now uses the width as well, up to 1200 px.
+- `materia-tabs` with `fill`: the selected tab grows again, as it does without buttons.
+
+### Changed
+
+- `materia-tabs`: a pressed tab in a horizontal bar widens and its neighbours give way, as in a button group.
+
 ## 0.101.0 — 2026-12-30
 
 ### Breaking changes

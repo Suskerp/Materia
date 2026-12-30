@@ -127,6 +127,7 @@ class MateriaSheet extends LitElement {
       @media (min-width: 840px) and (min-height: 480px) {
         :host([large]) .sheet {
           width: min(1200px, calc(100vw - 48px));
+          max-width: none;
           height: calc(100svh - 48px);
           max-height: none;
         }

@@ -184,6 +184,15 @@ export const styles = [
       min-width: 0;
     }
 
+    /* A pressed tab widens and its neighbours give way (the button group's 15%). */
+    :host([horizontal]:not([secondary])) .tab[data-pressed] {
+      flex-grow: 1.15;
+    }
+
+    :host([horizontal]:not([secondary])) .tab.on[data-pressed] {
+      flex-grow: 1.6;
+    }
+
     /* Buttons at the end of the bar: the tabs hug their labels, the free
        space goes between them and the buttons. */
     .bar {
@@ -198,7 +207,8 @@ export const styles = [
       margin-inline-end: auto;
     }
 
-    :host(:not([secondary])) .bar .tab {
+    :host(:not([secondary]):not([fill])) .bar .tab,
+    :host(:not([secondary]):not([fill])) .bar .tab[data-pressed] {
       flex: 0 1 auto;
       padding-inline: 20px;
     }
@@ -208,8 +218,9 @@ export const styles = [
       flex: 1;
     }
 
+    /* Only the shrink: the grow is the selected and pressed tab's animation. */
     :host([fill]:not([secondary])) .bar .tab {
-      flex: 1;
+      flex-shrink: 1;
     }
 
     /* materia-button's colour channels: the unselected tab's surface at rest
