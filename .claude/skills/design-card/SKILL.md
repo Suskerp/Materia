@@ -1,0 +1,225 @@
+---
+name: design-card
+description: Design, build or review a Materia card, card option, pop-up, editor or dashboard layout. Use before any visual change in this library, when asked for mock-ups or alternatives, when a card "looks off" (alignment, margins, size, colour, animation, jumping), and when deciding between a new card, a new option or plain configuration.
+---
+
+# Designing Materia cards
+
+These rules come from real reviews of real screens. Most were learned by
+shipping the opposite first.
+
+Values (colour roles, type, shape, motion, component sizes) are in
+[docs/M3_EXPRESSIVE.md](../../../docs/M3_EXPRESSIVE.md). What exists is in
+[docs/CARD_CATALOG.md](../../../docs/CARD_CATALOG.md). This skill does not
+repeat them.
+
+## 1. Find the smallest change
+
+Stop at the first step that works:
+
+1. **Configuration.** An existing card and option already do it.
+2. **A different existing card.** Three tall cards to pick one value is a
+   button group. A choice from a short list is a menu, not a pop-up.
+3. **A new option** on an existing card, named for what it does and not for
+   the device it was needed for.
+4. **A new card**, only when steps 1 to 3 fail. It is generic, driven by
+   configuration, and built from the shared elements.
+
+Never solve it with card-mod or styles from outside on a Materia card. It
+breaks when the inside of the card changes, and it restyles after the first
+paint, so the page jumps. If someone needs it, an option is missing. card-mod
+is for cards we do not control.
+
+Ask what the card means without this one device or integration. If the answer
+is "nothing", make the entity, attribute and labels configurable. Build only
+what is used today.
+
+## 2. Draw before you build
+
+For anything larger than a fix:
+
+- Make mock-ups first: two to four options that really differ, not one idea in
+  four colours. Recommend one.
+- Show them **in the page they will live in**, at phone width and at tablet
+  width, with real-looking values. A card alone on a white page hides problems.
+- Make the mock-up work: tap, drag, open. Include off, unavailable, loading,
+  the longest text and the largest number.
+- Leave out captions that explain the design. They end up in the product.
+- Build what was approved. Put the result next to the mock-up and compare
+  before you call it done. "Far from the design" is the most expensive review
+  comment there is.
+- Try it on mock entities, never on a device that does something.
+
+## 3. Follow the M3 Expressive spec
+
+The spec decides, not taste and not memory. Look it up **before** you draw, and
+again when you review.
+
+1. **Name the component.** Which M3 component is this? Find it in §11 of
+   M3_EXPRESSIVE, then read its part of §8. If M3 has none, say so and build
+   from the closest one.
+2. **Take every value from a token:** colour role, type style, corner, spring,
+   size, state layer. If no token fits, say that and give the reason in a
+   comment. Never improvise a number.
+3. **Do not trust the existing code as the spec.** §12 lists where Materia
+   differs. Do not copy those differences.
+4. **Not in our guide?** Check the official source (m3.material.io or the
+   androidx tokens) and add what you found to the guide. Do not guess.
+
+What goes wrong most often:
+
+- **Colour:** text on a filled surface uses the matching pair (`*-container`
+  with `on-*-container`). An accent colour at low opacity is not a container.
+- **Shape:** corners come from the scale. Pressed and selected change the
+  shape as the component says, not with a scale effect.
+- **Type:** every text is a style from the type scale. 18 px is not one.
+- **Motion:** spatial springs for shape and position, effects springs for
+  colour and opacity. No hand-written curves.
+- **Touch and focus:** targets of at least 48 by 48, also when the visual is
+  smaller, and a visible keyboard focus.
+- **Outdated parts:** no segmented button. Use a connected button group.
+
+When the owner's request and the spec disagree, say what the spec says and
+recommend one. Their choice wins. Record it as a divergence in §12.
+
+## 4. Layout
+
+- **One left edge, one right edge.** Inside a card, icons share a column, texts
+  share a column, and controls end on the same line. A row that loses its
+  background also loses the padding that belonged to that background.
+- **The card's outer edge is its own.** Neighbours in a section have the same
+  width, corners and inset. No wider, narrower or shifted card.
+- **No surface on the same surface.** A nested row is transparent or one step
+  up. Never a card in a card, never a stray white border.
+- **Separate cards, not one wrapped block.** Each part can then be moved,
+  edited and resized. Give a card its own pop-up instead of wrapping a page in
+  a host.
+- **Fixed height.** A card does not grow or shrink with its state, between
+  tracks, or when a tab changes. Tall content (a map, a long list) goes in a
+  drawer.
+- **Compact on a phone.** The main controls are visible without scrolling, and
+  a drawer never fills the screen so far that it cannot be closed.
+- When a fold opens at the bottom of the screen, scroll it into view.
+
+## 5. What a control promises
+
+| It does this | It looks like this |
+|---|---|
+| Opens in place | Chevron down, turns when open |
+| Opens a pop-up or page | Chevron right, or no chevron. Never down |
+| Picks one of 2 to 5 | Connected button group |
+| Picks one of more | Menu |
+| One option only | A button that acts at once, no menu |
+| On or off | Switch |
+| Steps with no known level | Minus and plus as icons |
+
+- One way per card: rows fold **or** open pop-ups, never a mix.
+- Something tappable must look tappable. Something not tappable must not react.
+- Disable what is not available now. Keep its place, so nothing shifts.
+- Prefer an icon when it is universal (play, volume, power). Use one or the
+  other, not both, when space is short. Give an icon-only button an
+  accessible name.
+- Prevent accidental touches: a swipe or a scroll that starts on a card must
+  never change a light or a temperature.
+- React at once (optimistic), then follow the device. If the command fails, go
+  back. Slow devices get a visible "turning on" state.
+
+## 6. Words
+
+- Labels, values and state words only. No helper sentences, no captions.
+- Say what it is. "Low battery: hall sensor", not "Battery" or a raw code.
+- No raw entity names, error codes or backend terms. Map them to words.
+- No em dashes. Short lines.
+- An unavailable or unknown value is a word at the size of a word, never at
+  the size of a number, and never shown as 0.
+- Drop a value that is cut off or says nothing ("none", a lone digit).
+
+### Translation (i18n)
+
+Every word Materia itself shows exists in English and Dutch, in the same
+change. That includes accessible names, error texts and "unavailable".
+
+- **What to translate:** state words and short labels the card needs when
+  nothing is configured. Test: would this text differ between two homes? Then
+  it is configuration, not a translation.
+- **The user's text wins and is never translated:**
+  `this.config.label ?? t("key", this.hass)`.
+- **Where:** text a card renders goes in `src/utils/i18n.js`, text only an
+  editor shows in `src/utils/i18n-editor.js`. A card that uses an editor key
+  shows the bare key on the dashboard.
+- **Language:** always the one from Home Assistant, by passing `this.hass`.
+  Never the browser's. Anything but Dutch falls back to English.
+- **Whole sentences with placeholders**, `t("starts_at", this.hass, { time })`.
+  Never glue translated pieces together: the word order differs. Both languages
+  have the same placeholders.
+- **Entity states:** `hass.formatEntityState()` first. Add our own words only
+  where Home Assistant has none, or where they are too long or too technical.
+- **Numbers, dates and times:** `Intl` or `toLocale…String` with the Home
+  Assistant language. No hand-made day names or decimal points.
+- **Dutch is Belgian Dutch**, written as people say it, not word for word from
+  English. Reuse the word another card already uses for the same thing.
+- **Room:** Dutch is often longer. Check the longest label in a narrow column.
+- **Search before you add a key.** Shared words such as "Cancel" and "Reset"
+  already exist, and a duplicate key silently replaces the first one.
+
+`npm run check` finds missing copies, unequal placeholders, unknown keys and
+fixed text in editors. It does not find fixed text in a card: search the
+template for loose words yourself, and look at the card in both languages.
+
+## 7. Colour and motion
+
+- Colour carries meaning: active, warning, more or less of something. An active
+  device must be visibly active. A page without any colour is dull; one with
+  colour everywhere is noise.
+- Use theme roles and container pairs. Never a hex value in an option. Prefer
+  solid colours to gradients. Check light **and** dark, and a harmonized theme.
+- Motion belongs to the finger: a press, a choice, a drag. Pop-ups open
+  quickly and do not bounce. Data that refreshes does not animate.
+- A loop has no visible seam and does not start again on every update. One
+  moving thing per card.
+- Values on a dial or slider follow the finger without lag, and a flick never
+  jumps to an extreme.
+
+## 8. Loading
+
+- Never show a wrong state first: no flash of "off", of default colours, or of
+  an alert that is about to be hidden.
+- A templated text keeps its line while the template loads: use
+  `_templatePending` and `BLANK`.
+- An image keeps its box while the next one loads. No blur or morph to hide it.
+- Hold short gaps in the data for a moment instead of flickering.
+
+## 9. The visual editor is part of the card
+
+An option without an editor field does not exist. Nobody should need YAML.
+
+- Every option, nested cards included, in English and Dutch.
+- Use pickers: entity, icon, colour, action, condition. No free text where a
+  choice exists, no code field, no backend names.
+- The common case first and short, the rest in closed groups.
+- The editor shows the value that is really in use. A switch that is on by
+  default shows on. Do not save a default that means "work it out".
+- Typing does not collapse a section or close a row. The preview shows the
+  part that is being edited.
+- If only some cards make sense in a slot, offer only those and refuse the
+  rest with a clear error. Do this only when the slot has one purpose; a
+  general stack may hold anything.
+- An empty card says how to start.
+
+## 10. Check it like a critic
+
+Look at real pictures of the result, not at the code:
+
+- [ ] Phone, tablet and a narrow column (about 236 px).
+- [ ] Light and dark.
+- [ ] English and Dutch.
+- [ ] On, off, unavailable, loading, longest text, decimals.
+- [ ] Next to the cards it will sit beside: edges, height, corners, colour.
+- [ ] Icon column, text column and right edge measured, not guessed.
+- [ ] First load: record the height before and after the templates arrive.
+- [ ] Tap, hold, quick double tap, swipe over it, keyboard focus.
+- [ ] The editor: add, change, save, open again.
+- [ ] The checklist in §10 of M3_EXPRESSIVE.
+
+Then ask: what would someone notice in the first two seconds? Fix that before
+you show it. If it could not be checked on a real screen, say so.

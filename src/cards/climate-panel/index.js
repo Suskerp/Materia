@@ -487,7 +487,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
 
   render() {
     if (!this.hass || !this.config) return html``;
-    if (!this._entity) return html`<ha-card class="panel">Unknown entity: ${this.config.entity}</ha-card>`;
+    if (!this._entity) return html`<ha-card class="panel">${t("entity_not_found_with_id", this.hass, { entity: this.config.entity })}</ha-card>`;
     const secs = this._accordionSections();
     const open = this._openSection ?? this._firstFold;
     // Mode sync via inherited CSS vars: every nested materia-switch picks up

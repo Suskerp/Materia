@@ -8,6 +8,21 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.98.1 — 2026-12-30
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- **Switch**: a row with `color: transparent` lines up with the subtitle headings in the same card, instead of keeping the padding of the background it no longer has.
+- **Switch and climate panel**: the message for an entity that does not exist follows the language of Home Assistant.
+
+### Documentation
+
+- A `design-card` skill for AI tools: how to design a card, follow the Material 3 Expressive spec, translate text and check the result.
+
 ## 0.98.0 — 2026-12-30
 
 ### Breaking changes

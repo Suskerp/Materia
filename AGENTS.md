@@ -23,6 +23,7 @@ docs, examples, code comments, tests and commit messages. Use generic names.
   docs-only changes, nothing needs to run.
 - Stage explicit paths, and `dist` as a directory (the editors chunk changes
   name). Never use `git add -A`.
+- No tool or assistant attribution in commits, tags, releases or pull requests.
 
 ## Releasing
 
@@ -38,25 +39,42 @@ docs, examples, code comments, tests and commit messages. Use generic names.
   `template: true` in its editor.
 - Text a card renders lives in `src/utils/i18n.js` (English and Dutch), text of
   the editors in `src/utils/i18n-editor.js`. A missing key shows its own name.
+  Never write fixed text in a template: add both languages in the same change,
+  use the language of Home Assistant, and let configured text win. The full
+  rules are in the `design-card` skill.
 - Never call a config key `disabled`: Home Assistant hides such a card.
 - Never put a backtick inside a `css` template, including in comments. It ends
   the template without an error.
 
 ## UI work
 
-- **Before any UI change, read §10–§12 of [docs/M3_EXPRESSIVE.md](docs/M3_EXPRESSIVE.md)** (checklist, Materia mapping, known divergences); use the rest as reference.
-  It covers colour roles, the type, shape and motion tokens, component specs
-  and the review checklist. Look a value up there or in the spec. Never
-  improvise one.
-- **Composable cards.** Build small parts that share tokens: one button, one
-  button group, one slider, reused everywhere. Add an option to an existing
-  card before you add a card. A new card must use the same tokens as its
-  neighbours, never its own.
-- **No explanatory small text in production UI.** Ship labels, values and state
-  words. Helper sentences, captions and hints do not belong in a card. Prose
-  belongs in the user's dashboard YAML.
-- **Calm, not bombastic.** Choose the smallest size that does the job. Use one
-  emphasized element per card, and expressive motion only where the user's
-  finger is. Large and XL sizes are for a single deliberate action.
+**Before any visual change, use the `design-card` skill**
+([.claude/skills/design-card/SKILL.md](.claude/skills/design-card/SKILL.md)).
+It holds the way of working and the layout and editor rules. **Then read §10–§12 of
+[docs/M3_EXPRESSIVE.md](docs/M3_EXPRESSIVE.md)** (checklist, Materia mapping,
+known divergences) and use the rest as reference. Look a value up there or in
+the spec. Never improvise one.
+
+What always holds:
+
+- **The M3 Expressive spec decides.** Name the M3 component, take every value
+  from a token, and report where you leave the spec and why. Existing code is
+  not proof of the spec.
+- **Composable and generic.** Configuration before an option, an option before
+  a new card. No card for one brand, device or integration. Build only what is
+  used now.
+- **No card-mod on Materia cards**, in examples or in advice. A missing option
+  is a feature to add.
+- **Every option has a visual editor field**, nested cards included, in English
+  and Dutch. Users never need YAML.
+- **Nothing moves by itself.** Same height in every state, while templates
+  load and when a tab changes.
+- **Everything lines up.** One icon column, one text column, one right edge.
+- **No explanatory small text.** Labels, values and state words. Prose belongs
+  in the user's dashboard. No em dashes in text a user sees.
+- **Calm, not bombastic.** The smallest size that does the job, one emphasized
+  element per card, expressive motion only where the user's finger is.
 - Use `--md-sys-motion-*` tokens (from `src/utils/motion.js`) for every
   transition, and respect `prefers-reduced-motion`.
+- **Look at it before you call it done**: phone and tablet width, light and
+  dark, on, off and unavailable, next to its neighbours.

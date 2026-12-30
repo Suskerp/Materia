@@ -62,6 +62,18 @@ export const styles = [
       flex-shrink: 0;
     }
 
+    /* No surface (color: transparent), so no inset for one: the metrics of a
+       subtitle heading, so both icons and both texts share a column. */
+    ha-card.row.bare {
+      gap: 10px;
+      min-height: 48px;
+      padding: 4px 6px;
+    }
+
+    .bare .r-icon {
+      --mdc-icon-size: 18px;
+    }
+
     .r-text {
       flex: 1;
       min-width: 0;

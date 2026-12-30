@@ -1,6 +1,7 @@
 import { LitElement, html } from "lit";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
+import { t } from "../../utils/i18n.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
@@ -15,6 +16,8 @@ import { PressController } from "../../utils/press.js";
  * Default secondary is the localized entity state. Tap toggles (domain-aware);
  * tap_action overrides.
  * flat: true drops the card chrome for nesting inside other cards.
+ * color: transparent removes the surface, and the inset that went with it: the
+ * row then lines up with a subtitle materia-heading in the same card.
  */
 class MateriaSwitch extends DisabledMixin(ActionMixin(LitElement)) {
   /** Holds the pressed shape on touch (see utils/press.js). */
@@ -74,7 +77,7 @@ class MateriaSwitch extends DisabledMixin(ActionMixin(LitElement)) {
   render() {
     if (!this.hass || !this.config) return html``;
     const st = this._stateObj;
-    if (!st) return html`<ha-card class="row off">Unknown entity: ${this.config.entity}</ha-card>`;
+    if (!st) return html`<ha-card class="row off">${t("entity_not_found_with_id", this.hass, { entity: this.config.entity })}</ha-card>`;
     const on = this._on;
     const unavailable = this._isUnavailable(st);
     const name = this.config.name || st.attributes.friendly_name || this.config.entity;
@@ -90,7 +93,7 @@ class MateriaSwitch extends DisabledMixin(ActionMixin(LitElement)) {
     const thumb = this._isTemplate(this.config.switch_color_on) ? (this._resolvedSwitchColorOn || "").trim() : this.config.switch_color_on;
     return html`
       <ha-card
-        class="row ${on ? "on" : "off"} ${bg ? "colored" : ""} ${this.config.flat ? "flat" : ""} ${unavailable ? "unavailable" : ""}"
+        class="row ${on ? "on" : "off"} ${bg ? "colored" : ""} ${bg === "transparent" ? "bare" : ""} ${this.config.flat ? "flat" : ""} ${unavailable ? "unavailable" : ""}"
         style="${bg ? `background:${bg};` : ""}${fg ? `color:${fg};` : ""}"
         @click=${this._tap}
       >
