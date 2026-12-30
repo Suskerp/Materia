@@ -8,6 +8,13 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## Unreleased
+
+### Documentation
+
+- A `build-materia-dashboard` skill for people who let an AI agent build their dashboard: what every card, colour and option is for, and when to send a feature request.
+- Example dashboard: the two expanders use `name` instead of `title`, which was ignored.
+
 ## 0.98.1 — 2026-12-30
 
 ### Breaking changes

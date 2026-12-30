@@ -886,7 +886,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | FAB / FAB menu | — | — | Rarely right on a dashboard (§8.4). |
 | Floating / docked toolbar | — | — | Compose from a standard button group if needed. |
 | Loading indicator (plain / contained) | — | — | `shapes.js` already has SoftBurst and the cookies. |
-| Linear progress, wavy | `materia-media-progress` | ≈ | Amplitude 2 / wavelength 32 (spec 3 / 40). Check the 10 %–95 % amplitude ramp. |
+| Linear progress, wavy | `materia-media-progress` | ≈ | Amplitude 2 / wavelength 32, player variant 3 / 36 (spec 3 / 40). Check the 10 %–95 % amplitude ramp. |
 | Circular progress, wavy | `materia-climate-panel` dial | ≈ | Bespoke dial, not the component. |
 | Determinate ring | glance-tile and select-hero rings, doorbell countdown | ≈ | glance-tile and select-hero use `pathLength="100"`. Check the doorbell ring before reusing it. |
 | Slider XS / S / M | `materia-slider` (primitive), `materia-level` | ✓ | Tokens cited in source. |
@@ -950,9 +950,8 @@ copying them. None was changed as part of writing this guide.
 8. **Radii off the scale.** The `materia-level` tile and the data-state
     placeholder use 24px. The `materia-level` control's "on" shape uses 18px.
     Neither is a token (nearest: 20 or 28, and 16).
-9. **Wavy media progress.** Amplitude 2 and wavelength 32 against the spec's
-    3 and 40. The code comment says "kept low per M3 spec", but the tokens say
-    3.
+9. **Wavy media progress.** The compact variant uses amplitude 2 and wavelength
+    32, the player variant 3 and 36. The spec has 3 and 40.
 
 ---
 

@@ -1,0 +1,155 @@
+# What every Materia card is for
+
+Types are written as `custom:materia-…`. Option tables are in the README of
+https://github.com/Suskerp/Materia. Cards without a table there are in
+`options.md`, next to this file.
+
+**Contents:** [Devices and rooms](#devices-and-rooms) ·
+[Choosing](#choosing) · [Acting](#acting) · [Readings](#readings) ·
+[Attention and status](#attention-and-status) · [Climate](#climate) ·
+[Schedules](#schedules) · [Weather](#weather) · [Media](#media) ·
+[Security](#security) · [Vacuum](#vacuum) · [Layout](#layout) ·
+[Old names](#old-names)
+
+## Devices and rooms
+
+| Card | Role | Use something else when |
+|---|---|---|
+| `materia-card` | One device, scene or link to a page. Finds the controls and colours by itself | It is one value of a choice: `materia-button-group` |
+| `materia-room` | A room entity that unfolds its devices | There is only one device: `materia-card` |
+| `materia-switch` | A row with a switch. Use several for a list | The device also has a level: `materia-card` or `materia-level` |
+| `materia-expander` | A row that folds open to show its settings, with or without a switch | The settings are always needed: put them on the page |
+| `materia-level` | A slider row for a dimmer, volume or number | It is a light tile: `materia-card` with `show_slider` |
+| `materia-checkbox` | A row to tick, with its own rule for "checked" | It switches a device: `materia-switch` |
+
+## Choosing
+
+| Card | Role | Use something else when |
+|---|---|---|
+| `materia-button-group` | Pick one of 2 to 5, always visible | More options, or long names: `materia-menu` |
+| `materia-menu` | Pick one of many, or a menu of switches | There are 2 or 3 short options |
+| `materia-chips` | Filters, one or several at once, wrapping | It is a single choice with a few options |
+| `materia-cards` | Selectable tiles with icons, such as rooms to clean | Text alone is enough: `materia-chips` |
+| `materia-bar-select` | An ordered level, such as fan speed | The options have no order |
+| `materia-select-hero` | A choice whose current option is the subject of the page | It is one setting among others |
+| `materia-time-input` | A time, a date or both, in an `input_datetime` | It has to repeat: a schedule card |
+
+## Acting
+
+| Card | Role | Use something else when |
+|---|---|---|
+| `materia-button` | One action | It shows a device state: `materia-card` |
+| `materia-split-button` | A main action with a menu of related ones | The actions are equal: a button group with `group: standard` |
+| `materia-confirm` | Hold or slide, for an action with consequences. Says what happens | The action is harmless: `materia-button` |
+
+## Readings
+
+| Card | Role | Use something else when |
+|---|---|---|
+| `materia-glance-tile` | One sensor. `variant` says how it is drawn, see below | Several values must be compared |
+| `materia-bars` | Values on one shared scale, with a status line | The units differ: `materia-list` |
+| `materia-list` | Plain rows of readings or text | One value matters most: a tile or hero |
+| `materia-hero` | The one state a page is about, large | It is not the subject of the page |
+| `materia-clock` | An analog clock, for a wall screen | |
+
+`materia-glance-tile` variants:
+
+| Question | Variant |
+|---|---|
+| What is it now? | `plain` (default choice), `percent`, `battery`, `temperature`, `power`, `energy`, `binary` |
+| Is it a good value within a range? | `bar`, `scale`, `ladder`, `ring`, `fill`, `zones` |
+| How did it change? | `spark`, `sparkline`, `weekbars`, `events` |
+| What is coming? | `forecast` |
+| Several facts about one subject | `detail`, `progress_summary` |
+
+`power` counts up to 3000 W unless `max` is set. Tiles that are compared need
+the same `max`. A gauge needs a real minimum and maximum. A history variant asks the recorder
+for data, so use a few per page.
+
+## Attention and status
+
+| Card | Role | Use something else when |
+|---|---|---|
+| `materia-attention` | Problems, only while they last, most urgent first. Has quick actions and "Later" | The information is always there: a reading |
+| `materia-badge` | State or link in the badge row of a view | It belongs in a section |
+| `materia-pill` | A small status with coloured ranges | It must be tapped often |
+
+## Climate
+
+| Card | Role | Use something else when |
+|---|---|---|
+| `materia-climate` | One thermostat, compact | It has zones, a schedule or many settings |
+| `materia-climate-panel` | A thermostat or humidity dial with settings sections | There are several rooms on one page: `materia-climate` for each |
+| `materia-humidifier` | A humidifier or dehumidifier | |
+
+## Schedules
+
+| Card | Role |
+|---|---|
+| `materia-weekly-scheduler` | A week of periods, for heating, lights or anything else |
+| `materia-schedule` | A one-time moment or window, or managing entries of the Scheduler component, which must be installed. The `datetime` variant works without it |
+
+## Weather
+
+Use `materia-weather-glance` on the home page and the others on a weather page.
+Do not put all of them on one page.
+
+| Card | Role |
+|---|---|
+| `materia-weather-glance` | Current weather in one row, with a warning if there is one |
+| `materia-weather-hero` | Current weather, large |
+| `materia-forecast-hourly`, `materia-forecast-daily` | The coming hours and days |
+| `materia-weather-metric` | One detail: wind, UV, pollen, sun and more |
+| `materia-alerts` | Weather warnings. Hidden when there are none |
+| `materia-weather`, `materia-weather-tile` | Compact alternatives |
+
+## Media
+
+Put the parts in one `materia-art-scope`. Inside it, they take the player and
+the colours from the scope.
+
+| Card | Role |
+|---|---|
+| `materia-art-scope` | Container: colours from the cover, and a wall-screen layout |
+| `materia-media-header` | Source, power, stations and volume |
+| `materia-media` | What is playing. `variant: player` for the large one |
+| `materia-media-progress` | Position in the track |
+| `materia-button-group` with `group: transport` or `toolbar` | Play and skip, or shuffle, repeat and volume |
+| `materia-volume` | Volume: `style` is `knob`, `arc` or `tap`. `tap` is easiest on a wall screen |
+| `materia-volume-ring` | A small button that opens the volume |
+| `materia-media-source` | Source button on its own |
+| `materia-tile-grid` | Pictures to tap, such as radio stations |
+
+## Security
+
+| Card | Role |
+|---|---|
+| `materia-alarm` | Alarm panel: hold to arm, with zones |
+| `materia-lock` | Slide or hold to lock and unlock |
+| `materia-doorbell` | Someone rings: open or ignore. Usually in a pop-up |
+
+## Vacuum
+
+`materia-vacuum-hero` shows state, progress and maintenance. Add
+`materia-cards` for rooms and `materia-bar-select` for suction or water.
+
+## Layout
+
+| Card | Role | Use something else when |
+|---|---|---|
+| `materia-heading` | A section title (`title`) or a smaller one inside a card (`subtitle`) | |
+| `materia-tabs` | Pages about the same subject. Keeps the height of the tallest | A tab holds something very tall: put that in a pop-up |
+| `materia-switcher` | One place, several cards, such as volume per zone | |
+| `materia-stack` | A row or column of cards inside a pop-up or tab | It is a page section: put the cards in the section |
+| `materia-panel-host` | Buttons that share named pop-ups | One card opens one pop-up: `tap_action` with `cards` |
+| `materia-toggle-chip` | A small switch, for example in the title of a pop-up | It is a row in a list: `materia-switch` |
+| `materia-spacer` | An exact gap | The gap repairs a wrong layout |
+
+## Old names
+
+Replace these when you see them; do not use them in new pages.
+
+| Old | Now |
+|---|---|
+| `materia-icon-row` | `materia-button-group` |
+| `materia-climate-scheduler` | `materia-weekly-scheduler` |

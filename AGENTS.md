@@ -46,6 +46,13 @@ docs, examples, code comments, tests and commit messages. Use generic names.
 - Never put a backtick inside a `css` template, including in comments. It ends
   the template without an error.
 
+## Skills
+
+- `.claude/skills/design-card`: for work on this library.
+- `skills/build-materia-dashboard`: for people who build a dashboard with
+  Materia. When you add, rename or remove a card or a shared option, update its
+  `references/`.
+
 ## UI work
 
 **Before any visual change, use the `design-card` skill**

@@ -59,6 +59,22 @@ url: /local/community/materia/materia.js
 type: module
 ```
 
+## Building with an AI agent
+
+Let an agent build your dashboard? Give it the
+[`build-materia-dashboard` skill](skills/build-materia-dashboard/SKILL.md). It explains what
+every card, colour and option is for, how to lay out a page, and why to send a feature
+request instead of using card-mod. For Claude Code:
+
+```bash
+for f in SKILL.md references/cards.md references/roles.md references/options.md; do
+  curl -fsSL --create-dirs -o ~/.claude/skills/build-materia-dashboard/$f \
+    https://raw.githubusercontent.com/Suskerp/Materia/main/skills/build-materia-dashboard/$f
+done
+```
+
+Other agents can read the same files as instructions. Still review what the agent changes.
+
 ## Custom Colors
 
 Materia expects a set of semantic custom-color tokens provided by the material-you-utilities setup. These are mapped to CSS custom properties such as `--md-sys-cust-color-light`, `--md-sys-cust-color-device-container`, etc.

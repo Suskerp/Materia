@@ -727,7 +727,7 @@ views:
           # The switch stays in view, its settings fold open
           - type: custom:materia-expander
             entity: automation.hallway_lights_off
-            title: Hallway lights
+            name: Hallway lights
             icon: mdi:lightbulb-auto-outline
             secondary: "Off after {{ states('input_number.hallway_off_delay') | int(0) }} min"
             grid_options: { columns: 12, rows: auto }
@@ -735,7 +735,7 @@ views:
               - { type: custom:materia-level, entity: input_number.hallway_off_delay, label: Turn off after, grid_options: { columns: 12, rows: auto } }
           - type: custom:materia-expander
             entity: automation.water_heater_off
-            title: Water heater
+            name: Water heater
             icon: mdi:water-boiler
             secondary: "Off at {{ states('input_datetime.water_heater_off')[:5] }}"
             grid_options: { columns: 12, rows: auto }

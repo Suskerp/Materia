@@ -1,6 +1,6 @@
 ---
 name: design-card
-description: Design, build or review a Materia card, card option, pop-up, editor or dashboard layout. Use before any visual change in this library, when asked for mock-ups or alternatives, when a card "looks off" (alignment, margins, size, colour, animation, jumping), and when deciding between a new card, a new option or plain configuration.
+description: Guides the design, build and review of Materia cards, card options, pop-ups and visual editors, following the Material 3 Expressive spec. Use before any visual change in this library, when making mock-ups or alternatives, when a card looks off (alignment, margins, size, colour, animation, jumping), when adding text that needs translation, and when deciding between a new card, a new option or plain configuration.
 ---
 
 # Designing Materia cards
@@ -10,19 +10,57 @@ shipping the opposite first.
 
 Values (colour roles, type, shape, motion, component sizes) are in
 [docs/M3_EXPRESSIVE.md](../../../docs/M3_EXPRESSIVE.md). What exists is in
-[docs/CARD_CATALOG.md](../../../docs/CARD_CATALOG.md). This skill does not
-repeat them.
+[cards.md](../../../skills/build-materia-dashboard/references/cards.md), every
+card with its role. This skill does not repeat them.
+
+Before you start, read §10 to §12 of M3_EXPRESSIVE. The repository is public:
+examples, mock-ups and tests use made-up homes, never a real one.
+
+## Steps
+
+Copy this list and tick it off.
+
+```
+- [ ] 1. Find the smallest change (section 1)
+- [ ] 2. Draw it and wait for a yes (section 2)
+- [ ] 3. Name the M3 component and look up its values (section 3)
+- [ ] 4. Build it, with its editor and both languages (sections 4 to 9)
+- [ ] 5. Look at pictures of the result and go through section 10
+- [ ] 6. Fix what you found, then repeat step 5 until nothing is left
+- [ ] 7. Update the README, the changelog and the `references/` of
+         build-materia-dashboard. Run `npm run check`
+```
+
+How much of it you need:
+
+| Change | Steps |
+|---|---|
+| Configuration only | 1, then the `build-materia-dashboard` skill |
+| Repair: it should already work or look like this | 1, 3 to 7 |
+| Small option or state, one obvious look | All. In step 2, describe it in a few lines |
+| New look, layout or card | All, with mock-ups |
+
+**Examples** of step 1:
+
+| Request | Wrong | Right |
+|---|---|---|
+| "Make these three cards for a mode smaller" | A compact card size | A button group: it is a choice |
+| "This row should not have a background" | card-mod | The `color` option, and fix its padding for everyone |
+| "A card for this brand of charger" | A card named after the brand | A generic card with configurable entities |
 
 ## 1. Find the smallest change
 
 Stop at the first step that works:
 
-1. **Configuration.** An existing card and option already do it.
+1. **Configuration.** An existing card and option already do it. A trick, such
+   as an empty template to hide a line, does not count.
 2. **A different existing card.** Three tall cards to pick one value is a
    button group. A choice from a short list is a menu, not a pop-up.
-3. **A new option** on an existing card, named for what it does and not for
-   the device it was needed for.
-4. **A new card**, only when steps 1 to 3 fail. It is generic, driven by
+3. **Better behaviour** of an existing card, when everyone would want it. No
+   option needed.
+4. **A new option** on an existing card, named for what it does and not for
+   the device it was needed for. Use the name other cards already have.
+5. **A new card**, only when all of these fail. It is generic, driven by
    configuration, and built from the shared elements.
 
 Never solve it with card-mod or styles from outside on a Materia card. It
@@ -36,10 +74,11 @@ what is used today.
 
 ## 2. Draw before you build
 
-For anything larger than a fix:
+**Stop here and ask.** Build only after a yes.
 
-- Make mock-ups first: two to four options that really differ, not one idea in
-  four colours. Recommend one.
+- For a new look: a working page with mock-ups, two to four options that really
+  differ, not one idea in four colours. Recommend one. Keep the page outside
+  the repository.
 - Show them **in the page they will live in**, at phone width and at tablet
   width, with real-looking values. A card alone on a white page hides problems.
 - Make the mock-up work: tap, drag, open. Include off, unavailable, loading,
@@ -56,15 +95,16 @@ The spec decides, not taste and not memory. Look it up **before** you draw, and
 again when you review.
 
 1. **Name the component.** Which M3 component is this? Find it in §11 of
-   M3_EXPRESSIVE, then read its part of §8. If M3 has none, say so and build
-   from the closest one.
+   M3_EXPRESSIVE, then read its part of §8 if it has one. If M3 has no such
+   component, say so and build from the closest one.
 2. **Take every value from a token:** colour role, type style, corner, spring,
    size, state layer. If no token fits, say that and give the reason in a
    comment. Never improvise a number.
 3. **Do not trust the existing code as the spec.** §12 lists where Materia
    differs. Do not copy those differences.
-4. **Not in our guide?** Check the official source (m3.material.io or the
-   androidx tokens) and add what you found to the guide. Do not guess.
+4. **Not in our guide?** Check the androidx tokens or another source listed in
+   §13, and add what you found to the guide. No access? Follow the nearest
+   Materia card, and report the value as not checked. Do not guess.
 
 What goes wrong most often:
 
@@ -95,8 +135,8 @@ recommend one. Their choice wins. Record it as a divergence in §12.
   edited and resized. Give a card its own pop-up instead of wrapping a page in
   a host.
 - **Fixed height.** A card does not grow or shrink with its state, between
-  tracks, or when a tab changes. Tall content (a map, a long list) goes in a
-  drawer.
+  tracks, or when a tab changes. If a state needs a word, put it in a place
+  that is always there. Tall content (a map, a long list) goes in a drawer.
 - **Compact on a phone.** The main controls are visible without scrolling, and
   a drawer never fills the screen so far that it cannot be closed.
 - When a fold opens at the bottom of the screen, scroll it into view.
@@ -180,7 +220,7 @@ template for loose words yourself, and look at the card in both languages.
 - Values on a dial or slider follow the finger without lag, and a flick never
   jumps to an extreme.
 
-## 8. Loading
+## 8. Loading and waiting
 
 - Never show a wrong state first: no flash of "off", of default colours, or of
   an alert that is about to be hidden.
@@ -188,6 +228,8 @@ template for loose words yourself, and look at the card in both languages.
   `_templatePending` and `BLANK`.
 - An image keeps its box while the next one loads. No blur or morph to hide it.
 - Hold short gaps in the data for a moment instead of flickering.
+- A device that is busy (buffering, starting, moving) says so in a place that
+  already exists, and only when it lasts. A quick change needs no word.
 
 ## 9. The visual editor is part of the card
 
