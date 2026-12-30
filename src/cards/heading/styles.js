@@ -24,6 +24,7 @@ export const styles = [
 
     .row.subtitle {
       padding-top: 8px;
+      padding-inline-start: var(--materia-row-inset, 6px);
     }
 
     .row.tappable {
@@ -75,6 +76,7 @@ export const styles = [
 
     .row.subtitle ha-icon {
       --mdc-icon-size: 18px;
+      margin-inline-end: calc(var(--materia-row-gap, 10px) - 10px);
     }
 
     .spacer {

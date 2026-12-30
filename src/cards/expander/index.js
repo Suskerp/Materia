@@ -1,4 +1,4 @@
-import { LitElement, html, nothing } from "lit";
+import { LitElement, html, svg, nothing } from "lit";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
 import { loadCardHelpers } from "../../styles/shared.js";
@@ -8,6 +8,7 @@ import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
 import { motionTiming } from "../../utils/motion.js";
 import { followFold } from "../../utils/follow-fold.js";
+import { progressRing, progressValue } from "../../utils/progress-ring.js";
 
 /**
  * Disclosure container (materia-expander): a materia-switch row that opens.
@@ -24,7 +25,9 @@ import { followFold } from "../../utils/follow-fold.js";
  * header that folds). name, icon, secondary, color, color_on, switch_color and
  * switch_color_on behave exactly as materia-switch's, secondary and the colors
  * templatable, and so is icon. size: large makes the header as tall as a
- * materia-card, for a drawer between navigation rows. flat: true drops the chrome for nesting.
+ * materia-card, for a drawer between navigation rows. progress (a percentage:
+ * sensor, number or template) draws a ring around the icon, in progress_color.
+ * flat: true drops the chrome for nesting.
  *
  * Tapping the header toggles the door; tapping the switch toggles the entity
  * and stops there (a thumb aiming at the switch must never also open the row).
@@ -50,6 +53,8 @@ class MateriaExpander extends DisabledMixin(ActionMixin(LitElement)) {
     _resolvedColorOn: { state: true },
     _resolvedSwitchColor: { state: true },
     _resolvedSwitchColorOn: { state: true },
+    _resolvedProgress: { state: true },
+    _resolvedProgressColor: { state: true },
   };
 
   static styles = [styles, disabledConditionStyles];
@@ -166,6 +171,8 @@ class MateriaExpander extends DisabledMixin(ActionMixin(LitElement)) {
       this._resolveField("color_on", "_resolvedColorOn");
       this._resolveField("switch_color", "_resolvedSwitchColor");
       this._resolveField("switch_color_on", "_resolvedSwitchColorOn");
+      this._resolveField("progress", "_resolvedProgress");
+      this._resolveField("progress_color", "_resolvedProgressColor");
       // Children are fed even while collapsed, so opening the row never
       // reveals a card showing yesterday's state for a frame.
       if (this._cards) for (const el of this._cards) el.hass = this.hass;
@@ -188,6 +195,25 @@ class MateriaExpander extends DisabledMixin(ActionMixin(LitElement)) {
   /** `collapsible: false`: a grouped card whose cards always show (no chevron, no fold). */
   get _alwaysOpen() {
     return this.config?.collapsible === false;
+  }
+
+  /** 0..1, or null for no ring. `progress` is a percentage: a sensor, a number or a template. */
+  get _progress() {
+    const raw = this.config?.progress;
+    if (this._isTemplate(raw)) return progressValue(this._resolvedProgress);
+    return progressValue(this.hass?.states[raw]?.state ?? raw);
+  }
+
+  _renderRing(p) {
+    const ring = progressRing(p);
+    return html`<svg class="ring" viewBox="0 0 48 48" aria-hidden="true">
+      ${ring.track
+        ? svg`<path class="ring-track" pathLength="360" d=${ring.circle}
+            stroke-dasharray=${ring.track.dash} stroke-dashoffset=${ring.track.offset}></path>`
+        : nothing}
+      <path class="ring-active ${ring.waving ? "waving" : ""}" pathLength="360" d=${ring.path}
+        stroke-dasharray=${ring.active}></path>
+    </svg>`;
   }
 
   _toggleOpen() {
@@ -252,22 +278,32 @@ class MateriaExpander extends DisabledMixin(ActionMixin(LitElement)) {
     const hasBody = this._cardConfigs().length > 0;
     const open = hasBody && (this._isOpen || this._alwaysOpen);
     const foldable = hasBody && !this._alwaysOpen;
+    const progress = this._progress;
+    const accent = this._isTemplate(this.config.progress_color)
+      ? (this._resolvedProgressColor || "").trim()
+      : this.config.progress_color;
+    const label = progress === null
+      ? name
+      : `${name}, ${new Intl.NumberFormat(this.hass.locale?.language || this.hass.language, { style: "percent" }).format(progress)}`;
 
     return html`
       <ha-card
-        class="row exp ${tone} ${open ? "open" : ""} ${bg ? "colored" : ""} ${this.config.flat ? "flat" : ""} ${this.config.size === "large" ? "large" : ""} ${unavailable ? "unavailable" : ""}"
-        style="${bg ? `background:${bg};` : ""}${fg ? `color:${fg};` : ""}"
+        class="row exp ${tone} ${open ? "open" : ""} ${bg ? "colored" : ""} ${progress === null ? "" : "has-progress"} ${this.config.flat ? "flat" : ""} ${this.config.size === "large" ? "large" : ""} ${unavailable ? "unavailable" : ""}"
+        style="${bg ? `background:${bg};` : ""}${fg ? `color:${fg};` : ""}${accent ? `--exp-progress:${accent};` : ""}"
       >
         <div class="head">
           <button
             type="button"
             class="disclosure"
             aria-expanded=${foldable ? (open ? "true" : "false") : nothing}
-            aria-label=${foldable ? `${name}: ${t(open ? "expander_collapse" : "expander_expand", this.hass)}` : name}
+            aria-label=${foldable ? `${label}: ${t(open ? "expander_collapse" : "expander_expand", this.hass)}` : label}
             ?disabled=${!foldable}
             @click=${this._toggleOpen}
           >
-            <ha-icon class="r-icon" .icon=${icon}></ha-icon>
+            <span class="lead">
+              ${progress === null ? nothing : this._renderRing(progress)}
+              <ha-icon class="r-icon" .icon=${icon}></ha-icon>
+            </span>
             <span class="r-text">
               <span class="r-name">${name}</span>
               ${secondary ? html`<span class="r-sub">${secondary}</span>` : ""}

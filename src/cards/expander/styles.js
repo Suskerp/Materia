@@ -1,5 +1,6 @@
-import { css } from "lit";
+import { css, unsafeCSS } from "lit";
 import { styles as switchStyles } from "../switch/styles.js";
+import { WAVE_DEGREES } from "../../utils/progress-ring.js";
 
 /* Deliberately BUILT ON materia-switch's stylesheet rather than a copy of it.
    An expander is a switch row that happens to open, so a column mixing the two
@@ -107,6 +108,77 @@ export const styles = [
       height: 24px;
     }
 
+    /* The ring lies around the icon without taking room, so a row does not
+       shift when something starts or ends. */
+    .lead {
+      position: relative;
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 22px;
+      height: 22px;
+    }
+
+    .large .lead {
+      width: 24px;
+      height: 24px;
+    }
+
+    .ring {
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: 36px;
+      height: 36px;
+      translate: -50% -50%;
+      overflow: visible;
+      fill: none;
+      stroke-width: 5.33; /* 4px at this size, like 4.36 below */
+      stroke-linecap: round;
+      pointer-events: none;
+    }
+
+    .large .ring {
+      /* The spec size is 48. 44 keeps the icon in the column of the cards
+         around it, with room to the edge and to the text. */
+      width: 44px;
+      height: 44px;
+      stroke-width: 4.36;
+    }
+
+    .has-progress .r-icon {
+      --mdc-icon-size: 16px;
+      color: var(--exp-progress, var(--md-sys-color-primary, var(--primary-color)));
+    }
+
+    .large.has-progress .r-icon {
+      --mdc-icon-size: 20px;
+    }
+
+    .ring-track {
+      stroke: color-mix(in srgb, var(--exp-progress, var(--md-sys-color-primary, var(--primary-color))) 30%, transparent);
+    }
+
+    .ring-active {
+      stroke: var(--exp-progress, var(--md-sys-color-primary, var(--primary-color)));
+      transform-origin: 24px 24px;
+    }
+
+    .ring-active,
+    .ring-track {
+      transition: stroke-dasharray var(--md-sys-motion-standard-default-spatial);
+    }
+
+    .ring-active.waving {
+      animation: exp-wave 1.6s linear infinite;
+    }
+
+    @keyframes exp-wave {
+      to {
+        transform: rotate(${unsafeCSS(WAVE_DEGREES)}deg);
+        stroke-dashoffset: ${unsafeCSS(WAVE_DEGREES)};
+      }
+    }
+
     .chev {
       --mdc-icon-size: 20px;
       flex-shrink: 0;
@@ -157,6 +229,13 @@ export const styles = [
       flex-direction: column;
       gap: 8px;
       padding: 0 12px 12px;
+    }
+
+    /* Rows without a surface line up with the large header: icon under icon,
+       text under text. */
+    .large .body {
+      --materia-row-inset: 8px;
+      --materia-row-gap: 22px;
     }
 
     /* Hairline drawn from currentColor so it survives a templated row color
@@ -216,8 +295,14 @@ export const styles = [
       .m3-switch,
       .m3-switch i,
       ha-card.row.exp,
+      .ring-active,
+      .ring-track,
       .fold {
         transition: none;
+      }
+
+      .ring-active.waving {
+        animation: none;
       }
     }
     .m3-switch:not(.on):active i,

@@ -887,6 +887,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Floating / docked toolbar | — | — | Compose from a standard button group if needed. |
 | Loading indicator (plain / contained) | — | — | `shapes.js` already has SoftBurst and the cookies. |
 | Linear progress, wavy | `materia-media-progress` | ≈ | Amplitude 2 / wavelength 32, player variant 3 / 36 (spec 3 / 40). Check the 10 %–95 % amplitude ramp. |
+| Circular progress, wavy | `materia-expander` `progress` | ≈ | 44 across in a large row and 36 in a normal one (spec 48), so the icon keeps its column. |
 | Circular progress, wavy | `materia-climate-panel` dial | ≈ | Bespoke dial, not the component. |
 | Determinate ring | glance-tile and select-hero rings, doorbell countdown | ≈ | glance-tile and select-hero use `pathLength="100"`. Check the doorbell ring before reusing it. |
 | Slider XS / S / M | `materia-slider` (primitive), `materia-level` | ✓ | Tokens cited in source. |

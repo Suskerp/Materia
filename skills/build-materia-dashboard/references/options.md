@@ -12,7 +12,7 @@ others have `name`.
 
 | Card | Options |
 |---|---|
-| `materia-expander` | `entity` (optional, gives a switch), `name` T (needed without `entity`), `icon` T, `secondary` T, `cards`, `expanded`, `collapsible`, `show_switch`, `size: large`, `flat`, `color` T, `color_on` T, `switch_color` T, `switch_color_on` T, `tap_action` (of the switch) |
+| `materia-expander` | `entity` (optional, gives a switch), `name` T (needed without `entity`), `icon` T, `secondary` T, `progress` T (a percentage: sensor or number, a ring around the icon), `progress_color` T, `cards`, `expanded`, `collapsible`, `show_switch`, `size: large`, `flat`, `color` T, `color_on` T, `switch_color` T, `switch_color_on` T, `tap_action` (of the switch) |
 | `materia-level` | `entity`, `label` T, `icon` T, `attribute`, `min`, `max`, `max_entity`, `step`, `unit`, `variant`, `slider_size`, `hide_stops`, `color` T, `color_on` T, `slider_color` T, `slider_track_color` T, `control_entity`, `control_icon`, `control_label`, `control_action` (a button at the end) |
 | `materia-bars` | `rows` (each `entity`, `label`, `unit`, `color`, `max`), `eyebrow`, `meta`, `status`, `footnote`, `precision`, `auto_unit` (W or kW, Wh or kWh, by the size of the number), `ramp`, `background`, `background_on` |
 | `materia-hero` | `entity`, `name`, `title`, `value`, `unit` T, `caption`, `secondary`, `icon`, `active_state`, `burst`, `color`, `color_on`, `active_color`, `active_color_on`, `tap_action` |

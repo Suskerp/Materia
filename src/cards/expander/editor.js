@@ -50,6 +50,12 @@ export class MateriaExpanderEditor extends SmartEditorBase {
           },
           { name: "icon", template: true, selector: { icon: {} }, context: { icon_entity: "entity" } },
           { name: "secondary", label: "e_second_text_templa", template: true, selector: { text: {} } },
+          {
+            name: "progress",
+            label: "ed_expander_progress",
+            template: true,
+            selector: { entity: { filter: { domain: ["sensor", "number", "input_number"] } } },
+          },
         ],
       },
       {
@@ -77,6 +83,7 @@ export class MateriaExpanderEditor extends SmartEditorBase {
           ] } } },
           { name: "color", label: "e_row_color_escala", color: true, template: true, selector: { text: {} } },
           { name: "color_on", label: "e_text_icon_color", color: true, template: true, selector: { text: {} } },
+          { name: "progress_color", label: "ed_expander_progress_color", color: true, template: true, selector: { text: {} } },
           { name: "switch_color", label: "e_switch_track_color", color: true, template: true, selector: { text: {} } },
           { name: "switch_color_on", label: "e_switch_thumb_color", color: true, template: true, selector: { text: {} } },
         ],

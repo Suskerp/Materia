@@ -140,7 +140,7 @@ Every type is used in the [example dashboard](docs/examples/dashboard.yaml). Lin
 |---|---|---|
 | **Everyday** | [`materia-card`](#materia-card) | Universal entity, navigation and action card |
 |  | [`materia-room`](#materia-room) | Entity card that unfolds a grid of cards |
-|  | `materia-expander` | Switch row whose settings fold open; `size: large` makes it as tall as a `materia-card` |
+|  | `materia-expander` | Switch row whose settings fold open; `size: large` makes it as tall as a `materia-card`, `progress` draws a wavy progress ring around the icon |
 |  | [`materia-switch`](#materia-switch) | Toggle row with an M3 switch |
 |  | `materia-level` | Slider row for volumes, dimmers, number helpers |
 |  | [`materia-list`](#materia-list) | Entity readings and lines of text |

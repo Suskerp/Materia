@@ -8,6 +8,20 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.102.0 — 2026-12-30
+
+### Breaking changes
+
+None.
+
+### Added
+
+- `materia-expander`: `progress` draws a ring around the icon that fills up, with a moving wave while it runs. It takes a sensor, a number or a template with a percentage. `progress_color` sets its colour. At 100 % the ring is closed and still.
+
+### Fixed
+
+- `materia-expander` with `size: large`: switch rows without a background and subtitles inside it line up with the icon and the text of the header.
+
 ## 0.101.2 — 2026-12-30
 
 ### Breaking changes

@@ -65,9 +65,9 @@ export const styles = [
     /* No surface (color: transparent), so no inset for one: the metrics of a
        subtitle heading, so both icons and both texts share a column. */
     ha-card.row.bare {
-      gap: 10px;
+      gap: var(--materia-row-gap, 10px);
       min-height: 48px;
-      padding: 4px 6px;
+      padding: 4px 6px 4px var(--materia-row-inset, 6px);
     }
 
     .bare .r-icon {

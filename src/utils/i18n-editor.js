@@ -1054,6 +1054,8 @@ export const EDITOR_STRINGS = {
   ed_glance_hide_quiet: { en: "Hide values that say nothing (no pollen, no rain, UV 0)", nl: "Verberg waarden zonder nieuws (geen pollen, geen regen, UV 0)" },
   ed_glance_alerts_entity: { en: "Weather warnings (shown on the second line while active)", nl: "Weerwaarschuwingen (op de tweede regel zolang actief)" },
   ed_expander_collapsible: { en: "Can be folded (off: its cards always show)", nl: "Inklapbaar (uit: de kaarten zijn altijd zichtbaar)" },
+  ed_expander_progress: { en: "Progress ring around the icon (%)", nl: "Voortgangsring rond het icoon (%)" },
+  ed_expander_progress_color: { en: "Progress ring color", nl: "Kleur van de voortgangsring" },
   ed_time_short_date: { en: "Short date (18/12 20:30)", nl: "Korte datum (18/12 20:30)" },
   ed_time_clearable: { en: "Clear button for a date & time", nl: "Wisknop voor een datum en tijd" },
   ed_alerts_entity: { en: "Warnings entity (e.g. the KMI warning sensor)", nl: "Waarschuwingsentiteit (bv. de KMI-waarschuwingssensor)" },
