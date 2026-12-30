@@ -98,6 +98,10 @@ export const styles = [
       --th-padding: clamp(4px, 2cqi, 9px) clamp(12px, 5cqi, 24px) 2px;
     }
 
+    materia-climate-dial.large {
+      --th-padding: 9px 8px 2px;
+    }
+
     /* Menu-style section: the seg provides the group silhouette, the embedded
        materia-menu goes transparent inside it. NO extra padding — the
        trigger's own 18px inset already matches the accordion bars. */

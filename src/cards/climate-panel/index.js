@@ -500,12 +500,14 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
     return html`
       <ha-card class="panel" style=${sync ? `--ms-track:${sync[0]};--ms-thumb:${sync[1]};` : ""}>
         <materia-climate-dial
+          class=${this.config.dial_size === "large" ? "large" : nothing}
           .hass=${this.hass}
           .config=${{
             entity: this.config.entity,
             show_modes: false,
             wave: this.config.wave ?? "auto",
             steppers: this.config.steppers ?? "side",
+            dial_size: this.config.dial_size,
             ...(this.config.step != null ? { step: this.config.step } : {}),
             ...(this.config.min_temp != null ? { min_temp: this.config.min_temp } : {}),
             ...(this.config.max_temp != null ? { max_temp: this.config.max_temp } : {}),

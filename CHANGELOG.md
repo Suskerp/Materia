@@ -8,6 +8,22 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.98.0 — 2026-12-30
+
+### Breaking changes
+
+None.
+
+### Added
+
+- **Expander: `size: large`** makes the row as tall as a `materia-card`, with the same corners and icon size. Its `icon` takes a template.
+- **Climate panel: `dial_size: large`** lets the dial fill its width, for a wall panel.
+
+### Fixed
+
+- **Climate**: "Unavailable" is shown at the size of a word instead of a temperature, and "Off" is centred. Both follow the language of Home Assistant.
+- **Expander, heading and card**: a `name`, `secondary` or `subtitle` with a template keeps its place while Home Assistant works out the text, so rows no longer jump while a page loads.
+
 ## 0.97.0 — 2026-12-30
 
 ### Breaking changes

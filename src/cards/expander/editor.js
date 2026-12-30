@@ -16,7 +16,7 @@ export class MateriaExpanderEditor extends SmartEditorBase {
    *  key arrives undefined, ha-form draws the switch off, and merely opening
    *  and saving the editor would silently write show_switch: false. */
   _formData() {
-    return { collapsible: true, expanded: false, show_switch: true, flat: false, ...this._config };
+    return { collapsible: true, expanded: false, show_switch: true, flat: false, size: "default", ...this._config };
   }
 
   /** The name field is only required while there is no entity to borrow a
@@ -48,7 +48,7 @@ export class MateriaExpanderEditor extends SmartEditorBase {
             template: true,
             selector: { text: {} },
           },
-          { name: "icon", selector: { icon: {} }, context: { icon_entity: "entity" } },
+          { name: "icon", template: true, selector: { icon: {} }, context: { icon_entity: "entity" } },
           { name: "secondary", label: "e_second_text_templa", template: true, selector: { text: {} } },
         ],
       },
@@ -71,6 +71,10 @@ export class MateriaExpanderEditor extends SmartEditorBase {
         title: "e_appearance",
         icon: "mdi:palette-outline",
         fields: [
+          { name: "size", selector: { select: { mode: "dropdown", options: [
+            { value: "default", label: "e_default" },
+            { value: "large", label: "e_large" },
+          ] } } },
           { name: "color", label: "e_row_color_escala", color: true, template: true, selector: { text: {} } },
           { name: "color_on", label: "e_text_icon_color", color: true, template: true, selector: { text: {} } },
           { name: "switch_color", label: "e_switch_track_color", color: true, template: true, selector: { text: {} } },

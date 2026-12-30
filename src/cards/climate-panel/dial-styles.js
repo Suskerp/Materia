@@ -165,6 +165,15 @@ export const styles = [
       width: min(72%, 300px);
     }
 
+    /* dial_size: large: the dial takes the width it is given, for a wall panel. */
+    .dial-row.large .dial-wrap {
+      width: 100%;
+    }
+
+    .dial-row.side.large .dial-wrap {
+      width: 75%;
+    }
+
     /* M3 Expressive connected pair: outer corners pill, inner corners small
        (the connected-group silhouette). Pressing a segment EXPANDS it while
        its neighbor compresses (animated flex-grow) and its shape morphs to a

@@ -867,6 +867,7 @@ export const EDITOR_STRINGS = {
   e_item_n: { en: "Item {n}", nl: "Item {n}" },
   e_sections_sub: { en: "Sections and menus below the mode group", nl: "Secties en menu's onder de modusgroep" },
   e_menu: { en: "Menu", nl: "Menu" },
+  ed_cp_dial_size: { en: "Dial size", nl: "Grootte van de draaiknop" },
   ed_cp_section_mode: { en: "Sections open", nl: "Secties openen" },
   ed_cp_mode_fold: { en: "Folded out in the card", nl: "Uitgeklapt in de kaart" },
   ed_cp_mode_link: { en: "In a pop-up", nl: "In een pop-up" },

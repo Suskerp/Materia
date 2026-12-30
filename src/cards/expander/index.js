@@ -23,7 +23,8 @@ import { followFold } from "../../utils/follow-fold.js";
  * drives the row's tone; without one it is a plain titled drawer (a section
  * header that folds). name, icon, secondary, color, color_on, switch_color and
  * switch_color_on behave exactly as materia-switch's, secondary and the colors
- * templatable. flat: true drops the chrome for nesting.
+ * templatable, and so is icon. size: large makes the header as tall as a
+ * materia-card, for a drawer between navigation rows. flat: true drops the chrome for nesting.
  *
  * Tapping the header toggles the door; tapping the switch toggles the entity
  * and stops there (a thumb aiming at the switch must never also open the row).
@@ -43,6 +44,7 @@ class MateriaExpander extends DisabledMixin(ActionMixin(LitElement)) {
     preview: { type: Boolean },
     _cards: { state: true },
     _resolvedName: { state: true },
+    _resolvedIcon: { state: true },
     _resolvedSecondary: { state: true },
     _resolvedColor: { state: true },
     _resolvedColorOn: { state: true },
@@ -158,6 +160,7 @@ class MateriaExpander extends DisabledMixin(ActionMixin(LitElement)) {
       // name printed literal Jinja on the dashboard. The inconsistency was the
       // bug, not the template.
       this._resolveField("name", "_resolvedName");
+      this._resolveField("icon", "_resolvedIcon");
       this._resolveField("secondary", "_resolvedSecondary");
       this._resolveField("color", "_resolvedColor");
       this._resolveField("color_on", "_resolvedColorOn");
@@ -216,12 +219,12 @@ class MateriaExpander extends DisabledMixin(ActionMixin(LitElement)) {
 
     const on = hasEntity && this._on;
     const unavailable = hasEntity && this._isUnavailable(st);
-    const name =
+    const name = this._templatePending("name", "_resolvedName") ? BLANK :
       (this._isTemplate(this.config.name) ? this._resolvedName : this.config.name) ||
       st?.attributes.friendly_name ||
       this.config.entity;
-    const icon =
-      this.config.icon ||
+    const icon = this._templatePending("icon", "_resolvedIcon") ? "" :
+      (this._isTemplate(this.config.icon) ? this._resolvedIcon : this.config.icon) ||
       st?.attributes.icon ||
       (hasEntity ? (on ? "mdi:toggle-switch" : "mdi:toggle-switch-off-outline") : "m3of:tune");
     const secondary = this.config.secondary
@@ -252,7 +255,7 @@ class MateriaExpander extends DisabledMixin(ActionMixin(LitElement)) {
 
     return html`
       <ha-card
-        class="row exp ${tone} ${open ? "open" : ""} ${bg ? "colored" : ""} ${this.config.flat ? "flat" : ""} ${unavailable ? "unavailable" : ""}"
+        class="row exp ${tone} ${open ? "open" : ""} ${bg ? "colored" : ""} ${this.config.flat ? "flat" : ""} ${this.config.size === "large" ? "large" : ""} ${unavailable ? "unavailable" : ""}"
         style="${bg ? `background:${bg};` : ""}${fg ? `color:${fg};` : ""}"
       >
         <div class="head">

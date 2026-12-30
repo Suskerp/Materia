@@ -87,6 +87,26 @@ export const styles = [
       opacity: 1;
     }
 
+    /* size: large: the metrics of a materia-card row, open or closed. */
+    ha-card.row.exp.large {
+      border-radius: 28px;
+    }
+
+    .large .head {
+      min-height: 88px;
+    }
+
+    .large .disclosure {
+      gap: 19px;
+      padding: 12px 12px 12px 17px;
+    }
+
+    .large .r-icon {
+      --mdc-icon-size: 24px;
+      width: 24px;
+      height: 24px;
+    }
+
     .chev {
       --mdc-icon-size: 20px;
       flex-shrink: 0;

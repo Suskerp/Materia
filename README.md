@@ -124,7 +124,7 @@ Every type is used in the [example dashboard](docs/examples/dashboard.yaml). Lin
 |---|---|---|
 | **Everyday** | [`materia-card`](#materia-card) | Universal entity, navigation and action card |
 |  | [`materia-room`](#materia-room) | Entity card that unfolds a grid of cards |
-|  | `materia-expander` | Switch row whose settings fold open |
+|  | `materia-expander` | Switch row whose settings fold open; `size: large` makes it as tall as a `materia-card` |
 |  | [`materia-switch`](#materia-switch) | Toggle row with an M3 switch |
 |  | `materia-level` | Slider row for volumes, dimmers, number helpers |
 |  | [`materia-list`](#materia-list) | Entity readings and lines of text |
@@ -595,6 +595,7 @@ sections:
 | `min_temp` / `max_temp` | number | entity | Temperature dial scale |
 | `min_humidity` / `max_humidity` | number | entity | Humidity dial scale |
 | `steppers` | `side` \| `below` | `side` | Stepper placement |
+| `dial_size` | `default` \| `large` | `default` | `large` lets the dial fill its width, for a wall panel |
 | `wave` | `auto` \| `always` \| `never` | `auto` | Dial wave animation |
 
 A section holds cards for settings only: `materia-switch`, `-level`, `-time-input`, `-button-group`, `-bar-select`, `-chips`, `-menu`, `-checkbox`, `-button`, `-split-button`, `-toggle-chip`, `-heading`, `-spacer`, `-schedule`, `-weekly-scheduler`, and Home Assistant's `heading`. `conditional` and `materia-stack` are fine around those. Any other card, such as `materia-card`, shows an error; for a choice between options use a button group or a menu row.

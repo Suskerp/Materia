@@ -69,11 +69,24 @@ export const styles = css`
     opacity: 0.7;
   }
 
+  .center-side[hidden] {
+    display: none;
+  }
+
+  /* No reading: a state word at headline-medium, not at the size of a number. */
+  .temp.word {
+    min-width: 0;
+    font-size: 28px;
+    font-weight: 400;
+    line-height: 36px;
+    text-wrap: balance;
+  }
+
   @media (max-width: 420px) {
     ha-card {
       height: 193px;
     }
-    .temp {
+    .temp:not(.word) {
       font-size: 64px;
     }
     .btn {

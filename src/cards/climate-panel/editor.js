@@ -28,7 +28,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
     const sensors = Object.fromEntries(["temperature_entity", "humidity_entity"]
       .filter((k) => this._config?.[k] != null)
       .map((k) => [k, sensorIds(this._config[k])]));
-    return { steppers: "side", section_mode: "fold", wave: "auto", show_modes: true, hold_default: "next", hold_choices: true, ...this._config, ...sensors };
+    return { steppers: "side", dial_size: "default", section_mode: "fold", wave: "auto", show_modes: true, hold_default: "next", hold_choices: true, ...this._config, ...sensors };
   }
 
   /* ---- sections plumbing --------------------------------------------------- */
@@ -290,6 +290,10 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
           { name: "max_temp", label: "e_dial_max_defaul", selector: { number: { min: 0, max: 60, step: 0.5, mode: "box" } } },
           { name: "min_humidity", label: "e_humidi_dial_min", selector: { number: { min: 0, max: 100, step: 1, mode: "box", unit_of_measurement: "%" } } },
           { name: "max_humidity", label: "e_humidi_dial_max", selector: { number: { min: 0, max: 100, step: 1, mode: "box", unit_of_measurement: "%" } } },
+          { name: "dial_size", label: "ed_cp_dial_size", selector: { select: { mode: "dropdown", options: [
+            { value: "default", label: "e_default" },
+            { value: "large", label: "e_large" },
+          ] } } },
           { name: "steppers", label: "e_steppe_placem", selector: { select: { mode: "dropdown", options: [
             { value: "side", label: "e_vertic_beside_dial" },
             { value: "below", label: "e_below_dial" },

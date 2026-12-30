@@ -543,7 +543,7 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
         class="${unavailable ? "unavailable" : ""}"
         style="--th-container:${accentMeta.container};--th-on-container:${accentMeta.onContainer};"
       >
-        <div class="dial-row ${side ? "side" : ""}">
+        <div class="dial-row ${side ? "side" : ""} ${this.config.dial_size === "large" ? "large" : ""}">
         <div class="dial-wrap">
           <svg class="dial" viewBox="0 0 100 100">
             <!-- Invisible wide stroke along the track: the ONLY interactive

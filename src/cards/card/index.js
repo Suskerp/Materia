@@ -1,5 +1,5 @@
 import { LitElement, html, nothing } from "lit";
-import { ActionMixin } from "../../utils/action-handler.js";
+import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import {
   hostStyles,
   haCardReset,
@@ -274,6 +274,7 @@ export class MateriaCard extends ActionMixin(LitElement) {
   get _subtitle() {
     const val = this.config.subtitle;
     if (!val) return "";
+    if (this._templatePending("subtitle", "_resolvedSubtitle")) return BLANK;
     return this._isTemplate(val) ? this._resolvedSubtitle : val;
   }
 
@@ -866,7 +867,7 @@ export class MateriaCard extends ActionMixin(LitElement) {
     const stateLine =
       inlineSubtitle && subtitle
         ? stateDisplay
-          ? `${stateDisplay} · ${subtitle}`
+          ? subtitle === BLANK ? stateDisplay : `${stateDisplay} · ${subtitle}`
           : subtitle
         : stateDisplay;
 

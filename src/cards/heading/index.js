@@ -1,5 +1,5 @@
 import { LitElement, html, nothing } from "lit";
-import { ActionMixin } from "../../utils/action-handler.js";
+import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
@@ -47,6 +47,7 @@ class MateriaHeading extends ActionMixin(LitElement) {
   get _secondary() {
     const raw = this.config.secondary;
     if (raw == null) return null;
+    if (this._templatePending("secondary", "_resolvedSecondary")) return BLANK;
     const v = this._isTemplate(raw) ? this._resolvedSecondary : raw;
     const t = v == null ? "" : String(v).trim();
     return t.length ? t : null;

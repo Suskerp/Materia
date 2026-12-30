@@ -4,6 +4,7 @@ import { hostStyles, haCardReset, unavailableStyles } from "../../styles/card-st
 import { motionTokens } from "../../utils/motion.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
+import { t } from "../../utils/i18n.js";
 import { PressController } from "../../utils/press.js";
 import { sensorAverage } from "../../utils/sensor-average.js";
 
@@ -187,9 +188,9 @@ class MateriaClimate extends ActionMixin(LitElement) {
     const mode = this._mode;
     const isOff = mode === "off" || unavailable;
     const tempDisplay = unavailable
-      ? "Unavailable"
+      ? t("unavailable", this.hass)
       : isOff
-        ? "Off"
+        ? t("state_off", this.hass)
         : this._targetTemp != null
           ? Math.round(this._targetTemp)
           : "\u2014";
@@ -221,7 +222,7 @@ class MateriaClimate extends ActionMixin(LitElement) {
         </div>
 
         <div class="center">
-          <div class="center-side">
+          <div class="center-side" ?hidden=${isOff}>
             ${isOff
               ? nothing
               : html`
@@ -235,9 +236,9 @@ class MateriaClimate extends ActionMixin(LitElement) {
                 `}
           </div>
 
-          <span class="temp ${isOff ? "off" : ""}">${tempDisplay}</span>
+          <span class="temp ${unavailable ? "word" : isOff ? "off" : ""}">${tempDisplay}</span>
 
-          <div class="center-side">
+          <div class="center-side" ?hidden=${isOff}>
             ${isOff
               ? nothing
               : html`
