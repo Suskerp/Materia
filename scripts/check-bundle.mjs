@@ -46,7 +46,7 @@ const limits = {
   // Hours of the forecast tile that can be tapped: +1.5 KB / +0.5 KB gzip (last 1_255_500 / 318_500).
   // The climate panel's sections in a pop-up and their card check: +4.5 KB / +1.5 KB gzip (last 1_257_000 / 319_000).
   // Expander: size large and a templated icon: +1.5 KB (last 1_261_500).
-  main: { size: 1_263_000, gzipSize: 320_500 },
+  main: { size: 1_265_000, gzipSize: 321_000 },
   // +1.5 KB / +0.5 KB gzip for the climate panel's hold option.
   // 0.79.0: +1.5 KB / +0.5 KB gzip for its water tank fields (last 329_000 / 78_000).
   // 0.80.0: +1.5 KB / +0.5 KB gzip for the attention card's layout and rules source fields (last 330_500 / 78_500).

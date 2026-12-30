@@ -125,6 +125,8 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
                     { days: 3, aggregate: "delta", history_refresh: 5 }
                   : v === "zones"
                     ? { show_value: true }
+                  : v === "forecast"
+                    ? { show_x_axis: true }
                   : v === "detail"
                     ? { days: 7, aggregate: "delta", history_refresh: 5 }
                     : {};
@@ -256,6 +258,8 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
         },
         { name: "forecast_key", label: "e_forecast_key", helper: "e_forecast_key_hint", selector: { text: {} } },
         { name: "actual_entity", label: "e_actual_entity", helper: "e_actual_entity_hint", selector: { entity: { domain: "sensor" } } },
+        { name: "show_x_axis", label: "e_show_x_axis", selector: { boolean: {} } },
+        { name: "show_y_axis", label: "e_show_y_axis", selector: { boolean: {} } },
         { name: "precision", label: "e_decima_places_defaul", selector: { number: { min: 0, max: 6, mode: "box" } } },
         ...[1, 2, 3].flatMap((i) => [
           { name: `metric_${i}_entity`, label: `e_suppor_metric_${i}`, selector: { entity: {} } },

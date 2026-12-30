@@ -4,7 +4,7 @@ import { vacuumReading } from "../../utils/vacuum-status.js";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { roundedPolygonPath } from "../../utils/shapes.js";
 import { fetchNumericHistory, resample, segments, bucketDays, fillDays, delta, withLiveSample, lastDistinctChange } from "../../utils/history.js";
-import { layoutZones, findForecast, forecastBars, unitFactor } from "./model.js";
+import { layoutZones, findForecast, forecastBars, unitFactor, valueAxis } from "./model.js";
 import { rampStep } from "../../utils/ramp.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -907,6 +907,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
 
   /* ---- forecast: an hour per bar, what is expected and what came of it -----
      The pale bar is the forecast, the full colour inside it what was measured.
+     An hour that beat its forecast has a gap at the height of the forecast.
      Without a measuring entity there is nothing to fill, so the current hour
      takes the colour instead. */
   _forecast() {
@@ -922,7 +923,9 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
       counter: ["total", "total_increasing"].includes(actual?.attributes?.state_class),
       factor: unitFactor(actual?.attributes?.unit_of_measurement, unit),
     });
-    const top = Math.max(0, ...bars.map((b) => Math.max(b.v, b.actual ?? 0)));
+    const highest = Math.max(0, ...bars.map((b) => Math.max(b.v, b.actual ?? 0)));
+    const axis = this.config.show_y_axis ? valueAxis(highest) : null;
+    const top = axis?.max ?? highest;
     const known = bars.filter((b) => b.actual != null);
     const state = this._num(st.state);
     const expected = state == null ? this._fmtState() : this._fmtNum(state);
@@ -952,23 +955,31 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
           ? this._rowHead("m3of:bar-chart", hourText(picked), [unit, clock(picked.t)].filter(Boolean).join(" · "))
           : this._rowHead("m3of:bar-chart", reading, state == null ? "" : unit)}
         ${bars.length
-          ? html`<div>
-              <div class="hours ${picked ? "picking" : ""}" style="--g-accent:${this.config.accent || "var(--md-sys-color-primary, #6750a4)"}"
+          ? html`<div class="plot">
+              <div class="hours ${picked ? "picking" : ""} ${axis ? "lined" : ""}" style="--g-accent:${this.config.accent || "var(--md-sys-color-primary, #6750a4)"};--steps:${axis ? axis.values.length - 1 : 1}"
                 role="group" aria-label=${`${this._name}, ${reading} ${unit}`}>
                 ${bars.map((b) => {
                   const full = Math.max(b.v, b.actual ?? 0);
                   const share = full > 0 && b.actual != null ? (b.actual / full) * 100 : !actual && b.current ? 100 : 0;
+                  const beaten = b.v > 0 && b.actual > b.v;
                   return html`<button
                     type="button"
                     aria-pressed=${b === picked ? "true" : "false"}
                     aria-label=${`${clock(b.t)}: ${hourText(b)} ${unit}`}
                     @click=${(ev) => pick(ev, b)}
-                  ><i style="height:${height(full).toFixed(1)}%"><b style="height:${share.toFixed(1)}%"></b></i></button>`;
+                  ><i class=${beaten ? "beaten" : ""} style="height:${height(full).toFixed(1)}%;--at:${beaten ? ((b.v / full) * 100).toFixed(1) : 0}%"><b style="height:${share.toFixed(1)}%"></b></i></button>`;
                 })}
               </div>
-              <div class="hour-labels">
-                ${[0, 1, 2, 3].map((i) => html`<span>${clock(bars[Math.round((i * (bars.length - 1)) / 3)].t)}</span>`)}
-              </div>
+              ${axis
+                ? html`<div class="axis-labels values" aria-hidden="true">
+                    ${axis.values.map((n) => html`<span>${n.toLocaleString(locale, n ? { minimumFractionDigits: axis.digits, maximumFractionDigits: axis.digits } : {})}</span>`)}
+                  </div>`
+                : nothing}
+              ${this.config.show_x_axis === false
+                ? nothing
+                : html`<div class="axis-labels">
+                    ${[0, 1, 2, 3].map((i) => html`<span>${clock(bars[Math.round((i * (bars.length - 1)) / 3)].t)}</span>`)}
+                  </div>`}
             </div>`
           : nothing}
         ${facts.length

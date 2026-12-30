@@ -30,6 +30,7 @@ only when its extra interaction is the reason you chose it.
   entities (a tank, a battery with a charge limit); `scale` is for a position
   with reference marks. `forecast` draws a bar per hour of a forecast attribute
   (solar production, electricity prices) and fills in what was measured.
+  `show_y_axis` adds values at the side, `show_x_axis: false` hides the hours.
 - **Scheduling:** `materia-weekly-scheduler` is a week of periods per group of
   devices, with presets kept in the card. `materia-schedule` is for one-off moments and Scheduler entries: `presentation: manager` is the parent-facing Scheduler UI.
   `inline` is a compact one-off picker. `sheet` and backend wiring fields are

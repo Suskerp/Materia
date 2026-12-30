@@ -164,6 +164,21 @@ export function forecastBars(points, { series = null, counter = false, factor = 
   return bars.slice(first, last + 1);
 }
 
+/** Round values for a vertical axis from zero to just past `top`: two or three
+ *  steps, highest first. `digits` is what every value needs to look alike. */
+export function valueAxis(top) {
+  if (!(top > 0)) return null;
+  const power = Math.floor(Math.log10(top / 3));
+  const nice = [1, 2, 2.5, 5, 10].find((n) => n * 10 ** power >= (top / 3) * (1 - 1e-9));
+  const step = nice * 10 ** power;
+  const count = Math.ceil(top / step - 1e-9);
+  return {
+    max: count * step,
+    values: Array.from({ length: count + 1 }, (_, i) => (count - i) * step),
+    digits: Math.max(0, (nice === 2.5 ? 1 : nice === 10 ? -1 : 0) - power),
+  };
+}
+
 /** Factor from one unit to another that differs only by "k": W to kW. */
 export function unitFactor(from, to) {
   if (!from || !to || from === to) return 1;

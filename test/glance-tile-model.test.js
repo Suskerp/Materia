@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { layoutZones, readForecast, findForecast, forecastHours, actualInHour, forecastBars, unitFactor } from "../src/cards/glance-tile/model.js";
+import { layoutZones, readForecast, findForecast, forecastHours, actualInHour, forecastBars, unitFactor, valueAxis } from "../src/cards/glance-tile/model.js";
 
 const at = (h, m = 0) => new Date(2026, 5, 10, h, m).getTime();
 const iso = (h, m = 0) => new Date(at(h, m)).toISOString();
@@ -68,4 +68,17 @@ test("the night is left out and units differ by a factor", () => {
   assert.equal(forecastBars(points, { now: at(6, 30) }).length, 2);
   assert.equal(unitFactor("€/kWh", "%"), 1);
   assert.equal(unitFactor("kWh", "Wh"), 1000);
+});
+
+test("the value axis has two or three round steps and never cuts a bar off", () => {
+  assert.deepEqual(valueAxis(6), { max: 6, values: [6, 4, 2, 0], digits: 0 });
+  assert.equal(valueAxis(0.02).digits, 2);
+  assert.equal(valueAxis(0.07).digits, 3);
+  assert.equal(valueAxis(0), null);
+  for (let top = 0.003; top < 9000; top *= 1.07) {
+    const { max, values, digits } = valueAxis(top);
+    assert.ok(max >= top * (1 - 1e-6) && max <= top * 1.7, `${top} -> ${max}`);
+    assert.ok(values.length >= 3 && values.length <= 4, `${top}: ${values}`);
+    assert.ok(values.every((v) => Math.abs(Number(v.toFixed(digits)) - v) < 1e-9), `${top}: ${values} at ${digits}`);
+  }
 });

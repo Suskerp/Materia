@@ -915,10 +915,20 @@ export const styles = [
       transition: width var(--md-sys-motion-default-effects);
     }
 
+    .plot {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
     .hours {
+      grid-column: 1;
       display: flex;
       align-items: flex-end;
       height: 72px;
+    }
+
+    .hours.lined {
+      background: repeating-linear-gradient(color-mix(in srgb, currentColor 16%, transparent) 0 1px, transparent 0 calc(100% / var(--steps)));
     }
 
     /* The whole column is the target, seams included, however low its bar is. */
@@ -968,8 +978,18 @@ export const styles = [
       transition: height var(--md-sys-motion-default-effects);
     }
 
+    /* More than forecast: a see-through gap where the forecast was. */
+    .hours .beaten {
+      --y: clamp(3px, var(--at), 100% - 3px);
+      background: none;
+    }
+    .hours .beaten b {
+      background: linear-gradient(to top, var(--g-accent) calc(var(--y) - 1px), transparent 0 calc(var(--y) + 1px), var(--g-accent) 0);
+    }
+
     /* body-small */
-    .hour-labels {
+    .axis-labels {
+      grid-column: 1;
       display: flex;
       justify-content: space-between;
       margin-top: 4px;
@@ -978,6 +998,14 @@ export const styles = [
       letter-spacing: 0.4px;
       font-variant-numeric: tabular-nums;
       opacity: 0.75;
+    }
+    /* Half a line past both ends, so each value is centred on its line. */
+    .axis-labels.values {
+      grid-area: 1 / 2;
+      flex-direction: column;
+      margin: -8px 0;
+      padding-inline-start: 8px;
+      text-align: end;
     }
 
     .facts {

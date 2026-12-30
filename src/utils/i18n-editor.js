@@ -336,6 +336,8 @@ export const EDITOR_STRINGS = {
   e_forecast_key: { en: "Value name in the forecast", nl: "Naam van de waarde in de voorspelling" },
   e_forecast_key_hint: { en: "Empty: found automatically. Example: pv_estimate10.", nl: "Leeg: wordt automatisch gevonden. Voorbeeld: pv_estimate10." },
   e_actual_entity: { en: "Measured by", nl: "Gemeten door" },
+  e_show_x_axis: { en: "Show the hours below", nl: "Uren onderaan tonen" },
+  e_show_y_axis: { en: "Show values at the side", nl: "Waarden aan de zijkant tonen" },
   e_actual_entity_hint: { en: "A meter in kWh or a power sensor. Fills the bars with what really happened.", nl: "Een kWh-teller of een vermogenssensor. Vult de balken met wat er echt gebeurde." },
   e_histor_area_sparkl: { en: "History · area sparkline hero", nl: "Geschiedenis · vlakgrafiek" },
   e_histor_bare_line: { en: "History · bare line", nl: "Geschiedenis · kale lijn" },

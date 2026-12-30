@@ -64,7 +64,8 @@ https://github.com/Suskerp/Materia. Cards without a table there are in
 
 `power` counts up to 3000 W unless `max` is set. Tiles that are compared need
 the same `max`. A gauge needs a real minimum and maximum. A history variant asks the recorder
-for data, so use a few per page.
+for data, so use a few per page. `forecast` takes `actual_entity` (what was
+measured), `show_y_axis` (values at the side) and `show_x_axis: false`.
 
 ## Attention and status
 
