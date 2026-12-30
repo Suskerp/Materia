@@ -8,6 +8,16 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.99.1 — 2026-12-30
+
+### Breaking changes
+
+None.
+
+### Changed
+
+- `materia-glance-tile` with `variant: forecast`: what an hour produced on top of its forecast has its own shade, instead of a gap in the bar. `show_y_axis` no longer draws lines behind the bars.
+
 ## 0.99.0 — 2026-12-30
 
 ### Breaking changes

@@ -927,10 +927,6 @@ export const styles = [
       height: 72px;
     }
 
-    .hours.lined {
-      background: repeating-linear-gradient(color-mix(in srgb, currentColor 16%, transparent) 0 1px, transparent 0 calc(100% / var(--steps)));
-    }
-
     /* The whole column is the target, seams included, however low its bar is. */
     .hours button {
       flex: 1 1 0;
@@ -943,6 +939,7 @@ export const styles = [
       border: 0;
       border-radius: 4px;
       background: none;
+      color: inherit;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition: opacity var(--md-sys-motion-default-effects);
@@ -978,13 +975,10 @@ export const styles = [
       transition: height var(--md-sys-motion-default-effects);
     }
 
-    /* More than forecast: a see-through gap where the forecast was. */
-    .hours .beaten {
-      --y: clamp(3px, var(--at), 100% - 3px);
-      background: none;
-    }
+    /* The part above the forecast leans to the text colour: darker on a light
+       tile, lighter on a dark one. */
     .hours .beaten b {
-      background: linear-gradient(to top, var(--g-accent) calc(var(--y) - 1px), transparent 0 calc(var(--y) + 1px), var(--g-accent) 0);
+      background: linear-gradient(to top, var(--g-accent) var(--at), color-mix(in srgb, var(--g-accent) 74%, currentColor) 0);
     }
 
     /* body-small */
@@ -999,7 +993,7 @@ export const styles = [
       font-variant-numeric: tabular-nums;
       opacity: 0.75;
     }
-    /* Half a line past both ends, so each value is centred on its line. */
+    /* Half a line past both ends, so each value is centred on its height. */
     .axis-labels.values {
       grid-area: 1 / 2;
       flex-direction: column;

@@ -907,7 +907,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
 
   /* ---- forecast: an hour per bar, what is expected and what came of it -----
      The pale bar is the forecast, the full colour inside it what was measured.
-     An hour that beat its forecast has a gap at the height of the forecast.
+     What an hour made on top of its forecast has a shade of its own.
      Without a measuring entity there is nothing to fill, so the current hour
      takes the colour instead. */
   _forecast() {
@@ -956,7 +956,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
           : this._rowHead("m3of:bar-chart", reading, state == null ? "" : unit)}
         ${bars.length
           ? html`<div class="plot">
-              <div class="hours ${picked ? "picking" : ""} ${axis ? "lined" : ""}" style="--g-accent:${this.config.accent || "var(--md-sys-color-primary, #6750a4)"};--steps:${axis ? axis.values.length - 1 : 1}"
+              <div class="hours ${picked ? "picking" : ""}" style="--g-accent:${this.config.accent || "var(--md-sys-color-primary, #6750a4)"}"
                 role="group" aria-label=${`${this._name}, ${reading} ${unit}`}>
                 ${bars.map((b) => {
                   const full = Math.max(b.v, b.actual ?? 0);
