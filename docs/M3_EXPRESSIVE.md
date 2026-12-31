@@ -1028,6 +1028,9 @@ only in a separate change.
    Neither is a token (nearest: 20 or 28, and 16).
 9. **Wavy media progress.** The compact variant uses amplitude 2 and wavelength
    32, the player variant 3 and 36. The spec has 3 and 40.
+10. **Energy bar of `materia-card`.** The gaps are 2px (spec 4), and the ends at a
+    gap have the 2px inside corners of the slider. The track is a tint of `primary`.
+    In a light theme, `secondary-container` is almost the color of a filled card.
 
 ---
 

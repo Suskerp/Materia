@@ -64,12 +64,12 @@ export const styles = css`
 
   .bar {
     display: grid;
-    gap: 4px;
+    gap: 2px;
     height: 8px;
     margin: 6px 0 2px;
     grid-template: 8px / 1fr 4px 1fr;
     /* M3 uses secondary-container. In a light theme that is almost the color of
-       a filled card, so the track takes a tint of the active color. */
+       a filled card. The track takes a tint of the active color instead. */
     --bar-track: color-mix(in srgb, var(--md-sys-color-primary, currentColor) 22%, transparent);
     --bar-fill: var(--md-sys-color-primary, var(--primary-color));
   }
@@ -81,7 +81,7 @@ export const styles = css`
 
   .bar-half {
     display: flex;
-    gap: 4px;
+    gap: 2px;
     min-width: 0;
   }
 
@@ -93,10 +93,19 @@ export const styles = css`
     background: var(--md-sys-color-tertiary, var(--accent-color));
   }
 
+  /* The ends that face each other are almost straight, as on M3's slider. */
   .bar-fill,
   .bar-track {
     min-width: 8px;
-    border-radius: 4px;
+    border-radius: 2px;
+  }
+
+  .bar-half.from > :last-child {
+    border-radius: 4px 2px 2px 4px;
+  }
+
+  .bar-half.to > :last-child {
+    border-radius: 2px 4px 4px 2px;
   }
 
   .bar-fill {

@@ -309,7 +309,7 @@ export class MateriaCard extends ActionMixin(LitElement) {
 
   /** M3's linear progress indicator at its thick size:
    *  - 8 px thick
-   *  - 4 px gaps
+   *  - 2 px gaps (M3: 4 px, which looks too wide in a small bar)
    *  - a 4 px stop at the end of a track
    *
    *  It grows from zero in the middle: left for power from the grid, right for
