@@ -59,7 +59,7 @@ dashboard, or "None".
 - `materia-alarm`:
   - "24-hour zone" and "Movement detector" of a zone are Automatic, Yes or No. The page shows what the card does with the zone now.
   - The modes are one list. Each mode has a name and an icon, and the list sets their order.
-  - The times are in seconds. The config keeps milliseconds.
+  - The times in the section "Times" are in seconds. The config keeps milliseconds.
 - `materia-lock`: the editor shows only the fields that the entity uses.
 
 ### Fixed in beta 21
