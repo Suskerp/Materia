@@ -1,3 +1,4 @@
+import { mediaAttributesSection } from "../../utils/media-attributes-editor.js";
 import { html } from "lit";
 import { MateriaExpanderEditor } from "../expander/editor.js";
 import "../../utils/panels-editor.js";
@@ -67,6 +68,7 @@ class MateriaArtScopeEditor extends MateriaExpanderEditor {
             },
           ]
         : []),
+      mediaAttributesSection(this),
     ];
   }
 

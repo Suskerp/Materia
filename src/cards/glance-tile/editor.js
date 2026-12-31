@@ -1,7 +1,16 @@
 import { html, css } from "lit";
 import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
-import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
 import { localize, t } from "../../utils/i18n.js";
+import { itemListField } from "../../utils/media-editors.js";
+import { rampField, rampStyles } from "../../utils/ramp-editor.js";
+import { BRAND_FIELD, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "../vacuum-hero/fields.js";
+
+/** A mark on the scale. */
+const MARKER_SCHEMA = [
+  { name: "value", label: "e_marker_value", required: true, selector: { text: {} } },
+  { name: "label", label: "e_label", selector: { template: {} } },
+];
 
 const VARIANTS = [
   { value: "percent", label: "e_percen_fillin_cookie" },
@@ -49,6 +58,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
 
   static styles = [
     SmartEditorBase.styles,
+    rampStyles,
     css`
       .options-header {
         display: flex;
@@ -132,8 +142,14 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
                     ? { show_x_axis: true }
                   : v === "detail"
                     ? { days: 7, aggregate: "delta", history_refresh: 5 }
+                    : v === "vacuum"
+                    ? vacuumDefaults(this._config)
                     : {};
     return { variant: "percent", show_icon: true, ...perVariant, ...this._config };
+  }
+
+  _setField(name, value) {
+    super._setField(name, vacuumValue(name, value));
   }
 
   _sectionsSignature() {
@@ -154,6 +170,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
         { name: "label", label: "e_subtitle", selector: { text: {} } },
         ...(NO_UNIT.includes(v) ? [] : [{ name: "unit", label: "f_unit", helper: "e_unit_help", selector: { text: {} } }]),
         { name: "active_state", label: "e_active_state_binary", helper: "e_option_state_value", template: true, selector: { text: {} } },
+        ...(v === "binary" ? [{ name: "active_states", label: "e_active_states", selector: { select: { multiple: true, custom_value: true, options: ["on", "open", "home"] } } }] : []),
       ],
     };
 
@@ -240,6 +257,16 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
           label: "e_show_change_pill",
           helper: "e_fetche_histor_only",
           selector: { boolean: {} },
+        },
+        {
+          name: "markers",
+          render: (value) =>
+            itemListField(this, "markers", value, {
+              schema: MARKER_SCHEMA,
+              itemLabel: (m) => (isTemplate(m?.label) ? null : m?.label) || (m?.value != null ? String(m.value) : null),
+              newItem: () => ({}),
+              addLabel: "e_markers",
+            }),
         },
       );
     }
@@ -333,11 +360,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
       );
     }
     if (v === "vacuum") {
-      extras.fields.push(
-        { name: "status_entity", label: "e_detail_status_sensor", selector: { entity: { domain: "sensor" } } },
-        { name: "room_entity", label: "e_curren_room_sensor", selector: { entity: { domain: "sensor" } } },
-        { name: "battery_entity", label: "e_batter_sensor_adds", selector: { entity: { domain: "sensor" } } },
-      );
+      extras.fields.push(BRAND_FIELD);
     }
     // Only meaningful for device_class: moisture (soil sensors) — harmless
     // no-ops for battery/humidity/other percent entities.
@@ -454,6 +477,9 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
       title: "e_appearance",
       icon: "mdi:palette-outline",
       fields: [
+        ...(v === "scale"
+          ? [{ name: "ramp", render: (value) => rampField(this, { ramp: value, commit: (steps) => this._setField("ramp", steps.length ? steps : undefined), title: "e_scale_colors" }) }]
+          : []),
         { name: "accent", label: "e_accent_color_fill", color: true, template: true, selector: { text: {} } },
         { name: "color", label: "e_tile_color", color: true, template: true, selector: { text: {} } },
         { name: "color_on", label: "e_text_color", color: true, template: true, selector: { text: {} } },
@@ -467,6 +493,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
       fields: [{ name: "tap_action", selector: { ui_action: { default_action: "more-info" } } }],
     };
 
+    if (v === "vacuum") return [content, extras, vacuumEntitySection({ status: true }), vacuumStateSection({ status: true }), appearance, actions];
     return extras.fields.length
       ? [content, extras, appearance, actions]
       : [content, appearance, actions];

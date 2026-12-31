@@ -129,12 +129,12 @@ class MateriaSwitcher extends ActionMixin(LitElement) {
     if (!this.config) return html``;
     const items = this._items;
     const sel = clampIndex(this._sel, items.length);
-    const label = this.config.aria_label ?? this.config.name ?? nothing;
+    const label = this.config.name ?? nothing;
     // bar: connected — the knob style's zone picker: a connected M3 button group.
     if (this.config.bar === "connected") {
       const group = {
         size: this.config.size ?? "s",
-        aria_label: this.config.aria_label ?? this.config.name,
+        aria_label: this.config.name,
         options: items.map((item, i) => ({ label: this._text(`name${i}`, item.name) ?? "", value: String(i) })),
       };
       return html`

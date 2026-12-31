@@ -152,6 +152,7 @@ class MateriaScheduleEditor extends SmartEditorBase {
     return {
       editor_presentation: "inline",
       schedule_types: ["window"],
+      show_time: true,
       show_triggers: true,
       default_mode: "clock",
       ...this._config,
@@ -410,6 +411,7 @@ class MateriaScheduleEditor extends SmartEditorBase {
       },
       { title: "e_quick_picks", secondary: "e_presets_builtin", icon: "mdi:clock-fast", expanded: false, fields: [this._presetsField] },
       triggersSection("e_triggers_builtin", [
+        { name: "show_time", label: "e_sched_show_time", selector: { boolean: {} } },
         { name: "show_triggers", label: "e_show_when_tab", helper: "e_disabl_for_straig", selector: { boolean: {} } },
         ...(this._config?.show_triggers === false ? [] : [{
           name: "default_mode",

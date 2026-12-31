@@ -1,3 +1,4 @@
+import { mediaAttributesSection } from "../../utils/media-attributes-editor.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 
 class MateriaVolumeRingEditor extends SmartEditorBase {
@@ -14,6 +15,7 @@ class MateriaVolumeRingEditor extends SmartEditorBase {
           },
         ],
       },
+      mediaAttributesSection(this),
     ];
   }
 }

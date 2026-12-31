@@ -48,7 +48,7 @@ class MateriaLockEditor extends SmartEditorBase {
   /* Fields appear and disappear with the gesture and with whether an entity is
      set, so the memoized sections have to be invalidated on both. */
   _sectionsSignature() {
-    return `${this._config?.gesture || "slide"}|${this._config?.entity?.split(".")[0] || ""}|${this._config?.open_action ? "o" : ""}`;
+    return `${this._config?.gesture || "slide"}|${this._config?.entity?.split(".")[0] || ""}|${this._config?.open_action ? "o" : ""}|${this._config?.shape !== false}`;
   }
 
   get _sections() {
@@ -88,11 +88,16 @@ class MateriaLockEditor extends SmartEditorBase {
             ] } },
           },
           { name: "shape", label: "e_show_morphi_lock", selector: { boolean: {} } },
-          /* No silhouette picker for now: the cookie is the ONE shape whose
-             symmetry period lets the in-flight spin land gracefully, so it is
-             the shape the card ships with. shape_style stays supported in YAML
-             (squircle/pill/gem still render) — the choice is just no longer
-             advertised until another silhouette earns its place. */
+          ...(this._config?.shape === false ? [] : [{
+            name: "shape_style",
+            label: "e_lock_shape",
+            selector: { select: { mode: "dropdown", options: [
+              { value: "cookie9", label: "e_lock_shape_cookie" },
+              { value: "squircle", label: "e_lock_shape_square" },
+              { value: "pill", label: "e_lock_shape_concave" },
+              { value: "gem", label: "e_lock_shape_gem" },
+            ] } },
+          }]),
         ],
       },
       {

@@ -132,6 +132,7 @@ class MateriaAlarmEditor extends SmartEditorBase {
       // method exists to prevent: opening the editor and saving wrote the old
       // value back and re-broke long exit delays.
       pending_timeout_ms: 20000,
+      zone_pending_timeout_ms: 10000,
       zone_settle_ms: 8000,
       zone_flap_detect: true,
       zone_flap_count: 6,
@@ -249,6 +250,11 @@ class MateriaAlarmEditor extends SmartEditorBase {
             helper:
               "e_how_read_panel",
             selector: { text: {} },
+          },
+          {
+            name: "zone_pending_timeout_ms",
+            label: "e_alarm_zone_wait",
+            selector: { number: { min: 1000, max: 60000, step: 500, mode: "box", unit_of_measurement: "ms" } },
           },
           {
             name: "zone_settle_ms",

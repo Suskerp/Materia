@@ -86,6 +86,9 @@ class MateriaSplitButtonEditor extends ActionMapMixin(SmartEditorBase) {
           { name: "active_state", label: "e_active_state", helper: "e_state_s_consid", selector: { text: {} } },
           { name: "morph_on_active", label: "e_morph_shape_when", selector: { boolean: {} } },
           { name: "preset_entity", label: "e_split_menu_entity", helper: "e_split_menu_entity_help", selector: { entity: {} } },
+          this._config?.preset_entity
+            ? { name: "preset_attribute", label: "e_split_attribute", selector: { attribute: { entity_id: this._config.preset_entity } } }
+            : { name: "attribute", label: "e_split_attribute", selector: { attribute: { entity_id: this._config?.entity } } },
         ],
       },
       {

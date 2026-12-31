@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.12 — 2026-12-31
+## 0.104.0-beta.13 — 2026-12-31
 
 ### Breaking changes
 
@@ -21,6 +21,8 @@ dashboard, or "None".
   - `materia-climate-panel`: `current_label`
   - `materia-confirm`: `deactivate_aria`
   - `materia-split-button`: `menu_aria_label`
+- `materia-split-button`: `selected` and `disabled` of a menu option are removed. The state of the entity selects an option.
+- `materia-switcher`: `aria_label` is removed. Use `name`.
 - `materia-weather-tile`: the options that move or resize parts of the tile are removed. The tile uses its default layout. The removed options are:
   - `icon_size`
   - `text_size`
@@ -32,6 +34,36 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Added in beta 13
+
+- A vacuum without its own brand profile now works on more cards. These cards accept the entities of the vacuum card:
+  - `materia-card`
+  - `materia-glance-tile`
+  - `materia-attention`
+- `materia-card` and `materia-glance-tile` also accept the states in which the vacuum is not working.
+- `materia-glance-tile`: the scale has fields for its colors (`ramp`) and marks (`markers`). A binary tile has a list of active states (`active_states`).
+- `materia-weather-metric`: each pollen sensor has a label and an icon in the editor.
+- The media cards have fields for the names of the attributes that a player uses (`attributes`).
+- The editors have new fields for these options:
+  - `shape_style` of `materia-lock`
+  - `mode_size` and `show_current` of `materia-climate-panel`
+  - `off_animation` of `materia-media`
+  - `device_name` of `materia-media-header`
+  - `show_chevron` of `materia-weather-glance`
+  - `separator` of `materia-weather-hero`
+  - `locked_state` of `materia-hero`
+  - `match` of an item of `materia-carousel`
+  - `zone_pending_timeout_ms` of `materia-alarm`
+  - `show_time` of `materia-schedule`
+  - `aria_label` of `materia-button`
+  - `attribute` and `preset_attribute` of `materia-split-button`
+  - `quick` and `eco_temperature` of `materia-weekly-scheduler`
+
+### Fixed in beta 13
+
+- Editors: "Perform action" shows its list one time in Home Assistant 2026.12. Before, it showed the list two times.
+- `materia-glance-tile`: the `detail` variant keeps its height when its history loads.
 
 ### Added in beta 12
 

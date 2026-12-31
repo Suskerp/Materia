@@ -3,6 +3,7 @@ import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { t } from "../../utils/i18n.js";
 import { WHEN, needsValue, readWhen, writeWhen } from "./when.js";
 import { RULES, PREVIEW_EVENT } from "./index.js";
+import { BRAND_FIELD, VACUUM_ALERT_FIELDS } from "../vacuum-hero/fields.js";
 import "../../utils/card-list-editor.js";
 
 /* One schema per (language, kind, test), so ha-form keeps its controls across renders.
@@ -42,13 +43,11 @@ const itemSchema = (hass, kind, when, entity = "", later = false, all = true) =>
       : kind === "vacuum"
       ? [
           { name: "entity", label: t("ed_att_vacuum", hass), selector: { entity: { domain: "vacuum" } } },
-          { name: "brand", label: t("ed_att_brand", hass), selector: { select: { mode: "dropdown", options: [
-            { value: "roborock", label: "Roborock" },
-            { value: "ecovacs", label: "Ecovacs" },
-          ] } } },
+          { ...BRAND_FIELD, label: t("ed_att_brand", hass) },
           { name: "errors_only", label: t("ed_att_errors_only", hass), selector: { boolean: {} } },
           { name: "later", label: t("ed_att_later", hass), selector: { boolean: {} } },
           ...(later ? [{ name: "later_hours", label: t("ed_att_later_hours_item", hass), selector: { number: { min: 1, max: 168, step: 1, mode: "box" } } }] : []),
+          { type: "expandable", name: "", flatten: true, title: t("e_entity_overri", hass), icon: "mdi:link-variant", schema: VACUUM_ALERT_FIELDS },
         ]
       : [
           { name: "entity", label: t("ed_att_entity", hass), selector: { entity: {} } },
@@ -87,11 +86,12 @@ const toForm = (item) => ({
 });
 /** What only one kind uses: switching kind must not leave the other's behind. */
 const RULE_ONLY = ["conditions", "name", "secondary", "action", "action_label", "action2", "action2_label"];
+const VACUUM_ONLY = ["brand", "errors_only", ...VACUUM_ALERT_FIELDS.map((field) => field.name)];
 const fromForm = (item, value) => {
   const { when, value: v, ...rest } = value;
   const next = { ...item, ...rest };
   if (next.type === "battery") {
-    for (const k of [...RULE_ONLY, "entity", "brand", "errors_only"]) delete next[k];
+    for (const k of [...RULE_ONLY, ...VACUUM_ONLY, "entity"]) delete next[k];
     // A new Batteries item starts with a list you pick, not with every battery.
     if (item?.type !== "battery") next.all = false;
     // Stored only when it differs from the default (every battery, below 20 %).
@@ -105,6 +105,7 @@ const fromForm = (item, value) => {
     if (Number(next.below) === 20) delete next.below;
   } else if (next.type !== "vacuum") {
     delete next.type;
+    for (const k of VACUUM_ONLY) delete next[k];
     // A simple test is written as the conditions the card reads; "custom" keeps them as built.
     if (when && when !== "custom") {
       const conditions = writeWhen(next.entity, when, v);
@@ -112,7 +113,7 @@ const fromForm = (item, value) => {
       else delete next.conditions;
     }
   }
-  for (const k of Object.keys(next)) if (next[k] === "" || next[k] == null) delete next[k];
+  for (const k of Object.keys(next)) if (next[k] === "" || next[k] == null || (k === "consumable_entities" && !next[k].length)) delete next[k];
   if (next.action?.action === "none") delete next.action;
   if (next.action2?.action === "none") delete next.action2;
   return next;

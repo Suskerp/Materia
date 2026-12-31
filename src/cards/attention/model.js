@@ -16,8 +16,8 @@ const rank = (level) => {
  * level). `items` mixes two kinds:
  *  - a rule: shown while all its `conditions` (HA's card-condition schema)
  *    hold. It clears itself when they stop holding, so nothing is ticked off.
- *  - { type: "vacuum", entity, brand }: the robot-vacuum hero's own alerts
- *    for that machine, read through `vacuumAlerts(entity, brand)`.
+ *  - { type: "vacuum", entity, brand, … }: the robot-vacuum hero's own alerts
+ *    for that machine, read through `vacuumAlerts(item)`.
  *  - { type: "battery", all, entities, exclude, below }: one entry per low
  *    battery (see `lowBatteries`).
  * Each entry is { key, level, name, secondary, icon, entity, action,
@@ -33,7 +33,7 @@ export function activeItems(items, hass, vacuumAlerts = () => [], now = Date.now
     if (!item || typeof item !== "object") return;
     if (item.type === "vacuum") {
       // `errors_only`: just the red alerts; worn parts and tanks stay on the vacuum's own page.
-      vacuumAlerts(item.entity, item.brand)
+      vacuumAlerts(item)
         .filter((a) => !item.errors_only || a.severity === "error")
         .forEach((a, j) => {
         out.push({

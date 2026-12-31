@@ -1,3 +1,4 @@
+import { mediaAttributesSection } from "../../utils/media-attributes-editor.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 
 class MateriaMediaProgressEditor extends SmartEditorBase {
@@ -37,6 +38,7 @@ class MateriaMediaProgressEditor extends SmartEditorBase {
           { name: "color", label: "e_wave_color", color: true, template: true, selector: { text: {} } },
         ],
       },
+      mediaAttributesSection(this),
     ];
   }
 }

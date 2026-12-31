@@ -1,9 +1,10 @@
+import { mediaAttributesSection } from "../../utils/media-attributes-editor.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 
 class MateriaMediaEditor extends SmartEditorBase {
   _formData() {
     const player = this._config?.variant === "player";
-    return { variant: "default", ...(player && { art_size: "auto" }), show_art: true, show_titles: true, scroll_title: true, show_app: true, live_logo: true, ...this._config };
+    return { variant: "default", ...(player && { art_size: "auto" }), show_art: true, show_titles: true, scroll_title: true, show_app: true, live_logo: true, off_animation: true, ...this._config };
   }
 
   get _sections() {
@@ -46,6 +47,7 @@ class MateriaMediaEditor extends SmartEditorBase {
           { name: "scroll_title", label: "e_scroll_title", selector: { boolean: {} } },
           { name: "show_app", label: "e_app_chip_player", selector: { boolean: {} } },
           { name: "live_logo", label: "e_live_radio_logo", selector: { boolean: {} } },
+          ...(this._config?.variant === "player" ? [{ name: "off_animation", label: "e_media_off_animation", selector: { boolean: {} } }] : []),
         ],
       },
       {
@@ -55,6 +57,7 @@ class MateriaMediaEditor extends SmartEditorBase {
           { name: "tap_action", selector: { ui_action: { default_action: this._config?.variant === "player" ? "none" : "more-info" } } },
         ],
       },
+      mediaAttributesSection(this),
     ];
   }
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { actionKind, actionOfKind, actionOptions, isPanelAction, offersPanel, splitActionFields } from "../src/utils/action-model.js";
+import { actionKind, actionOfCall, actionOfKind, actionOptions, callOfAction, isPanelAction, offersPanel, splitActionFields } from "../src/utils/action-model.js";
 import { panelView, patchPanel } from "../src/utils/panels-model.js";
 import { hostCanShow, panelSpec } from "../src/primitives/panel-protocol.js";
 
@@ -55,4 +55,12 @@ test("an action and its choice in the list agree", () => {
   assert.equal(actionKind({ action: "call-service" }), "perform-action");
   assert.equal(actionOfKind("default"), undefined);
   for (const kind of ["panel", "navigate", "url", "perform-action", "none"]) assert.equal(actionKind(actionOfKind(kind)), kind);
+});
+
+test("a changed call keeps the other keys and replaces the old form", () => {
+  const old = { action: "call-service", service: "light.turn_on", service_data: { brightness: 5 }, confirmation: true };
+  assert.deepEqual(callOfAction(old), { action: "light.turn_on", data: { brightness: 5 }, target: undefined });
+  assert.deepEqual(actionOfCall(old, { action: "light.turn_off", target: { entity_id: "light.example" } }), {
+    action: "perform-action", perform_action: "light.turn_off", target: { entity_id: "light.example" }, confirmation: true,
+  });
 });

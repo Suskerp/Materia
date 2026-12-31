@@ -23,6 +23,25 @@ export function actionOfKind(kind) {
   return { action: kind };
 }
 
+/** The value of ha-service-control for a "perform-action", also in the old form. */
+export const callOfAction = (action) => ({
+  action: action.perform_action ?? action.service ?? "",
+  data: action.data ?? action.service_data,
+  target: action.target,
+});
+
+/** The action with a changed value of ha-service-control. Other keys, such as `confirmation`, stay. */
+export function actionOfCall(action, call) {
+  const { service, service_data, data, target, ...rest } = action;
+  return {
+    ...rest,
+    action: "perform-action",
+    perform_action: call?.action ?? "",
+    ...(call?.target ? { target: call.target } : {}),
+    ...(call?.data ? { data: call.data } : {}),
+  };
+}
+
 /** The choices in the order of Home Assistant, with the panel after "navigate". An
  *  action that is not in the list, such as fire-dom-event, stays visible. */
 export function actionOptions(kind, fallback, label, panelLabel) {

@@ -152,7 +152,6 @@ class MateriaSplitButton extends DisabledMixin(ActionMixin(LitElement)) {
    *  cleaning state, for play/pause), while the menu follows whatever holds the
    *  chosen preset (a mop-intensity select). Falls back to `entity`. */
   _isSelected(opt) {
-    if (opt.selected != null) return !!opt.selected;
     const entityId = this.config.preset_entity || this.config.entity;
     if (opt.value == null || !entityId) return false;
     const st = this.hass?.states?.[entityId];
@@ -225,7 +224,6 @@ class MateriaSplitButton extends DisabledMixin(ActionMixin(LitElement)) {
                 role=${opt.value != null ? "menuitemradio" : "menuitem"}
                 aria-checked=${opt.value != null ? (sel ? "true" : "false") : nothing}
                 tabindex="-1"
-                ?disabled=${opt.disabled === true}
                 @click=${(e) => this._selectOption(opt, e)}
               >
                 ${icon ? html`<ha-icon .icon=${icon}></ha-icon>` : ""}

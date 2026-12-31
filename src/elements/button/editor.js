@@ -119,6 +119,7 @@ class MateriaButtonEditor extends ActionMapMixin(SmartEditorBase) {
         title: "e_behavior",
         icon: "mdi:tune",
         fields: [
+          { name: "aria_label", label: "e_accessible_name", helper: "e_accessible_name_help", selector: { text: {} } },
           { name: "active_state", label: "e_active_state", helper: "e_state_s_consid", selector: { text: {} } },
           { name: "active", label: "e_active_templa_overri", template: true, selector: { text: {} } },
           { name: "morph_on_active", label: "e_morph_shape_when", selector: { boolean: {} } },

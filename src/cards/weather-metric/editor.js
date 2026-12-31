@@ -1,4 +1,13 @@
 import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { itemListField } from "../../utils/media-editors.js";
+
+const POLLEN_SCHEMA = [
+  { name: "entity", required: true, selector: { entity: { domain: "sensor" } } },
+  { name: "label", label: "e_label", selector: { text: {} } },
+  { name: "icon", selector: { icon: {} } },
+];
+/** The old options for three kinds of pollen. The list replaces them. */
+const OLD_POLLEN = ["grass", "tree", "weed"];
 
 const METRICS = [
   { value: "wind", label: "wm_wind" },
@@ -33,6 +42,37 @@ class MateriaWeatherMetricEditor extends SmartEditorBase {
      even override the user's language. */
   _formData() {
     return { metric: "wind", ...METRIC_DEFAULTS[this._config?.metric], ...this._config };
+  }
+
+  /** The sensors of the card, also from the old options. */
+  _pollen() {
+    const c = this._config ?? {};
+    if (c.entities?.length) return c.entities.map((item) => (typeof item === "string" ? { entity: item } : item));
+    return OLD_POLLEN.filter((kind) => c[`${kind}_entity`]).map((kind) => ({
+      entity: c[`${kind}_entity`],
+      ...(c[`${kind}_label`] ? { label: c[`${kind}_label`] } : {}),
+    }));
+  }
+
+  _pollenField() {
+    return itemListField(this, "entities", this._pollen(), {
+      schema: POLLEN_SCHEMA,
+      itemLabel: (item) => item?.label || this.hass?.states[item?.entity]?.attributes?.friendly_name || item?.entity,
+      newItem: () => ({}),
+      addLabel: "e_pollen_sensor",
+    });
+  }
+
+  _setField(name, value) {
+    if (name !== "entities") return super._setField(name, value);
+    const next = { ...this._config };
+    for (const kind of OLD_POLLEN) {
+      delete next[`${kind}_entity`];
+      delete next[`${kind}_label`];
+    }
+    if (value?.length) next.entities = value;
+    else delete next.entities;
+    this._commit(next);
   }
 
   _sectionsSignature() {
@@ -98,7 +138,7 @@ class MateriaWeatherMetricEditor extends SmartEditorBase {
     }
     if (m === "pollen") {
       extras.fields.push(
-        { name: "entities", label: "e_pollen_sensor", selector: { entity: { domain: "sensor", multiple: true } } },
+        { name: "entities", render: () => this._pollenField() },
         { name: "variant", label: "e_variant", selector: { select: { mode: "dropdown", options: [
           { value: "gauges", label: "e_gauges_wide" },
           { value: "small", label: "e_small_dot_list" },

@@ -21,7 +21,7 @@ const once = (key, make) => (memo.has(key) ? memo.get(key) : memo.set(key, make(
 
 /* A group is a schedule helper and its devices, whatever they are. Who acts on
    it is only a choice when the Scheduler component is there. */
-const groupSchema = (scheduler) => once(`g${scheduler}`, () => [
+const groupSchema = (scheduler, roommind) => once(`g${scheduler}${roommind}`, () => [
   { name: "name", label: "ed_ws_group_name", selector: { text: {} } },
   { name: "entities", label: "ed_ws_entities", required: true, selector: { entity: { multiple: true, domain: ["climate", "humidifier", "light", "switch", "input_boolean", "fan", "number", "input_number", "select", "input_select", "button", "input_button", "scene", "script"] } } },
   { name: "icon", label: "ed_ws_icon", selector: { icon: {} } },
@@ -38,13 +38,15 @@ const groupSchema = (scheduler) => once(`g${scheduler}`, () => [
     { value: "light", label: "ed_ws_colour_light" },
     { value: "neutral", label: "ed_ws_colour_neutral" },
   ] } } },
+  ...(roommind ? [{ name: "eco_temperature", label: "ed_ws_eco", helper: "ed_ws_eco_help", selector: { number: { min: 5, max: 35, step: 0.5, mode: "box" } } }] : []),
 ]);
 
 const memberSchema = (climate, unit) => once(`m${climate}${unit}`, () => [
   { name: "name", label: "ed_ws_member_name", selector: { text: {} } },
   { name: "icon", label: "ed_ws_icon", selector: { icon: {} } },
   ...(climate
-    ? [{ name: "default_temperature", label: "ed_ws_default_temp", helper: "ed_ws_default_temp_help", selector: { number: { min: 5, max: 35, step: 0.5, mode: "box", unit_of_measurement: unit } } }]
+    ? [{ name: "default_temperature", label: "ed_ws_default_temp", helper: "ed_ws_default_temp_help", selector: { number: { min: 5, max: 35, step: 0.5, mode: "box", unit_of_measurement: unit } } },
+      { name: "quick", label: "ed_ws_quick", selector: { select: { multiple: true, custom_value: true, options: [] } } }]
     : []),
 ]);
 
@@ -214,7 +216,7 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
         <materia-item-list-editor
           .hass=${this.hass}
           .items=${groups}
-          .schema=${(g) => groupSchema(hasScheduler(this.hass))}
+          .schema=${(g) => groupSchema(hasScheduler(this.hass), groupMembers(g).some((m) => String(m?.entity || "").startsWith("climate.roommind_")))}
           .itemLabel=${(g) => g?.name || this._name(g?.schedule) || t("ed_ws_group", this.hass)}
           .toForm=${(g) => ({ mode: "", ...g, entities: groupMembers(g).map(entityId).filter(Boolean), run_by: runBy(g, groupMembers(g)) })}
           .fromForm=${(g, { entities, ...v }) => {

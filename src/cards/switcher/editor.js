@@ -49,7 +49,7 @@ class MateriaSwitcherEditor extends SmartEditorBase {
                 selector: { select: { mode: "dropdown", options: ["xs", "s", "m", "l", "xl"] } },
               }]
             : []),
-          { name: "name", label: "e_accessible_name", selector: { text: {} } },
+          { name: "name", label: "e_accessible_name", helper: "e_accessible_name_help", selector: { text: {} } },
           { name: "remember", label: "e_remember_sel", selector: { boolean: {} } },
           { name: "key", label: "e_storage_key", selector: { text: {} } },
         ],

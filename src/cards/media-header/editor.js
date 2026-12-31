@@ -1,3 +1,4 @@
+import { mediaAttributesSection } from "../../utils/media-attributes-editor.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { stationsField, menuItemsField } from "../../utils/media-editors.js";
 
@@ -25,6 +26,7 @@ class MateriaMediaHeaderEditor extends SmartEditorBase {
             ] } },
           },
           { name: "zone_name", label: "e_zone_name_defaul", selector: { text: {} } },
+          { name: "device_name", label: "e_mh_device_name", selector: { text: {} } },
           { name: "stations_label", label: "e_stations_label", selector: { text: {} } },
           { name: "show_source", label: "e_source_button", selector: { boolean: {} } },
           { name: "source_menu", label: "e_source_menu", selector: { boolean: {} } },
@@ -56,6 +58,7 @@ class MateriaMediaHeaderEditor extends SmartEditorBase {
           },
         ],
       },
+      mediaAttributesSection(this),
     ];
   }
 }

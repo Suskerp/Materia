@@ -36,6 +36,7 @@ class MateriaWeatherHeroEditor extends SmartEditorBase {
           { name: "high_entity", label: "e_high_sensor_option", selector: { entity: { domain: "sensor" } } },
           { name: "night_label", label: "e_night_label", selector: { text: {} } },
           { name: "day_label", label: "e_day_label", selector: { text: {} } },
+          { name: "separator", label: "e_wh_separator", selector: { text: {} } },
         ],
       },
       {

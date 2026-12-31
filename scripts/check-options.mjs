@@ -28,6 +28,9 @@ const NO_FIELD = {
   "climate-panel on_target": "a function from the card around it",
   "carousel wrap": "old name of carousel",
   "clock squiggle": "old name of cookie",
+  "button connected": "set by the split button",
+  ...Object.fromEntries(["grass", "tree", "weed"].flatMap((kind) => [`${kind}_entity`, `${kind}_label`]).map((option) => [`weather-metric ${option}`, "old name of an item of entities"])),
+  "schedule schedule_kind": "set by the card for its own panel",
   "button disabled": "old name of disabled_when",
   "schedule schedule_modes": "old name of schedule_types",
   "glance-tile metrics": "the editor writes the same facts as metric_1_entity and so on",
@@ -48,25 +51,7 @@ const ITEM_FACTS = {
   "vacuum-hero": ["reset", "lu", "lc", "last_updated", "last_changed", "state"],
 };
 
-const KNOWN = {
-  carousel: { "no-field": ["item.match"] },
-  "weekly-scheduler": { "no-field": ["group.eco_temperature", "member.quick"] },
-  alarm: { "no-field": ["zone_pending_timeout_ms"] },
-  "art-scope": { "no-field": ["attributes"] },
-  "climate-panel": { "no-field": ["mode_size", "show_current"] },
-  "glance-tile": { "no-field": ["markers", "ramp", "active_states", "brand"] },
-  hero: { "no-field": ["locked_state"] },
-  lock: { "no-field": ["shape_style"] },
-  "media-header": { "no-field": ["device_name"] },
-  schedule: { "no-field": ["schedule_kind", "show_time"] },
-  switcher: { "no-field": ["aria_label"] },
-  "weather-glance": { "no-field": ["show_chevron"] },
-  "weather-hero": { "no-field": ["separator"] },
-  "weather-metric": { "no-field": ["grass_entity", "grass_label", "tree_entity", "tree_label", "weed_entity", "weed_label"] },
-  button: { "no-field": ["aria_label", "connected"] },
-  media: { "no-field": ["off_animation"] },
-  "split-button": { "no-field": ["preset_attribute", "attribute", "opt.selected", "opt.disabled"] },
-};
+const KNOWN = {};
 
 const read = (file) =>
   readFileSync(file, "utf8")

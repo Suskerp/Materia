@@ -168,7 +168,7 @@ export class MateriaCard extends ActionMixin(LitElement) {
     // A vacuum is active whenever the robot-vacuum hero says it is working, so
     // returning, emptying and washing light the row up too, not only "cleaning".
     if (this._domain === "vacuum") {
-      const reading = vacuumReading(this.hass, this.config.entity, this.config.brand);
+      const reading = vacuumReading(this.hass, this.config);
       if (reading) return reading.working;
     }
     return isActiveState(this._stateObj, activeState);
@@ -350,7 +350,7 @@ export class MateriaCard extends ActionMixin(LitElement) {
     // Vacuum: the robot-vacuum hero's own reading (status, room, last clean,
     // errors), so a row that leads to the vacuum page says what the page says.
     if (domain === "vacuum") {
-      const line = vacuumStatusLine(this.hass, this.config.entity, this.config.brand);
+      const line = vacuumStatusLine(this.hass, this.config);
       if (line) return line;
     }
 

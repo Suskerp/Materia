@@ -2,21 +2,7 @@ import { html, css } from "lit";
 import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import { localize, t } from "../../utils/i18n.js";
-import { sortRamp } from "../../utils/ramp.js";
-import { findColor } from "../../utils/palette.js";
-
-/** One object, so the selector keeps its identity (and focus) across renders. */
-const RAMP_LIMIT = { number: { min: 0, max: 100, step: 1, mode: "box", unit_of_measurement: "%" } };
-const RAMP_VALUE = { number: { step: "any", mode: "box" } };
-
-const palette = (key) => findColor(`var(--md-sys-cust-color-${key})`).value;
-/** What a new list starts from: low is cool, high is warm. */
-const RAMP_START = [
-  { below: 30, color: palette("weather-rain") },
-  { below: 60, color: palette("scale-yellow") },
-  { below: 85, color: palette("weather-sun") },
-  { color: palette("scale-orange") },
-];
+import { rampField, rampStyles } from "../../utils/ramp-editor.js";
 
 class MateriaBarsEditor extends SmartEditorBase {
   static properties = {
@@ -25,6 +11,7 @@ class MateriaBarsEditor extends SmartEditorBase {
 
   static styles = [
     SmartEditorBase.styles,
+    rampStyles,
     css`
       .options-header {
         display: flex;
@@ -63,25 +50,6 @@ class MateriaBarsEditor extends SmartEditorBase {
         display: flex;
         flex-direction: column;
         gap: 8px;
-      }
-      .ramp-title {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-size: 14px;
-      }
-      .ramp-row {
-        display: flex;
-        align-items: flex-end;
-        gap: 8px;
-        margin-bottom: 8px;
-      }
-      .ramp-row materia-color-picker {
-        flex: 1;
-        min-width: 0;
-      }
-      .ramp-row ha-selector {
-        width: 112px;
       }
       .option-body ha-form {
         display: block;
@@ -254,13 +222,9 @@ class MateriaBarsEditor extends SmartEditorBase {
     this._commitRows(rows);
   }
 
-  _ramp() {
-    return Array.isArray(this._config?.ramp) ? this._config.ramp : [];
-  }
-
   _setRamp(steps) {
     const next = { ...this._config };
-    if (steps.length) next.ramp = sortRamp(steps);
+    if (steps.length) next.ramp = steps;
     else {
       delete next.ramp;
       delete next.ramp_unit;
@@ -275,82 +239,33 @@ class MateriaBarsEditor extends SmartEditorBase {
     this._commit(next);
   }
 
-  _updateStep(index, change) {
-    this._setRamp(this._ramp().map((step, i) => {
-      if (i !== index) return step;
-      const next = { ...step, ...change };
-      if (next.below == null || next.below === "") delete next.below;
-      return next;
-    }));
-  }
-
-  /** A solid colour per bar, by how full it is or by its reading. The step
-   *  without a limit is the one for everything above the others. */
+  /** A solid color per bar, by how full it is or by its reading. */
   _renderRamp() {
-    const steps = this._ramp();
     const byValue = this._config?.ramp_unit === "value";
-    return html`
-      <div class="ramp-title">
-        <span>${t(byValue ? "e_ramp_by_value" : "e_ramp", this.hass)}</span>
-        <ha-icon-button
-          .label=${t("e_ramp_add", this.hass)}
-          @click=${() => this._setRamp(steps.length ? [{ below: 10, color: steps[0].color }, ...steps] : RAMP_START)}
-        >
-          <ha-icon icon="mdi:plus"></ha-icon>
-        </ha-icon-button>
-      </div>
-      ${steps.length
-        ? html`<ha-selector
-            .hass=${this.hass}
-            .selector=${{
-              select: {
-                mode: "dropdown",
-                options: [
-                  { value: "percent", label: t("e_ramp_unit_percent", this.hass) },
-                  { value: "value", label: t("e_ramp_unit_value", this.hass) },
-                ],
-              },
-            }}
-            .label=${t("e_ramp_unit", this.hass)}
-            .value=${byValue ? "value" : "percent"}
-            @value-changed=${(e) => {
-              e.stopPropagation();
-              this._setRampUnit(e.detail.value);
-            }}
-          ></ha-selector>`
-        : ""}
-      ${steps.map(
-        (step, i) => html`
-          <div class="ramp-row">
-            <materia-color-picker
-              .hass=${this.hass}
-              .value=${step.color || ""}
-              @value-changed=${(e) => {
-                e.stopPropagation();
-                this._updateStep(i, { color: e.detail.value });
-              }}
-            ></materia-color-picker>
-            <ha-selector
-              .hass=${this.hass}
-              .selector=${byValue ? RAMP_VALUE : RAMP_LIMIT}
-              .label=${t("e_ramp_to", this.hass)}
-              .value=${step.below}
-              .required=${false}
-              @value-changed=${(e) => {
-                e.stopPropagation();
-                this._updateStep(i, { below: e.detail.value });
-              }}
-            ></ha-selector>
-            <ha-icon-button
-              .label=${t("e_ramp_remove", this.hass)}
-              @click=${() => this._setRamp(steps.filter((_, n) => n !== i))}
-            >
-              <ha-icon icon="mdi:delete"></ha-icon>
-            </ha-icon-button>
-          </div>
-        `
-      )}
-    `;
+    return rampField(this, {
+      ramp: this._config?.ramp,
+      commit: (steps) => this._setRamp(steps),
+      byValue,
+      title: byValue ? "e_ramp_by_value" : "e_ramp",
+      extra: html`<ha-selector
+        .hass=${this.hass}
+        .selector=${{
+          select: {
+            mode: "dropdown",
+            options: [
+              { value: "percent", label: t("e_ramp_unit_percent", this.hass) },
+              { value: "value", label: t("e_ramp_unit_value", this.hass) },
+            ],
+          },
+        }}
+        .label=${t("e_ramp_unit", this.hass)}
+        .value=${byValue ? "value" : "percent"}
+        @value-changed=${(e) => {
+          e.stopPropagation();
+          this._setRampUnit(e.detail.value);
+        }}
+      ></ha-selector>`,
+    });
   }
 
   _setRowColor(index, value) {

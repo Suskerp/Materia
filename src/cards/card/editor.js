@@ -1,5 +1,6 @@
 import { html, css } from "lit";
 import { computeHelper, computeLabel } from "../../utils/editor-helpers.js";
+import { BRAND_FIELD, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "../vacuum-hero/fields.js";
 import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
 import { localize, t } from "../../utils/i18n.js";
 import { subButtonSchema, cleanSubButton } from "./sub-button-schema.js";
@@ -74,8 +75,12 @@ export class MateriaCardEditor extends SmartEditorBase {
 
   _formData() {
     const energy = this._config?.variant === "energy" ? { max: 5000 } : {};
-    const vacuum = this._config?.entity?.startsWith("vacuum.") ? { brand: "roborock" } : {};
+    const vacuum = this._config?.entity?.startsWith("vacuum.") ? vacuumDefaults(this._config) : {};
     return { variant: "default", ...energy, ...vacuum, ...applyCardFormDefaults(this._config) };
+  }
+
+  _setField(name, value) {
+    super._setField(name, vacuumValue(name, value));
   }
 
   _sectionsSignature() {
@@ -109,11 +114,7 @@ export class MateriaCardEditor extends SmartEditorBase {
           variant,
           { name: "entity", selector: { entity: {} } },
           ...(domain === "vacuum"
-            ? [{ name: "brand", label: "e_brand_profil", selector: { select: { mode: "dropdown", options: [
-                { value: "roborock", label: "Roborock" },
-                { value: "ecovacs", label: "Ecovacs" },
-                { value: "generic", label: "e_generi_other" },
-              ] } } }]
+            ? [BRAND_FIELD]
             : []),
           { name: "name", template: true, selector: { text: {} } },
           { name: "subtitle", template: true, selector: { text: {} } },
@@ -127,6 +128,7 @@ export class MateriaCardEditor extends SmartEditorBase {
           { name: "fallback_image", label: "e_fallba_image_shown", selector: { text: {} } },
         ],
       },
+      ...(domain === "vacuum" ? [vacuumEntitySection({ status: true }), vacuumStateSection({ status: true })] : []),
       {
         title: "e_appearance",
         icon: "mdi:palette-outline",

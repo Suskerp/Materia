@@ -64,7 +64,8 @@ const limits = {
   // 0.104.0: their fields: +4.5 KB / +1.5 KB gzip (last 367_500 / 88_000).
   // 0.104.0: text fields on ha-selector, with a draft: +2 KB / +0.5 KB gzip (last 372_500 / 89_500).
   // 0.104.0: fields for the lists of chips, pill and bar select: +2.5 KB / +0.5 KB gzip (last 374_500 / 90_000).
-  editors: { size: 377_000, gzipSize: 90_500 },
+  // 0.104.0: fields for all options that had none: +6 KB (last 377_000).
+  editors: { size: 383_000, gzipSize: 90_500 },
 };
 
 const files = (await readdir(dist)).filter((name) => /^materia(-.+)?\.js$/.test(name)).sort();

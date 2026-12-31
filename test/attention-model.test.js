@@ -113,3 +113,11 @@ test("a battery item gives one entry per low battery, emptiest first", async () 
     ["b0-sensor.plant_battery", "info", "battery:sensor.plant_battery", 5],
   ]);
 });
+
+test("the settings of a vacuum reach its reading, and the rest of the card does not", async () => {
+  const { vacuumConfig } = await import("../src/utils/vacuum-status.js");
+  assert.deepEqual(
+    vacuumConfig({ type: "vacuum", entity: "vacuum.r", brand: "generic", idle_states: ["resting"], error_entity: "sensor.fault", later: true, color: "red", status_entity: "" }),
+    { entity: "vacuum.r", brand: "generic", idle_states: ["resting"], error_entity: "sensor.fault" });
+  assert.deepEqual(vacuumConfig({ entity: "vacuum.r" }), { entity: "vacuum.r", brand: "roborock" });
+});

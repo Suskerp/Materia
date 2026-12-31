@@ -246,7 +246,7 @@ class MateriaAttention extends ActionMixin(LitElement) {
         }
         if (rule.type !== "vacuum")
           return [{ ...rule, key: `r${index}`, index, level: ["urgent", "warning", "info"].includes(rule.level) ? rule.level : "warning" }];
-        const alerts = activeItems([rule], this.hass, (entity, brand) => vacuumAlerts(this.hass, entity, brand));
+        const alerts = activeItems([rule], this.hass, (item) => vacuumAlerts(this.hass, item));
         // No alerts right now: a sample, so the open vacuum item still shows something.
         return alerts.length
           ? alerts
@@ -267,7 +267,7 @@ class MateriaAttention extends ActionMixin(LitElement) {
     if (this._usesLater && !this._later) return [];
     const later = this._later ?? {};
     const now = Date.now();
-    const all = activeItems(this._rules, this.hass, (entity, brand) => vacuumAlerts(this.hass, entity, brand));
+    const all = activeItems(this._rules, this.hass, (item) => vacuumAlerts(this.hass, item));
     const isOff = (i) => later[this._laterKey(i)] > now;
     const on = all.filter((i) => !isOff(i));
     const off = all.filter(isOff).map((i) => ({ ...i, off: true }));

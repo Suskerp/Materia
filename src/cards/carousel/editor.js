@@ -143,6 +143,7 @@ class MateriaCarouselEditor extends SmartEditorBase {
         selector: { entity: {} },
       },
       { name: "value", label: "e_value_when_there", selector: { text: {} } },
+      { name: "match", label: "e_carousel_match", helper: "e_carousel_match_help", selector: { text: {} } },
       {
         name: "tap_action",
         label: "e_action_overri_defaul",

@@ -2,7 +2,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { t } from "./i18n.js";
 import "./i18n-editor.js";
 import { computeHelper, computeLabel } from "./editor-helpers.js";
-import { actionKind, actionOfKind, actionOptions, splitActionFields } from "./action-model.js";
+import { actionKind, actionOfCall, actionOfKind, actionOptions, callOfAction, splitActionFields } from "./action-model.js";
 import { panelView, patchPanel } from "./panels-model.js";
 import "./card-list-editor.js";
 
@@ -27,8 +27,10 @@ const ASSIST = [
   { name: "pipeline_id", label: "pipeline_id", selector: { assist_pipeline: { include_last_used: true } } },
   { name: "start_listening", label: "start_listening", selector: BOOL },
 ];
-/** Home Assistant's fields for "Perform action". They load with its own action selector. */
-const PERFORM = "hui-perform-action-editor";
+/** Home Assistant's fields for "Perform action" in a new version and in 2026.12. They load with
+ *  its own action selector. */
+const PERFORM = ["hui-perform-action-editor", "ha-service-control"];
+const performTag = () => PERFORM.find((tag) => customElements.get(tag));
 
 const fire = (el, value) =>
   el.dispatchEvent(new CustomEvent("value-changed", { detail: { value }, bubbles: true, composed: true }));
@@ -54,7 +56,7 @@ class MateriaActionField extends LitElement {
 
   constructor() {
     super();
-    this._perform = !!customElements.get(PERFORM);
+    this._perform = performTag();
   }
 
   static styles = css`
@@ -87,7 +89,7 @@ class MateriaActionField extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    if (!this._perform) customElements.whenDefined(PERFORM).then(() => (this._perform = true));
+    if (!this._perform) Promise.any(PERFORM.map((tag) => customElements.whenDefined(tag))).then(() => (this._perform = performTag()));
   }
 
   _pick(e) {
@@ -203,6 +205,19 @@ class MateriaActionField extends LitElement {
         .computeLabel=${(field) => text(field.label)}
         @value-changed=${this._whole}
       ></ha-form>`;
+    }
+    if (kind === "perform-action" && this._perform === "ha-service-control") {
+      if (this.__call?.of !== this.value) this.__call = { of: this.value, value: callOfAction(this.value) };
+      return html`<ha-service-control
+        .hass=${h}
+        .value=${this.__call.value}
+        narrow
+        style="--service-control-padding: 0"
+        @value-changed=${(e) => {
+          e.stopPropagation();
+          this._emit(actionOfCall(this.value, e.detail.value));
+        }}
+      ></ha-service-control>`;
     }
     if (kind === "perform-action" && this._perform) {
       return html`<hui-perform-action-editor .hass=${h} .config=${this.value} @value-changed=${this._whole}></hui-perform-action-editor>`;

@@ -16,7 +16,7 @@ class MateriaHeroEditor extends SmartEditorBase {
 
   _sectionsSignature() {
     // The burst toggle exists only on the hero tier — rebuild when it flips.
-    return this._config?.variant || "";
+    return `${this._config?.variant || ""}|${this._config?.entity?.split(".")[0] || ""}`;
   }
 
   get _sections() {
@@ -49,6 +49,7 @@ class MateriaHeroEditor extends SmartEditorBase {
             ] } },
           },
           { name: "active_state", label: "e_state_s_count", selector: { text: {} } },
+          ...(this._config?.entity?.startsWith("lock.") ? [{ name: "locked_state", label: "e_hero_locked_state", selector: { text: {} } }] : []),
           // The shell hides the burst on sidekicks unconditionally — the
           // decoration is the hero's statement mark — so on a sidekick this
           // toggle is a no-op and offering it just breaks trust in the form.

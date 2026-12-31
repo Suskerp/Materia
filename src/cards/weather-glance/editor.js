@@ -16,7 +16,7 @@ const METRIC_OPTIONS = [
 
 class MateriaWeatherGlanceEditor extends SmartEditorBase {
   _formData() {
-    return { metrics: ["minmax"], hide_quiet: true, ...this._config };
+    return { metrics: ["minmax"], hide_quiet: true, show_chevron: this._config?.tap_action?.action === "navigate", ...this._config };
   }
 
   get _sections() {
@@ -52,6 +52,7 @@ class MateriaWeatherGlanceEditor extends SmartEditorBase {
         icon: "mdi:gesture-tap",
         fields: [
           { name: "tap_action", selector: { ui_action: { default_action: "more-info" } } },
+          { name: "show_chevron", label: "e_wg_chevron", selector: { boolean: {} } },
         ],
       },
     ];

@@ -1,3 +1,4 @@
+import { mediaAttributesSection } from "../../utils/media-attributes-editor.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 
 /* "materia-volume-editor" is the volume block editor in utils/media-editors.js. */
@@ -39,6 +40,7 @@ class MateriaVolumeCardEditor extends SmartEditorBase {
           ...(column ? [{ name: "show_name", label: "e_show_name", selector: { boolean: {} } }] : []),
         ],
       },
+      mediaAttributesSection(this),
     ];
   }
 }

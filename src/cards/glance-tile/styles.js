@@ -1164,6 +1164,13 @@ export const styles = [
       justify-content: flex-start;
     }
 
+    /* A long number has a smaller font. The line keeps the height of the largest font. */
+    .detail-primary .gauge-value {
+      box-sizing: border-box;
+      min-height: calc(clamp(24px, 19cqi, 36px) * 1.28);
+      align-content: end;
+    }
+
     .detail-bars {
       display: flex;
       align-items: flex-end;

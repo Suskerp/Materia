@@ -1,6 +1,6 @@
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { alertsField } from "../../utils/media-editors.js";
-import { NO_PROGRESS, profileFor } from "./profiles.js";
+import { BRAND_FIELD, VACUUM_LIMIT_FIELDS, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "./fields.js";
 
 class MateriaVacuumHeroEditor extends SmartEditorBase {
   /* Switches must be seeded with the card's own defaults. An option that
@@ -10,20 +10,16 @@ class MateriaVacuumHeroEditor extends SmartEditorBase {
      for real. Config still wins, so an explicit false is preserved. */
   _formData() {
     return {
-      brand: "roborock",
+      ...vacuumDefaults(this._config),
       burst: true,
       alert_tints_hero: true,
       variant: "hero",
-      idle_states: profileFor(this._config?.brand ?? "roborock").idle_states,
-      no_progress_states: NO_PROGRESS,
-      eta_min_progress: 5,
       ...this._config,
     };
   }
 
-  /** An empty list goes back to the states of the brand. */
   _setField(name, value) {
-    super._setField(name, Array.isArray(value) && !value.length ? undefined : value);
+    super._setField(name, vacuumValue(name, value));
   }
 
   _sectionsSignature() {
@@ -31,60 +27,26 @@ class MateriaVacuumHeroEditor extends SmartEditorBase {
   }
 
   get _sections() {
-    const states = (options) => ({ select: { multiple: true, custom_value: true, options } });
     return [
       {
         title: "e_setup",
         icon: "mdi:tune",
         fields: [
           { name: "entity", required: true, selector: { entity: { domain: "vacuum" } } },
-          { name: "brand", label: "e_brand_profil", selector: { select: { mode: "dropdown", options: [
-            { value: "roborock", label: "Roborock" },
-            { value: "ecovacs", label: "Ecovacs" },
-            { value: "generic", label: "e_generi_other" },
-          ] } } },
+          BRAND_FIELD,
           { name: "name", label: "e_name", selector: { text: {} } },
           { name: "icon", selector: { icon: {} } },
         ],
       },
-      {
-        title: "e_entity_overri",
-        icon: "mdi:link-variant",
-        // Discovery finds these on the vacuum's own device; pin one only when
-        // it guesses wrong or the entity lives on a different device.
-        fields: [
-          { name: "status_entity", label: "e_status_work_mode", selector: { entity: {} } },
-          { name: "progress_entity", label: "e_cleani_progre", selector: { entity: {} } },
-          { name: "battery_entity", label: "e_battery", selector: { entity: {} } },
-          { name: "room_entity", label: "e_curren_room", selector: { entity: {} } },
-          { name: "cleaning_time_entity", label: "e_elapse_cleani_time", selector: { entity: {} } },
-          { name: "error_entity", label: "vh_vacuum_error", selector: { entity: {} } },
-          { name: "dock_error_entity", label: "vh_dock_error", selector: { entity: {} } },
-          { name: "mop_drying_entity", label: "e_mop_drying", selector: { entity: {} } },
-          { name: "last_clean_entity", label: "e_last_clean_finish", selector: { entity: {} } },
-          { name: "cleaning_area_entity", label: "e_vh_cleaning_area", selector: { entity: {} } },
-          { name: "water_shortage_entity", label: "e_vh_water_shortage", selector: { entity: {} } },
-          { name: "clean_water_entity", label: "e_vh_clean_water", selector: { entity: {} } },
-          { name: "dirty_water_entity", label: "e_vh_dirty_water", selector: { entity: {} } },
-          { name: "consumable_entities", label: "e_vh_consumables", selector: { entity: { domain: "sensor", multiple: true } } },
-        ],
-      },
-      {
-        title: "e_vh_states",
-        icon: "mdi:state-machine",
-        expanded: false,
-        fields: [
-          { name: "idle_states", label: "e_vh_idle_states", helper: "e_vh_idle_states_help", selector: states(profileFor("ecovacs").idle_states) },
-          { name: "no_progress_states", label: "e_vh_no_progress", helper: "e_vh_no_progress_help", selector: states(NO_PROGRESS) },
-          { name: "eta_min_progress", label: "e_vh_eta_min", selector: { number: { min: 0, max: 100, mode: "box", unit_of_measurement: "%" } } },
-        ],
-      },
+      // Discovery finds these on the vacuum's own device; pin one only when
+      // it guesses wrong or the entity lives on a different device.
+      vacuumEntitySection(),
+      vacuumStateSection(),
       {
         title: "e_behaviour",
         icon: "mdi:cog-outline",
         fields: [
-          { name: "consumable_hours", label: "e_warn_when_consum", selector: { number: { min: 0, max: 200, mode: "box" } } },
-          { name: "consumable_percent", label: "e_warn_when_lifesp", selector: { number: { min: 0, max: 100, mode: "box" } } },
+          ...VACUUM_LIMIT_FIELDS,
           { name: "docked_label", label: "e_label_at_full", selector: { text: {} } },
           { name: "drying_label", label: "e_drying_sub_line", selector: { text: {} } },
           { name: "alert_tints_hero", label: "e_error_colour_whole", selector: { boolean: {} } },
