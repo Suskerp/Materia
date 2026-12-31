@@ -172,3 +172,9 @@ test("the main bundle never reads a key that only the lazy editors chunk carries
   }
   assert.deepEqual(hits, []);
 });
+
+test("each text of the editors has one entry", () => {
+  const text = readFileSync(new URL("../src/utils/i18n-editor.js", import.meta.url), "utf8");
+  const keys = [...text.matchAll(/^  (\w+): \{/gm)].map((match) => match[1]);
+  assert.deepEqual(keys.filter((key, index) => keys.indexOf(key) !== index), []);
+});

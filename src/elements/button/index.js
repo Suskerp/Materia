@@ -5,6 +5,7 @@ import { CommitGesture } from "../../utils/commit-gesture.js";
 import { conditionsMet } from "../../utils/conditions.js";
 import { MOTION, springSamples } from "../../utils/motion.js";
 import { styles } from "./styles.js";
+import { DOMAIN_ACTIVE } from "./active.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
 import { cycleOptions, cycleDelay, cycleCurrentIndex, cycleNextIndex, cycleReadable } from "../../utils/cycle.js";
@@ -13,19 +14,6 @@ import { cycleOptions, cycleDelay, cycleCurrentIndex, cycleNextIndex, cycleReada
 const VARIANT_ALIAS = {
   "filled-tonal": "tonal",
   standard: "text",
-};
-
-/** Default "active" state per domain (for shape morphing). */
-const DOMAIN_ACTIVE = {
-  light: "on",
-  switch: "on",
-  fan: "on",
-  input_boolean: "on",
-  vacuum: "cleaning",
-  lock: ["locked", "locking"],
-  cover: "open",
-  climate: "heat",
-  media_player: "playing",
 };
 
 class MateriaButton extends ActionMixin(LitElement) {

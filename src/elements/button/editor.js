@@ -1,26 +1,52 @@
+import { html } from "lit";
 import { SmartEditorBase, DISABLED_TEMPLATE_FIELD } from "../../utils/smart-editor.js";
 import { ActionMapMixin } from "../../utils/action-map-editor.js";
+import { itemListField } from "../../utils/item-list.js";
+import { CYCLE_DELAY, cycleOptions } from "../../utils/cycle.js";
 import { t } from "../../utils/i18n.js";
+import { VARIANTS, activeFields, kindField, nameField, offField, option, sizeField, widthFields } from "./fields.js";
+import { toneField } from "../../utils/tone-field.js";
+
+const text = { text: {} };
+
+/** The names that the card also accepts for a variant. */
+const OLD_VARIANTS = { "filled-tonal": "tonal", standard: "text" };
+
+const CYCLE_SCHEMA = [
+  { name: "label", label: "ed_btn_text", selector: text },
+  { name: "icon", selector: { icon: {} } },
+  { name: "value", label: "ed_btn_active_value", selector: text },
+  { name: "tap_action", label: "sched_action", selector: { ui_action: {} } },
+];
 
 class MateriaButtonEditor extends ActionMapMixin(SmartEditorBase) {
   /** In a button group: the group sets the size. */
   inGroup = false;
 
+  /** In a button group: makes this button a split button. */
+  changeKind = null;
+
+  get _confirm() {
+    const { confirm } = this._config ?? {};
+    return confirm === true ? "hold" : confirm || "none";
+  }
+
   _formData() {
-    const c = { variant: "filled", size: "m", shape: "round", layout: "inline", ...this._config };
-    if (this._config?.confirm_direction === "both") c.confirm_both = true;
-    if (c.confirm === true) c.confirm = "hold";
-    c.disabled_when ??= c.disabled;
-    return c;
+    const data = { size: "m", shape: "round", layout: "inline", confirm_hold_ms: 800, cycle_delay: CYCLE_DELAY, ...this._config };
+    data.variant = OLD_VARIANTS[data.variant] ?? data.variant ?? "filled";
+    data.role ??= "";
+    data.confirm = this._confirm;
+    data.confirm_both = data.confirm_direction === "both";
+    data.confirm_percent = Math.round(Number(data.confirm_threshold ?? 0.55) * 100);
+    data.disabled_when ??= data.disabled;
+    return data;
   }
 
-  _sectionsSignature() {
-    return `${this._config?.confirm || ""}|${this.hass?.locale?.language ?? ""}`;
-  }
-
-  /** `confirm_direction: both` is shown as a switch. */
+  /** Fields that write another option than their name. */
   _setField(name, value) {
+    if (name === "confirm") return super._setField(name, value === "none" ? undefined : value);
     if (name === "confirm_both") return super._setField("confirm_direction", value ? "both" : undefined);
+    if (name === "confirm_percent") return super._setField("confirm_threshold", value == null || value === "" ? undefined : value / 100);
     // `disabled` is the old name of disabled_when.
     if (name === "disabled_when" && "disabled" in this._config) {
       const { disabled, ...config } = this._config;
@@ -29,137 +55,92 @@ class MateriaButtonEditor extends ActionMapMixin(SmartEditorBase) {
     super._setField(name, value);
   }
 
-  get _confirmFields() {
-    const h = this.hass;
-    const mode = this._config?.confirm === true ? "hold" : this._config?.confirm;
+  get _sections() {
+    const c = this._config ?? {};
     return [
       {
-        name: "confirm",
-        label: t("ed_btn_confirm", h),
-        selector: { select: { mode: "dropdown", options: [
-          { value: "hold", label: t("ed_btn_confirm_hold", h) },
-          { value: "slide", label: t("ed_btn_confirm_slide", h) },
-        ] } },
+        title: "e_content",
+        fields: [
+          ...kindField(this, "button"),
+          { name: "entity", selector: { entity: {} } },
+          { name: "label", top: true, label: "ed_btn_text", template: true, selector: text },
+          { name: "icon", template: true, selector: { icon: {} }, context: { icon_entity: "entity" } },
+          option(this, "layout", "ed_btn_icon_place", [["inline", "e_layout_inline"], ["stacked", "e_layout_stacked"]]),
+          { name: "subtitle", label: "e_cp_substate", template: true, selector: text },
+        ],
       },
-      ...(mode === "hold" || mode === "slide"
-        ? [
-            { name: "confirm_both", label: t("ed_btn_confirm_both", h), selector: { boolean: {} } },
-            mode === "slide"
-              ? { name: "confirm_threshold", label: t("ed_btn_confirm_threshold", h), selector: { number: { min: 0.1, max: 1, step: 0.05, mode: "slider" } } }
-              : { name: "confirm_hold_ms", label: t("ed_btn_confirm_hold_ms", h), selector: { number: { min: 200, max: 3000, step: 50, mode: "box", unit_of_measurement: "ms" } } },
-          ]
-        : []),
+      {
+        title: "e_when_on",
+        icon: "mdi:toggle-switch-outline",
+        fields: [
+          ...activeFields(this),
+          {
+            name: "active_variant",
+            label: "ed_btn_on_style",
+            helper: "ed_btn_on_style_help",
+            selector: { select: { mode: "dropdown", options: [...VARIANTS, ["text", "ed_btn_text_only"]].map(([value, label]) => ({ value, label })) } },
+          },
+        ],
+      },
+      {
+        title: "e_appearance",
+        fields: [
+          option(this, "variant", "e_style", [...VARIANTS, ["text", "ed_btn_text_only"]], { wrap: true }),
+          toneField(this, { name: "role", label: "e_color", write: (value) => this._setField("role", value), options: [
+            ["", "ed_btn_usual", undefined, "mdi:auto-fix"],
+            ["primary", "e_primary", "var(--md-sys-color-primary)"],
+            ["secondary", "e_secondary", "var(--md-sys-color-secondary)"],
+            ["tertiary", "e_tertiary", "var(--md-sys-color-tertiary)"],
+            ["error", "gt_state_error", "var(--md-sys-color-error)"],
+          ] }),
+          ...sizeField(this),
+          option(this, "shape", "f_shape", [["round", "ed_btn_round"], ["square", "e_square"]]),
+          ...widthFields,
+        ],
+      },
+      // A button that steps through options does only what the option says.
+      ...(cycleOptions(c).length && this._confirm === "none" ? [] : [{ title: "e_actions", fields: this._interactions }]),
+      { title: "ed_btn_steps", icon: "mdi:rotate-right", fields: this._steps },
+      { title: "e_advanced", fields: [nameField(this), offField(DISABLED_TEMPLATE_FIELD)] },
     ];
   }
 
-  get _sections() {
+  get _interactions() {
+    const mode = this._confirm;
+    return [
+      { name: "tap_action", label: "ed_btn_tap", selector: { ui_action: {} } },
+      option(this, "confirm", "ed_btn_confirm", [["none", "ed_btn_confirm_none"], ["hold", "ed_btn_confirm_hold"], ["slide", "ed_btn_confirm_slide"]]),
+      ...(mode === "hold"
+        ? [{ name: "confirm_hold_ms", label: "ed_btn_confirm_hold_ms", sub: true, selector: { number: { min: 200, max: 3000, step: 50, mode: "box", unit_of_measurement: "ms" } } }]
+        : []),
+      ...(mode === "slide"
+        ? [{ name: "confirm_percent", label: "ed_btn_confirm_threshold", sub: true, selector: { number: { min: 10, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } } }]
+        : []),
+      ...(mode !== "none" && this._config.entity ? [{ name: "confirm_both", label: "ed_btn_confirm_both", sub: true, selector: { boolean: {} } }] : []),
+      this._actionMapField,
+    ];
+  }
+
+  get _steps() {
+    const { cycle, entity } = this._config ?? {};
+    const one = cycle?.length === 1;
     return [
       {
-        title: "e_button",
-        icon: "mdi:gesture-tap-button",
-        fields: [
-          { name: "icon", template: true, selector: { icon: {} }, context: { icon_entity: "entity" } },
-          { name: "label", template: true, selector: { text: {} } },
-          { name: "subtitle", label: "e_subtitle", template: true, selector: { text: {} } },
-          {
-            name: "layout",
-            label: "e_button_layout",
-            selector: { select: { mode: "dropdown", options: [
-              { value: "inline", label: "e_layout_inline" },
-              { value: "stacked", label: "e_layout_stacked" },
-            ] } },
-          },
-          {
-            name: "variant",
-            selector: { select: { mode: "dropdown", options: [
-              { value: "elevated", label: "e_elevated" },
-              { value: "filled", label: "e_filled" },
-              { value: "tonal", label: "e_tonal" },
-              { value: "outlined", label: "e_outlined" },
-              { value: "text", label: "e_text" },
-            ] } },
-          },
-          {
-            name: "role",
-            label: "e_color_role",
-            helper: "e_unset_each_varian",
-            selector: { select: { mode: "dropdown", options: [
-              { value: "primary", label: "e_primary" },
-              { value: "secondary", label: "e_secondary" },
-              { value: "tertiary", label: "e_tertiary" },
-              { value: "error", label: "gt_state_error" },
-            ] } },
-          },
-          ...(this.inGroup ? [] : [{
-            name: "size",
-            selector: { select: { mode: "dropdown", options: [
-              { value: "xs", label: "XS (32)" },
-              { value: "s", label: "S (40)" },
-              { value: "m", label: "M (56)" },
-              { value: "l", label: "L (96)" },
-              { value: "xl", label: "XL (136)" },
-            ] } },
-          }]),
-          {
-            name: "shape",
-            selector: { select: { mode: "dropdown", options: [
-              { value: "round", label: "e_round_pill" },
-              { value: "square", label: "e_square" },
-            ] } },
-          },
-          { name: "wide", selector: { boolean: {} } },
-          { name: "flex", label: t("ed_flex", this.hass), selector: { number: { min: 0, max: 12, step: 0.5, mode: "box" } } },
-          { name: "entity", selector: { entity: {} } },
-          DISABLED_TEMPLATE_FIELD,
-        ],
+        name: "cycle",
+        render: (value) => html`${itemListField(this, "cycle", value, {
+          schema: CYCLE_SCHEMA,
+          itemLabel: (step, i) => step.label || step.value || t("e_option_n", this.hass, { n: i + 1 }),
+          itemText: (step) => (step.label ? step.value : ""),
+          newItem: () => ({}),
+          addText: "e_add_option",
+        })}${this._config.cycle?.length === 1 ? html`<div class="field-helper" style="margin-top:0">${t("ed_btn_two_options", this.hass)}</div>` : ""}`,
       },
-      {
-        title: "e_behavior",
-        icon: "mdi:tune",
-        fields: [
-          { name: "aria_label", label: "e_accessible_name", helper: "e_accessible_name_help", selector: { text: {} } },
-          { name: "active_state", label: "e_active_state", helper: "e_state_s_consid", selector: { text: {} } },
-          { name: "active", label: "e_active_templa_overri", template: true, selector: { text: {} } },
-          { name: "morph_on_active", label: "e_morph_shape_when", selector: { boolean: {} } },
-          {
-            name: "active_variant",
-            label: "e_varian_when_active",
-            selector: {
-              select: {
-                mode: "dropdown",
-                options: ["filled", "tonal", "outlined", "elevated", "text"],
-              },
-            },
-          },
-          ...this._confirmFields,
-        ],
-      },
-      {
-        title: "e_sub_type_cycle",
-        icon: "mdi:rotate-right",
-        fields: [
-          {
-            name: "cycle",
-            label: "e_cycle_options",
-            selector: { object: { multiple: true, label_field: "label", description_field: "icon", fields: {
-              label: { label: t("e_sub_label", this.hass), selector: { text: {} } },
-              icon: { label: t("e_icon", this.hass), selector: { icon: {} } },
-              value: { label: t("e_cycle_value", this.hass), selector: { text: {} } },
-              tap_action: { label: t("sched_action", this.hass), selector: { ui_action: {} } },
-            } } },
-          },
-          { name: "cycle_attribute", label: "e_cycle_attribute", helper: "e_cycle_attribute_help", selector: { text: {} } },
-          { name: "cycle_delay", label: "e_cycle_delay", selector: { number: { min: 0, max: 5000, step: 100, mode: "box", unit_of_measurement: "ms" } } },
-        ],
-      },
-      {
-        title: "e_actions",
-        icon: "mdi:gesture-tap",
-        fields: [
-          { name: "tap_action", label: "e_defaul_action", selector: { ui_action: {} } },
-          this._actionMapField,
-        ],
-      },
+      ...(cycle?.length && !one
+        ? [
+            { name: "cycle_attribute", label: "e_cycle_attribute", helper: "ed_btn_attribute_help", sub: true, selector: entity ? { attribute: { entity_id: entity } } : text },
+            { name: "cycle_delay", label: "e_cycle_delay", sub: true, selector: { number: { min: 0, max: 5000, step: 100, mode: "box", unit_of_measurement: "ms" } } },
+          ]
+        : []),
     ];
   }
 }

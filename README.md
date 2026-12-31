@@ -176,7 +176,7 @@ The [example dashboard](docs/examples/dashboard.yaml) uses every card. Where to 
 |  | `materia-bars` | Readings as bars on one shared scale |
 |  | `materia-hero` | The state of one entity, in large text |
 |  | `materia-heading` | Section heading |
-| **Choosing and confirming** | [`materia-button-group`](#materia-button-group) | Segmented control, button row, media transport or toolbar |
+| **Choosing and confirming** | [`materia-button-group`](#materia-button-group) | Segmented control or a row of buttons |
 |  | [`materia-button`](#materia-button) | M3 button, with optional press and hold to confirm |
 |  | [`materia-split-button`](#materia-split-button) | Main action plus a menu of related ones |
 |  | [`materia-menu`](#materia-menu) | Pick a value, or a menu of switches |
@@ -599,7 +599,7 @@ second_dot: true
 The M3 **button group**. Material 3 describes one component with two configurations. This card has both, and `group` selects one:
 
 - **`connected`** (default): a row of joined buttons, with one selected. The selection follows the state or an attribute of an entity. Set the buttons with `options`.
-- **`standard`**: separate buttons in a row, each with its own action and variant. Set them with `buttons`. A button with `options` becomes a `materia-split-button`.
+- **`standard`**: separate buttons in a row, each with its own action and variant. Set them with `buttons`. A button with `type: split` or with `options` is a `materia-split-button`.
 
 `size` applies to the **whole group**, as in Material 3. The card ignores a `size` on a single button. `variant` sets only the color style, filled or tonal.
 
@@ -641,16 +641,17 @@ buttons:
 | `size` | `xs`…`xl` | `m` | Sizes the whole group (`standard` uses `materia-button`'s scale, `connected` its own) |
 | `variant` | `filled` \| `tonal` | `tonal` | Surface style |
 | `options` | array | | **connected**: `{label, value, icon, entity, active, tap_action, aria_label, disabled}`. `aria_label` is the text for screen readers. `disabled: true` turns the button off |
-| `buttons` | array | | **standard**: the options of `materia-button` per button. `options` on a button makes it a split button |
-| `gap` / `padding` | number | 8 / 4 | **standard**: space in px |
+| `buttons` | array | | **standard**: the options of `materia-button` per button. With `type: split` or `options`, those of `materia-split-button` |
+| `gap` / `padding` | number | 8 / 4 | **standard**: space between the buttons, and above and below them, in px |
+| `align` | `start` \| `center` | `center` | **standard**, **toolbar**: the place of the buttons in the row |
+| `bar` | boolean | `false` | **standard**: put the buttons on a bar with its own background, as wide as the buttons, or as the card with a `wide` button. The default `gap` is then 4 |
 | `entity` / `attribute` | string | | **connected**: what the selection follows |
 | `preset` | string | `secondary` | **connected**: color preset, or `custom` |
 | `multi_select` / `columns` | boolean / number | | **connected**: allow more than one selection, or show the buttons in a grid |
 | `equal_width` | boolean | `false` | **connected**: give all buttons the same width |
-| `active_shape` | `square` | | **connected**: the selected button becomes square |
-| `color_active` / `color_on_active` | string | | **connected**: with `preset: custom`. *Templatable* |
+| `active_shape` | `round` \| `square` | `round` | **connected**: shape of the selected button |
+| `color_active` / `color_on_active` | string | | **connected**: background and text color of the selected button. Set both. They have priority over `preset`. *Templatable* |
 | `aria_label` / `name` | string | `Options` | **connected**: name of the group for screen readers. `aria_label` has priority |
-| `align` | `start` | centered | **toolbar** (media): put the buttons at the start of the row |
 
 > `custom:materia-icon-row` is **deprecated**. It works as `group: standard`, so existing dashboards keep working. Use `materia-button-group` for new cards.
 
@@ -1249,17 +1250,19 @@ A compact list of entities, with the name on the left and the translated state o
 type: custom:materia-list
 title: Indoor sensors
 icon: m3o:home
-entities:
+rows:
   - entity: sensor.bathroom_humidity
     name: Humidity Bathroom
+  - text: Keep the windows closed.
+    icon: mdi:information-outline
 ```
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `rows` | array | **required** | Entities and lines of text together: `{ entity, name, icon, attribute, unit, tap_action }` or `{ text, icon, entity, tap_action }`. `name`, `icon` and `text` are *templatable* |
-| `entities` | array | | Entities only. The card uses it when there are no `rows` |
-| `title` / `icon` | string | | Heading of the list. *Templatable* |
-| `variant` | `tonal` | | Give the card a color |
+| `entities` | array | | Older list with entities only. The card uses it when there are no `rows`. A change in the visual editor replaces it by `rows` |
+| `title` / `icon` | string | | Heading of the list. The icon needs a title. *Templatable* |
+| `variant` | `surface` \| `tonal` | `surface` | `tonal` gives the card a color |
 | `color` / `color_on` | string | `primary-container` / `on-primary-container` | `tonal`: background and text color |
 
 ---
@@ -1467,7 +1470,7 @@ Pair it with `materia-hero` for the title block. The hero's default active state
 | `open_button_label` / `open_button_icon` | string | `Open` / `m3o:door-open` | Text and icon of that button |
 | `unlock_hint` / `lock_hint` | string | `Slide to unlock` / `Slide to lock` | Track hint per state |
 | `unlock_hold_hint` / `lock_hold_hint` | string | `Hold to unlock` / `Hold to lock` | Track hint in `hold` mode |
-| `locking_label` / `unlocking_label` / `jammed_label` | string | `Locking…` / `Unlocking…` / `Jammed — check the door` | Text while the lock moves, and when it is jammed |
+| `locking_label` / `unlocking_label` / `jammed_label` | string | `Locking…` / `Unlocking…` / `Jammed: check the door` | Text while the lock moves, and when it is jammed |
 | `demo_label` | string | `Demo · no entity` | Note shown without an entity |
 | `unlocked_color` / `unlocked_color_on` | string | `device` / `on-device` | Background and text color while unlocked |
 | `locked_color` / `locked_color_on` | string | `surface-container-low` / `on-surface` | Background and text color while locked |
@@ -1510,17 +1513,27 @@ show_state: true
 | `entity` | string | | Entity ID, for the state and the active color |
 | `variant` | string | `secondary` | See variants below |
 | `show_state` | boolean | `false` | Show the entity state |
-| `active_state` | string | | The state that counts as active |
-| `state_display` | string | | Your own state text. *Templatable* |
-| `color` | string | | Background color when active. *Templatable* |
-| `color_on` | string | | Text and icon color when active. *Templatable* |
+| `active_state` | string \| array | entity | The state or states that count as on. The default depends on the entity, such as `open` for a cover |
+| `state_display` | string | | `show_state`: your own text in place of the state. *Templatable* |
+| `color` | string | | Your own background color. It replaces the color of the `variant`. *Templatable* |
+| `color_on` | string | | Your own text and icon color. *Templatable* |
 | `tap_action` | object | `{ action: "toggle" }` | Tap action |
 | `hold_action` | object | | Press and hold action |
 | `double_tap_action` | object | `{ action: "none" }` | Double-tap action |
-| `busy_entity` | string | | A second entity, such as a script. The badge is also active while this entity is on |
-| `shape` | `leaf-flip` | | For a badge that runs an action: its corners change place while it is active |
+| `busy_entity` | string | | A second entity, such as a script or a timer. The badge is also on while this entity is on |
+| `shape` | `leaf` \| `leaf-flip` | `leaf` | For a badge that runs an action: its corners go up to the right, or to the left |
 
-**Variants:** `primary`, `secondary`, `tertiary`, `error`, `device`, `primary-container`, `secondary-container`, `error-container`, `device-container`, `primary-state`, `secondary-state`, `tertiary-state`, `error-state`, `device-state`, `battery`.
+**Variants**: the visual editor shows them as a color, and when the badge shows it.
+
+| Color | Always | Only when on |
+|-------|--------|--------------|
+| Primary | `primary`, `primary-container` | `primary-state` |
+| Secondary | `secondary-container` | `secondary`, `secondary-state` |
+| Tertiary | `tertiary` | `tertiary-container`, `tertiary-state` |
+| Error | `error`, or `error-container` for a soft color | `error-state` |
+| Device | `device-container` | `device`, `device-state` |
+
+With `battery`, the badge shows a color only when the battery is low.
 
 ---
 
@@ -1641,9 +1654,10 @@ The button needs an `icon`, a `label` or both.
 | `shape` | string | `round` | `round` (pill) or `square` (rounded corners) |
 | `wide` | boolean | `false` | Use the full width of the row |
 | `flex` | number | `1` | Share of the width in a row of buttons |
-| `layout` | `stacked` | | Put the icon above the text |
+| `layout` | `inline` \| `stacked` | `inline` | Put the icon before or above the text |
 | `entity` | string | | Entity ID, for a toggle or for options that follow the state |
 | `active_state` | string \| list | domain default | The state, or states, that count as active |
+| `active` | string | | A template that gives `true` while the button is active, in place of `active_state`. *Templatable* |
 | `morph_on_active` | boolean | `false` | Change between round and square when active |
 | `disabled_when` | list \| string | | Turns the button off: a list of conditions, as for the visibility of a card, or a template that gives `true` |
 | `confirm` | `hold` \| `slide` | | Press and hold, or slide, in place of a tap |
@@ -1735,7 +1749,9 @@ options:
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `label` | string | | Label of the first button. *Templatable* |
+| `subtitle` | string | | Second line below the label. *Templatable* |
 | `icon` | string | | Icon of the first button. *Templatable* |
+| `entity` | string | | Entity of the first button and, without `preset_entity`, of the menu |
 | `tap_action` | object | `{ action: "more-info" }` | Action of the first button |
 | `options` | array | | Menu options `{ icon, label, value, tap_action }`. `icon` is *templatable* |
 | `preset_entity` | string | `entity` | Entity of the menu. The menu marks the option with a `value` equal to the state of this entity |
@@ -1747,6 +1763,8 @@ options:
 | `wide` | boolean | `false` | The first button fills the row. The menu button keeps its size |
 | `flex` | number | `1` | Share of the width in a row of buttons |
 | `color` / `color_on` | string | variant colors | Background and text color. *Color picker / templatable* |
+| `active_state` / `active` / `morph_on_active` | | | When the first button is active, as on `materia-button` |
+| `aria_label` | string | label | Name of the first button for screen readers |
 
 ---
 

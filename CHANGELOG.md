@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.20 — 2026-12-31
+## 0.104.0-beta.21 — 2026-12-31
 
 ### Breaking changes
 
@@ -34,6 +34,40 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Added in beta 21
+
+- `materia-button-group`: `bar: true` puts separate buttons on a bar with its own background. `align: start` puts separate buttons on the left.
+
+### Changed in beta 21
+
+- The editors of these cards have new sections and names:
+  - `materia-badge`
+  - `materia-button`
+  - `materia-split-button`
+  - `materia-button-group`
+  - `materia-list`
+  - `materia-alarm`
+  - `materia-lock`
+- A field with several choices shows them as small chips.
+- `materia-badge`: you choose a color, and whether the badge always shows it or only when on. This replaces the list of 16 variants.
+- `materia-button-group`:
+  - "Kind of group" is Connected or Separate buttons.
+  - "Add button" opens the editor of `materia-button`. At the top you choose Button or Split button.
+  - The editor does not offer the media groups for a new group. Use normal buttons. An existing `group: transport` or `group: toolbar` works as before.
+- `materia-list`: one list has the entities and the lines of text. A change of this list replaces `entities` by `rows`.
+- `materia-alarm`:
+  - "24-hour zone" and "Movement detector" of a zone are Automatic, Yes or No. The page shows what the card does with the zone now.
+  - The modes are one list. Each mode has a name and an icon, and the list sets their order.
+  - The times are in seconds. The config keeps milliseconds.
+- `materia-lock`: the editor shows only the fields that the entity uses.
+
+### Fixed in beta 21
+
+- `materia-alarm`: a zone can go back to automatic detection. Before, the editor saved `false`, and the card then no longer recognized a smoke, gas or water sensor by itself.
+- `materia-badge`: the badge is on while the timer in `busy_entity` runs.
+- `materia-button`: the editor shows the hold time and the slide distance that the button uses.
+- `materia-lock` and `materia-weather-metric`: their messages no longer have a dash.
 
 ### Changed in beta 20
 

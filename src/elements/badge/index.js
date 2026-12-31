@@ -131,7 +131,8 @@ class MateriaBadge extends ActionMixin(LitElement) {
    *  agree. */
   get _isBusy() {
     const id = this.config.busy_entity;
-    return id ? this.hass?.states[id]?.state === "on" : false;
+    // A timer that runs is "active", not "on".
+    return !!id && this.hass?.states[id]?.state === (id.startsWith("timer.") ? "active" : "on");
   }
 
   /** The silhouette follows the job, not a config choice: a badge whose

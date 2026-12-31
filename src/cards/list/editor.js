@@ -1,86 +1,44 @@
 import { html } from "lit";
-import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
+import { choiceField } from "../../utils/choice-field.js";
 import { t } from "../../utils/i18n.js";
-import "../../utils/media-editors.js";
-
-const ROW_KEYS = ["text", "entity", "name", "icon", "attribute", "unit", "tap_action"];
-
-/** A row form result; empty keys are dropped, others kept. */
-const rowFromForm = (old, value) => {
-  const next = { ...old, ...value };
-  for (const k of ROW_KEYS) if (next[k] === "" || next[k] == null) delete next[k];
-  return next;
-};
-
-const rowSchemas = {};
-const rowSchema = (hass) =>
-  (rowSchemas[hass?.locale?.language ?? ""] ??= [
-    { name: "text", label: t("ed_row_text", hass), selector: { text: {} } },
-    { name: "entity", label: t("ed_row_entity", hass), selector: { entity: {} } },
-    { name: "name", label: t("ed_row_name", hass), selector: { text: {} } },
-    { name: "icon", selector: { icon: {} } },
-    { name: "attribute", label: t("ed_row_attribute", hass), selector: { text: {} } },
-    { name: "unit", label: t("ed_row_unit", hass), selector: { text: {} } },
-    { name: "tap_action", label: t("ed_alert_action", hass), selector: { ui_action: {} } },
-  ]);
+import "../../utils/item-list.js";
+import { isTextRow, listRows, withRows } from "./rows.js";
+import "./row-editor.js";
 
 class MateriaListEditor extends SmartEditorBase {
-  /* Only `variant` has a real card-side default worth seeding. `color` and
-     `color_on` deliberately do NOT: absent means "use the container pair for
-     the chosen variant", so seeding them would freeze today's tokens into the
-     config the first time anyone opened and saved this editor. */
+  /* `color` and `color_on` have no default here: without them the card follows the theme. */
   _formData() {
     return { variant: "surface", ...this._config };
   }
 
-  _sectionsSignature() {
-    return this._config?.variant || "surface";
-  }
-
   get _sections() {
-    const tonal = this._config?.variant === "tonal";
+    const { title, variant } = this._config ?? {};
     return [
       {
         title: "e_content",
         icon: "mdi:card-text-outline",
         fields: [
-          /* template: true on BOTH, because the card resolves both. An editor
-             that cannot enter a template the card would honour is the same bug
-             from the other side — and that half was missed on the expander. */
-          { name: "title", label: "e_title", template: true, selector: { text: {} } },
-          { name: "icon", label: "e_header_icon", template: true, selector: { icon: {} } },
-          {
-            name: "entities",
-            label: "e_entiti_rows",
-            helper: t("ed_list_entities_helper", this.hass),
-            selector: { entity: { multiple: true } },
-          },
+          { name: "title", top: true, label: "e_title", template: true, selector: { text: {} } },
+          // The card shows this icon beside the title.
+          ...(title ? [{ name: "icon", label: "ed_li_title_icon", template: true, selector: { icon: {} } }] : []),
+          { name: "rows", render: () => this._rowList() },
         ],
       },
       {
         title: "e_appearance",
         icon: "mdi:palette-outline",
         fields: [
-          {
+          choiceField(this, {
             name: "variant",
-            label: "e_surface",
-            helper:
-              "e_tonal_fills_card",
-            selector: { select: { mode: "dropdown", options: [
-              { value: "surface", label: "e_card_surfac" },
-              { value: "tonal", label: "e_tonal_contai" },
-            ] } },
-          },
-          ...(tonal
+            label: "e_background",
+            options: [["surface", "ed_li_plain"], ["tonal", "ed_li_colored"]],
+            write: (value) => this._setField("variant", value),
+          }),
+          ...(variant === "tonal"
             ? [
-                {
-                  name: "color",
-                  label: "e_contai_defaul_primar",
-                  helper: "e_pick_contai_role",
-                  color: true,
-                  selector: { text: {} },
-                },
-                { name: "color_on", label: "e_text_on_contai", color: true, selector: { text: {} } },
+                { name: "color", label: "e_color", sub: true, color: true, selector: { text: {} } },
+                { name: "color_on", label: "e_text_color", sub: true, color: true, selector: { text: {} } },
               ]
             : []),
         ],
@@ -88,24 +46,37 @@ class MateriaListEditor extends SmartEditorBase {
     ];
   }
 
-  /* `rows` (text lines and readings, mixed) as a list: a row with text is a
-     line, one without a reading; it wins over `entities` when both exist. */
-  _renderExtra() {
-    const h = this.hass;
+  _rowList() {
     return html`<materia-item-list-editor
-      .hass=${h}
-      .items=${Array.isArray(this._config.rows) ? this._config.rows : []}
-      .schema=${rowSchema(h)}
-      .itemLabel=${(r) => r?.text || r?.name || r?.entity}
-      .fromForm=${rowFromForm}
-      .newItem=${() => ({ text: "" })}
-      addLabel=${t("ed_list_rows", h)}
-      addText="ed_add_row"
+      .hass=${this.hass}
+      .items=${listRows(this._config)}
+      .itemLabel=${(row, i) => this._rowName(row, i)}
+      .itemText=${(row) => (isTextRow(row) ? t("e_text", this.hass) : row.name ? row.entity : "")}
+      .itemBody=${(row, update) => html`<materia-list-row-editor
+        .hass=${this.hass}
+        .lovelace=${this.lovelace}
+        .row=${row}
+        @config-changed=${(e) => {
+          e.stopPropagation();
+          update(e.detail.config);
+        }}
+      ></materia-list-row-editor>`}
+      .newItem=${() => ({ entity: "" })}
+      .moreAdds=${[{ text: "ed_li_add_text", icon: "mdi:plus", item: () => ({ text: "" }) }]}
+      .min=${1}
+      .addLabel=${"ed_list_rows"}
+      .addText=${"ed_li_add_entity"}
       @value-changed=${(e) => {
         e.stopPropagation();
-        this._setField("rows", e.detail.value?.length ? e.detail.value : undefined);
+        this._commit(withRows(this._config, e.detail.value));
       }}
     ></materia-item-list-editor>`;
+  }
+
+  _rowName(row, i) {
+    const own = isTextRow(row) ? row.text : row.name;
+    if (own && !isTemplate(own)) return own;
+    return (!isTextRow(row) && (this.hass.states[row.entity]?.attributes.friendly_name || row.entity)) || t("ed_cp_row_n", this.hass, { n: i + 1 });
   }
 }
 

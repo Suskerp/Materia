@@ -1,4 +1,7 @@
+import { html } from "lit";
+import { choiceField } from "../../utils/choice-field.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { secondsChange, secondsData, secondsField } from "../../utils/seconds-field.js";
 import { t } from "../../utils/i18n.js";
 import { itemListField } from "../../utils/item-list.js";
 
@@ -9,186 +12,125 @@ const remapOf = (rows) => {
 };
 
 const REMAP_SCHEMA = [
-  { name: "from", label: "e_from_raw", selector: { text: {} } },
+  { name: "from", label: "ed_lk_from", selector: { text: {} } },
   { name: "to", label: "e_to", helper: "e_state_skips_note", selector: { text: {} } },
 ];
 
 class MateriaLockEditor extends SmartEditorBase {
-  /* Switches must be seeded with the card's own defaults. An option that
-     defaults to TRUE but is absent from config arrives as `undefined`, which
-     ha-form draws as OFF — so the toggle claims the feature is disabled when it
-     is actually on, and merely opening the editor and saving would turn it off
-     for real. Config still wins, so an explicit false survives. */
+  /** The values of the card for the options that the config does not have. */
   _formData() {
-    return { gesture: "slide", shape: true, shape_style: "cookie9", initial_locked: true, unlock_service: "unlock", hold_ms: 800, threshold: 0.55, pending_timeout_ms: 10000, ...this._config };
+    return { gesture: "slide", shape: true, shape_style: "cookie9", initial_locked: true, unlock_service: "unlock", hold_ms: 800, threshold: 0.55, ...this._config, ...secondsData(this._config, { pending_timeout_ms: 10000 }) };
   }
 
-  /* Fields appear and disappear with the gesture and with whether an entity is
-     set, so the memoized sections have to be invalidated on both. */
-  _sectionsSignature() {
-    return `${this._config?.gesture || "slide"}|${this._config?.entity?.split(".")[0] || ""}|${this._config?.open_action ? "o" : ""}|${this._config?.shape !== false}`;
+  _setField(name, value) {
+    super._setField(...(secondsChange(name, value) ?? [name, value]));
   }
 
   get _sections() {
-    const hold = this._config?.gesture === "hold";
-    const hasEntity = !!this._config?.entity;
-    const isLock = !!this._config?.entity?.startsWith("lock.");
-    const hasOpenButton = !!this._config?.open_action;
+    const config = this._config ?? {};
+    const hold = config.gesture === "hold";
+    const hasEntity = !!config.entity;
+    const isLock = !!config.entity?.startsWith("lock.");
+    // Another entity can show these states only with `state_remap`.
+    const shows = (state) => isLock || Object.values(config.state_remap ?? {}).includes(state);
+    const shape = config.shape !== false;
+    const choice = (name, label, options, field) => choiceField(this, { name, label, options, write: (value) => this._setField(name, value), ...field });
+    const placeholder = (key) => t(key, this.hass);
 
     return [
       {
-        title: "e_setup",
-        icon: "mdi:tune",
+        title: "e_content",
         fields: [
-          {
-            name: "entity",
-            label: "e_lock_option",
-            helper: "e_leave_empty_run",
-            selector: { entity: { domain: ["lock", "switch", "input_boolean"] } },
-          },
-          ...(isLock
-            ? [{
-                name: "unlock_service",
-                label: "e_unlatc_servic",
-                helper: "e_open_for_strike",
-                selector: { select: { mode: "dropdown", options: [
-                  { value: "unlock", label: "e_unlock_lock_unlock" },
-                  { value: "open", label: "e_open_lock_open" },
-                ] } },
-              }]
-            : []),
-          {
-            name: "gesture",
-            label: "e_commit_gestur",
-            selector: { select: { mode: "dropdown", options: [
-              { value: "slide", label: "e_slide_handle_across" },
-              { value: "hold", label: "e_press_hold" },
-            ] } },
-          },
-          { name: "shape", label: "e_show_morphi_lock", selector: { boolean: {} } },
-          ...(this._config?.shape === false ? [] : [{
-            name: "shape_style",
-            label: "e_lock_shape",
-            selector: { select: { mode: "dropdown", options: [
-              { value: "cookie9", label: "e_lock_shape_cookie" },
-              { value: "squircle", label: "e_lock_shape_square" },
-              { value: "pill", label: "e_lock_shape_concave" },
-              { value: "gem", label: "e_lock_shape_gem" },
-            ] } },
-          }]),
+          { name: "entity", label: "e_lock_option", helper: "e_leave_empty_run", selector: { entity: { domain: ["lock", "switch", "input_boolean"] } } },
+          { name: "shape", label: "ed_lk_shape", selector: { boolean: {} } },
+          ...(shape ? [choice("shape_style", "e_lock_shape", [["cookie9", "e_lock_shape_cookie"], ["squircle", "ed_lk_square"], ["pill", "ed_lk_curved"], ["gem", "e_lock_shape_gem"]], { sub: true })] : []),
+          ...(hasEntity ? [] : [{ name: "initial_locked", label: "ed_lk_start", selector: { boolean: {} } }]),
+        ],
+      },
+      {
+        title: "ed_lk_gesture",
+        icon: "mdi:gesture-swipe-horizontal",
+        fields: [
+          choice("gesture", "ed_lk_how", [["slide", "ed_lk_slide"], ["hold", "e_press_hold"]]),
+          hold
+            ? { name: "hold_ms", label: "ed_al_hold", helper: "e_keep_above_500ms", sub: true, selector: { number: { min: 300, max: 5000, step: 50, mode: "box", unit_of_measurement: "ms" } } }
+            : { name: "threshold", label: "ed_lk_distance", helper: "ed_lk_distance_help", sub: true, selector: { number: { min: 0.2, max: 1, step: 0.05, mode: "box" } } },
+          ...(isLock ? [choice("unlock_service", "ed_lk_unlock", [["unlock", "ed_lk_unlock_only"], ["open", "ed_lk_unlock_open"]]), { render: () => html`<div class="field-helper">${t("e_open_for_strike", this.hass)}</div>` }] : []),
         ],
       },
       {
         title: "e_open_button",
         icon: "mdi:door-open",
         fields: [
-          {
-            name: "open_action",
-            label: "e_open_action",
-            helper: "e_separa_extra_action",
-            selector: { ui_action: { default_action: "none" } },
-          },
-          ...(hasOpenButton
+          { name: "open_action", label: "ed_lk_open_tap", helper: "e_separa_extra_action", selector: { ui_action: { default_action: "none" } } },
+          ...(config.open_action
             ? [
-                { name: "open_button_icon", label: "e_icon_defaul_door", selector: { icon: {} } },
-                { name: "open_button_label", label: "e_label_defaul_open", selector: { text: {} } },
+                { name: "open_button_label", label: "e_text", sub: true, placeholder: placeholder("lock_open_button"), selector: { text: {} } },
+                { name: "open_button_icon", label: "e_icon", sub: true, placeholder: "m3o:door-open", selector: { icon: {} } },
               ]
             : []),
         ],
       },
       {
-        title: "e_behaviour",
-        icon: "mdi:cog-outline",
-        fields: [
-          ...(hold
-            ? [{
-                name: "hold_ms",
-                label: "e_hold_for_ms",
-                helper: "e_keep_above_500ms",
-                selector: { number: { min: 300, max: 5000, step: 50, mode: "box" } },
-              }]
-            : [{
-                name: "threshold",
-                label: "e_fracti_track_cross",
-                selector: { number: { min: 0.2, max: 1, step: 0.05, mode: "box" } },
-              }]),
-          ...(hasEntity
-            ? [
-                {
-                  name: "locked_state",
-                  label: "e_state_means_locked",
-                  helper: "e_defaul_locked_for",
-                  selector: { text: {} },
-                },
-                {
-                  name: "pending_timeout_ms",
-                  label: "e_give_up_waitin3",
-                  selector: { number: { min: 1000, max: 60000, step: 500, mode: "box" } },
-                },
-              ]
-            : [{
-                name: "initial_locked",
-                label: "e_start_out_locked",
-                selector: { boolean: {} },
-              }]),
-          { name: "state_remap", render: () => this._renderRemap() },
-        ],
-      },
-      {
-        title: "e_labels",
+        title: "ed_lk_texts",
         icon: "mdi:text-short",
         fields: [
           ...(hold
             ? [
-                { name: "unlock_hold_hint", label: "e_while_locked_defaul", selector: { text: {} } },
-                { name: "lock_hold_hint", label: "e_while_unlock_defaul", selector: { text: {} } },
+                { name: "unlock_hold_hint", label: "ed_lk_when_locked", placeholder: placeholder("lock_hold_to_unlock"), selector: { text: {} } },
+                { name: "lock_hold_hint", label: "ed_lk_when_unlocked", placeholder: placeholder("lock_hold_to_lock"), selector: { text: {} } },
               ]
             : [
-                { name: "unlock_hint", label: "e_while_locked_defaul2", selector: { text: {} } },
-                { name: "lock_hint", label: "e_while_unlock_defaul2", selector: { text: {} } },
+                { name: "unlock_hint", label: "ed_lk_when_locked", placeholder: placeholder("lock_slide_to_unlock"), selector: { text: {} } },
+                { name: "lock_hint", label: "ed_lk_when_unlocked", placeholder: placeholder("lock_slide_to_lock"), selector: { text: {} } },
               ]),
           ...(hasEntity
             ? [
-                { name: "locking_label", label: "e_while_lockin_defaul", selector: { text: {} } },
-                { name: "unlocking_label", label: "e_while_unlock_defaul3", selector: { text: {} } },
-                { name: "jammed_label", label: "e_when_jammed_defaul", selector: { text: {} } },
+                { name: "locking_label", label: "ed_lk_when_locking", placeholder: placeholder("lock_locking"), selector: { text: {} } },
+                { name: "unlocking_label", label: "ed_lk_when_unlocking", placeholder: placeholder("lock_unlocking"), selector: { text: {} } },
+                ...(shows("jammed") ? [{ name: "jammed_label", label: "ed_lk_when_jammed", placeholder: placeholder("lock_jammed_hint"), selector: { text: {} } }] : []),
               ]
-            : [{ name: "demo_label", label: "e_self_contai_note", selector: { text: {} } }]),
+            : [{ name: "demo_label", label: "ed_lk_demo", placeholder: placeholder("lock_demo_note"), selector: { text: {} } }]),
         ],
       },
       {
         title: "e_appearance",
-        icon: "mdi:palette-outline",
         fields: [
-          { name: "unlocked_color", label: "e_backgr_while_unlock", color: true, selector: { text: {} } },
-          { name: "unlocked_color_on", label: "e_text_while_unlock", color: true, selector: { text: {} } },
-          { name: "locked_color", label: "e_backgr_while_locked", color: true, selector: { text: {} } },
-          { name: "locked_color_on", label: "e_text_while_locked", color: true, selector: { text: {} } },
-          { name: "accent", label: "e_accent_locked_glyph", color: true, selector: { text: {} } },
-          { name: "accent_on", label: "e_ink_on_accent2", color: true, selector: { text: {} } },
-          { name: "locked_icon", label: "e_icon_while_locked", selector: { icon: {} } },
-          { name: "unlocked_icon", label: "e_icon_while_unlock", selector: { icon: {} } },
-          ...(hasEntity
+          { heading: "ed_lk_unlocked" },
+          { name: "unlocked_color", label: "e_background", color: true, selector: { text: {} } },
+          { name: "unlocked_color_on", label: "e_text_color", color: true, selector: { text: {} } },
+          { name: "unlocked_icon", label: "e_icon", placeholder: "m3o:lock-open-right", selector: { icon: {} } },
+          { heading: "ed_lk_locked" },
+          { name: "locked_color", label: "e_background", color: true, selector: { text: {} } },
+          { name: "locked_color_on", label: "e_text_color", color: true, selector: { text: {} } },
+          { name: "locked_icon", label: "e_icon", placeholder: "m3o:lock", selector: { icon: {} } },
+          { name: "accent", label: "ed_lk_accent", color: true, selector: { text: {} } },
+          { name: "accent_on", label: "ed_lk_accent_on", color: true, selector: { text: {} } },
+          ...(shows("open") ? [{ heading: "ed_lk_open" }, { name: "open_icon", label: "e_icon", helper: "e_rides_on_top", placeholder: "m3o:door-open", selector: { icon: {} } }] : []),
+          ...(shows("jammed")
             ? [
-                {
-                  name: "open_icon",
-                  label: "e_icon_while_litera",
-                  helper: "e_rides_on_top",
-                  selector: { icon: {} },
-                },
-                { name: "jammed_color", label: "e_backgr_while_jammed", color: true, selector: { text: {} } },
-                { name: "jammed_color_on", label: "e_text_while_jammed", color: true, selector: { text: {} } },
-                { name: "jammed_icon", label: "e_icon_while_jammed", selector: { icon: {} } },
+                { heading: "ed_lk_jammed" },
+                { name: "jammed_color", label: "e_background", color: true, selector: { text: {} } },
+                { name: "jammed_color_on", label: "e_text_color", color: true, selector: { text: {} } },
+                { name: "jammed_icon", label: "e_icon", placeholder: "m3o:warning", selector: { icon: {} } },
               ]
             : []),
         ],
       },
       {
         title: "e_actions",
-        icon: "mdi:gesture-tap",
-        // Only the SHAPE takes a tap. The gesture track deliberately has none —
-        // a lock that can be thrown by a stray tap defeats the whole control.
-        fields: [{ name: "tap_action", label: "e_tappin_shape", selector: { ui_action: { default_action: hasEntity ? "more-info" : "none" } } }],
+        // Only the shape takes a tap: the lock needs the gesture.
+        fields: shape ? [{ name: "tap_action", label: "ed_al_tap", selector: { ui_action: { default_action: hasEntity ? "more-info" : "none" } } }] : [],
+      },
+      {
+        title: "e_advanced",
+        fields: hasEntity
+          ? [
+              { name: "locked_state", label: "ed_lk_locked_state", helper: "e_defaul_locked_for", selector: { text: {} } },
+              secondsField("pending_timeout_ms", "ed_lk_wait", 1, 60),
+              { name: "state_remap", render: () => this._renderRemap() },
+            ]
+          : [],
       },
     ];
   }
@@ -216,7 +158,7 @@ class MateriaLockEditor extends SmartEditorBase {
     if (!this._config?.entity) return "";
     const list = { hass: this.hass, _setField: (_, rows = []) => this._commitRemap(rows) };
     return itemListField(list, "state_remap", this._remapEntries(), {
-      addLabel: "e_state_skips",
+      addLabel: "ed_lk_remap",
       addText: "e_state_add",
       schema: REMAP_SCHEMA,
       newItem: () => ({ from: "", to: "" }),

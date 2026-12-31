@@ -6,6 +6,7 @@ import { PressController } from "../../utils/press.js";
 import { unavailableStyles } from "../../styles/card-styles.js";
 import { MOTION } from "../../utils/motion.js";
 import { styles, PRESETS, SIZES } from "./styles.js";
+import { isSplitButton } from "./kind.js";
 import { SheetOpenerMixin } from "../../primitives/sheet.js";
 import {
   MEDIA_GROUPS,
@@ -17,9 +18,6 @@ import {
 import "../button/index.js";
 import "../split-button/index.js";
 import { loadEditors } from "../../utils/load-editors.js";
-
-/** A button entry that should render as a split button rather than a plain one. */
-const SPLIT_TYPES = new Set(["split", "split-button", "materia-split-button"]);
 
 /**
  * M3 button group. The spec describes ONE component with two configurations,
@@ -191,19 +189,16 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
    *  unit, so a per-button `size` is deliberately dropped here. Everything
    *  else (variant, icon, disabled, tap_action_map, …) stays per-button. */
   _renderStandard() {
-    const gap = this.config.gap ?? 8;
-    const padding = this.config.padding ?? 4;
+    const { bar, align, gap = bar ? 4 : 8, padding = 4 } = this.config;
     const size = this.config.size || "m";
 
     return html`
       <ha-card>
-        <div class="row" style="gap: ${gap}px; padding: ${padding}px 0;">
+        <div class="row ${align === "start" ? "start" : ""} ${bar ? "bar" : ""}" style="gap: ${gap}px; padding-block: ${padding}px;">
           ${(this.config.buttons || []).map((btn) => {
-            const isSplit =
-              SPLIT_TYPES.has(btn.type) || (Array.isArray(btn.options) && btn.options.length > 0);
             const { size: _perButtonSize, type: _t, ...rest } = btn;
             const cfg = { variant: "filled", ...rest, size };
-            return isSplit
+            return isSplitButton(btn)
               ? html`<materia-split-button .hass=${this.hass} .config=${cfg}></materia-split-button>`
               : html`<materia-button .hass=${this.hass} .config=${cfg}></materia-button>`;
           })}

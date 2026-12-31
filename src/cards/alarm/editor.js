@@ -1,29 +1,29 @@
 import { html, css } from "lit";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
+import { choiceField } from "../../utils/choice-field.js";
 import { itemListField } from "../../utils/item-list.js";
+import { secondsChange, secondsData, secondsField } from "../../utils/seconds-field.js";
 import { t } from "../../utils/i18n.js";
 import { hasLegacyAlarmCode, sanitizeAlarmConfig } from "./config-policy.js";
+import { TRIGGERED_ICON, ZONE_PATTERN } from "./model.js";
+import { freeModes, hasOwnModes, modeItem, modeItems, movementNote, safetyNote, withModeItems, withZoneChoice, zoneChoice } from "./editor-model.js";
 
-/** Every arm mode the card knows how to offer, for the mode-order picker.
- *  The CARD derives what a panel actually supports from supported_features;
- *  this list only exists so a config can narrow or reorder that. */
-const MODE_OPTIONS = [
-  { value: "home", label: "al_mode_home" },
-  { value: "away", label: "al_mode_away" },
-  { value: "night", label: "al_mode_night" },
-  { value: "vacation", label: "al_mode_vacation" },
-  { value: "custom", label: "e_custom_bypass" },
-];
+const MODE_NAMES = { home: "al_mode_home", away: "al_mode_away", night: "al_mode_night", vacation: "al_mode_vacation", custom: "e_custom_bypass" };
+
+/** Automatic, Yes or No: Automatic removes the option. */
+const ZONE_CHOICES = [["auto", "e_pal_auto"], ["yes", "ed_al_yes"], ["no", "ed_al_no"]];
+
+/** The options in ms that the editor shows in seconds, with the values of the card. */
+const TIMES = { hint_ms: 2000, pending_timeout_ms: 20000, zone_pending_timeout_ms: 10000, zone_settle_ms: 8000, zone_flap_window_ms: 60000, arming_duration_ms: undefined, pending_duration_ms: undefined };
+
+const toggle = { boolean: {} };
+const text = { text: {} };
+const number = (min, max, step, unit) => ({ number: { min, max, step, mode: "box", ...(unit ? { unit_of_measurement: unit } : {}) } });
 
 class MateriaAlarmEditor extends SmartEditorBase {
   static styles = [
     SmartEditorBase.styles,
     css`
-      .options-note {
-        font-size: 12px;
-        opacity: 0.65;
-        padding: 0 4px 4px;
-      }
       .security-note {
         display: flex;
         gap: 12px;
@@ -69,11 +69,7 @@ class MateriaAlarmEditor extends SmartEditorBase {
     super._commit(sanitizeAlarmConfig(config));
   }
 
-  /* EVERY boolean and number is seeded with the card's own default.
-     An option absent from config arrives as `undefined`, which ha-form draws
-     as OFF or 0 — so the toggle claims a feature is disabled when it is
-     actually on, and merely opening this editor and saving would write that
-     wrong value for real. Config still wins, so an explicit false survives. */
+  /** The values of the card for the options that the config does not have. */
   _formData() {
     return {
       hero: true,
@@ -82,314 +78,185 @@ class MateriaAlarmEditor extends SmartEditorBase {
       zones_start_expanded: false,
       show_unavailable: true,
       hold_ms: 800,
-      hint_ms: 2000,
-      // 20000, matching _armPinExpiry. This said 10000 while the card had
-      // already moved to 20000, which is exactly the seeding bug this whole
-      // method exists to prevent: opening the editor and saving wrote the old
-      // value back and re-broke long exit delays.
-      pending_timeout_ms: 20000,
-      zone_pending_timeout_ms: 10000,
-      zone_settle_ms: 8000,
       zone_flap_detect: true,
       zone_flap_count: 6,
-      zone_flap_window_ms: 60000,
       allow_safety_bypass: false,
       bypass_from_can_bypass: true,
       bypass_from_can_bypass_when_not_ready: false,
-      /* arming_duration_ms and pending_duration_ms are deliberately NOT seeded.
-         Absent means "nobody has told us how long this takes", which selects
-         the indeterminate breathe — seeding a number here would invent a
-         duration and make the card claim progress it cannot know. Same
-         reasoning as materia-bars' max and precision. */
       ...this._config,
+      // Without a value the time is not known, and the card shows no progress.
+      ...secondsData(this._config, TIMES),
     };
   }
 
-  /* Fields appear and disappear with whether the panel wants a code and
-     whether any zone is configured, so the memoized sections have to be
-     invalidated on both. */
-  _sectionsSignature() {
-    const st = this.hass?.states[this._config?.entity];
-    return [
-      this._config?.entity || "",
-      st?.attributes?.code_arm_required ? "c" : "",
-      (this._config?.zones || []).length,
-      (this._config?.modes || []).join(","),
-      this._config?.zone_filter ? "f" : "",
-      this._config?.bypass_action ? "b" : "",
-      this._config?.zone_flap_detect === false ? "nf" : "",
-      this._config?.arming_duration_ms ? "ad" : "",
-    ].join("|");
+  _setField(name, value) {
+    super._setField(...(secondsChange(name, value) ?? [name, value]));
+  }
+
+  get _stateObj() {
+    return this.hass?.states?.[this._config?.entity];
   }
 
   get _sections() {
+    const { hero, zone_flap_detect: flap, bypass_action: bypass, unbypass_action: unbypass, bypass_from_can_bypass: inferred, allow_safety_bypass: safety } = this._formData();
+    const list = !!this._config?.zones?.length;
     return [
       {
-        title: "e_setup",
-        icon: "mdi:tune",
+        title: "e_content",
         fields: [
-          {
-            name: "entity",
-            label: "e_alarm_panel",
-            selector: { entity: { domain: ["alarm_control_panel"] } },
-            required: true,
-          },
-          {
-            name: "modes",
-            label: "e_modes_offer_option",
-            helper:
-              "e_leave_empty_offer",
-            selector: { select: { multiple: true, mode: "list", options: MODE_OPTIONS } },
-          },
+          { name: "entity", label: "e_alarm_panel", selector: { entity: { domain: ["alarm_control_panel"] } }, required: true },
+          { name: "hero", label: "ed_al_hero", selector: toggle },
+          { name: "footnote", label: "ed_al_footnote", selector: toggle },
         ],
       },
       {
-        title: "e_gesture",
-        icon: "mdi:gesture-tap-hold",
+        title: "ed_al_modes",
+        icon: "mdi:shield-outline",
         fields: [
           {
-            name: "hold_ms",
-            label: "e_hold_for_ms",
-            helper:
-              "e_keep_above_500ms",
-            selector: { number: { min: 300, max: 5000, step: 50, mode: "box" } },
+            render: () =>
+              choiceField(this, {
+                label: "e_buttons",
+                options: [["alarm", "ed_al_from_alarm"], ["own", "e_buttons_own"]],
+                write: (value) => this._setModeSource(value),
+              }).render(hasOwnModes(this._config) ? "own" : "alarm"),
           },
-          {
-            name: "direct_switch",
-            label: "e_allow_switch_betwee",
-            helper:
-              "e_off_by_defaul",
-            selector: { boolean: {} },
-          },
-          {
-            name: "arming_duration_ms",
-            label: "e_exit_delay_ms",
-            helper:
-              "e_how_long_panel",
-            selector: { number: { min: 1000, max: 600000, step: 1000, mode: "box" } },
-          },
-          {
-            name: "pending_duration_ms",
-            label: "e_entry_delay_ms",
-            helper: "e_same_for_countd",
-            selector: { number: { min: 1000, max: 600000, step: 1000, mode: "box" } },
-          },
-          {
-            name: "pending_timeout_ms",
-            label: "e_give_up_waitin",
-            helper:
-              "e_how_long_card",
-            selector: { number: { min: 1000, max: 60000, step: 500, mode: "box" } },
-          },
-          {
-            name: "hint_ms",
-            label: "e_how_long_refusa",
-            selector: { number: { min: 500, max: 8000, step: 100, mode: "box" } },
-          },
+          { name: "modes", render: () => this._modeList() },
+          { name: "direct_switch", label: "ed_al_switch", selector: toggle },
+          { name: "hold_ms", label: "ed_al_hold", helper: "e_keep_above_500ms", selector: number(300, 5000, 50, "ms") },
         ],
       },
       {
         title: "e_zones",
-        icon: "mdi:door-closed-lock",
+        icon: "mdi:door-closed",
         fields: [
-          {
-            name: "zone_filter",
-            label: "e_find_zones_automa",
-            helper:
-              "e_entity_id_prefix",
-            selector: { text: {} },
-          },
-          {
-            name: "zone_pattern",
-            label: "e_zone_number_patter",
-            helper:
-              "e_how_read_panel",
-            selector: { text: {} },
-          },
-          {
-            name: "zone_pending_timeout_ms",
-            label: "e_alarm_zone_wait",
-            selector: { number: { min: 1000, max: 60000, step: 500, mode: "box", unit_of_measurement: "ms" } },
-          },
-          {
-            name: "zone_settle_ms",
-            label: "e_settle_before_zone",
-            helper:
-              "e_going_not_ready",
-            selector: { number: { min: 0, max: 60000, step: 500, mode: "box" } },
-          },
-          {
-            name: "zone_flap_detect",
-            label: "e_treat_zones_flap",
-            helper:
-              "e_last_resort_fallba",
-            selector: { boolean: {} },
-          },
-          {
-            name: "zone_flap_count",
-            label: "e_change_before_zone",
-            selector: { number: { min: 2, max: 50, step: 1, mode: "box" } },
-          },
-          {
-            name: "zone_flap_window_ms",
-            label: "e_window_those_change",
-            selector: { number: { min: 1000, max: 600000, step: 1000, mode: "box" } },
-          },
-          {
-            name: "bypass_from_can_bypass",
-            label: "e_read_can_bypass",
-            helper:
-              "e_on_by_defaul",
-            selector: { boolean: {} },
-          },
-          {
-            name: "bypass_from_can_bypass_when_not_ready",
-            label: "e_trust_can_bypass",
-            helper:
-              "e_off_by_defaul2",
-            selector: { boolean: {} },
-          },
-          {
-            name: "allow_safety_bypass",
-            label: "e_allow_bypass_smoke",
-            helper:
-              "e_off_by_defaul3",
-            selector: { boolean: {} },
-          },
-          {
-            name: "bypass_action",
-            label: "e_bypass_action",
-            helper:
-              "e_fired_by_bypass",
-            selector: { ui_action: { default_action: "none" } },
-          },
-          {
-            name: "unbypass_action",
-            label: "e_un_bypass_action",
-            helper: "e_fired_by_tappin",
-            selector: { ui_action: { default_action: "none" } },
-          },
+          { name: "zones", render: () => this._zoneList() },
+          // A list of zones replaces the search.
+          ...(list ? [] : [{ name: "zone_filter", label: "ed_al_find", helper: "ed_al_find_help", selector: text }]),
+          ...(list && !bypass && !this._config?.zone_pattern
+            ? []
+            : [{ name: "zone_pattern", label: "ed_al_number", helper: "e_how_read_panel", placeholder: ZONE_PATTERN, selector: text }]),
+          { name: "zones_start_expanded", label: "ed_al_ready", selector: toggle },
+          { name: "show_unavailable", label: "ed_al_unavailable", selector: toggle },
+          { name: "zone_flap_detect", label: "ed_al_flap", selector: toggle },
+          ...(flap
+            ? [
+                { name: "zone_flap_count", label: "ed_al_flap_count", sub: true, selector: number(2, 50, 1) },
+                secondsField("zone_flap_window_ms", "ed_al_flap_window", 1, 600, { sub: true }),
+              ]
+            : []),
         ],
       },
       {
-        title: "e_layout",
-        icon: "mdi:view-agenda-outline",
+        title: "ed_al_bypass",
+        icon: "mdi:debug-step-over",
         fields: [
-          { name: "hero", label: "e_show_shape_state", selector: { boolean: {} } },
-          { name: "footnote", label: "e_show_explan_line", selector: { boolean: {} } },
-          {
-            name: "zones_start_expanded",
-            label: "e_start_with_ready",
-            selector: { boolean: {} },
-          },
-          {
-            name: "show_unavailable",
-            label: "e_list_zones_panel",
-            selector: { boolean: {} },
-          },
+          { name: "bypass_action", label: "ed_al_bypass_zone", helper: "ed_al_bypass_help", selector: { ui_action: { default_action: "none" } } },
+          { name: "unbypass_action", label: "ed_al_unbypass", helper: "ed_al_unbypass_help", selector: { ui_action: { default_action: "none" } } },
+          // The card uses can_bypass only with an action to undo a bypass.
+          ...(unbypass ? [{ name: "bypass_from_can_bypass", label: "ed_al_can_bypass", helper: "e_on_by_defaul", sub: true, selector: toggle }] : []),
+          ...(unbypass && inferred ? [{ name: "bypass_from_can_bypass_when_not_ready", label: "e_off_by_defaul2", sub: true, selector: toggle }] : []),
+          ...(bypass ? [{ name: "allow_safety_bypass", label: "e_allow_bypass_smoke", helper: safety ? "e_off_by_defaul3" : undefined, selector: toggle }] : []),
         ],
       },
       {
         title: "e_appearance",
-        icon: "mdi:palette-outline",
         fields: [
-          {
-            name: "armed_color",
-            label: "e_accent_while_armed",
-            helper: "e_worn_by_shape",
-            color: true,
-            selector: { text: {} },
-          },
-          { name: "armed_color_on", label: "e_ink_on_accent", color: true, selector: { text: {} } },
-          { name: "background", label: "e_card_backgr", color: true, selector: { text: {} } },
-          { name: "background_on", label: "e_card_text", color: true, selector: { text: {} } },
-          {
-            name: "disarmed_icon",
-            label: "e_shape_glyph_while",
-            selector: { icon: {} },
-          },
-          {
-            name: "triggered_icon",
-            label: "e_shape_glyph_while2",
-            selector: { icon: {} },
-          },
+          { name: "armed_color", label: "ed_al_armed_color", color: true, selector: text },
+          { name: "armed_color_on", label: "ed_al_armed_text", color: true, selector: text },
+          { name: "background", label: "e_background", color: true, selector: text },
+          { name: "background_on", label: "e_text_color", color: true, selector: text },
+          { name: "disarmed_icon", label: "ed_al_disarmed_icon", placeholder: "m3o:shield", selector: { icon: {} } },
+          { name: "triggered_icon", label: "ed_al_triggered_icon", placeholder: TRIGGERED_ICON, selector: { icon: {} } },
         ],
-      },
-      {
-        title: "e_mode_labels_icons",
-        icon: "mdi:text-short",
-        fields: MODE_OPTIONS.flatMap((m) => [
-          { name: `label_${m.value}`, label: `${t(m.label, this.hass)} — ${t("e_label", this.hass)}`, selector: { text: {} } },
-          { name: `icon_${m.value}`, label: `${t(m.label, this.hass)} — ${t("e_icon", this.hass)}`, selector: { icon: {} } },
-        ]),
       },
       {
         title: "e_actions",
-        icon: "mdi:gesture-tap",
-        // Only the SHAPE takes a tap. The mode buttons deliberately have no tap
-        // path at all — an alarm that can be armed by a stray tap while
-        // scrolling defeats the whole control.
+        // Only the shape takes a tap: a mode needs press and hold.
+        fields: hero ? [{ name: "tap_action", label: "ed_al_tap", selector: { ui_action: { default_action: "more-info" } } }] : [],
+      },
+      {
+        title: "ed_al_times",
+        icon: "mdi:timer-outline",
         fields: [
-          {
-            name: "tap_action",
-            label: "e_tappin_shape",
-            selector: { ui_action: { default_action: "more-info" } },
-          },
+          secondsField("arming_duration_ms", "ed_al_exit", 1, 600, { helper: "ed_al_exit_help" }),
+          secondsField("pending_duration_ms", "ed_al_entry", 1, 600, { helper: "ed_al_exit_help" }),
+          secondsField("pending_timeout_ms", "ed_al_wait", 1, 60),
+          secondsField("zone_pending_timeout_ms", "ed_al_wait_zone", 1, 60),
+          secondsField("hint_ms", "ed_al_hint", 0.5, 8),
+          secondsField("zone_settle_ms", "ed_al_settle", 0, 60),
         ],
       },
-      {
-        title: "e_disabled",
-        icon: "mdi:cancel",
-        fields: [DISABLED_FIELD],
-      },
+      { title: "e_disabled", fields: [DISABLED_FIELD] },
     ];
   }
 
-  /* ---- zones: a repeatable list, same pattern as materia-carousel ------- */
+  /* ---- the modes ---- */
 
-  get _zoneSchema() {
-    return [
-      {
-        name: "entity",
-        label: "e_zone_sensor",
-        helper:
-          "e_door_window_contac",
-        selector: { entity: { domain: ["binary_sensor", "sensor", "lock", "cover", "input_boolean", "switch"] } },
-      },
-      { name: "name", label: "e_name_option_defaul", selector: { text: {} } },
-      { name: "icon", label: "e_icon_option", selector: { icon: {} } },
-      {
-        name: "safety",
-        label: "e_24_hour_zone",
-        helper:
-          "e_normal_detect_from",
-        selector: { boolean: {} },
-      },
-      {
-        name: "transient",
-        label: "e_moveme_detect",
-        helper:
-          "e_overri_automa_guess",
-        selector: { boolean: {} },
-      },
-    ];
+  /** "My own" starts with the modes of the alarm. */
+  _setModeSource(value) {
+    const { modes, ...rest } = this._config;
+    if (hasOwnModes(this._config)) this._ownModes = modes;
+    this._commit(value === "own" ? { ...rest, modes: this._ownModes ?? modeItems(rest, this._stateObj).map((item) => item.mode) } : rest);
   }
 
-  _zoneTitle(zone, i) {
-    if (zone.name) return zone.name;
-    const st = zone.entity ? this.hass?.states[zone.entity] : null;
-    return st?.attributes?.friendly_name || zone.entity || t("e_zone_n", this.hass, { n: i + 1 });
+  _modeList() {
+    const own = hasOwnModes(this._config);
+    const nameOf = (mode) => t(MODE_NAMES[mode], this.hass);
+    const free = freeModes(this._config, this._stateObj);
+    return html`<materia-item-list-editor
+      .hass=${this.hass}
+      .items=${modeItems(this._config, this._stateObj)}
+      .schema=${(item) => [
+        ...(own ? [{ name: "mode", label: "ed_al_mode", required: true, selector: { select: { mode: "dropdown", options: [item.mode, ...free].map((value) => ({ value, label: MODE_NAMES[value] })) } } }] : []),
+        { name: "name", label: "e_name", selector: text },
+        { name: "icon", label: "e_icon", selector: { icon: {} } },
+      ]}
+      .itemLabel=${(item) => item.name || nameOf(item.mode)}
+      .itemText=${(item) => (item.name ? nameOf(item.mode) : "")}
+      .fromForm=${(item, value) => (value.mode && value.mode !== item.mode ? modeItem(this._config, value.mode) : { ...item, ...value })}
+      .newItem=${() => modeItem(this._config, free[0])}
+      .fixed=${!own}
+      .noCopy=${true}
+      .min=${1}
+      .max=${Object.keys(MODE_NAMES).length}
+      addText="ed_al_add_mode"
+      @value-changed=${(e) => {
+        e.stopPropagation();
+        this._commit(withModeItems(this._config, e.detail.value, this._stateObj));
+      }}
+    ></materia-item-list-editor>`;
   }
 
-  _renderExtra() {
-    return html`${itemListField(this, "zones", this._config?.zones, {
-      schema: this._zoneSchema,
-      itemLabel: (zone, i) => this._zoneTitle(zone, i),
+  /* ---- the zones ---- */
+
+  _zoneList() {
+    const friendly = (zone) => this.hass?.states?.[zone.entity]?.attributes?.friendly_name || zone.entity;
+    return itemListField(this, "zones", this._config?.zones, {
+      schema: [
+        { name: "entity", label: "e_zone_sensor", selector: { entity: { domain: ["binary_sensor", "sensor", "lock", "cover", "input_boolean", "switch"] } } },
+        { name: "name", label: "e_name", selector: text },
+        { name: "icon", label: "e_icon", selector: { icon: {} } },
+      ],
+      itemLabel: (zone, i) => zone.name || friendly(zone) || t("e_zone_n", this.hass, { n: i + 1 }),
+      itemText: (zone) => (zone.name ? friendly(zone) : ""),
       newItem: () => ({ entity: "" }),
-      addLabel: "e_zones",
       addText: "e_zone_add",
-    })}
-      <div class="options-note">${t("e_zones_note", this.hass)}</div>`;
+      itemExtra: (zone, update) => this._zoneKind(zone, update),
+    });
+  }
+
+  /** What kind of zone it is, with the result that the card uses now. */
+  _zoneKind(zone, update) {
+    const stateObj = this.hass?.states?.[zone.entity];
+    const choice = (name, label, note) => html`
+      ${choiceField(this, { name, label, options: ZONE_CHOICES, write: (value) => update(withZoneChoice(zone, name, value)) }).render(zoneChoice(zone[name]))}
+      <div class="field-helper" data-note=${name}>${t(note, this.hass)}</div>
+    `;
+    return html`
+      ${choice("safety", "e_24_hour_zone", safetyNote(zone, stateObj))}
+      ${typeof zone.safety === "boolean" ? "" : choice("transient", "e_moveme_detect", movementNote(zone, stateObj, this._config?.zone_flap_detect !== false))}
+    `;
   }
 }
 

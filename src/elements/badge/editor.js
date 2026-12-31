@@ -1,27 +1,26 @@
+import { html } from "lit";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { activeStateOptions, chosenStates } from "../../utils/active-state-options.js";
+import { choiceField } from "../../utils/choice-field.js";
+import { t } from "../../utils/i18n.js";
+import "../../utils/tone-field.js";
+import { TONES, lookOf, variantFor } from "./look.js";
+import { VARIANT_COLORS } from "./styles.js";
 
-const VARIANT_OPTIONS = [
-  { value: "primary", label: "e_primary" },
-  { value: "secondary", label: "e_secondary" },
-  { value: "tertiary", label: "e_tertiary" },
-  { value: "error", label: "gt_state_error" },
-  { value: "device", label: "sched_device" },
-  { value: "primary-container", label: "e_primar_contai" },
-  { value: "secondary-container", label: "e_second_contai" },
-  { value: "tertiary-container", label: "e_tertia_contai" },
-  { value: "error-container", label: "e_error_contai" },
-  { value: "device-container", label: "e_device_contai" },
-  { value: "primary-state", label: "e_primar_state" },
-  { value: "secondary-state", label: "e_second_state" },
-  { value: "tertiary-state", label: "e_tertia_state" },
-  { value: "error-state", label: "e_error_state" },
-  { value: "device-state", label: "e_device_state" },
-  { value: "battery", label: "e_battery" },
-];
+const text = { text: {} };
+
+const TONE_NAMES = {
+  primary: "e_primary",
+  secondary: "e_secondary",
+  tertiary: "e_tertiary",
+  error: "gt_state_error",
+  device: "sched_device",
+  battery: "ed_bd_battery",
+};
 
 class MateriaBadgeEditor extends SmartEditorBase {
-  /* Mirrors the card's role rule: the tap decides; a hold-only badge is
-     judged by its hold. Only explicitly configured actions count. */
+  /* The same rule as in the card: the tap decides. A badge without a tap
+     action follows its hold action. Only actions in the config count. */
   get _actionRole() {
     const verbs = ["toggle", "perform-action", "call-service"];
     const tap = this._config?.tap_action?.action;
@@ -31,100 +30,152 @@ class MateriaBadgeEditor extends SmartEditorBase {
   }
 
   _formData() {
+    const { tone, when, soft } = lookOf(this._config?.variant);
     return {
       show_state: false,
-      variant: "secondary",
-      ...(this._actionRole ? { shape: "leaf" } : {}),
       ...this._config,
+      shape: this._config?.shape === "leaf-flip" ? "leaf-flip" : "leaf",
+      tone,
+      when,
+      soft,
     };
   }
 
-  _sectionsSignature() {
-    return `${this._config?.entity ? "entity" : "none"}|${this._actionRole ? "verb" : "nav"}`;
-  }
-
   get _sections() {
-    const hasEntity = !!this._config?.entity;
-
-    const sections = [
+    const { entity, show_state: showState } = this._config ?? {};
+    return [
       {
         title: "e_content",
         icon: "mdi:card-text-outline",
         fields: [
           { name: "entity", selector: { entity: {} } },
-          { name: "name", required: true, template: true, selector: { text: {} } },
-          {
-            name: "icon",
-            required: true,
-            template: true,
-            selector: { icon: {} },
-            context: { icon_entity: "entity" },
-          },
-          ...(this._actionRole
-            ? [{
-                name: "shape",
-                helper: "e_asymme_corner_rise",
-                selector: { select: { mode: "dropdown", options: [
-                  { value: "leaf", label: "e_asymme_corner" },
-                  { value: "leaf-flip", label: "e_asymme_corner_mirror" },
-                ] } },
-              }]
-            : []),
-          { name: "variant", selector: { select: { mode: "dropdown", options: VARIANT_OPTIONS } } },
-          {
-            name: "secondary",
-            label: "e_second_line",
-            template: true,
-            helper: "e_one_quiet_line",
-            selector: { text: {} },
-          },
+          { name: "name", required: true, template: true, selector: text },
+          { name: "icon", required: true, template: true, selector: { icon: {} }, context: { icon_entity: "entity" } },
+          { name: "secondary", label: "e_cp_substate", template: true, selector: text },
+          ...(entity ? [{ name: "show_state", label: "ed_bd_show_state", selector: { boolean: {} } }] : []),
+          ...(entity && showState ? [{ name: "state_display", label: "ed_bd_own_state", sub: true, template: true, selector: text }] : []),
         ],
       },
-    ];
-
-    if (hasEntity) {
-      sections.push({
-        title: "e_state",
-        icon: "mdi:state-machine",
-        fields: [
-          { name: "show_state", selector: { boolean: {} } },
-          { name: "active_state", selector: { text: {} } },
-          { name: "state_display", template: true, selector: { text: {} } },
-          {
-            name: "busy_entity",
-            label: "e_also_active_while",
-            helper: "e_script_automa_timer",
-            selector: { entity: { domain: ["script", "automation", "timer", "input_boolean", "binary_sensor"] } },
-          },
-        ],
-      });
-    }
-
-    sections.push(
-      {
-        title: "e_appearance",
-        icon: "mdi:palette-outline",
-        fields: [
-          { name: "color", label: "e_background", color: true, template: true, selector: { text: {} } },
-          { name: "color_on", label: "e_text_icon", color: true, template: true, selector: { text: {} } },
-        ],
-      },
+      ...(entity
+        ? [
+            {
+              title: "e_when_on",
+              icon: "mdi:toggle-switch-outline",
+              fields: [
+                { name: "active_state", render: () => this._countsAsOn() },
+                {
+                  name: "busy_entity",
+                  label: "ed_bd_also_on",
+                  helper: "ed_bd_also_on_help",
+                  selector: { entity: { domain: ["script", "automation", "timer", "input_boolean", "binary_sensor"] } },
+                },
+              ],
+            },
+          ]
+        : []),
+      { title: "e_appearance", icon: "mdi:palette-outline", fields: this._appearance },
       {
         title: "e_actions",
         icon: "mdi:gesture-tap",
         fields: [
           { name: "tap_action", selector: { ui_action: { default_action: "toggle" } } },
-          {
-            name: "hold_action",
-            helper: "e_hold_delibe_by",
-            selector: { ui_action: { default_action: "none" } },
-          },
+          { name: "hold_action", helper: "e_hold_delibe_by", selector: { ui_action: { default_action: "none" } } },
           { name: "double_tap_action", selector: { ui_action: { default_action: "none" } } },
         ],
-      }
-    );
+      },
+    ];
+  }
 
-    return sections;
+  get _appearance() {
+    const { tone, when } = lookOf(this._config?.variant);
+    // Without an entity the badge is never on: only "Always" shows a color.
+    const chooseWhen = tone !== "battery" && (this._config?.entity || when === "active");
+    return [
+      { name: "tone", render: (value) => this._tones(value) },
+      ...(chooseWhen
+        ? [
+            choiceField(this, {
+              name: "when",
+              label: "ed_bd_show_color",
+              options: [["always", "ed_bd_always"], ["active", "ed_bd_only_on"]],
+              write: (value) => this._setLook({ when: value }),
+            }),
+          ]
+        : []),
+      ...(tone === "error" && when === "always"
+        ? [
+            choiceField(this, {
+              name: "soft",
+              sub: true,
+              label: "ed_bd_look",
+              options: [[false, "ed_bd_strong"], [true, "ed_bd_soft"]],
+              write: (value) => this._setLook({ soft: value }),
+            }),
+          ]
+        : []),
+      { name: "color", label: "ed_bd_own_background", color: true, template: true, selector: text },
+      { name: "color_on", label: "ed_bd_own_ink", color: true, template: true, selector: text },
+      ...(this._actionRole
+        ? [
+            choiceField(this, {
+              name: "shape",
+              label: "ed_bd_corners",
+              options: [["leaf", "ed_bd_up_right"], ["leaf-flip", "ed_bd_up_left"]],
+              write: (value) => this._setField("shape", value),
+            }),
+          ]
+        : []),
+    ];
+  }
+
+  /** `variant` holds the color, when it shows and how strong it is. */
+  _setLook(change) {
+    const look = { ...lookOf(this._config.variant), ...change };
+    if (!this._config.entity) look.when = "always";
+    this._setField("variant", variantFor(look));
+  }
+
+  _tones(value) {
+    return html`<materia-tone-field
+      .label=${t("e_color", this.hass)}
+      .options=${TONES.map((tone) => ({ value: tone, label: t(TONE_NAMES[tone], this.hass), color: VARIANT_COLORS[tone]?.[0], icon: "mdi:battery-outline" }))}
+      .value=${value}
+      @value-changed=${(e) => {
+        e.stopPropagation();
+        this._setLook({ tone: e.detail.value });
+      }}
+    ></materia-tone-field>`;
+  }
+
+  /** The states in which the badge is on. */
+  _countsAsOn() {
+    const { entity, active_state: configured } = this._config;
+    const own = configured == null ? [] : [configured].flat();
+    const state = this.hass.states[entity];
+    const options = activeStateOptions(state, own);
+    const chosen = own.length || state ? chosenStates(state, own.length ? own : undefined, options) : [];
+    const label = t("e_counts_as_on", this.hass);
+    const save = (e) => {
+      e.stopPropagation();
+      const states = e.detail.value ?? [];
+      this._setField("active_state", states.length > 1 ? states : states[0]);
+    };
+    return options
+      ? html`<materia-choice-field
+          multiple
+          .label=${label}
+          .options=${options.map((option) => ({ value: option, label: this.hass.formatEntityState?.(state, option) || option }))}
+          .value=${chosen}
+          @value-changed=${save}
+        ></materia-choice-field>`
+      : html`<ha-selector
+          .hass=${this.hass}
+          .selector=${{ state: { entity_id: entity, multiple: true } }}
+          .label=${label}
+          .value=${chosen}
+          .required=${false}
+          @value-changed=${save}
+        ></ha-selector>`;
   }
 }
 

@@ -163,6 +163,25 @@ export const styles = [
       align-items: center;
       justify-content: center;
     }
+    .row.start {
+      justify-content: flex-start;
+    }
+    /* M3 floating toolbar, standard colors: as wide as its buttons. */
+    .row.bar {
+      box-sizing: border-box;
+      width: fit-content;
+      max-width: 100%;
+      margin-inline: auto;
+      padding-inline: 8px;
+      border-radius: 80px;
+      background: var(--md-sys-color-surface-container, var(--secondary-background-color));
+    }
+    .row.bar:has(> [wide]) {
+      width: auto;
+    }
+    .row.bar.start {
+      margin-inline: 0;
+    }
 
     /* M3 standard group: the pressed button widens and its neighbours give
        way. Only buttons that already share the row's width (wide) can. */

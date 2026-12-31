@@ -117,7 +117,7 @@ the colours from the scope.
 | `materia-media-header` | Source, power, stations and volume |
 | `materia-media` | What is playing. `variant: player` for the large one |
 | `materia-media-progress` | Position in the track |
-| `materia-button-group` with `group: transport` or `toolbar` | Play and skip, or shuffle, repeat and volume |
+| `materia-button-group` with `group: standard` | Play and skip, or shuffle, repeat and volume: one button for each. `bar: true` puts them on a bar |
 | `materia-volume` | Volume: `style` is `knob`, `arc` or `tap`. `tap` is easiest on a wall screen |
 | `materia-volume-ring` | A small button that opens the volume |
 | `materia-media-source` | Source button on its own |

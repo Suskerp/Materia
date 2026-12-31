@@ -683,9 +683,8 @@ card with its own set of actions.
   - 64 dp tall, **square corners**
   - 16 dp leading and trailing space, 4–32 dp between items
 
-In Materia, a toolbar is a *pattern* (a row of icon buttons in a
-`surface-container` pill), not a card. If you need one, build it from
-`materia-button-group` with `group: standard` and icon-only buttons. Do not add a card.
+In Materia, a toolbar is a `materia-button-group` with `group: standard`, `bar: true` and
+icon-only buttons. Do not add a card.
 
 ### 8.6 Loading indicator [T]
 
@@ -950,7 +949,8 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Segmented button (deprecated) | `materia-icon-row` → forwards to button group | ✓ | Legacy alias, as intended. |
 | Split button | `materia-split-button` | ≈ | 2px gap ✓, chevron rotation ✓. Inner corners use the button's square radii (12/12/16/28/28; spec 4/4/4/8/12). Trailing icon 20–40 (spec 22–50). |
 | FAB / FAB menu | — | — | Rarely right on a dashboard (§8.4). |
-| Floating / docked toolbar | — | — | Build it from a standard button group if you need one. |
+| Floating toolbar | `materia-button-group` with `bar: true` | ✓ | — |
+| Docked toolbar | — | — | — |
 | Loading indicator (plain / contained) | — | — | `shapes.js` already has SoftBurst and the cookies. |
 | Linear progress, wavy | `materia-media-progress` | ≈ | Amplitude 2 / wavelength 32, player variant 3 / 36 (spec 3 / 40). Check the 10 %–95 % amplitude ramp. |
 | Circular progress, wavy | `materia-expander` `progress` | ≈ | 44 across in a large row and 36 in a normal one (spec 48), so the icon keeps its column. |

@@ -2,214 +2,244 @@ import { html } from "lit";
 import { ref } from "lit/directives/ref.js";
 import "../button/editor.js";
 import "../split-button/editor.js";
+import { groupSize, nameField, option } from "../button/fields.js";
 import { SmartEditorBase, DISABLED_FIELD, isTemplate } from "../../utils/smart-editor.js";
+import { choiceField } from "../../utils/choice-field.js";
+import { toneField } from "../../utils/tone-field.js";
 import { itemListField } from "../../utils/item-list.js";
-import { PRESETS } from "./styles.js";
 import { t } from "../../utils/i18n.js";
+import { colorInUse, isMediaGroup, toGroup, toKind, withPreset } from "./convert.js";
+import { isSplitButton } from "./kind.js";
+import { PRESETS } from "./styles.js";
 
-class MateriaButtonGroupEditor extends SmartEditorBase {
-  /* gap and padding only reach the DOM in the standard group, which is also the
-     only group that shows those fields. Max columns stays out: the card reads a missing value as 0 ("as many
-     as fit"), which the 1–8 selector cannot represent. */
+const text = { text: {} };
+const pixels = { number: { min: 0, max: 48, mode: "box", unit_of_measurement: "px" } };
+
+/** The names of the colors for the active option. */
+const COLOR_NAMES = {
+  primary: "e_primary",
+  secondary: "e_secondary",
+  tertiary: "e_tertiary",
+  "climate-heat": "ed_mode_heat",
+  "climate-cool": "ed_mode_cool",
+  "climate-auto": "ed_mode_auto",
+  light: "ed_bg_light",
+  device: "ed_bg_device",
+};
+
+const MEDIA_NAMES = { transport: "ed_bg_transport", toolbar: "ed_bg_toolbar" };
+
+const readable = (value) => typeof value === "string" && value && !isTemplate(value);
+
+export class MateriaButtonGroupEditor extends SmartEditorBase {
+  setConfig(config) {
+    super.setConfig(config);
+    // A media group stays in the list of kinds while the editor is open.
+    if (isMediaGroup(config.group)) this._media = config;
+  }
+
+  get _group() {
+    return this._config?.group || "connected";
+  }
+
   _formData() {
-    // The media groups size themselves; seeding size/variant would write
-    // config they never read.
-    if (["transport", "toolbar"].includes(this._config?.group)) return { ...this._config };
-    if (this._config?.group === "standard") return { size: "m", gap: 8, padding: 4, ...this._config };
-    return { group: "connected", size: "m", variant: "tonal", active_shape: "round", ...this._config };
+    const c = this._config ?? {};
+    if (isMediaGroup(this._group)) return { align: "center", size: "", ...c };
+    if (this._group === "standard") return { size: "m", gap: c.bar ? 4 : 8, padding: 4, align: "center", ...c };
+    return { size: "m", variant: "tonal", active_shape: "round", ...c, preset: colorInUse(c) };
   }
 
-  _sectionsSignature() {
-    return `${this._config?.group || ""}|${this._config?.preset || ""}|${this._config?.multi_select ? 1 : 0}`;
-  }
-
-  /** transport / toolbar: a media player's controls, not an options list. */
-  get _mediaSections() {
-    const group = this._config?.group;
+  get _kindField() {
+    const kinds = [["connected", "ed_bg_connected"], ["standard", "ed_bg_separate"]];
+    if (this._media) kinds.push([this._media.group, MEDIA_NAMES[this._media.group]]);
     return [
       {
-        title: "e_setup",
-        icon: "mdi:tune",
-        fields: [
-          this._groupField,
-          {
-            name: "entity",
-            label: "e_player_in_art",
-            selector: { entity: { domain: "media_player" } },
-          },
-          ...(group === "transport"
-            ? [{ name: "size", label: "e_height_defaul_88", selector: { select: { mode: "dropdown", options: [
-                { value: "m", label: "M (56dp)" },
-                { value: "l", label: "L (96dp)" },
-                { value: "xl", label: "XL (136dp)" },
-              ] } } }]
-            : [
-                { name: "align", label: "e_alignment", selector: { select: { mode: "dropdown", options: [
-                  { value: "center", label: "e_centre" },
-                  { value: "start", label: "e_left" },
-                ] } } },
-              ]),
-        ],
+        name: "group",
+        top: true,
+        render: () =>
+          choiceField(this, {
+            name: "group",
+            label: "ed_bg_kind",
+            options: kinds,
+            wrap: kinds.length > 2,
+            write: (group) => this._commit(isMediaGroup(group) ? this._media : toGroup(this._config, group)),
+          }).render(this._group),
       },
-      ...(group === "toolbar"
-        ? [
-            {
-              title: "e_buttons",
-              icon: "mdi:gesture-tap-button",
-              fields: [
-                {
-                  name: "buttons",
-                  render: (value) => html`<materia-toolbar-buttons-editor
-                    .hass=${this.hass}
-                    .value=${value}
-                    @value-changed=${(e) => {
-                      e.stopPropagation();
-                      this._setField("buttons", e.detail.value);
-                    }}
-                  ></materia-toolbar-buttons-editor>`,
-                },
-              ],
-            },
-          ]
-        : []),
     ];
-  }
-
-  get _groupField() {
-    return { name: "group", top: true, label: "e_configuratio", selector: { select: { mode: "dropdown", options: [
-      { value: "connected", label: "e_connec_segmen_entity" },
-      { value: "standard", label: "e_standa_spaced_row" },
-      { value: "transport", label: "e_media_transp_prev" },
-      { value: "toolbar", label: "e_media_toolba_shuffl" },
-    ] } } };
-  }
-
-  get _isMediaGroup() {
-    return ["transport", "toolbar"].includes(this._config?.group);
   }
 
   get _sections() {
-    if (this._isMediaGroup) return this._mediaSections;
-    const standard = this._config?.group === "standard";
-    const presetOptions = [
-      ...Object.keys(PRESETS).map((k) => ({
-        value: k,
-        label: k.charAt(0).toUpperCase() + k.slice(1).replace(/-/g, " "),
-      })),
-      { value: "custom", label: "al_mode_custom" },
-    ];
-
-    const setup = {
-      title: "e_setup",
-      icon: "mdi:tune",
-      fields: [
-        this._groupField,
-        ...(standard ? [] : [
-          { name: "entity", selector: { entity: {} } },
-          { name: "attribute", selector: { text: {} } },
-          { name: "preset", label: "e_color_preset", selector: { select: { mode: "dropdown", options: presetOptions } } },
-          { name: "equal_width", label: "e_equal_width", selector: { boolean: {} } },
-        ]),
-        { name: "size", label: "e_size_applie_whole", selector: { select: { mode: "dropdown", options: [
-          { value: "xs", label: "XS (32dp)" },
-          { value: "s", label: "S (40dp)" },
-          { value: "m", label: "M (56dp)" },
-          { value: "l", label: "L (96dp)" },
-          { value: "xl", label: "XL (136dp)" },
-        ] } } },
-        ...(standard ? [] : [{ name: "variant", label: "e_style", selector: { select: { mode: "dropdown", options: [
-          { value: "filled", label: "e_filled" },
-          { value: "tonal", label: "e_tonal" },
-        ] } } }]),
-        ...(standard ? [
-          { name: "gap", label: "e_group_gap", selector: { number: { min: 0, max: 48, mode: "box", unit_of_measurement: "px" } } },
-          { name: "padding", label: "e_group_padding", selector: { number: { min: 0, max: 48, mode: "box", unit_of_measurement: "px" } } },
-        ] : [
-          { name: "active_shape", label: "e_active_shape", selector: { select: { mode: "dropdown", options: [
-            { value: "round", label: "e_round_pill" },
-            { value: "square", label: "e_square" },
-          ] } } },
-          { name: "aria_label", label: "e_accessible_name", helper: "e_accessible_name_help", selector: { text: {} } },
-        ]),
-        ...(standard ? [] : [{ name: "multi_select", label: "e_multi_select", selector: { boolean: {} } }]),
-        ...(!standard && this._config?.multi_select
-          ? [{ name: "columns", label: "e_max_column", selector: { number: { min: 1, max: 8, mode: "box" } } }]
-          : []),
-      ],
-    };
-
-    const sections = [setup];
-
-    sections.push({
-      title: "e_disabled",
-      icon: "mdi:cancel",
-      fields: [DISABLED_FIELD],
-    });
-
-    if (this._config?.preset === "custom") {
-      sections.push({
-        title: "e_appearance",
-        icon: "mdi:palette-outline",
-        fields: [
-          { name: "color_active", label: "e_active_color", color: true, template: true, selector: { text: {} } },
-          { name: "color_on_active", label: "e_active_text_color", color: true, template: true, selector: { text: {} } },
-        ],
-      });
-    }
-
-    return sections;
+    const fields = isMediaGroup(this._group) ? this._mediaSections : this._group === "standard" ? this._standardSections : this._connectedSections;
+    const [first, ...rest] = fields;
+    return [{ ...first, fields: [...this._kindField, ...first.fields] }, ...rest];
   }
 
-  get _optionSchema() {
+  /* ---- separate buttons ---- */
+
+  get _standardSections() {
     return [
-      { name: "label", selector: { text: {} } },
-      { name: "entity", label: "e_entity_option_button", selector: { entity: {} } },
-      { name: "value", label: "e_value_state_active", selector: { text: {} } },
-      { name: "active", label: "e_active_templa_overri", template: true, selector: { text: {} } },
-      { name: "icon", selector: { icon: {} } },
-      { name: "tap_action", label: "sched_action", selector: { ui_action: { default_action: "call-service" } } },
+      { title: "e_content", fields: [{ name: "buttons", render: (value) => this._buttonList(value) }] },
+      {
+        title: "e_appearance",
+        fields: [
+          groupSize(this),
+          { pair: [
+            { name: "gap", label: "e_group_gap", selector: pixels },
+            { name: "padding", label: "e_group_padding", selector: pixels },
+          ] },
+          option(this, "align", "ed_bg_place", [["start", "e_left"], ["center", "e_centre"]]),
+          { name: "bar", label: "ed_bg_bar", selector: { boolean: {} } },
+        ],
+      },
+      { title: "e_advanced", fields: [DISABLED_FIELD] },
     ];
   }
 
-  /** A button of a standard group has the editor of the button or the split button. */
+  _buttonList(buttons) {
+    return itemListField(this, "buttons", buttons, {
+      itemLabel: (button, i) => [button.label, button.aria_label, button.name].find(readable) || t("e_button_n", this.hass, { n: i + 1 }),
+      itemText: (button) => (isSplitButton(button) ? t("ed_btn_split", this.hass) : ""),
+      itemBody: (button, update) => this._renderButton(button, update),
+      newItem: () => ({ variant: "tonal" }),
+      onOpen: () => (this._menuOptions = undefined),
+      keepEmpty: true,
+      addLabel: "e_buttons",
+      addText: "ed_add_button",
+    });
+  }
+
+  /** The page of a button is the editor of the button or of the split button. */
   _renderButton(button, update) {
     const setup = ref((el) => {
-      if (!el || el.__item === button) return;
-      el.__item = button;
+      if (!el) return;
       el.inGroup = true;
+      // The menu of a split button returns when the user changes the kind back.
+      el.changeKind = (split) => {
+        if (button.options?.length) this._menuOptions = button.options;
+        update(toKind(button, split, this._menuOptions));
+      };
+      if (el.__item === button) return;
+      el.__item = button;
       el.setConfig(button);
     });
     const changed = (e) => {
       e.stopPropagation();
       update(e.detail.config);
     };
-    return button.type?.endsWith("split") || button.type?.endsWith("split-button") || button.options?.length
-      ? html`<materia-split-button-editor .hass=${this.hass} ${setup} @config-changed=${changed}></materia-split-button-editor>`
-      : html`<materia-button-editor .hass=${this.hass} ${setup} @config-changed=${changed}></materia-button-editor>`;
+    return isSplitButton(button)
+      ? html`<materia-split-button-editor .hass=${this.hass} .lovelace=${this.lovelace} ${setup} @config-changed=${changed}></materia-split-button-editor>`
+      : html`<materia-button-editor .hass=${this.hass} .lovelace=${this.lovelace} ${setup} @config-changed=${changed}></materia-button-editor>`;
   }
 
-  /** Which list this group actually reads: standard renders `buttons`,
-   *  connected renders `options`. Editing the other one edits dead config. */
-  get _listKey() {
-    return this._config?.group === "standard" ? "buttons" : "options";
+  /* ---- connected options ---- */
+
+  get _connectedSections() {
+    const { entity, multi_select: several } = this._config ?? {};
+    return [
+      {
+        title: "e_content",
+        fields: [
+          { name: "entity", selector: { entity: {} } },
+          ...(entity ? [{ name: "attribute", top: true, sub: true, helper: "ed_btn_attribute_help", selector: { attribute: { entity_id: entity } } }] : []),
+          { name: "options", render: (value) => this._optionList(value) },
+          { name: "multi_select", label: "ed_bg_several", selector: { boolean: {} } },
+          ...(several ? [{ name: "columns", label: "ed_bg_columns", placeholder: "4", sub: true, selector: { number: { min: 1, max: 8, mode: "box" } } }] : []),
+        ],
+      },
+      {
+        title: "e_appearance",
+        fields: [
+          toneField(this, {
+            name: "preset",
+            label: "ed_bg_color",
+            options: [...Object.entries(PRESETS).map(([name, { active }]) => [name, COLOR_NAMES[name] ?? name, active]), ["custom", "e_buttons_own", undefined, "mdi:palette-outline"]],
+            write: (preset) => this._setPreset(preset),
+          }),
+          ...(colorInUse(this._config) === "custom"
+            ? [
+                { name: "color_active", label: "e_color", color: true, template: true, sub: true, selector: text },
+                { name: "color_on_active", label: "e_text_color", helper: "ed_bg_both_colors", color: true, template: true, sub: true, selector: text },
+              ]
+            : []),
+          option(this, "variant", "e_style", [["filled", "e_filled"], ["tonal", "e_tonal"]]),
+          groupSize(this),
+          option(this, "active_shape", "e_active_shape", [["round", "ed_btn_round"], ["square", "e_square"]]),
+          { name: "equal_width", label: "ed_bg_equal", selector: { boolean: {} } },
+        ],
+      },
+      { title: "e_advanced", fields: [nameField(this), DISABLED_FIELD] },
+    ];
   }
 
-  _renderExtra() {
-    if (this._isMediaGroup) return html``;
-    const key = this._listKey;
-    const standard = key === "buttons";
-    return itemListField(this, key, this._config[key], {
+  /** The own colors return when the user chooses "My own" again. */
+  _setPreset(preset) {
+    const { color_active, color_on_active } = this._config;
+    if (color_active || color_on_active) this._ownColors = { ...(color_active && { color_active }), ...(color_on_active && { color_on_active }) };
+    this._commit(withPreset(this._config, preset, this._ownColors));
+  }
+
+  get _optionSchema() {
+    return [
+      { name: "label", label: "ed_btn_text", selector: text },
+      { name: "icon", selector: { icon: {} } },
+      { name: "value", label: "ed_btn_active_value", selector: text },
+      { name: "entity", label: "ed_bg_own_entity", helper: "ed_bg_own_entity_help", selector: { entity: {} } },
+      { name: "tap_action", label: "ed_btn_tap", selector: { ui_action: {} } },
+      { name: "active", label: "ed_bg_active_template", selector: { template: {} } },
+      { name: "aria_label", label: "ed_btn_reader", selector: text },
+      { name: "disabled", label: "ed_bg_option_off", selector: { boolean: {} } },
+    ];
+  }
+
+  _optionList(options) {
+    return html`${itemListField(this, "options", options, {
       schema: this._optionSchema,
-      itemLabel: (opt, i) =>
-        [opt.label, opt.value, opt.icon].find((text) => text && !isTemplate(text)) || t(standard ? "e_button_n" : "e_option_n", this.hass, { n: i + 1 }),
-      itemBody: standard ? (button, update) => this._renderButton(button, update) : undefined,
-      newItem: () => (standard ? { icon: "", variant: "tonal" } : { label: "", value: "", icon: "" }),
+      itemLabel: (opt, i) => [opt.label, opt.aria_label, opt.value].find(readable) || t("e_option_n", this.hass, { n: i + 1 }),
+      itemText: (opt) => opt.entity || (opt.label ? opt.value : ""),
+      newItem: () => ({}),
       keepEmpty: true,
-      addLabel: standard ? "e_buttons" : "e_options",
-      addText: standard ? "ed_add_button" : "e_add_option",
-    });
+      addLabel: "e_options",
+      addText: "e_add_option",
+    })}
+    ${/^(input_)?select\./.test(this._config.entity ?? "") && !this._config.options?.length
+      ? html`<div class="field-helper" style="margin-top:0">${t("e_options_help", this.hass)}</div>`
+      : ""}`;
   }
 
+  /* ---- media groups in an existing config ---- */
+
+  get _mediaSections() {
+    const entity = { name: "entity", label: "e_player_in_art", selector: { entity: { domain: "media_player" } } };
+    if (this._group === "transport") {
+      return [
+        { title: "e_content", fields: [entity] },
+        {
+          title: "e_appearance",
+          fields: [option(this, "size", "f_size", [["", "ed_btn_usual"], ["m", "M"], ["l", "L"], ["xl", "XL"]])],
+        },
+      ];
+    }
+    return [
+      {
+        title: "e_content",
+        fields: [
+          entity,
+          {
+            name: "buttons",
+            render: (value) => html`<materia-toolbar-buttons-editor
+              .hass=${this.hass}
+              .value=${value}
+              @value-changed=${(e) => {
+                e.stopPropagation();
+                this._setField("buttons", e.detail.value);
+              }}
+            ></materia-toolbar-buttons-editor>`,
+          },
+        ],
+      },
+      { title: "e_appearance", fields: [option(this, "align", "ed_bg_place", [["start", "e_left"], ["center", "e_centre"]])] },
+    ];
+  }
 }
 
 customElements.define("materia-button-group-editor", MateriaButtonGroupEditor);
