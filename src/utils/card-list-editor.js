@@ -1,4 +1,5 @@
 import { LitElement, html, css, nothing } from "lit";
+import { guard } from "lit/directives/guard.js";
 import "./item-list.js";
 import { loadCardHelpers } from "../styles/shared.js";
 import { t, tr } from "./i18n.js";
@@ -185,12 +186,14 @@ class HuiHost extends LitElement {
     ></hui-card-picker></div>`;
   }
 
+  /** Home Assistant reports a change a moment later. An update in that moment must
+   *  not write the old config again, so `guard` writes only a new config. */
   _editor(cfg, onChange) {
     if (!this._ready) return html`<div class="loading">${t("ed_loading_editor", this.hass)}</div>`;
     return html`<div @value-changed=${stop}><hui-card-element-editor
       .hass=${this.hass}
       .lovelace=${this.lovelace}
-      .value=${cfg}
+      .value=${guard([cfg], () => cfg)}
       @config-changed=${(e) => {
         e.stopPropagation();
         onChange(e.detail.config);

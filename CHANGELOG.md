@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.22 — 2026-12-31
+## 0.104.0-beta.23 — 2026-12-31
 
 ### Breaking changes
 
@@ -34,6 +34,10 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Fixed in beta 23
+
+- The editor could lose a change of a card inside another card, such as a card in `materia-tabs`. It wrote the old settings again when it updated at the same moment. "How it looks" of `materia-glance-tile` always had this fault inside another card.
 
 ### Changed in beta 22
 

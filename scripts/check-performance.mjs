@@ -17,12 +17,12 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const TIMEOUT_MS = 120_000;
-const PARTS = 4; // browsers at the same time
+const PARTS = Math.min(8, Math.max(4, Math.floor(availableParallelism() / 2))); // browsers at the same time
 const args = process.argv.slice(2);
 const distAt = args.indexOf("--dist");
 const dist = resolve(distAt < 0 ? fileURLToPath(new URL("../dist", import.meta.url)) : args.splice(distAt, 2)[1]);

@@ -19,6 +19,7 @@ const CHECKS = {
   "same-height": "the same height before and after the first data arrives",
   editor: "the visual editor opens without an error, a missing text or a change of the config",
   lists: "the menu of a list in the editor copies, moves and removes a row, and undoes the removal",
+  nested: "a change of a card inside another card stays, also when the editor updates at the same time",
   example: "the card accepts its own picker example",
   errors: "no error during the checks",
 };
@@ -423,6 +424,61 @@ async function check(name, config) {
 for (const tag of ["ha-selector", "ha-form", "ha-expansion-panel", "ha-icon-button", "ha-button", "ha-sortable", "ha-svg-icon"]) {
   if (!customElements.get(tag)) customElements.define(tag, class extends HTMLElement {});
 }
+// The editor of Home Assistant for a card inside a card. Like the real one, it
+// reports a change a moment later, with the value that it has at that time.
+customElements.define("hui-card-picker", class extends HTMLElement {});
+customElements.define("hui-card-element-editor", class extends HTMLElement {
+  get value() {
+    return this._value;
+  }
+  set value(value) {
+    if (JSON.stringify(value) === JSON.stringify(this._value)) return;
+    const first = !this._value;
+    this._value = value;
+    this._show(first);
+  }
+  async _show(first) {
+    if (first) {
+      const type = customElements.get(this._value.type.replace("custom:", ""));
+      if (!type) return; // a card of Home Assistant
+      this.editor = await type.getConfigElement();
+      this.editor.hass = this.hass;
+      this.editor.addEventListener("config-changed", (event) => {
+        event.stopPropagation();
+        this.value = event.detail.config;
+      });
+    }
+    this.editor.setConfig(this._value);
+    if (first) return this.append(this.editor);
+    await wait(10);
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._value }, bubbles: true, composed: true }));
+  }
+});
+/** Changes a card in a stack, while each part of the editor updates. */
+async function checkNested(name, config) {
+  if (!customElements.get(config.type.replace("custom:", "")).getConfigElement) return;
+  current = name;
+  const editor = await customElements.get("materia-stack").getConfigElement();
+  let written;
+  editor.addEventListener("config-changed", (event) => (written = event.detail.config));
+  editor.hass = newHass();
+  editor.setConfig({ type: "custom:materia-stack", cards: [{ type: "custom:materia-stack", cards: [structuredClone(config)] }] });
+  root.append(editor);
+  await settle(20);
+  for (let depth = 0; depth < 2; depth++) {
+    listsIn(editor).at(-1).renderRoot.querySelector(".open").click();
+    await settle(20);
+  }
+  const inner = [...elementsIn(editor)].filter((element) => element.localName === "hui-card-element-editor").at(-1).editor;
+  inner.dispatchEvent(new CustomEvent("config-changed", { detail: { config: { ...config, probe: 1 } }, bubbles: true, composed: true }));
+  for (let i = 0; i < 8; i++) {
+    for (const element of elementsIn(editor)) element.requestUpdate?.();
+    await wait(5);
+  }
+  await settle(20);
+  report("nested", written?.cards[0].cards[0].probe !== 1 && "the change is lost");
+  editor.remove();
+}
 /** Each label and help text in the editor, also those that Home Assistant draws. */
 function editorTexts(editor) {
   const texts = [];
@@ -538,6 +594,7 @@ for (const [index, [name, config]] of chosen.entries()) {
   try {
     await check(name, config);
     await checkEditor(name, config);
+    await checkNested(name, config);
   } catch (error) {
     current = name;
     report("errors", error.stack);
