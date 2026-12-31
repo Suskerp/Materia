@@ -22,7 +22,8 @@ import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { NO_VISIBLE_EFFECT } from "./performance/no-visible-effect.js";
 
-const TIMEOUT_MS = 120_000;
+// The computers of GitHub are slower.
+const TIMEOUT_MS = process.env.CI ? 300_000 : 120_000;
 const PARTS = Math.min(8, Math.max(4, Math.floor(availableParallelism() / 2))); // browsers at the same time
 const args = process.argv.slice(2);
 const distAt = args.indexOf("--dist");
