@@ -393,7 +393,7 @@ cards:
 |--------|------|---------|-------------|
 | *(all `materia-card` title-row options)* | | | `name`, `subtitle`, `icon`, `color`, `color_on`, `show_state`, `subtitle_inline`, `tap_action`, … |
 | `entity` | string | **required** | Main entity for the title row, usually a light group |
-| `columns` | number | `2` | Number of columns in the grid |
+| `columns` | number | `2` | Number of cards beside each other. The visual editor offers 1 and 2 |
 | `cards` | array | | The cards in the grid |
 
 ---

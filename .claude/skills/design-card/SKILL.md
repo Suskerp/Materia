@@ -266,6 +266,11 @@ An option without an editor field does not exist. Nobody should need YAML.
   `src/utils/editor-sections.js` gives each editor the same sections in the same
   order. Use its titles, and `top: true` for a choice that decides which other
   fields there are.
+- `{ heading }` stands above a group of fields. `sub: true` marks a field that
+  belongs to the field above it. Show it only when it has an effect.
+- Two to four options, or a set of states: `choiceField` or
+  `materia-choice-field` (`src/utils/choice-field.js`), so that all options are
+  in sight.
 - A color or an icon by state: `RulesMixin` (`src/utils/rules.js`) in the card and
   `rulesField` (`src/utils/rules-editor.js`) after its colors in the editor.
 - The editor shows the value that is really in use. A switch that is on by

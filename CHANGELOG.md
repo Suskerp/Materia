@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.17 — 2026-12-31
+## 0.104.0-beta.18 — 2026-12-31
 
 ### Breaking changes
 
@@ -34,6 +34,30 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Changed in beta 18
+
+- The editors of `materia-card` and `materia-room` have new sections and names. The options in the config stay the same.
+- "Below the name" holds:
+  - the state
+  - the time of the last change
+  - the extra text
+- The field for the place of the extra text shows only when there is extra text.
+- "Buttons" of a cover has one choice:
+  - "None"
+  - "Standard"
+  - "My own", which starts with the standard buttons
+- "Counts as on" shows the states of the entity as buttons. Before, you had to type them.
+- The fields under "Slider" have clearer names. The second field shows only when the slider is on.
+- `materia-card`: the field for the second picture shows only when the card has a picture.
+- `materia-room`:
+  - The section "Cards in this room" has the cards and the number of cards beside each other.
+  - The editor offers 1 or 2 cards beside each other. A card with a higher number in `columns` keeps that number.
+  - The editor has a field for `active_state`.
+
+### Fixed in beta 18
+
+- `materia-card` and `materia-room`: the editor no longer shows the slider as on for a light without a brightness.
 
 ### Added in beta 17
 

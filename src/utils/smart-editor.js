@@ -411,7 +411,10 @@ export const DISABLED_TEMPLATE_FIELD = { ...DISABLED_FIELD, template: true };
 /*      template?: true,     // adds a </> toggle → {{ template }}      */
 /*      render?: (value, data) => template  // a custom control        */
 /*      color?: true,        // friendly mode uses materia-color-picker */
+/*      sub?: true,          // belongs to the field above it          */
 /*      context? }                                                     */
+/*                                                                     */
+/*    or { heading } above a group of fields                           */
 /*                                                                     */
 /*  Optional hooks:                                                    */
 /*    _formData()       → values used for display (apply defaults)     */
@@ -475,6 +478,18 @@ export class SmartEditorBase extends LitElement {
       color: var(--secondary-text-color);
       padding: 0 16px;
       margin-top: -8px;
+    }
+
+    .field-heading {
+      margin: 8px 0 -4px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    /* A field that belongs to the field above it. */
+    .sub {
+      padding-inline-start: 16px;
+      border-inline-start: 2px solid var(--divider-color);
     }
 
     .field-control {
@@ -601,10 +616,11 @@ export class SmartEditorBase extends LitElement {
   }
 
   _renderField(field, data) {
+    if (field.heading) return html`<h3 class="field-heading">${field.heading}</h3>`;
     // A field with its own control (a list editor, the volume block, …):
     // render(value) returns the template; the control writes through
     // _setField / _commit itself.
-    if (field.render) return html`<div class="field-block">${field.render(data[field.name], data)}</div>`;
+    if (field.render) return html`<div class="field-block ${field.sub ? "sub" : ""}">${field.render(data[field.name], data)}</div>`;
     const value = effectiveEditorValue(this._config, data, field);
     this.__displayedFieldValues ??= new Map();
     this.__displayedFieldValues.set(field.name, value);
@@ -680,7 +696,7 @@ export class SmartEditorBase extends LitElement {
 
     return html`
       ${field.selector?.ui_action ? html`<div class="field-caption">${label}</div>` : ""}
-      <div class="field" @value-changed=${(e) => this._fieldChanged(field.name, e)}>
+      <div class="field ${field.sub ? "sub" : ""}" @value-changed=${(e) => this._fieldChanged(field.name, e)}>
         ${control}
         ${templatable
           ? html`
