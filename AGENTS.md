@@ -19,8 +19,9 @@ docs, examples, code comments, tests and commit messages. Use generic names.
 ## Before you commit
 
 - Run `npm run check`. It runs a syntax check of every source file, the version
-  agreement check, `node --test`, the build and the bundle-size budget. For
-  docs-only changes, nothing needs to run.
+  agreement check, `node --test`, the build, the bundle-size budget and the
+  performance checks (these need Chrome, Edge or Chromium). For docs-only
+  changes, nothing needs to run.
 - Stage explicit paths, and `dist` as a directory (the editors chunk changes
   name). Never use `git add -A`.
 - No tool or assistant attribution in commits, tags, releases or pull requests.
@@ -42,6 +43,9 @@ docs, examples, code comments, tests and commit messages. Use generic names.
   Never write fixed text in a template: add both languages in the same change,
   use the language of Home Assistant, and let configured text win. The full
   rules are in the `design-card` skill.
+- Home Assistant sends a new `hass` for every state change in the home. A card
+  must update only for its own entities. Read
+  [docs/PERFORMANCE.md](docs/PERFORMANCE.md) before you write or change a card.
 - Never call a config key `disabled`: Home Assistant hides such a card.
 - Never put a backtick inside a `css` template, including in comments. It ends
   the template without an error.

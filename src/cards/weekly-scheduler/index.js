@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from "lit";
+import { hassChanged } from "../../utils/hass-gate.js";
 import { t } from "../../utils/i18n.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { DAYS, clock, minutes, clone, validateBlock, applyPreset, presetDayBlocks, copyDays } from "./model.js";
@@ -40,7 +41,8 @@ class MateriaWeeklyScheduler extends LitElement {
   /** Holds the pressed shape on touch (see utils/press.js). */
   _pressController = new PressController(this, ".icon-button, .text-button, .filled-button, .assist-chip, .filter-chip, .fab, .week-row, .group-card, .radio-item, .device-head, .list-item, .tonal-icon");
   static properties = {
-    hass: { attribute: false },
+    // `set hass` below decides about updates. The accessor of Lit would update for each new hass.
+    hass: { attribute: false, noAccessor: true },
     config: { state: true },
     /** Edit a preset instead of a helper: { group, periods }; fires "periods-changed". One day, no week. */
     pattern: { attribute: false },
@@ -94,7 +96,8 @@ class MateriaWeeklyScheduler extends LitElement {
     const previous = this._hass;
     this._hass = value;
     if (!this._schedules && this.config) this._load();
-    const watched = this.config?.rooms.some((g) => g.members.some((m) => previous?.states?.[entityId(m)] !== value?.states?.[entityId(m)]) || previous?.states?.[g.schedule] !== value?.states?.[g.schedule]);
+    const used = new Set(this.config?.rooms.flatMap((g) => [g.schedule, ...g.members.map(entityId)]));
+    const watched = this.config && hassChanged(previous, value, used);
     if (watched) {
       if (this.config.rooms.some((g) => previous?.states?.[g.schedule]?.last_updated !== value?.states?.[g.schedule]?.last_updated)) this._load();
       this.requestUpdate();

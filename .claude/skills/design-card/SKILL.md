@@ -194,8 +194,9 @@ change. That includes accessible names, error texts and "unavailable".
   have the same placeholders.
 - **Entity states:** `hass.formatEntityState()` first. Add our own words only
   where Home Assistant has none, or where they are too long or too technical.
-- **Numbers, dates and times:** `Intl` or `toLocale…String` with the Home
-  Assistant language. No hand-made day names or decimal points.
+- **Numbers, dates and times:** the user's profile decides, not only the
+  language. Use `formatNumber`, `clockOptions` and `timeAgo` from
+  `src/utils/locale.js`. No hand-made day names or decimal points.
 - **Dutch is Belgian Dutch**, written as people say it, not word for word from
   English. Reuse the word another card already uses for the same thing.
 - **Room:** Dutch is often longer. Check the longest label in a narrow column.
@@ -231,6 +232,24 @@ template for loose words yourself, and look at the card in both languages.
 - A device that is busy (buffering, starting, moving) says so in a place that
   already exists, and only when it lasts. A quick change needs no word.
 
+### Performance
+
+Read [docs/PERFORMANCE.md](../../../docs/PERFORMANCE.md) before you write or
+change the code of a card. It has the helper and an example for each rule:
+
+- **A card updates only for its own entities.** Extend `ActionMixin` and read
+  entities from `this.hass.states` during the update.
+- **An update without a change does nothing:** no new ids, no history sorted
+  again, no measuring of the page.
+- **Loops stop off screen**, and requests stop while the page is hidden.
+- **A failed request keeps the last data** and tries again.
+
+`npm run check:performance` proves all of this. Every card of the picker is in
+it. For history, a forecast, an animation or cards inside, add a case to
+`scripts/performance/cases.js`. Never add a card to `HOSTS` or `ALLOWED` to
+make a check pass: fix the card, or show the owner the reason first. A new
+cause of slow cards gets a new check.
+
 ## 9. The visual editor is part of the card
 
 An option without an editor field does not exist. Nobody should need YAML.
@@ -262,6 +281,7 @@ Look at real pictures of the result, not at the code:
 - [ ] Tap, hold, quick double tap, swipe over it, keyboard focus.
 - [ ] The editor: add, change, save, open again.
 - [ ] The checklist in §10 of M3_EXPRESSIVE.
+- [ ] `npm run check:performance` is green, with a case for the new part.
 
 Then ask: what would someone notice in the first two seconds? Fix that before
 you show it. If it could not be checked on a real screen, say so.

@@ -1,0 +1,388 @@
+// The checks. Each one finds a cause of slow cards that Materia had before.
+import { ALLOWED, HOSTS, cases } from "./cases.js";
+import { UNUSED, change, connection, newHass, states } from "./home.js";
+
+const send = (path, body) => fetch(path, { method: "POST", body });
+
+const CHECKS = {
+  "own-entities": "no update when another entity changes",
+  follows: "an update when its own entity changes",
+  "same-dom": "an update without a change writes nothing to the page",
+  "no-rework": "an update without a change does not go through its history again",
+  "no-layout-read": "an update without a change does not measure the page",
+  "off-screen": "no animation loop while the card is off screen",
+  "hidden-page": "no requests while the page is hidden",
+  "failed-request": "a failed request keeps the content",
+  recovers: "a forecast that failed starts again with a new state",
+  "clean-up": "no timer, subscription or listener remains after removal",
+  errors: "no error during the checks",
+};
+const problems = [];
+const tested = Object.fromEntries(Object.keys(CHECKS).map((check) => [check, new Set()]));
+let current = "start";
+function report(check, detail) {
+  tested[check].add(current);
+  if (detail && !ALLOWED[check]?.[current] && !problems.some((p) => p.check === check && p.name === current)) problems.push({ check, name: current, detail: String(detail) });
+}
+addEventListener("error", (event) => event.message.includes("ResizeObserver loop") || report("errors", event.message));
+addEventListener("unhandledrejection", (event) => report("errors", event.reason?.message ?? event.reason));
+
+// --- Instruments, in place before the cards load ---
+
+// A timer of one second or more runs only when a check asks for it.
+// So no result depends on the speed of the computer.
+const LONG_MS = 1000;
+const native = { setTimeout: window.setTimeout.bind(window), clearTimeout: window.clearTimeout.bind(window), raf: window.requestAnimationFrame.bind(window) };
+const wait = (ms) => new Promise((done) => native.setTimeout(done, ms));
+const frame = () => new Promise((done) => native.raf(done));
+const timers = new Map();
+let timerId = 1e9;
+window.setTimeout = (run, ms = 0, ...args) => {
+  if (ms < LONG_MS) return native.setTimeout(run, ms, ...args);
+  timers.set(++timerId, { run: () => run(...args), repeat: false });
+  return timerId;
+};
+window.setInterval = (run, ms, ...args) => {
+  timers.set(++timerId, { run: () => run(...args), repeat: true });
+  return timerId;
+};
+window.clearTimeout = window.clearInterval = (id) => void (timers.delete(id) || native.clearTimeout(id));
+function runTimers(repeat) {
+  for (const [id, timer] of [...timers]) {
+    if (timer.repeat !== repeat) continue;
+    if (!repeat) timers.delete(id);
+    timer.run();
+  }
+}
+
+// While `frozen` is set, the time does not change. So a position or a clock
+// that follows the time does not count as a change.
+let frozen = 0;
+const RealDate = Date;
+const realNow = performance.now.bind(performance);
+let frozenNow = 0;
+window.Date = class extends RealDate {
+  constructor(...args) {
+    super(...(args.length || !frozen ? args : [frozen]));
+  }
+  static now() {
+    return frozen || RealDate.now();
+  }
+};
+performance.now = () => (frozen ? frozenNow : realNow());
+function freeze(on) {
+  frozenNow = realNow();
+  frozen = on ? RealDate.now() : 0;
+}
+
+let frames = 0;
+window.requestAnimationFrame = (run) => {
+  frames++;
+  return native.raf(run);
+};
+
+const listeners = new Set();
+for (const target of [window, document]) {
+  const { addEventListener: add, removeEventListener: remove } = target;
+  const key = (type, run, options) => `${type} ${typeof options === "object" ? !!options?.capture : !!options} ${idOf(run)}`;
+  target.addEventListener = function (type, run, options) {
+    if (run && !options?.once) listeners.add(key(type, run, options));
+    options?.signal?.addEventListener("abort", () => listeners.delete(key(type, run, options)));
+    return add.call(this, type, run, options);
+  };
+  target.removeEventListener = function (type, run, options) {
+    if (run) listeners.delete(key(type, run, options));
+    return remove.call(this, type, run, options);
+  };
+}
+const ids = new WeakMap();
+let lastId = 0;
+function idOf(object) {
+  if (!ids.has(object)) ids.set(object, ++lastId);
+  return ids.get(object);
+}
+
+// Work on long lists, and reads of the layout, while `watching` is on.
+let watching = false;
+let longLists = 0;
+let layoutReads = {};
+const LONG_LIST = 300;
+for (const name of ["sort", "filter", "map", "reduce", "forEach"]) {
+  const original = Array.prototype[name];
+  Object.defineProperty(Array.prototype, name, {
+    configurable: true,
+    writable: true,
+    value: function (...args) {
+      if (watching && this.length > LONG_LIST) longLists++;
+      return original.apply(this, args);
+    },
+  });
+}
+const noteRead = (name) => watching && (layoutReads[name] = (layoutReads[name] || 0) + 1);
+for (const [prototype, names] of [
+  [HTMLElement.prototype, ["offsetWidth", "offsetHeight", "offsetTop", "offsetLeft"]],
+  [Element.prototype, ["clientWidth", "clientHeight", "scrollWidth", "scrollHeight"]],
+]) {
+  for (const name of names) {
+    const property = Object.getOwnPropertyDescriptor(prototype, name);
+    Object.defineProperty(prototype, name, { ...property, get() { noteRead(name); return property.get.call(this); } });
+  }
+}
+const { getBoundingClientRect } = Element.prototype;
+Element.prototype.getBoundingClientRect = function () {
+  noteRead("getBoundingClientRect");
+  return getBoundingClientRect.call(this);
+};
+
+let hidden = false;
+Object.defineProperty(document, "hidden", { get: () => hidden });
+Object.defineProperty(document, "visibilityState", { get: () => (hidden ? "hidden" : "visible") });
+function setHidden(value) {
+  hidden = value;
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+
+// --- Stubs for elements of Home Assistant ---
+
+for (const tag of ["ha-card", "ha-icon", "ha-state-icon"]) {
+  customElements.define(tag, class extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: "open" }).innerHTML = "<style>:host{display:block}</style><slot></slot>";
+    }
+  });
+}
+const createCardElement = (config) => {
+  if (!config.type.startsWith("custom:")) return document.createElement("div"); // a card of Home Assistant
+  const element = document.createElement(config.type.replace("custom:", ""));
+  element.setConfig(config);
+  return element;
+};
+window.loadCardHelpers = async () => ({ createCardElement, createRowElement: createCardElement });
+
+await import("/dist/materia.js");
+
+// Count the updates of each element. `update` runs only after `shouldUpdate`.
+let updates = {};
+{
+  let prototype = customElements.get("materia-card").prototype;
+  let base;
+  for (; prototype; prototype = Object.getPrototypeOf(prototype)) if (Object.hasOwn(prototype, "update")) base = prototype;
+  const { update } = base;
+  base.update = function (...args) {
+    updates[this.localName] = [updates[this.localName], [...args[0].keys()].join(" + ") || "requestUpdate"].filter(Boolean).join(", ");
+    return update.apply(this, args);
+  };
+}
+
+// --- Helpers ---
+
+const root = document.getElementById("root");
+let mark = 0;
+
+function* elementsIn(node) {
+  for (const element of (node.shadowRoot ?? node).querySelectorAll("*")) {
+    yield element;
+    if (element.shadowRoot) yield* elementsIn(element);
+  }
+  if (node.shadowRoot) for (const child of node.querySelectorAll("*")) if (child.shadowRoot) yield* elementsIn(child);
+}
+/** Lit updates run in microtasks. No timer or frame can run between them. */
+async function microtasks() {
+  for (let i = 0; i < 60; i++) await null;
+}
+async function settle(ms = 60) {
+  await frame();
+  await frame();
+  await wait(ms);
+}
+/** The text and the number of drawn parts. */
+function contentOf(card) {
+  let text = "";
+  let drawn = 0;
+  for (const element of elementsIn(card)) {
+    if (["path", "rect", "circle", "line"].includes(element.localName)) drawn++;
+    for (const node of element.childNodes) if (node.nodeType === Node.TEXT_NODE && element.localName !== "style") text += node.data.trim();
+  }
+  return { size: text.length, drawn };
+}
+function entitiesOf(config, found = new Set()) {
+  for (const [key, value] of Object.entries(config ?? {})) {
+    if (/action|conditions|cards|items|sections/.test(key)) continue;
+    if (typeof value === "string" && value in states) found.add(value);
+    else if (typeof value === "object") entitiesOf(value, found);
+  }
+  return found;
+}
+/** The records that changed something. Writing the same value again costs almost nothing. */
+function changesIn(records) {
+  const seen = new Set();
+  const changes = {};
+  const count = (what) => (changes[what] = (changes[what] || 0) + 1);
+  const textOf = (nodes) => [...nodes].map((node) => node.textContent).join("");
+  for (const { target, type, attributeName, oldValue, addedNodes, removedNodes } of records) {
+    if (type === "childList") {
+      const elements = [...addedNodes, ...removedNodes].some((node) => node.nodeType === Node.ELEMENT_NODE);
+      if (elements || textOf(addedNodes) !== textOf(removedNodes)) count(`${target.localName ?? "root"} content`);
+      continue;
+    }
+    // The first record of an attribute or a text has the value from before all writes.
+    const key = `${idOf(target)} ${attributeName}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const value = type === "attributes" ? target.getAttribute(attributeName) : target.data;
+    if (value !== oldValue) count(`${target.localName ?? "text"} ${attributeName ?? ""}`.trim());
+  }
+  return changes;
+}
+/** Push a new hass and give the updates that follow. */
+async function push(card) {
+  updates = {};
+  card.hass = newHass();
+  await microtasks();
+  return updates;
+}
+const list = (object) => Object.entries(object).map(([name, count]) => `${name} ${count}×`).join(", ");
+
+// --- The checks for one card ---
+
+async function check(name, config) {
+  current = name;
+  const before = { timers: timers.size, listeners: listeners.size, subscriptions: connection.subscriptions.size };
+  const card = createCardElement(config);
+  card.hass = newHass();
+  root.append(card);
+  await settle(150);
+  await push(card); // the first new hass can start template subscriptions
+  await settle();
+  const usesForecast = [...connection.subscriptions.values()].some((message) => message.type === "weather/subscribe_forecast");
+
+  // own-entities
+  await push(card);
+  change(UNUSED, ++mark, mark);
+  const other = Object.fromEntries(Object.entries(await push(card)).filter(([element]) => !HOSTS[element]));
+  report("own-entities", Object.keys(other).length && Object.entries(other).map(([element, why]) => `${element} updates for ${why}`).join(", "));
+
+  // follows
+  for (const id of entitiesOf(config)) {
+    change(id, ++mark);
+    const own = await push(card);
+    report("follows", !Object.keys(own).length && `no update after a change of ${id}`);
+  }
+  await settle();
+
+  // same-dom, no-rework, no-layout-read
+  const all = [card, ...elementsIn(card)].filter((element) => element.requestUpdate);
+  let records = [];
+  const observer = new MutationObserver((list) => records.push(...list));
+  const observed = { subtree: true, childList: true, attributes: true, characterData: true, attributeOldValue: true, characterDataOldValue: true };
+  for (const element of all) if (element.shadowRoot) observer.observe(element.shadowRoot, observed);
+  freeze(true);
+  for (const element of all) element.requestUpdate();
+  await microtasks(); // gives every part the frozen time
+  observer.takeRecords();
+  records = [];
+  longLists = 0;
+  layoutReads = {};
+  watching = true;
+  for (const element of all) element.requestUpdate();
+  await microtasks();
+  watching = false;
+  const writes = changesIn([...records, ...observer.takeRecords()]);
+  observer.disconnect();
+  freeze(false);
+  report("same-dom", Object.keys(writes).length && list(writes));
+  report("no-rework", longLists && `${longLists} passes over a list of more than ${LONG_LIST} rows`);
+  report("no-layout-read", Object.keys(layoutReads).length && list(layoutReads));
+
+  // off-screen
+  root.style.marginTop = "5000px";
+  await settle(100);
+  frames = 0;
+  for (let i = 0; i < 10; i++) await frame();
+  report("off-screen", frames && `${frames} loop steps in 10 frames`);
+  root.style.marginTop = "";
+  await settle(100);
+
+  // hidden-page
+  setHidden(true);
+  connection.requests.length = 0;
+  runTimers(true);
+  await settle();
+  report("hidden-page", connection.requests.length && `${connection.requests.length} requests, for example ${connection.requests[0]?.type}`);
+  setHidden(false);
+  await settle();
+
+  // failed-request
+  const full = contentOf(card);
+  connection.fail = true;
+  connection.requests.length = 0;
+  runTimers(true);
+  await settle();
+  if (connection.requests.length) {
+    const left = contentOf(card);
+    report("failed-request", (left.drawn < full.drawn || left.size < full.size / 2) && `${full.drawn} drawn parts became ${left.drawn}, ${full.size} characters became ${left.size}`);
+  }
+  connection.fail = false;
+  runTimers(false);
+  await settle();
+
+  // clean-up
+  card.remove();
+  await settle();
+  const left = Object.entries({ timers: timers.size, listeners: listeners.size, subscriptions: connection.subscriptions.size })
+    .map(([what, count]) => [what, count - before[what]])
+    .filter(([, count]) => count > 0);
+  report("clean-up", left.length && left.map(([what, count]) => `${count} ${what}`).join(", "));
+
+  // recovers
+  if (usesForecast) {
+    connection.fail = true;
+    const late = createCardElement(config);
+    late.hass = newHass();
+    root.append(late);
+    for (let i = 0; i < 6; i++) {
+      await settle(20);
+      runTimers(false);
+    }
+    connection.fail = false;
+    change("weather.home", ++mark, "sunny");
+    await push(late);
+    await settle();
+    change("weather.home", ++mark, "cloudy");
+    await push(late);
+    await settle();
+    report("recovers", ![...connection.subscriptions.values()].some((message) => message.type === "weather/subscribe_forecast") && "no new forecast request");
+    late.remove();
+    await settle(20);
+    change("weather.home", ++mark, "partlycloudy");
+  }
+  report("errors");
+}
+
+// --- All cards ---
+
+const query = new URLSearchParams(location.search);
+const filter = query.get("filter");
+const [part, parts] = query.get("part").split("/").map(Number);
+const todo = { ...cases };
+for (const { type } of window.customCards) {
+  if (Object.values(cases).some((config) => config.type === `custom:${type}`)) continue;
+  const stub = await customElements.get(type).getStubConfig?.(newHass(), Object.keys(states), []);
+  todo[`${type.replace("materia-", "")} (picker example)`] = { ...stub, type: `custom:${type}` };
+}
+const chosen = Object.entries(todo).filter(([name]) => name.includes(filter));
+for (const [index, [name, config]] of chosen.entries()) {
+  if (index % parts !== part) continue;
+  try {
+    await check(name, config);
+  } catch (error) {
+    current = name;
+    report("errors", error.stack);
+  }
+  root.replaceChildren();
+}
+await send("/result", JSON.stringify({
+  problems,
+  checks: Object.fromEntries(Object.entries(CHECKS).map(([check, text]) => [check, { text, cards: tested[check].size }])),
+}));

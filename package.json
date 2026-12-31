@@ -10,7 +10,8 @@
     "check:source": "node scripts/check-source.mjs",
     "check:version": "node scripts/check-version.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
-    "check": "npm run check:source && npm run check:version && npm test && npm run build && npm run check:bundle"
+    "check:performance": "node scripts/check-performance.mjs",
+    "check": "npm run check:source && npm run check:version && npm test && npm run build && npm run check:bundle && npm run check:performance"
   },
   "keywords": [
     "home-assistant",

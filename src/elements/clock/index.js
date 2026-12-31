@@ -1,8 +1,9 @@
 import { LitElement, html, svg } from "lit";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
+import { HassGateMixin } from "../../utils/hass-gate.js";
 
-class MateriaClock extends LitElement {
+class MateriaClock extends HassGateMixin(LitElement) {
   static properties = {
     hass: { attribute: false },
     config: { state: true },

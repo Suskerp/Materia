@@ -59,7 +59,7 @@ class MateriaPanelHost extends PanelHostMixin(LitElement) {
       cards: [
         {
           type: "custom:materia-button",
-          name: "Open panel",
+          label: "Open panel",
           tap_action: { action: "materia-panel", panel: "more" },
         },
       ],

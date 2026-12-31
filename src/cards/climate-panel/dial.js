@@ -279,8 +279,19 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     el.style.fontSize = `${Math.floor(((size * room) / width) * 10) / 10}px`;
   }
 
-  updated(changedProps) {
+  /** Fits the number again only when its text or the size of the dial changed.
+   *  The ResizeObserver handles a new width. */
+  _fitChangedTarget() {
+    const el = this.renderRoot.querySelector(".target");
+    const key = [el?.textContent, this.renderRoot.querySelector(".current-label")?.textContent, this.config?.dial_size].join("|");
+    if (el === this._fitEl && key === this._fitKey) return;
+    this._fitEl = el;
+    this._fitKey = key;
     this._fitTarget();
+  }
+
+  updated(changedProps) {
+    this._fitChangedTarget();
     // Wake the loop whenever anything (hass tick, optimistic target, config)
     // turns the wave on — connectedCallback runs before hass exists, so the
     // initial start almost always happens here.
