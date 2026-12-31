@@ -1,5 +1,6 @@
 import { LitElement, html } from "lit";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
+import { RulesMixin } from "../../utils/rules.js";
 import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
 import { t } from "../../utils/i18n.js";
 import { styles } from "./styles.js";
@@ -19,7 +20,7 @@ import { PressController } from "../../utils/press.js";
  * color: transparent removes the surface, and the inset that went with it: the
  * row then lines up with a subtitle materia-heading in the same card.
  */
-class MateriaSwitch extends DisabledMixin(ActionMixin(LitElement)) {
+class MateriaSwitch extends DisabledMixin(RulesMixin(ActionMixin(LitElement))) {
   /** Holds the pressed shape on touch (see utils/press.js). */
   _pressController = new PressController(this, "ha-card.row");
   static properties = {

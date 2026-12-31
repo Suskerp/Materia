@@ -1,53 +1,14 @@
-import { html, css } from "lit";
+import { html } from "lit";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { itemListField } from "../../utils/item-list.js";
 import { t } from "../../utils/i18n.js";
 import { withColor } from "../../utils/palette.js";
 import { menuItemsField } from "../../utils/media-editors.js";
-import "../../utils/draft-text.js";
+import { colorControl, colorName } from "../../utils/rules-editor.js";
+
+const STATE_SCHEMA = [{ name: "state", label: "e_state_csv", selector: { text: {} } }];
 
 class MateriaMenuEditor extends SmartEditorBase {
-  static styles = [
-    SmartEditorBase.styles,
-    css`
-      .options-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-top: 16px;
-        font-weight: 600;
-        font-size: 14px;
-      }
-      .option-card {
-        border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
-        border-radius: 12px;
-        margin-top: 8px;
-        overflow: hidden;
-      }
-      .option-header {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding: 4px 4px 4px 12px;
-        background: var(--secondary-background-color, rgba(0, 0, 0, 0.04));
-      }
-      .option-header span {
-        flex: 1;
-        font-size: 13px;
-        font-weight: 500;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .option-body {
-        padding: 8px 12px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-    `,
-  ];
-
   /** List mode: `mode: list`, or `items` without a mode (same rule as the card). */
   get _isList() {
     return this._config?.mode === "list" || (this._config?.mode == null && Array.isArray(this._config?.items));
@@ -187,89 +148,25 @@ class MateriaMenuEditor extends SmartEditorBase {
   }
 
   _renderStateColors() {
-    const items = Array.isArray(this._config.state_colors) ? this._config.state_colors : [];
-    return html`
-      <div class="options-header">
-        <span>${t("e_state_colors", this.hass)}</span>
-        <ha-icon-button @click=${this._addStateColor}>
-          <ha-icon icon="mdi:plus"></ha-icon>
-        </ha-icon-button>
-      </div>
-      ${items.map(
-        (it, i) => html`
-          <div class="option-card">
-            <div class="option-header">
-              <span>${this._stateLabel(it.state) || t("e_state_n", this.hass, { n: i + 1 })}</span>
-              <ha-icon-button @click=${() => this._removeStateColor(i)}>
-                <ha-icon icon="mdi:delete"></ha-icon>
-              </ha-icon-button>
-            </div>
-            <div class="option-body">
-              <materia-draft-text
-                .hass=${this.hass}
-                .label=${t("e_state_csv", this.hass)}
-                .value=${this._stateLabel(it.state)}
-                @value-changed=${(e) => { e.stopPropagation(); this._updateStateColor(i, "state", this._parseStateInput(e.detail.value)); }}
-              ></materia-draft-text>
-              <materia-color-picker
-                .hass=${this.hass}
-                .label=${t("e_background", this.hass)}
-                .value=${it.color || ""}
-                @value-changed=${(e) => { e.stopPropagation(); this._updateStateBackground(i, e.detail.value); }}
-              ></materia-color-picker>
-              <materia-color-picker
-                .hass=${this.hass}
-                .label=${t("e_text_icon", this.hass)}
-                .value=${it.color_on || ""}
-                .ink=${true}
-                @value-changed=${(e) => { e.stopPropagation(); this._updateStateColor(i, "color_on", e.detail.value); }}
-              ></materia-color-picker>
-            </div>
-          </div>
-        `
-      )}
-    `;
+    return itemListField(this, "state_colors", this._config.state_colors, {
+      addLabel: "e_state_colors",
+      addText: "e_state_add",
+      schema: STATE_SCHEMA,
+      toForm: (item) => ({ state: Array.isArray(item.state) ? item.state.join(", ") : item.state }),
+      fromForm: (item, { state = "" }) => {
+        const states = state.split(",").map((part) => part.trim());
+        return { ...item, state: states.length > 1 ? states : states[0] };
+      },
+      newItem: () => ({ state: "" }),
+      itemLabel: (item, i) => [item.state].flat().filter(Boolean).join(", ") || t("e_state_n", this.hass, { n: i + 1 }),
+      itemText: (item) => colorName(item.color, this.hass),
+      itemColor: (item) => item.color,
+      itemExtra: (item, update) => html`
+        ${colorControl(this, item, (next) => update(withColor(item, "color", next.color)), { label: "e_background" })}
+        ${colorControl(this, item, update, { name: "color_on", label: "e_text_icon", ink: true })}
+      `,
+    });
   }
-
-  _stateLabel(state) {
-    return Array.isArray(state) ? state.join(", ") : (state || "");
-  }
-
-  _parseStateInput(value) {
-    const v = (value || "").trim();
-    if (v.includes(",")) return v.split(",").map((s) => s.trim()).filter(Boolean);
-    return v;
-  }
-
-  _addStateColor() {
-    const list = [...(this._config.state_colors || []), {}];
-    this._commit({ ...this._config, state_colors: list });
-  }
-
-  _removeStateColor(i) {
-    const list = [...(this._config.state_colors || [])];
-    list.splice(i, 1);
-    const next = { ...this._config };
-    if (list.length) next.state_colors = list;
-    else delete next.state_colors;
-    this._commit(next);
-  }
-
-  _updateStateBackground(i, value) {
-    const list = [...(this._config.state_colors || [])];
-    if (!list[i]) return;
-    list[i] = withColor(list[i], "color", value);
-    this._commit({ ...this._config, state_colors: list });
-  }
-
-  _updateStateColor(i, key, value) {
-    const list = (this._config.state_colors || []).map((x) => ({ ...x }));
-    if (!list[i]) return;
-    if (value === "" || value == null) delete list[i][key];
-    else list[i][key] = value;
-    this._commit({ ...this._config, state_colors: list });
-  }
-
 }
 
 customElements.define("materia-menu-editor", MateriaMenuEditor);

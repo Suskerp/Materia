@@ -2,12 +2,11 @@ import { html } from "lit";
 import { isTemplate, SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import { itemListField } from "../../utils/item-list.js";
 import { t } from "../../utils/i18n.js";
-import { rampField, rampStyles } from "../../utils/ramp-editor.js";
+import { rampField } from "../../utils/ramp-editor.js";
 
 class MateriaBarsEditor extends SmartEditorBase {
   static styles = [
     SmartEditorBase.styles,
-    rampStyles,
   ];
 
   /* No booleans and one number on this card, but the rule stands: anything

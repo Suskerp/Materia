@@ -2,6 +2,7 @@ import { LitElement, html, svg, nothing } from "lit";
 import { t } from "../../utils/i18n.js";
 import { vacuumReading } from "../../utils/vacuum-status.js";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
+import { RulesMixin } from "../../utils/rules.js";
 import { roundedPolygonPath } from "../../utils/shapes.js";
 import { fetchNumericHistory, resample, segments, bucketDays, fillDays, delta, withLiveSample, lastDistinctChange } from "../../utils/history.js";
 import { layoutZones, findForecast, forecastBars, unitFactor, valueAxis } from "./model.js";
@@ -112,7 +113,7 @@ const SPARK_DEFAULT_DAYS = 3;
  *
  * View only: tap opens more-info (or any configured tap_action).
  */
-class MateriaGlanceTile extends ActionMixin(LitElement) {
+class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
   /** Holds the pressed shape on touch (see utils/press.js). */
   _pressController = new PressController(this, ".detail-metric.interactive");
   static properties = {

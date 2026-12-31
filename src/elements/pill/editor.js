@@ -1,5 +1,6 @@
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { itemListField } from "../../utils/item-list.js";
+import { rulesField } from "../../utils/rules-editor.js";
 
 const RANGE_SCHEMA = [
   { name: "label", label: "e_text", selector: { text: {} } },
@@ -51,6 +52,7 @@ class MateriaPillEditor extends SmartEditorBase {
         fields: [
           { name: "color", label: "e_color", color: true, template: true, selector: { text: {} } },
           { name: "color_on", label: "e_text_icon", color: true, template: true, selector: { text: {} } },
+          rulesField(this),
           { name: "background", selector: { boolean: {} } },
         ],
       },

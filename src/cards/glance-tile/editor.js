@@ -2,9 +2,10 @@ import { html } from "lit";
 import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
 import { t } from "../../utils/i18n.js";
 import { itemListField } from "../../utils/item-list.js";
-import { rampField, rampStyles } from "../../utils/ramp-editor.js";
+import { rampField } from "../../utils/ramp-editor.js";
 import { followsVacuumCard } from "../../utils/vacuum-status.js";
 import { BRAND_FIELD, USE_CARD_FIELD, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "../vacuum-hero/fields.js";
+import { rulesField } from "../../utils/rules-editor.js";
 
 /** A mark on the scale. */
 const MARKER_SCHEMA = [
@@ -54,7 +55,6 @@ const NO_UNIT = ["percent", "battery", "binary", "vacuum"];
 class MateriaGlanceTileEditor extends SmartEditorBase {
   static styles = [
     SmartEditorBase.styles,
-    rampStyles,
   ];
 
   /** A vacuum with the options of its vacuum card. */
@@ -444,6 +444,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
         { name: "accent", label: "e_accent_color_fill", color: true, template: true, selector: { text: {} } },
         { name: "color", label: "e_tile_color", color: true, template: true, selector: { text: {} } },
         { name: "color_on", label: "e_text_color", color: true, template: true, selector: { text: {} } },
+        rulesField(this),
         { name: "show_icon", label: "e_show_icon_beside", selector: { boolean: {} } },
       ],
     };

@@ -3,6 +3,7 @@ import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { alertsField } from "../../utils/media-editors.js";
 import { t } from "../../utils/i18n.js";
 import "../../utils/card-list-editor.js";
+import { rulesField } from "../../utils/rules-editor.js";
 
 class MateriaHeroEditor extends SmartEditorBase {
   /* Switches must be seeded with the card's own defaults. An option that
@@ -60,6 +61,7 @@ class MateriaHeroEditor extends SmartEditorBase {
           { name: "active_color_on", label: "e_text_while_active", color: true, template: true, selector: { text: {} } },
           { name: "color", label: "e_backgr_at_rest", color: true, template: true, selector: { text: {} } },
           { name: "color_on", label: "e_text_at_rest", color: true, template: true, selector: { text: {} } },
+          rulesField(this),
         ],
       },
       {

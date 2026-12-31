@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from "lit";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
+import { RulesMixin } from "../../utils/rules.js";
 import { HeroShellMixin, SHELL_PAIR, heroShellStyles } from "./shell.js";
 import { OptimismBus } from "../../utils/optimism-bus.js";
 import { settledLockState, isLockBusy } from "../../utils/lock-state.js";
@@ -44,7 +45,7 @@ const DOMAIN_ACTIVE = {
  * with no entity — when its `text` template renders non-empty, which lets one
  * template both decide and describe the condition.
  */
-class MateriaHero extends HeroShellMixin(ActionMixin(LitElement)) {
+class MateriaHero extends HeroShellMixin(RulesMixin(ActionMixin(LitElement))) {
   static properties = {
     _cards: { state: true },
     hass: { attribute: false },
@@ -266,16 +267,17 @@ class MateriaHero extends HeroShellMixin(ActionMixin(LitElement)) {
     // The tier decides the family (see SHELL_PAIR in shell.js); config may
     // override either channel, per state, with a template.
     // A color template without an answer yet: neutral, so no wrong color first.
-    const waiting = active
+    const ownActive = active && !this._ruleColor;
+    const waiting = ownActive
       ? this._templatePending("active_color", "_resolvedActiveColor")
         || this._templatePending("active_color_on", "_resolvedActiveColorOn")
       : this._templatePending("color", "_resolvedColor")
         || this._templatePending("color_on", "_resolvedColorOn");
     const pair = waiting ? SHELL_PAIR.sidekick : this._shellPair(active);
-    const bgOverride = waiting ? null : active
+    const bgOverride = waiting ? null : ownActive
       ? this._field("active_color", "_resolvedActiveColor")
       : this._field("color", "_resolvedColor");
-    const fgOverride = waiting ? null : active
+    const fgOverride = waiting ? null : ownActive
       ? this._field("active_color_on", "_resolvedActiveColorOn")
       : this._field("color_on", "_resolvedColorOn");
     const bg = tinted ? alertBg : (bgOverride ?? pair.bg);

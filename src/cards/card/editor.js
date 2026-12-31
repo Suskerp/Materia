@@ -5,6 +5,7 @@ import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
 import { itemListField } from "../../utils/item-list.js";
 import { t } from "../../utils/i18n.js";
 import { subButtonSchema, cleanSubButton } from "./sub-button-schema.js";
+import { rulesField } from "../../utils/rules-editor.js";
 
 const DOMAINS_WITH_SUB_BUTTONS = new Set(["cover"]);
 
@@ -106,6 +107,7 @@ export class MateriaCardEditor extends SmartEditorBase {
           { name: "active_state", label: "e_active_state", helper: "e_state_s_consid", selector: { text: {} } },
           { name: "color", label: "e_active_backgr", color: true, template: true, selector: { text: {} } },
           { name: "color_on", label: "e_active_text_icon", color: true, template: true, selector: { text: {} } },
+          rulesField(this),
           { name: "show_state", template: true, selector: { boolean: {} } },
           { name: "show_last_changed", label: "e_show_last_change", selector: { boolean: {} } },
           { name: "subtitle_inline", label: "e_subtit_inline_with", selector: { boolean: {} } },

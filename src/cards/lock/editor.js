@@ -1,7 +1,6 @@
-import { html, css } from "lit";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { t } from "../../utils/i18n.js";
-import "../../utils/draft-text.js";
+import { itemListField } from "../../utils/item-list.js";
 
 const remapOf = (rows) => {
   const map = {};
@@ -9,33 +8,12 @@ const remapOf = (rows) => {
   return map;
 };
 
-class MateriaLockEditor extends SmartEditorBase {
-  static styles = [
-    SmartEditorBase.styles,
-    css`
-      .remap-row {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        margin-top: 8px;
-      }
-      .remap-row materia-draft-text {
-        flex: 1;
-        min-width: 0;
-      }
-      .remap-arrow {
-        flex: none;
-        opacity: 0.5;
-        --mdc-icon-size: 18px;
-      }
-      .remap-note {
-        font-size: 12px;
-        opacity: 0.65;
-        padding: 0 4px 4px;
-      }
-    `,
-  ];
+const REMAP_SCHEMA = [
+  { name: "from", label: "e_from_raw", selector: { text: {} } },
+  { name: "to", label: "e_to", helper: "e_state_skips_note", selector: { text: {} } },
+];
 
+class MateriaLockEditor extends SmartEditorBase {
   /* Switches must be seeded with the card's own defaults. An option that
      defaults to TRUE but is absent from config arrives as `undefined`, which
      ha-form draws as OFF — so the toggle claims the feature is disabled when it
@@ -215,13 +193,6 @@ class MateriaLockEditor extends SmartEditorBase {
     ];
   }
 
-  /** Only rendered when there's an entity — the list itself, in `_renderExtra`
-   *  below the standard sections, since a from->to map isn't a `selector`
-   *  the shared field renderer knows how to draw. */
-  get _showRemapList() {
-    return !!this._config?.entity;
-  }
-
   _remapEntries() {
     const map = this._config?.state_remap || {};
     // A new row has no key yet, so the config cannot hold it. The rows stay
@@ -241,62 +212,16 @@ class MateriaLockEditor extends SmartEditorBase {
     this.requestUpdate();
   }
 
-  _addRemap() {
-    this._commitRemap([...this._remapEntries(), { from: "", to: "" }]);
-  }
-
-  _removeRemap(i) {
-    const entries = [...this._remapEntries()];
-    entries.splice(i, 1);
-    this._commitRemap(entries);
-  }
-
-  _updateRemapFrom(i, value) {
-    const entries = [...this._remapEntries()];
-    entries[i] = { ...entries[i], from: value };
-    this._commitRemap(entries);
-  }
-
-  _updateRemapTo(i, value) {
-    const entries = [...this._remapEntries()];
-    entries[i] = { ...entries[i], to: value };
-    this._commitRemap(entries);
-  }
-
   _renderRemap() {
-    if (!this._showRemapList) return "";
-    const entries = this._remapEntries();
-    return html`
-      <div class="options-header" style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;font-weight:600;font-size:14px;">
-        <span>${t("e_state_skips", this.hass)}</span>
-        <ha-icon-button @click=${this._addRemap}>
-          <ha-icon icon="mdi:plus"></ha-icon>
-        </ha-icon-button>
-      </div>
-      <div class="remap-note">${t("e_state_skips_note", this.hass)}</div>
-      ${entries.map(
-        (e, i) => html`
-          <div class="remap-row">
-            <materia-draft-text
-              .hass=${this.hass}
-              .label=${t("e_from_raw", this.hass)}
-              .value=${e.from}
-              @value-changed=${(ev) => { ev.stopPropagation(); this._updateRemapFrom(i, ev.detail.value); }}
-            ></materia-draft-text>
-            <ha-icon class="remap-arrow" icon="mdi:arrow-right"></ha-icon>
-            <materia-draft-text
-              .hass=${this.hass}
-              .label=${t("e_to", this.hass)}
-              .value=${e.to}
-              @value-changed=${(ev) => { ev.stopPropagation(); this._updateRemapTo(i, ev.detail.value); }}
-            ></materia-draft-text>
-            <ha-icon-button @click=${() => this._removeRemap(i)}>
-              <ha-icon icon="mdi:delete"></ha-icon>
-            </ha-icon-button>
-          </div>
-        `
-      )}
-    `;
+    if (!this._config?.entity) return "";
+    const list = { hass: this.hass, _setField: (_, rows = []) => this._commitRemap(rows) };
+    return itemListField(list, "state_remap", this._remapEntries(), {
+      addLabel: "e_state_skips",
+      addText: "e_state_add",
+      schema: REMAP_SCHEMA,
+      newItem: () => ({ from: "", to: "" }),
+      itemLabel: (row) => (row.from || row.to ? `${row.from || "…"} → ${row.to || "…"}` : t("e_state_n", this.hass, { n: this._remapEntries().indexOf(row) + 1 })),
+    });
   }
 }
 

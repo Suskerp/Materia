@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.16 — 2026-12-31
+## 0.104.0-beta.17 — 2026-12-31
 
 ### Breaking changes
 
@@ -34,6 +34,32 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Added in beta 17
+
+- `rules` changes the color and the icon of a card by state. The card uses the
+  first rule that fits. A rule has one of these tests:
+  - "State is"
+  - "Below"
+  - "Above"
+  - "Between"
+  - "Custom", a template that gives true or false
+- These cards have `rules`:
+  - `materia-card`
+  - `materia-room`
+  - `materia-switch`
+  - `materia-hero`
+  - `materia-level`
+  - `materia-expander`
+  - `materia-glance-tile`
+  - `materia-pill`
+
+### Changed in beta 17
+
+- These lists look and work the same as all other lists:
+  - the colors of a scale
+  - "State colors" of the menu
+  - "State skips" of the lock
 
 ### Changed in beta 16
 

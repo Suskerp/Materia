@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from "lit";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
+import { RulesMixin } from "../../utils/rules.js";
 import {
   hostStyles,
   haCardReset,
@@ -99,7 +100,7 @@ const DEFAULT_DOMAIN = {
 /* ------------------------------------------------------------------ */
 /*  MateriaCard                                                       */
 /* ------------------------------------------------------------------ */
-export class MateriaCard extends ActionMixin(LitElement) {
+export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
   /** Holds the pressed shape on touch (see utils/press.js). */
   _pressController = new PressController(this, ".sub-btn");
   static properties = {
@@ -434,6 +435,7 @@ export class MateriaCard extends ActionMixin(LitElement) {
   /* ---- Colors --------------------------------------------------- */
 
   _getContainerBg() {
+    if (this._ruleColor) return this._ruleColor;
     if (this._isTonal)
       return "var(--md-sys-color-secondary-container)";
 
@@ -450,6 +452,7 @@ export class MateriaCard extends ActionMixin(LitElement) {
   }
 
   _getTextColor() {
+    if (this._ruleColor && this.config.color_on) return this.config.color_on;
     if (this._isTonal)
       return "var(--md-sys-color-on-secondary-container)";
 

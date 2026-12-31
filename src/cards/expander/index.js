@@ -1,5 +1,6 @@
 import { LitElement, html, svg, nothing } from "lit";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
+import { RulesMixin } from "../../utils/rules.js";
 import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
 import { loadCardHelpers } from "../../styles/shared.js";
 import { t } from "../../utils/i18n.js";
@@ -36,7 +37,7 @@ import { glideTime, progressRing, progressValue } from "../../utils/progress-rin
  * shut and open again neither rebuilds a card nor loses its internal state,
  * and hass keeps flowing to them while they are out of the DOM.
  */
-class MateriaExpander extends DisabledMixin(ActionMixin(LitElement)) {
+class MateriaExpander extends DisabledMixin(RulesMixin(ActionMixin(LitElement))) {
   /** Holds the pressed shape on touch (see utils/press.js). */
   _pressController = new PressController(this, ".switch-target, .m3-switch");
   static properties = {

@@ -1,4 +1,5 @@
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
+import { rulesField } from "../../utils/rules-editor.js";
 
 class MateriaLevelEditor extends SmartEditorBase {
   _formData() {
@@ -105,6 +106,7 @@ class MateriaLevelEditor extends SmartEditorBase {
           },
           { name: "color", label: "e_tile_backgr", color: true, template: true, selector: { text: {} } },
           { name: "color_on", label: "e_conten_color_on", color: true, template: true, selector: { text: {} } },
+          rulesField(this),
           { name: "slider_color", label: "e_active_track_handle", color: true, template: true, selector: { text: {} } },
           { name: "slider_track_color", label: "e_inacti_track", color: true, template: true, selector: { text: {} } },
           {

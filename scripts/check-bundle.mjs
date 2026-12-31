@@ -53,7 +53,8 @@ const limits = {
   // 0.104.0: updates only for entities a card uses, number and time formats of the profile, animations that stop off screen: +3 KB / +1.5 KB gzip (last 1_282_500 / 326_500).
   // 0.104.0: cards that load without animations and temporary values: +3 KB / +1 KB gzip (last 1_285_500 / 328_000).
   // 0.104.0: cards that use the options of the vacuum card: +2 KB / +0.5 KB gzip (last 1_288_500 / 329_000).
-  main: { size: 1_290_500, gzipSize: 329_500 },
+  // 0.104.0: colors and icons by state on eight cards: +2.5 KB / +1 KB gzip (last 1_290_500 / 329_500).
+  main: { size: 1_293_000, gzipSize: 330_500 },
   // +1.5 KB / +0.5 KB gzip for the climate panel's hold option.
   // 0.79.0: +1.5 KB / +0.5 KB gzip for its water tank fields (last 329_000 / 78_000).
   // 0.80.0: +1.5 KB / +0.5 KB gzip for the attention card's layout and rules source fields (last 330_500 / 78_500).

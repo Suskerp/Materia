@@ -2,6 +2,7 @@ import { html } from "lit";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { applyCardFormDefaults, subButtonsField } from "../card/editor.js";
 import "../../utils/card-list-editor.js";
+import { rulesField } from "../../utils/rules-editor.js";
 
 class MateriaRoomEditor extends SmartEditorBase {
   _formData() {
@@ -41,6 +42,7 @@ class MateriaRoomEditor extends SmartEditorBase {
           { name: "columns", selector: { number: { min: 1, max: 6, mode: "slider" } } },
           { name: "color", label: "e_active_backgr", color: true, template: true, selector: { text: {} } },
           { name: "color_on", label: "e_active_text_icon", color: true, template: true, selector: { text: {} } },
+          rulesField(this),
           { name: "show_state", selector: { boolean: {} } },
           { name: "show_last_changed", label: "e_show_last_change", selector: { boolean: {} } },
           { name: "subtitle_inline", label: "e_subtit_inline_with", selector: { boolean: {} } },

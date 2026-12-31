@@ -266,6 +266,8 @@ An option without an editor field does not exist. Nobody should need YAML.
   `src/utils/editor-sections.js` gives each editor the same sections in the same
   order. Use its titles, and `top: true` for a choice that decides which other
   fields there are.
+- A color or an icon by state: `RulesMixin` (`src/utils/rules.js`) in the card and
+  `rulesField` (`src/utils/rules-editor.js`) after its colors in the editor.
 - The editor shows the value that is really in use. A switch that is on by
   default shows on. Do not save a default that means "work it out".
 - A list of items uses `itemListField` or `materia-item-list-editor`

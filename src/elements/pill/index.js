@@ -1,11 +1,12 @@
 import { LitElement, html } from "lit";
 import { ActionMixin } from "../../utils/action-handler.js";
+import { RulesMixin } from "../../utils/rules.js";
 import { unavailableStyles } from "../../styles/card-styles.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
 
-class MateriaPill extends ActionMixin(LitElement) {
+class MateriaPill extends RulesMixin(ActionMixin(LitElement)) {
   /** Holds the pressed shape on touch (see utils/press.js). */
   _pressController = new PressController(this, ".container");
   static properties = {

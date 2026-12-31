@@ -45,12 +45,44 @@ Not every card has every option. Check the option table.
 | `name`, `subtitle` or `secondary` | Text. The state is shown when it is left out |
 | `icon` | `mdi:…`, or `m3o:…` and `m3of:…` with Material Symbols |
 | `color`, `color_on` | The colour pair, see above |
+| `rules` | A color and an icon by state, see below |
 | `active_state` | The state that counts as "on", when it is not the usual one |
 | `variant` | How it is drawn: kind of tile, or button style |
 | `size` | Height step from the design system. Take the smallest that works |
 | `flat` | No background, for a row inside another card |
 | `tap_action` | What a tap does |
 | `grid_options` | Space in the section |
+
+`rules` is a list. The card uses the first rule that fits. Each rule has a test, and a
+`color`, an `icon` or both. The text color follows the color. Use `rules`
+instead of a template in `color` and `icon`.
+
+```yaml
+rules:
+  - below: 18
+    color: var(--md-sys-cust-color-climate-cool, #D3E8FF)
+    icon: mdi:snowflake
+  - above: 18
+    below: 24
+    icon: mdi:thermometer
+  - state: unavailable
+    icon: mdi:thermometer-off
+  - template: "{{ is_state('sun.sun', 'below_horizon') }}"
+    icon: mdi:bed
+```
+
+With `above` and `below` in one rule, the two limits also fit.
+
+These cards have `rules`:
+
+- `materia-card`
+- `materia-room`
+- `materia-switch`
+- `materia-hero`
+- `materia-level`
+- `materia-expander`
+- `materia-glance-tile`
+- `materia-pill`
 
 Heights of `size` for buttons and button groups: `xs` 32, `s` 40, `m` 56, `l` 96
 and `xl` 136 px. Use `s` or `m`. The larger ones are for one important action.

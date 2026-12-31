@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from "lit";
 import { ActionMixin } from "../../utils/action-handler.js";
+import { RulesMixin } from "../../utils/rules.js";
 import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
 import { OptimisticMixin } from "../../utils/optimistic.js";
 import { styles } from "./styles.js";
@@ -68,7 +69,7 @@ const decimalsOf = (step) => {
   return Math.min(6, s.length - dot - 1);
 };
 
-class MateriaLevel extends OptimisticMixin(DisabledMixin(ActionMixin(LitElement))) {
+class MateriaLevel extends OptimisticMixin(DisabledMixin(RulesMixin(ActionMixin(LitElement)))) {
   static properties = {
     hass: { attribute: false },
     config: { state: true },

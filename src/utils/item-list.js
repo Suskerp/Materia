@@ -157,6 +157,8 @@ class MateriaItemListEditor extends LitElement {
     itemLabel: { attribute: false },
     /** item -> the second line of the row (without it: the action or the entity) */
     itemText: { attribute: false },
+    /** item -> the color that the row shows */
+    itemColor: { attribute: false },
     /** item -> form data / (item, formValue) -> item: for legacy shapes */
     toForm: { attribute: false },
     fromForm: { attribute: false },
@@ -248,6 +250,14 @@ class MateriaItemListEditor extends LitElement {
       height: 24px;
       --mdc-icon-size: 24px;
       color: var(--secondary-text-color);
+    }
+    .dot {
+      flex: none;
+      box-sizing: border-box;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
     }
     .text {
       min-width: 0;
@@ -562,6 +572,7 @@ class MateriaItemListEditor extends LitElement {
     return html`<div class="row">
       <ha-icon class="drag-handle" icon="mdi:drag"></ha-icon>
       <button class="open" ?disabled=${this.flat} @click=${() => this.open(i)}>
+        ${this.itemColor ? html`<span class="dot" style="background:${this.itemColor(item) || "none"}"></span>` : nothing}
         ${icon ?? (space ? html`<span class="lead"></span>` : nothing)}
         <span class="text"><span class="name">${name}</span>${text ? html`<span class="sub">${text}</span>` : nothing}</span>
       </button>
@@ -622,6 +633,7 @@ export const itemListField = (editor, name, items, { keepEmpty, addLabel, addTex
     .schema=${options.schema}
     .itemLabel=${options.itemLabel}
     .itemText=${options.itemText}
+    .itemColor=${options.itemColor}
     .toForm=${options.toForm}
     .fromForm=${options.fromForm}
     .newItem=${options.newItem}
