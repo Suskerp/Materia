@@ -1,15 +1,20 @@
 import { html, css } from "lit";
 import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase, isTemplate, DISABLED_FIELD } from "../../utils/smart-editor.js";
+import { ActionMapMixin } from "../../utils/action-map-editor.js";
 import { localize, t } from "../../utils/i18n.js";
 
-class MateriaSplitButtonEditor extends SmartEditorBase {
+class MateriaSplitButtonEditor extends ActionMapMixin(SmartEditorBase) {
   static properties = {
     _expanded: { state: true },
   };
 
+  /** In a button group: the group sets the size. */
+  inGroup = false;
+
   static styles = [
     SmartEditorBase.styles,
+    this.mapStyles,
     css`
       .opt-header {
         display: flex;
@@ -74,6 +79,16 @@ class MateriaSplitButtonEditor extends SmartEditorBase {
         ],
       },
       {
+        title: "e_behavior",
+        icon: "mdi:tune",
+        fields: [
+          { name: "entity", selector: { entity: {} } },
+          { name: "active_state", label: "e_active_state", helper: "e_state_s_consid", selector: { text: {} } },
+          { name: "morph_on_active", label: "e_morph_shape_when", selector: { boolean: {} } },
+          { name: "preset_entity", label: "e_split_menu_entity", helper: "e_split_menu_entity_help", selector: { entity: {} } },
+        ],
+      },
+      {
         title: "e_appearance",
         icon: "mdi:palette-outline",
         fields: [
@@ -86,7 +101,7 @@ class MateriaSplitButtonEditor extends SmartEditorBase {
               { value: "outlined", label: "e_outlined" },
             ] } },
           },
-          {
+          ...(this.inGroup ? [] : [{
             name: "size",
             selector: { select: { mode: "dropdown", options: [
               { value: "xs", label: "e_extra_small" },
@@ -95,7 +110,7 @@ class MateriaSplitButtonEditor extends SmartEditorBase {
               { value: "l", label: "e_large" },
               { value: "xl", label: "e_extra_large" },
             ] } },
-          },
+          }]),
           {
             name: "menu_position",
             label: "e_menu_alignm",
@@ -127,11 +142,16 @@ class MateriaSplitButtonEditor extends SmartEditorBase {
         ? { name: "icon", selector: { template: {} } }
         : { name: "icon", selector: { icon: {} } },
       { name: "label", selector: { text: {} } },
+      { name: "value", label: "e_value_state_active", selector: { text: {} } },
       { name: "tap_action", label: "sched_action", selector: { ui_action: {} } },
     ];
   }
 
   _renderExtra() {
+    return html`${this._renderActionMap()}${this._renderOptions()}`;
+  }
+
+  _renderOptions() {
     const options = Array.isArray(this._config.options) ? this._config.options : [];
     return html`
       <div class="opt-header">

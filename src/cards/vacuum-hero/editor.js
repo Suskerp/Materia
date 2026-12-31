@@ -57,7 +57,7 @@ class MateriaVacuumHeroEditor extends SmartEditorBase {
           { name: "docked_label", label: "e_label_at_full", selector: { text: {} } },
           { name: "drying_label", label: "e_drying_sub_line", selector: { text: {} } },
           { name: "alert_tints_hero", label: "e_error_colour_whole", selector: { boolean: {} } },
-          { name: "alerts", render: (value) => alertsField(this, value) },
+          { name: "alerts", render: (value) => alertsField(this, value, true) },
           // The shell hides the burst on sidekicks unconditionally — the
           // decoration is the hero's statement mark — so on a sidekick this
           // toggle is a no-op and offering it just breaks trust in the form.

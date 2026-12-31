@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from "lit";
+import { t } from "../../utils/i18n.js";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { loadCardHelpers } from "../../styles/shared.js";
 import { switcherItems, clampIndex, storageKey, readIndex, writeIndex, tabClass } from "./model.js";
@@ -38,11 +39,12 @@ class MateriaSwitcher extends ActionMixin(LitElement) {
     return document.createElement("materia-switcher-editor");
   }
 
-  static getStubConfig() {
+  static getStubConfig(hass) {
+    const one = (n) => ({ name: t("stub_option", hass, { n }), card: { type: "markdown", content: t("stub_option", hass, { n }) } });
     return {
       items: [
-        { name: "One", card: { type: "markdown", content: "One" } },
-        { name: "Two", card: { type: "markdown", content: "Two" } },
+        one(1),
+        one(2),
       ],
     };
   }

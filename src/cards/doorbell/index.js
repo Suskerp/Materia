@@ -45,7 +45,7 @@ class MateriaDoorbell extends ActionMixin(LitElement) {
   static getStubConfig(hass) {
     const ids = Object.keys(hass?.states || {}).filter((e) => e.startsWith("binary_sensor."));
     const entity = ids.find((e) => /door|bell|ring/.test(e)) || ids[0] || "";
-    return { entity, timeout: 30 };
+    return { entity };
   }
 
   setConfig(config) {

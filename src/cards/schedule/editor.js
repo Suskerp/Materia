@@ -153,6 +153,7 @@ class MateriaScheduleEditor extends SmartEditorBase {
       editor_presentation: "inline",
       schedule_types: ["window"],
       show_triggers: true,
+      default_mode: "clock",
       ...this._config,
       presentation: schedulePurpose(this._config),
     };
@@ -160,7 +161,7 @@ class MateriaScheduleEditor extends SmartEditorBase {
 
   _sectionsSignature() {
     const c = this._config || {};
-    return `${schedulePurpose(c)}|${[c.schedule_types ?? "window"].flat().includes("plan")}`;
+    return `${schedulePurpose(c)}|${[c.schedule_types ?? "window"].flat().includes("plan")}|${c.show_triggers !== false}`;
   }
 
   _fieldChanged(name, ev) {
@@ -397,11 +398,27 @@ class MateriaScheduleEditor extends SmartEditorBase {
             helper: "e_use_dateti_date",
             selector: { ui_action: { default_action: "none" } },
           },
+          {
+            name: "pending",
+            label: "e_sched_pending",
+            helper: "e_sched_pending_help",
+            template: true,
+            selector: { text: {} },
+          },
+          { name: "clear_action", label: "e_sched_clear_action", selector: { ui_action: { default_action: "none" } } },
         ],
       },
       { title: "e_quick_picks", secondary: "e_presets_builtin", icon: "mdi:clock-fast", expanded: false, fields: [this._presetsField] },
       triggersSection("e_triggers_builtin", [
         { name: "show_triggers", label: "e_show_when_tab", helper: "e_disabl_for_straig", selector: { boolean: {} } },
+        ...(this._config?.show_triggers === false ? [] : [{
+          name: "default_mode",
+          label: "e_sched_first_tab",
+          selector: { select: { mode: "dropdown", options: [
+            { value: "clock", label: "sched_at_a_time" },
+            { value: "event", label: "sched_when_ellipsis" },
+          ] } },
+        }]),
         {
           name: "trigger_action",
           label: "e_on_confir_trigge",

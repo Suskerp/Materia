@@ -69,7 +69,7 @@ class MateriaWeeklyScheduler extends LitElement {
   static getStubConfig(hass) {
     const ids = Object.keys(hass?.states || {});
     const entity = ids.find((id) => id.startsWith("climate.")) || "";
-    return { groups: [{ name: "Schedule", members: entity ? [{ entity }] : [], schedule: ids.find((id) => id.startsWith("schedule.")) || "" }] };
+    return { groups: [{ name: t("ws_group", hass), members: entity ? [{ entity }] : [], schedule: ids.find((id) => id.startsWith("schedule.")) || "" }] };
   }
 
   setConfig(config) {

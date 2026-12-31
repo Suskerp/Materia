@@ -96,7 +96,7 @@ class MateriaVacuumHero extends HeroShellMixin(ActionMixin(LitElement)) {
 
   static getStubConfig(hass) {
     const entity = Object.keys(hass?.states || {}).find((e) => e.startsWith("vacuum.")) || "";
-    return { entity, brand: "roborock" };
+    return { entity };
   }
 
   setConfig(config) {

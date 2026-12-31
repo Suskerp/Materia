@@ -1,73 +1,18 @@
-import { html, css } from "lit";
-import { computeHelper, computeLabel } from "../../utils/editor-helpers.js";
-import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
-import { localize, t } from "../../utils/i18n.js";
+import { SmartEditorBase, DISABLED_TEMPLATE_FIELD } from "../../utils/smart-editor.js";
+import { ActionMapMixin } from "../../utils/action-map-editor.js";
+import { t } from "../../utils/i18n.js";
 
-class MateriaButtonEditor extends SmartEditorBase {
-  static properties = {
-    _expanded: { state: true },
-    _actionRows: { state: true },
-  };
+class MateriaButtonEditor extends ActionMapMixin(SmartEditorBase) {
+  static styles = [SmartEditorBase.styles, this.mapStyles];
 
-  static styles = [
-    SmartEditorBase.styles,
-    css`
-      .section-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-top: 16px;
-        font-weight: 600;
-        font-size: 14px;
-      }
-      .mapping-card {
-        border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
-        border-radius: 12px;
-        margin-top: 8px;
-        overflow: hidden;
-      }
-      .mapping-header {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding: 4px 4px 4px 12px;
-        background: var(--secondary-background-color, rgba(0, 0, 0, 0.04));
-      }
-      .mapping-header span {
-        flex: 1;
-        font-size: 13px;
-        font-weight: 500;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .mapping-body {
-        padding: 8px 12px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .mapping-body materia-form {
-        display: block;
-        width: 100%;
-      }
-    `,
-  ];
-
-  setConfig(config) {
-    super.setConfig(config);
-    this._expanded ??= null;
-    // Working rows in local state so a blank row isn't dropped before it's
-    // filled in. Initialized once from config.
-    this._actionRows ??= Object.entries(config.tap_action_map || {}).map(
-      ([state, tap_action]) => ({ state, tap_action })
-    );
-  }
+  /** In a button group: the group sets the size. */
+  inGroup = false;
 
   _formData() {
-    const c = { variant: "filled", size: "m", shape: "round", ...this._config };
+    const c = { variant: "filled", size: "m", shape: "round", layout: "inline", ...this._config };
     if (this._config?.confirm_direction === "both") c.confirm_both = true;
     if (c.confirm === true) c.confirm = "hold";
+    c.disabled_when ??= c.disabled;
     return c;
   }
 
@@ -78,6 +23,11 @@ class MateriaButtonEditor extends SmartEditorBase {
   /** `confirm_direction: both` is shown as a switch. */
   _setField(name, value) {
     if (name === "confirm_both") return super._setField("confirm_direction", value ? "both" : undefined);
+    // `disabled` is the old name of disabled_when.
+    if (name === "disabled_when" && "disabled" in this._config) {
+      const { disabled, ...config } = this._config;
+      this._config = config;
+    }
     super._setField(name, value);
   }
 
@@ -112,6 +62,15 @@ class MateriaButtonEditor extends SmartEditorBase {
         fields: [
           { name: "icon", template: true, selector: { icon: {} }, context: { icon_entity: "entity" } },
           { name: "label", template: true, selector: { text: {} } },
+          { name: "subtitle", label: "e_subtitle", template: true, selector: { text: {} } },
+          {
+            name: "layout",
+            label: "e_button_layout",
+            selector: { select: { mode: "dropdown", options: [
+              { value: "inline", label: "e_layout_inline" },
+              { value: "stacked", label: "e_layout_stacked" },
+            ] } },
+          },
           {
             name: "variant",
             selector: { select: { mode: "dropdown", options: [
@@ -133,7 +92,7 @@ class MateriaButtonEditor extends SmartEditorBase {
               { value: "error", label: "gt_state_error" },
             ] } },
           },
-          {
+          ...(this.inGroup ? [] : [{
             name: "size",
             selector: { select: { mode: "dropdown", options: [
               { value: "xs", label: "XS (32)" },
@@ -142,7 +101,7 @@ class MateriaButtonEditor extends SmartEditorBase {
               { value: "l", label: "L (96)" },
               { value: "xl", label: "XL (136)" },
             ] } },
-          },
+          }]),
           {
             name: "shape",
             selector: { select: { mode: "dropdown", options: [
@@ -153,7 +112,7 @@ class MateriaButtonEditor extends SmartEditorBase {
           { name: "wide", selector: { boolean: {} } },
           { name: "flex", label: t("ed_flex", this.hass), selector: { number: { min: 0, max: 12, step: 0.5, mode: "box" } } },
           { name: "entity", selector: { entity: {} } },
-          DISABLED_FIELD,
+          DISABLED_TEMPLATE_FIELD,
         ],
       },
       {
@@ -205,81 +164,7 @@ class MateriaButtonEditor extends SmartEditorBase {
   }
 
   _renderExtra() {
-    const rows = this._actionRows || [];
-    return html`
-      <div class="section-header">
-        <span>${t("e_action_mappings", this.hass)}</span>
-        <ha-icon-button @click=${this._addMapping}>
-          <ha-icon icon="mdi:plus"></ha-icon>
-        </ha-icon-button>
-      </div>
-
-      ${rows.map(
-        (row, i) => html`
-          <div class="mapping-card">
-            <div class="mapping-header">
-              <span>${row.state || t("e_mapping_n", this.hass, { n: i + 1 })}</span>
-              <ha-icon-button @click=${() => this._toggleExpand(i)}>
-                <ha-icon icon=${this._expanded === i ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
-              </ha-icon-button>
-              <ha-icon-button @click=${() => this._removeMapping(i)}>
-                <ha-icon icon="mdi:delete"></ha-icon>
-              </ha-icon-button>
-            </div>
-            ${this._expanded === i
-              ? html`
-                  <div class="mapping-body">
-                    <materia-form
-                      .hass=${this.hass}
-                      .data=${row}
-                      .schema=${localize(this._mappingSchema, this.hass)}
-                      .computeLabel=${computeLabel}
-                      .computeHelper=${computeHelper}
-                      @value-changed=${(e) => this._updateMapping(i, e.detail.value)}
-                    ></materia-form>
-                  </div>
-                `
-              : ""}
-          </div>
-        `
-      )}
-    `;
-  }
-
-  get _mappingSchema() {
-    return [
-      { name: "state", required: true, helper: "e_use_defaul_for", selector: { text: {} } },
-      { name: "tap_action", label: "sched_action", selector: { ui_action: {} } },
-    ];
-  }
-
-  _toggleExpand(i) {
-    this._expanded = this._expanded === i ? null : i;
-  }
-
-  _addMapping() {
-    this._actionRows = [...(this._actionRows || []), { state: "" }];
-    this._expanded = this._actionRows.length - 1;
-  }
-
-  _updateMapping(i, value) {
-    this._actionRows = (this._actionRows || []).map((r, idx) => (idx === i ? { ...r, ...value } : r));
-    this._commitActionRows();
-  }
-
-  _removeMapping(i) {
-    this._actionRows = (this._actionRows || []).filter((_, idx) => idx !== i);
-    if (this._expanded === i) this._expanded = null;
-    this._commitActionRows();
-  }
-
-  _commitActionRows() {
-    const map = {};
-    for (const r of this._actionRows || []) {
-      if (r.state && r.tap_action) map[r.state] = r.tap_action;
-    }
-    const { tap_action_map, ...rest } = this._config;
-    this._commit(Object.keys(map).length ? { ...rest, tap_action_map: map } : rest);
+    return this._renderActionMap();
   }
 }
 

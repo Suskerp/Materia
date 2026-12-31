@@ -61,6 +61,7 @@ result. They count:
 | `first-load` | An animation, or a text that the card replaces, while its first data arrives |
 | `same-height` | A card that changes its height when its first data arrives |
 | `editor` | An editor that gives an error, shows a field without its text, or changes the config when it opens |
+| `example` | A card that gives an error for its own example in the card picker |
 | `errors` | An error in one of the checks above |
 
 The checks include each card of the card picker with its picker example. Add a case

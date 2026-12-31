@@ -30,15 +30,13 @@ class MateriaSplitButton extends DisabledMixin(ActionMixin(LitElement)) {
     return document.createElement("materia-split-button-editor");
   }
 
-  static getStubConfig() {
+  static getStubConfig(hass) {
     return {
-      label: "Action",
+      label: t("sched_action", hass),
       icon: "mdi:play",
-      variant: "tonal",
-      size: "s",
       options: [
-        { label: "Option 1", icon: "mdi:numeric-1-circle-outline" },
-        { label: "Option 2", icon: "mdi:numeric-2-circle-outline" },
+        { label: t("stub_option", hass, { n: 1 }), icon: "mdi:numeric-1-circle-outline" },
+        { label: t("stub_option", hass, { n: 2 }), icon: "mdi:numeric-2-circle-outline" },
       ],
     };
   }

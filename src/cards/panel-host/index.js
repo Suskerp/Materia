@@ -1,4 +1,5 @@
 import { LitElement, html, css, nothing } from "lit";
+import { t } from "../../utils/i18n.js";
 import { createCardsNow, loadCardHelpers } from "../../styles/shared.js";
 import { PanelHostMixin, panelChromeStyles } from "../../primitives/panels.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -52,14 +53,13 @@ class MateriaPanelHost extends PanelHostMixin(LitElement) {
     return document.createElement("materia-panel-host-editor");
   }
 
-  static getStubConfig() {
+  static getStubConfig(hass) {
     return {
-      mode: "inline",
-      panels: { more: { heading: "More", cards: [{ type: "markdown", content: "Panel content" }] } },
+      panels: { more: { heading: t("stub_details", hass), cards: [{ type: "markdown", content: t("stub_panel_content", hass) }] } },
       cards: [
         {
           type: "custom:materia-button",
-          label: "Open panel",
+          label: t("stub_open_panel", hass),
           tap_action: { action: "materia-panel", panel: "more" },
         },
       ],

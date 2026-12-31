@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from "lit";
+import { t } from "../../utils/i18n.js";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { DisabledMixin } from "../../utils/conditions.js";
 import { MOTION } from "../../utils/motion.js";
@@ -42,8 +43,8 @@ class MateriaCards extends DisabledMixin(ActionMixin(LitElement)) {
     return document.createElement("materia-carousel-editor");
   }
 
-  static getStubConfig() {
-    return { items: [{ label: "Item 1", value: "one" }, { label: "Item 2", value: "two" }] };
+  static getStubConfig(hass) {
+    return { items: [{ label: t("stub_option", hass, { n: 1 }), value: "one" }, { label: t("stub_option", hass, { n: 2 }), value: "two" }] };
   }
 
   setConfig(config) {

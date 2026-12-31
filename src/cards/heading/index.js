@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from "lit";
+import { t } from "../../utils/i18n.js";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -30,8 +31,8 @@ class MateriaHeading extends ActionMixin(LitElement) {
     return document.createElement("materia-heading-editor");
   }
 
-  static getStubConfig() {
-    return { heading: "Section" };
+  static getStubConfig(hass) {
+    return { heading: t("stub_heading", hass) };
   }
 
   setConfig(config) {

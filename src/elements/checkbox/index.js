@@ -1,4 +1,5 @@
 import { LitElement, html } from "lit";
+import { t } from "../../utils/i18n.js";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { unavailableStyles } from "../../styles/card-styles.js";
 import { styles } from "./styles.js";
@@ -18,7 +19,7 @@ class MateriaCheckbox extends ActionMixin(LitElement) {
 
   static getStubConfig(hass) {
     const entity = Object.keys(hass?.states || {}).find(e => e.startsWith("input_boolean.")) || "";
-    return { entity, name: "Checkbox" };
+    return entity ? { entity } : { entity, name: t("stub_option", hass, { n: 1 }) };
   }
 
   static styles = [unavailableStyles, styles];

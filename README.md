@@ -423,7 +423,7 @@ outdoor_temp_entity: sensor.outdoor_temperature
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Climate entity ID |
-| `name` | string | **required** | Display name. *Templatable* |
+| `name` | string | entity friendly name | Display name. *Templatable* |
 | `temperature_entity` | string | | Sensor for the current temperature. Default: the climate entity's `current_temperature` |
 | `humidity_entity` | string | | Humidity sensor for the state line |
 | `outdoor_temp_entity` | string | | Outdoor temperature sensor for the state line |
@@ -1547,7 +1547,8 @@ options:
 | `label` | string | | Label of the first button. *Templatable* |
 | `icon` | string | | Icon of the first button. *Templatable* |
 | `tap_action` | object | `{ action: "more-info" }` | Action of the first button |
-| `options` | array | | Menu items `{ icon, label, tap_action }`. `icon` is *templatable* |
+| `options` | array | | Menu items `{ icon, label, value, tap_action }`. `icon` is *templatable* |
+| `preset_entity` | string | `entity` | Entity of the menu. The menu marks the option with a `value` equal to the state of this entity |
 | `variant` | string | `tonal` | `filled` · `tonal` · `elevated` · `outlined` |
 | `size` | string | `s` | `xs` · `s` · `m` · `l` · `xl` |
 | `menu_position` | string | `bottom-right` | Place of the menu: `bottom-right` · `bottom-left` · `top-right` · `top-left` |

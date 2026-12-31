@@ -1,4 +1,5 @@
 import { LitElement, html, css, nothing } from "lit";
+import { t } from "../../utils/i18n.js";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { activeItemIndex } from "../../utils/tile-match.js";
 import { hostStyles } from "../../styles/card-styles.js";
@@ -132,7 +133,7 @@ export class MateriaTileGrid extends ActionMixin(LitElement) {
     return { entity, items: [
       { name: "Radio 1", icon: "mdi:radio", tap_action: { action: "none" } },
       { name: "Jazz", icon: "mdi:saxophone", tap_action: { action: "none" } },
-      { name: "News", icon: "mdi:newspaper-variant-outline", tap_action: { action: "none" } },
+      { name: t("stub_news", hass), icon: "mdi:newspaper-variant-outline", tap_action: { action: "none" } },
     ] };
   }
 

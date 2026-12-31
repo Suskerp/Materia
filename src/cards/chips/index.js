@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from "lit";
+import { t } from "../../utils/i18n.js";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
 import { styles } from "./styles.js";
@@ -38,8 +39,8 @@ class MateriaChips extends DisabledMixin(ActionMixin(LitElement)) {
     return document.createElement("materia-chips-editor");
   }
 
-  static getStubConfig() {
-    return { chips: [{ label: "Chip 1", value: "one" }, { label: "Chip 2", value: "two" }] };
+  static getStubConfig(hass) {
+    return { chips: [{ label: t("stub_option", hass, { n: 1 }), value: "one" }, { label: t("stub_option", hass, { n: 2 }), value: "two" }] };
   }
 
   setConfig(config) {

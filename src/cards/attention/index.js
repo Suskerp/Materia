@@ -89,9 +89,9 @@ class MateriaAttention extends ActionMixin(LitElement) {
     return document.createElement("materia-attention-editor");
   }
 
-  static getStubConfig() {
+  static getStubConfig(hass) {
     // One example rule that always holds (the sun always has a state), so the picker shows a real item.
-    return { heading: "Needs attention", items: [{ name: "Water the plants", secondary: "Soil moisture 12 %", icon: "mdi:water-outline", level: "warning", entity: "sun.sun", conditions: [{ condition: "state", entity: "sun.sun", state_not: "unavailable" }] }] };
+    return { heading: t("attention_title", hass), items: [{ name: t("stub_water_plants", hass), secondary: `${t("stub_moisture", hass)} 12 %`, icon: "mdi:water-outline", level: "warning", entity: "sun.sun", conditions: [{ condition: "state", entity: "sun.sun", state_not: "unavailable" }] }] };
   }
 
   setConfig(config) {

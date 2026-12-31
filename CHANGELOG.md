@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.10 — 2026-12-31
+## 0.104.0-beta.11 — 2026-12-31
 
 ### Breaking changes
 
@@ -24,6 +24,29 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Added in beta 11
+
+- The editors have new fields for these options:
+  - `pending`, `clear_action` and `default_mode` of `materia-schedule`
+  - `brand` of `materia-card`, for a vacuum
+  - `unit` of `materia-glance-tile`
+  - `severity` of an alert of `materia-vacuum-hero`
+  - `max_height` of a tab of `materia-tabs`
+  - `subtitle` and `layout` of `materia-button`
+  - `gap`, `padding`, `active_shape` and `aria_label` of `materia-button-group`
+  - `entity`, `active_state`, `morph_on_active`, `preset_entity`, `tap_action_map` and the `value` of a menu option of `materia-split-button`
+
+### Changed in beta 11
+
+- `materia-button-group`: each button of a standard group has the full editor of `materia-button` or `materia-split-button`. Before, the editor showed six fields of a button.
+- `materia-button`: "Disabled when" takes a template in the editor. The editor also shows the value of the old option `disabled`.
+- `materia-climate`: `name` is optional. Without it, the card shows the name of the entity.
+- The examples in the card picker use the language of Home Assistant, and no longer write default values to the dashboard.
+
+### Fixed in beta 11
+
+- `materia-button-group`: the example in the card picker shows the options of the entity. Before, its two options did not match the entity.
 
 ### Changed in beta 10
 

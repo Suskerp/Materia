@@ -69,7 +69,7 @@ class MateriaExpander extends DisabledMixin(ActionMixin(LitElement)) {
       Object.keys(hass?.states || {}).find(
         (e) => e.startsWith("automation.") || e.startsWith("switch.") || e.startsWith("input_boolean.")
       ) || "";
-    return entity ? { entity, cards: [] } : { name: "Details", cards: [] };
+    return entity ? { entity, cards: [] } : { name: t("stub_details", hass), cards: [] };
   }
 
   setConfig(config) {

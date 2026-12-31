@@ -1,4 +1,7 @@
 import { html, css } from "lit";
+import { ref } from "lit/directives/ref.js";
+import "../button/editor.js";
+import "../split-button/editor.js";
 import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import { PRESETS } from "./styles.js";
@@ -65,14 +68,14 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
   }
 
   /* gap and padding only reach the DOM in the standard group, which is also the
-     only group that shows those fields — so seeding them unconditionally is
-     safe. Max columns stays out: the card reads a missing value as 0 ("as many
+     only group that shows those fields. Max columns stays out: the card reads a missing value as 0 ("as many
      as fit"), which the 1–8 selector cannot represent. */
   _formData() {
     // The media groups size themselves; seeding size/variant would write
     // config they never read.
     if (["transport", "toolbar"].includes(this._config?.group)) return { ...this._config };
-    return { group: "connected", size: "m", variant: "tonal", ...this._config };
+    if (this._config?.group === "standard") return { size: "m", gap: 8, padding: 4, ...this._config };
+    return { group: "connected", size: "m", variant: "tonal", active_shape: "round", ...this._config };
   }
 
   _sectionsSignature() {
@@ -178,7 +181,15 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
           { value: "tonal", label: "e_tonal" },
         ] } } }]),
         ...(standard ? [
-        ] : []),
+          { name: "gap", label: "e_group_gap", selector: { number: { min: 0, max: 48, mode: "box", unit_of_measurement: "px" } } },
+          { name: "padding", label: "e_group_padding", selector: { number: { min: 0, max: 48, mode: "box", unit_of_measurement: "px" } } },
+        ] : [
+          { name: "active_shape", label: "e_active_shape", selector: { select: { mode: "dropdown", options: [
+            { value: "round", label: "e_round_pill" },
+            { value: "square", label: "e_square" },
+          ] } } },
+          { name: "aria_label", label: "e_accessible_name", helper: "e_accessible_name_help", selector: { text: {} } },
+        ]),
         ...(standard ? [] : [{ name: "multi_select", label: "e_multi_select", selector: { boolean: {} } }]),
         ...(!standard && this._config?.multi_select
           ? [{ name: "columns", label: "e_max_column", selector: { number: { min: 1, max: 8, mode: "box" } } }]
@@ -220,24 +231,21 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
     ];
   }
 
-  /* A standard group's buttons are full materia-buttons, so the form edits
-     the button contract, not the option contract. Split buttons keep their
-     menu/`tap_action_map` keys via the spread; the header marks them. */
-  get _buttonSchema() {
-    return [
-      { name: "label", template: true, selector: { text: {} } },
-      { name: "icon", template: true, selector: { icon: {} } },
-      { name: "entity", label: "e_entity_option_drives", selector: { entity: {} } },
-      {
-        name: "variant",
-        selector: { select: { mode: "dropdown", options: [
-          { value: "filled", label: "e_filled" },
-          { value: "tonal", label: "e_tonal" },
-        ] } },
-      },
-      { name: "wide", label: "e_wide_stretc_share", selector: { boolean: {} } },
-      { name: "tap_action", label: "sched_action", selector: { ui_action: { default_action: "call-service" } } },
-    ];
+  /** A button of a standard group has the editor of the button or the split button. */
+  _renderButton(button, i) {
+    const setup = ref((el) => {
+      if (!el || el.__item === button) return;
+      el.__item = button;
+      el.inGroup = true;
+      el.setConfig(button);
+    });
+    const changed = (e) => {
+      e.stopPropagation();
+      this._updateButton(i, e.detail.config);
+    };
+    return button.type?.endsWith("split") || button.type?.endsWith("split-button") || button.options?.length
+      ? html`<materia-split-button-editor .hass=${this.hass} ${setup} @config-changed=${changed}></materia-split-button-editor>`
+      : html`<materia-button-editor .hass=${this.hass} ${setup} @config-changed=${changed}></materia-button-editor>`;
   }
 
   /** Which list this group actually reads: standard renders `buttons`,
@@ -251,7 +259,6 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
     const key = this._listKey;
     const standard = key === "buttons";
     const items = this._config[key] || [];
-    const schema = standard ? this._buttonSchema : this._optionSchema;
     return html`
       <div class="options-header">
         <span>${t(standard ? "e_buttons" : "e_options", this.hass)}</span>
@@ -268,12 +275,6 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
               <div class="option-header">
                 <ha-icon class="drag-handle" icon="mdi:drag"></ha-icon>
                 <span>${opt.label || opt.value || t(standard ? "e_button_n" : "e_option_n", this.hass, { n: i + 1 })}</span>
-                ${opt.type === "split" || opt.options
-                  ? html`<span class="glyph-note">${t("e_split_yaml", this.hass)}</span>`
-                  : ""}
-                ${opt.tap_action_map
-                  ? html`<span class="glyph-note">${t("e_mapped_yaml", this.hass)}</span>`
-                  : ""}
                 <ha-icon-button @click=${() => this._toggleExpand(i)}>
                   <ha-icon icon=${this._expanded === i ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
                 </ha-icon-button>
@@ -284,14 +285,16 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
               ${this._expanded === i
                 ? html`
                     <div class="option-body">
-                      <materia-form
-                        .hass=${this.hass}
-                        .data=${opt}
-                        .schema=${localize(schema, this.hass)}
-                        .computeLabel=${computeLabel}
-                        .computeHelper=${computeHelper}
-                        @value-changed=${(e) => this._updateOptionForm(i, e.detail.value)}
-                      ></materia-form>
+                      ${standard
+                        ? this._renderButton(opt, i)
+                        : html`<materia-form
+                            .hass=${this.hass}
+                            .data=${opt}
+                            .schema=${localize(this._optionSchema, this.hass)}
+                            .computeLabel=${computeLabel}
+                            .computeHelper=${computeHelper}
+                            @value-changed=${(e) => this._updateOptionForm(i, e.detail.value)}
+                          ></materia-form>`}
                     </div>
                   `
                 : ""}
@@ -316,7 +319,7 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
     const key = this._listKey;
     const items = [...(this._config[key] || [])];
     items.splice(index, 1);
-    if (this._expanded === index) this._expanded = null;
+    this._expanded = null;
     this._commit({ ...this._config, [key]: items });
   }
 
@@ -325,16 +328,18 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
     const items = [...(this._config[key] || [])];
     const [m] = items.splice(from, 1);
     items.splice(to, 0, m);
-    if (this._expanded === from) this._expanded = to;
+    this._expanded = null;
     this._commit({ ...this._config, [key]: items });
   }
 
   _updateOptionForm(index, value) {
-    const key = this._listKey;
-    const items = [...(this._config[key] || [])];
-    // Spread preserves YAML-only keys (split menus, tap_action_map, flex…).
-    items[index] = { ...items[index], ...value };
-    this._commit({ ...this._config, [key]: items });
+    const options = [...(this._config.options || [])];
+    options[index] = { ...options[index], ...value };
+    this._commit({ ...this._config, options });
+  }
+
+  _updateButton(index, config) {
+    this._commit({ ...this._config, buttons: this._config.buttons.map((b, i) => (i === index ? config : b)) });
   }
 
   _toggleExpand(i) {

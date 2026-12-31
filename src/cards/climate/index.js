@@ -29,12 +29,11 @@ class MateriaClimate extends ActionMixin(LitElement) {
 
   static getStubConfig(hass) {
     const entity = Object.keys(hass?.states || {}).find(e => e.startsWith("climate.")) || "climate.example";
-    return { entity, name: "Climate", step: 0.5 };
+    return { entity };
   }
 
   setConfig(config) {
     if (!config.entity) throw new Error("entity is required");
-    if (!config.name) throw new Error("name is required");
     this.config = { step: 0.5, ...config };
   }
 
@@ -210,7 +209,7 @@ class MateriaClimate extends ActionMixin(LitElement) {
             style="color: ${this._modeColor()}; --mdc-icon-size: 20px;"
           ></ha-icon>
           <span class="name" style="color: ${this._modeColor()};">
-            ${this._isTemplate(this.config.name) ? this._resolvedName : this.config.name}
+            ${this._isTemplate(this.config.name) ? this._resolvedName : this.config.name ?? this._entity?.attributes?.friendly_name ?? this.config.entity}
           </span>
           ${this._hasNavigateAction
             ? html`<ha-icon

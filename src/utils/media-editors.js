@@ -330,13 +330,14 @@ const menuItemSchema = (hass, type) =>
       : []),
   ]);
 
-/** A hero's `alerts` list (first match wins) for a SmartEditor `render` field. */
-export function alertsField(editor, value) {
+/** A hero's `alerts` list (first match wins) for a SmartEditor `render` field.
+ *  `severity`: the card also has a severity for each alert. */
+export function alertsField(editor, value, severity = false) {
   const h = editor.hass;
   return html`<materia-item-list-editor
     .hass=${h}
     .items=${Array.isArray(value) ? value : value ? [value] : []}
-    .schema=${alertSchema(h)}
+    .schema=${alertSchema(h, severity)}
     .itemLabel=${(a) => a?.text || a?.entity}
     .toForm=${alertForm}
     .fromForm=${alertFromForm}
@@ -354,12 +355,15 @@ export function alertsField(editor, value) {
 }
 
 const alertSchemas = {};
-const alertSchema = (hass) =>
-  (alertSchemas[hass?.locale?.language ?? ""] ??= [
+const alertSchema = (hass, severity) =>
+  (alertSchemas[`${hass?.locale?.language ?? ""}|${severity}`] ??= [
     { name: "entity", label: t("ed_alert_entity", hass), selector: { entity: {} } },
     { name: "state", label: t("ed_alert_state", hass), selector: { select: { multiple: true, custom_value: true, options: [] } } },
     { name: "text", label: t("ed_alert_text", hass), selector: { text: {} } },
     { name: "icon", selector: { icon: {} } },
+    ...(severity
+      ? [{ name: "severity", label: t("ed_alert_severity", hass), selector: { select: { mode: "dropdown", options: ["error", "warning", "info"].map((value) => ({ value, label: t(`ed_alert_${value}`, hass) })) } } }]
+      : []),
     { name: "color", label: t("ed_alert_color", hass), selector: { text: {} } },
     { name: "color_on", label: t("ed_alert_color_on", hass), selector: { text: {} } },
     { name: "tap_action", label: t("ed_alert_action", hass), selector: { ui_action: {} } },

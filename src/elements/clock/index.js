@@ -17,7 +17,7 @@ class MateriaClock extends HassGateMixin(LitElement) {
   }
 
   static getStubConfig() {
-    return { numbers: "cardinal", show_seconds: true };
+    return {};
   }
 
   setConfig(config) {

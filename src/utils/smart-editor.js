@@ -393,6 +393,9 @@ export const DISABLED_FIELD = {
   conditions: true,
 };
 
+/** The same field for a card that also takes a template in it (materia-button). */
+export const DISABLED_TEMPLATE_FIELD = { ...DISABLED_FIELD, template: true };
+
 /* ------------------------------------------------------------------ */
 /*  SmartEditorBase                                                    */
 /*                                                                     */

@@ -42,7 +42,7 @@ class MateriaBadge extends ActionMixin(LitElement) {
     // No active_state: the per-domain default in _isActive covers light/switch
     // ("on") as well as cover/lock/vacuum/media_player. Baking "on" in here is
     // what silently broke every badge whose entity was later swapped to a cover.
-    return { name: "Badge", icon: "mdi:power-plug", variant: "primary", show_state: false, entity };
+    return { name: t("stub_badge", hass), icon: "mdi:power-plug", variant: "primary", entity };
   }
 
   static styles = [unavailableStyles, styles];

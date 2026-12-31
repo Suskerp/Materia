@@ -110,6 +110,7 @@ class MateriaTabsEditor extends SmartEditorBase {
       { name: "value", label: "e_value_entity_state", selector: { text: {} } },
       { name: "icon", selector: { icon: {} } },
       { name: "count", label: "e_tabs_count", selector: { template: {} } },
+      { name: "max_height", label: "e_tab_max_height", helper: "e_tab_max_height_help", selector: { text: {} } },
       { name: "tap_action", label: "e_action_overri_select2", selector: { ui_action: { default_action: "none" } } },
     ];
   }
@@ -193,7 +194,7 @@ class MateriaTabsEditor extends SmartEditorBase {
     const cards = this._itemCards(item);
     return html`
       <div class="option-body">
-        ${this._renderForm("items", this._itemSchema, item, i)}
+        ${this._renderForm("items", this._itemSchema, { ...item, max_height: [item.max_height ?? ""].flat().join(", ") }, i)}
 
         <materia-card-list-editor
           .hass=${this.hass}
@@ -247,6 +248,7 @@ class MateriaTabsEditor extends SmartEditorBase {
     const items = [...(this._config[key] || [])];
     // Spread preserves keys the form doesn't manage (cards, card).
     items[index] = { ...items[index], ...value };
+    if (!items[index].max_height) delete items[index].max_height;
     this._commit({ ...this._config, [key]: items });
   }
 }

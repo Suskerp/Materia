@@ -17,7 +17,7 @@ class MateriaClimateEditor extends SmartEditorBase {
         icon: "mdi:card-text-outline",
         fields: [
           { name: "entity", required: true, selector: { entity: { domain: "climate" } } },
-          { name: "name", required: true, template: true, selector: { text: {} } },
+          { name: "name", template: true, selector: { text: {} } },
         ],
       },
       {

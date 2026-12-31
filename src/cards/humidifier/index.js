@@ -37,7 +37,7 @@ class MateriaHumidifier extends ActionMixin(LitElement) {
 
   static getStubConfig(hass) {
     const entity = Object.keys(hass?.states || {}).find((id) => id.startsWith("humidifier.")) || "humidifier.example";
-    return { entity, show_modes: true };
+    return { entity };
   }
 
   setConfig(config) {

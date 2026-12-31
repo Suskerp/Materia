@@ -18,6 +18,7 @@ const CHECKS = {
   "first-load": "no animation and no temporary text while the first data arrives",
   "same-height": "the same height before and after the first data arrives",
   editor: "the visual editor opens without an error, a missing text or a change of the config",
+  example: "the card accepts its own picker example",
   errors: "no error during the checks",
 };
 const problems = [];
@@ -466,8 +467,15 @@ const filter = query.get("filter");
 const [part, parts] = query.get("part").split("/").map(Number);
 const todo = { ...cases };
 for (const { type } of window.customCards) {
-  if (Object.values(cases).some((config) => config.type === `custom:${type}`)) continue;
   const stub = await customElements.get(type).getStubConfig?.(newHass(), Object.keys(states), []);
+  try {
+    if (part === 0) tested.example.add(type);
+    document.createElement(type).setConfig({ ...stub, type: `custom:${type}` });
+  } catch (error) {
+    current = type;
+    report("example", `the card refuses its picker example: ${error.message}`);
+  }
+  if (Object.values(cases).some((config) => config.type === `custom:${type}`)) continue;
   todo[`${type.replace("materia-", "")} (picker example)`] = { ...stub, type: `custom:${type}` };
 }
 const chosen = Object.entries(todo).filter(([name]) => name.includes(filter));

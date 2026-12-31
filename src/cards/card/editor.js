@@ -74,7 +74,8 @@ export class MateriaCardEditor extends SmartEditorBase {
 
   _formData() {
     const energy = this._config?.variant === "energy" ? { max: 5000 } : {};
-    return { variant: "default", ...energy, ...applyCardFormDefaults(this._config) };
+    const vacuum = this._config?.entity?.startsWith("vacuum.") ? { brand: "roborock" } : {};
+    return { variant: "default", ...energy, ...vacuum, ...applyCardFormDefaults(this._config) };
   }
 
   _sectionsSignature() {
@@ -107,6 +108,13 @@ export class MateriaCardEditor extends SmartEditorBase {
         fields: [
           variant,
           { name: "entity", selector: { entity: {} } },
+          ...(domain === "vacuum"
+            ? [{ name: "brand", label: "e_brand_profil", selector: { select: { mode: "dropdown", options: [
+                { value: "roborock", label: "Roborock" },
+                { value: "ecovacs", label: "Ecovacs" },
+                { value: "generic", label: "e_generi_other" },
+              ] } } }]
+            : []),
           { name: "name", template: true, selector: { text: {} } },
           { name: "subtitle", template: true, selector: { text: {} } },
           {

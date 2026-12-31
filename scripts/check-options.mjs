@@ -7,8 +7,9 @@
 // - no-effect: the editor has a field for an option that the card does not read.
 // - template: the card and the editor do not agree about templates in a field.
 //
-// It reads the options of the card itself. It does not check the options of an
-// item in a list, such as the label of one row.
+// It also checks the options of an item in a list, such as the label of one row.
+// It finds them by the name of the variable: use a name from ITEM for an item.
+// ITEM_FACTS holds the facts that a card adds to an item itself.
 // KNOWN holds the faults from before this check. Do not add to it: add the field.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -32,26 +33,41 @@ const NO_FIELD = {
   "glance-tile metrics": "the editor writes the same facts as metric_1_entity and so on",
 };
 
+/** Names of the variable for one item of a list. */
+const ITEM = ["item", "row", "opt", "option", "btn", "chip", "group", "zone", "marker", "tab", "member", "alert"];
+
+/** What a card adds to an item itself, so it is not an option. */
+const ITEM_FACTS = {
+  attention: ["later_key", "critical", "tap_action", "reset", "off"],
+  bars: ["unknown"],
+  "button-group": ["on_select", "colors"],
+  "forecast-daily": ["scrollLeft"],
+  "glance-tile": ["status"],
+  list: ["i"],
+  schedule: ["groupTag"],
+  "vacuum-hero": ["reset", "lu", "lc", "last_updated", "last_changed", "state"],
+};
+
 const KNOWN = {
+  carousel: { "no-field": ["item.match"] },
+  "weekly-scheduler": { "no-field": ["group.eco_temperature", "member.quick"] },
   alarm: { "no-field": ["zone_pending_timeout_ms"] },
   "art-scope": { "no-field": ["attributes"] },
-  card: { "no-field": ["brand"] },
   "climate-panel": { "no-field": ["mode_size", "show_current", "current_label"] },
   confirm: { "no-field": ["deactivate_aria"] },
-  "glance-tile": { "no-field": ["markers", "unit", "ramp", "active_states", "brand"] },
+  "glance-tile": { "no-field": ["markers", "ramp", "active_states", "brand"] },
   hero: { "no-field": ["locked_state"] },
   lock: { "no-field": ["shape_style"] },
   "media-header": { "no-field": ["device_name"] },
-  schedule: { "no-field": ["pending", "schedule_kind", "show_time", "default_mode", "time_tab_label", "trigger_tab_label", "clear_label", "pending_sub", "pending_label", "clear_action", "repeat_label", "repeat_sub_on", "repeat_sub_off", "close_label", "save_label"] },
+  schedule: { "no-field": ["schedule_kind", "show_time", "time_tab_label", "trigger_tab_label", "clear_label", "pending_sub", "pending_label", "repeat_label", "repeat_sub_on", "repeat_sub_off", "close_label", "save_label"] },
   switcher: { "no-field": ["aria_label"] },
   "vacuum-hero": { "no-field": ["consumable_entities", "idle_states", "no_progress_states", "eta_min_progress", "error_label", "dock_error_label", "progress_caption", "battery_caption"] },
   "weather-glance": { "no-field": ["pollen_label", "no_pollen_label", "show_chevron"] },
   "weather-hero": { "no-field": ["separator", "feels_like_label"] },
   "weather-metric": { "no-field": ["grass_entity", "grass_label", "tree_entity", "tree_label", "weed_entity", "weed_label"] },
-  button: { "no-field": ["subtitle", "layout", "aria_label", "connected"] },
-  "button-group": { "no-field": ["gap", "padding", "aria_label", "active_shape"] },
+  button: { "no-field": ["aria_label", "connected"] },
   media: { "no-field": ["off_animation"] },
-  "split-button": { "no-field": ["preset_entity", "entity", "preset_attribute", "attribute", "menu_aria_label"] },
+  "split-button": { "no-field": ["preset_attribute", "attribute", "menu_aria_label", "opt.selected", "opt.disabled"] },
 };
 
 const read = (file) =>
@@ -94,6 +110,11 @@ for (const group of ["src/cards", "src/elements"]) {
     for (const option of options) {
       if (HOME_ASSISTANT.has(option) || NO_FIELD[`${name} ${option}`]) continue;
       if (!new RegExp(`["'\`]${option}["'\`]|\\.${option}\\b`).test(editorAll)) report("no-field", option);
+    }
+
+    const facts = ITEM_FACTS[name] ?? [];
+    for (const [, item, option] of own.matchAll(new RegExp(`(?<![\\w.$])(${ITEM.join("|")})\\??\\.([a-z]\\w*)(?!\\w*\\()`, "g"))) {
+      if (!facts.includes(option) && !new RegExp(`\\b${option}\\b`).test(editorAll)) report("no-field", `${item}.${option}`);
     }
 
     // `metric_${i}_label` in the card reads metric_1_label.

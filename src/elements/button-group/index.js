@@ -71,14 +71,9 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
 
   static getStubConfig(hass) {
     const entity = Object.keys(hass?.states || {}).find(e => e.startsWith("input_select.") || e.startsWith("select.")) || "";
-    return {
-      entity,
-      size: "m",
-      options: [
-        { label: "Option 1", value: "1" },
-        { label: "Option 2", value: "2" },
-      ],
-    };
+    // Without options, the group shows the options of the entity.
+    if (entity) return { entity };
+    return { options: [1, 2].map((n) => ({ label: t("stub_option", hass, { n }), value: String(n) })) };
   }
 
   static styles = [unavailableStyles, styles, mediaGroupStyles, disabledConditionStyles];

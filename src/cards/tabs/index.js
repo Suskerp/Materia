@@ -96,11 +96,11 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
     return document.createElement("materia-tabs-editor");
   }
 
-  static getStubConfig() {
+  static getStubConfig(hass) {
     return {
       items: [
-        { label: "Rooms", value: "rooms", icon: "m3o:grid-view" },
-        { label: "Map", value: "map", icon: "m3o:map" },
+        { label: t("stub_rooms", hass), value: "rooms", icon: "m3o:grid-view" },
+        { label: t("stub_map", hass), value: "map", icon: "m3o:map" },
       ],
     };
   }
@@ -201,7 +201,7 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
 
   /* ---- max_height: content taller than allowed is narrowed until it fits ---- */
 
-  /** max_height (px number, "NNpx", "NNvh", or a list: the smallest) in px; null when unset/invalid. */
+  /** max_height (px number, "NNpx", "NNvh", or a list, also as "72vh, 810": the smallest) in px; null when unset/invalid. */
   static maxHeightPx(spec, viewportHeight = window.innerHeight) {
     const one = (v) => {
       if (typeof v === "number") return v;
@@ -209,7 +209,7 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
       if (!m) return null;
       return m[2] === "vh" ? (Number(m[1]) * viewportHeight) / 100 : Number(m[1]);
     };
-    const values = (Array.isArray(spec) ? spec : [spec]).map(one).filter((v) => v > 0);
+    const values = (Array.isArray(spec) ? spec : String(spec).split(",")).map(one).filter((v) => v > 0);
     return values.length ? Math.min(...values) : null;
   }
 

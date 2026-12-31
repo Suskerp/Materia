@@ -75,7 +75,7 @@ class MateriaVolume extends ActionMixin(LitElement) {
 
   static getStubConfig(hass) {
     const entity = Object.keys(hass?.states || {}).find((e) => e.startsWith("media_player.")) || "";
-    return { entity, style: "knob" };
+    return { entity };
   }
 
   setConfig(config) {

@@ -26,7 +26,7 @@ class MateriaPill extends ActionMixin(LitElement) {
   static getStubConfig(hass) {
     const entities = hass ? Object.keys(hass.states) : [];
     const sensor = entities.find((e) => e.startsWith("sensor.")) || "";
-    return { entity: sensor, name: "", icon: "mdi:information-outline" };
+    return { entity: sensor };
   }
 
   static styles = [unavailableStyles, styles];

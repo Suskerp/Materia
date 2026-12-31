@@ -40,7 +40,7 @@ class MateriaRoom extends MateriaCard {
 
   static getStubConfig(hass) {
     const entity = Object.keys(hass?.states || {}).find(e => e.startsWith("light.")) || "light.example";
-    return { entity, columns: 2, cards: [] };
+    return { entity, cards: [] };
   }
 
   constructor() {

@@ -39,6 +39,9 @@ const BUCKETED = ["weekbars", "events"];
 /** Variants that read _gaugeRange and so accept min/max. */
 const SCALED = ["fill", "bar", "ladder", "ring", "scale", "progress_summary"];
 
+/** Variants that do not show the unit of the entity. */
+const NO_UNIT = ["percent", "battery", "binary", "vacuum"];
+
 class MateriaGlanceTileEditor extends SmartEditorBase {
   static properties = {
     _expanded: { state: true },
@@ -149,6 +152,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
         { name: "name", label: "e_title", selector: { text: {} } },
         { name: "icon", label: "e_icon_overri_entity", selector: { icon: {} } },
         { name: "label", label: "e_subtitle", selector: { text: {} } },
+        ...(NO_UNIT.includes(v) ? [] : [{ name: "unit", label: "f_unit", helper: "e_unit_help", selector: { text: {} } }]),
         { name: "active_state", label: "e_active_state_binary", helper: "e_option_state_value", template: true, selector: { text: {} } },
       ],
     };

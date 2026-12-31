@@ -51,7 +51,7 @@ class MateriaButton extends ActionMixin(LitElement) {
   }
 
   static getStubConfig() {
-    return { icon: "mdi:play", variant: "filled", size: "m", shape: "round" };
+    return { icon: "mdi:play" };
   }
 
   setConfig(config) {

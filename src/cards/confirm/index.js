@@ -74,7 +74,7 @@ class MateriaConfirm extends DisabledMixin(ActionMixin(LitElement)) {
   static getStubConfig() {
     // No entity by default: the card is a generic commit control and is
     // demonstrable before it is pointed at anything.
-    return { gesture: "hold" };
+    return {};
   }
 
   setConfig(config) {
