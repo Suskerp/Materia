@@ -68,7 +68,9 @@ export const styles = css`
     height: 8px;
     margin: 6px 0 2px;
     grid-template: 8px / 1fr 4px 1fr;
-    --bar-track: var(--md-sys-color-secondary-container, color-mix(in srgb, currentColor 16%, transparent));
+    /* M3 uses secondary-container. In a light theme that is almost the color of
+       a filled card, so the track takes a tint of the active color. */
+    --bar-track: color-mix(in srgb, var(--md-sys-color-primary, currentColor) 22%, transparent);
     --bar-fill: var(--md-sys-color-primary, var(--primary-color));
   }
 
