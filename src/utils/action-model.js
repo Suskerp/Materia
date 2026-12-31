@@ -23,6 +23,14 @@ export function actionOfKind(kind) {
   return { action: kind };
 }
 
+/** The config without the actions in `names` that do nothing ("Nothing" in the
+ *  editor). For a button that the card shows only when it has an action. */
+export function withoutEmptyActions(config, names) {
+  const next = { ...config };
+  for (const name of names) if (next[name]?.action === "none") delete next[name];
+  return next;
+}
+
 /** The value of ha-service-control for a "perform-action", also in the old form. */
 export const callOfAction = (action) => ({
   action: action.perform_action ?? action.service ?? "",

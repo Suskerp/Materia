@@ -7,6 +7,7 @@ import { loadEditors } from "../../utils/load-editors.js";
 import { t } from "../../utils/i18n.js";
 import { PressController } from "../../utils/press.js";
 import { sensorAverage } from "../../utils/sensor-average.js";
+import { formatNumber } from "../../utils/locale.js";
 
 class MateriaClimate extends ActionMixin(LitElement) {
   /** Holds the pressed shape on touch (see utils/press.js). */
@@ -16,6 +17,7 @@ class MateriaClimate extends ActionMixin(LitElement) {
       hass: { attribute: false },
       config: { state: true },
       _optimisticTemp: { state: true },
+      _optimisticRange: { state: true },
       _resolvedName: { state: true },
     };
   }
@@ -34,7 +36,7 @@ class MateriaClimate extends ActionMixin(LitElement) {
 
   setConfig(config) {
     if (!config.entity) throw new Error("entity is required");
-    this.config = { step: 0.5, ...config };
+    this.config = { ...config, step: Number(config.step) > 0 ? Number(config.step) : 0.5 };
   }
 
   getCardSize() {
@@ -46,7 +48,15 @@ class MateriaClimate extends ActionMixin(LitElement) {
   }
 
   get _mode() {
-    return this._entity?.state ?? "off";
+    const mode = this._entity?.state ?? "off";
+    return mode === "heat_cool" ? "auto" : mode;
+  }
+
+  /** The targets of "heat/cool", which has two in place of one. */
+  get _range() {
+    if (this._optimisticRange) return this._optimisticRange;
+    const { temperature, target_temp_low: low, target_temp_high: high } = this._entity?.attributes ?? {};
+    return temperature == null && low != null && high != null ? [low, high] : null;
   }
 
   get _targetTemp() {
@@ -65,8 +75,7 @@ class MateriaClimate extends ActionMixin(LitElement) {
   }
 
   get _outdoorTemp() {
-    if (!this.config.outdoor_temp_entity) return undefined;
-    return this.hass?.states[this.config.outdoor_temp_entity]?.state;
+    return sensorAverage(this.hass, this.config.outdoor_temp_entity) ?? undefined;
   }
 
   _modeIcon() {
@@ -74,6 +83,8 @@ class MateriaClimate extends ActionMixin(LitElement) {
       case "heat": return "mdi:fire";
       case "cool": return "mdi:snowflake";
       case "auto": return "mdi:autorenew";
+      case "dry": return "mdi:water-percent";
+      case "fan_only": return "mdi:fan";
       default: return "mdi:power";
     }
   }
@@ -134,27 +145,38 @@ class MateriaClimate extends ActionMixin(LitElement) {
   }
 
   _adjustTemp(delta) {
-    const temp = this._targetTemp;
+    const range = this._range;
+    const temp = range?.[0] ?? this._targetTemp;
     if (temp == null) return;
-    const step = this.config.step ?? 0.5;
+    const step = this.config.step;
     // Round to the step and clamp — raw float math sends 20.700000000000003.
     const min = Number(this._entity?.attributes?.min_temp ?? 7);
     const max = Number(this._entity?.attributes?.max_temp ?? 35);
-    const newTemp = Math.min(max, Math.max(min, Math.round((Number(temp) + delta) / step) * step));
-    this._optimisticTemp = newTemp;
-    this._callService("climate", "set_temperature", {
-      entity_id: this.config.entity,
-      temperature: newTemp,
-    });
+    const moved = (value) => Number((Math.round((Number(value) + delta) / step) * step).toFixed(2));
+    const clamp = (value) => Math.min(max, Math.max(min, value));
+    if (range) {
+      const next = range.map(moved);
+      if (next[0] < min || next[1] > max) return;
+      this._optimisticRange = next;
+      this._callService("climate", "set_temperature", { entity_id: this.config.entity, target_temp_low: next[0], target_temp_high: next[1] });
+    } else {
+      this._optimisticTemp = clamp(moved(temp));
+      this._callService("climate", "set_temperature", { entity_id: this.config.entity, temperature: this._optimisticTemp });
+    }
     clearTimeout(this._optimisticTimer);
     this._optimisticTimer = setTimeout(() => {
       this._optimisticTemp = null;
+      this._optimisticRange = null;
     }, 10000);
   }
 
   updated(changedProps) {
     if (changedProps.has("hass") && this.hass) {
       this._resolveField("name", "_resolvedName");
+    }
+    if (changedProps.has("hass") && this._optimisticRange) {
+      const { target_temp_low: low, target_temp_high: high } = this._entity?.attributes ?? {};
+      if (Number(low) === this._optimisticRange[0] && Number(high) === this._optimisticRange[1]) this._optimisticRange = null;
     }
     if (changedProps.has("hass") && this._optimisticTemp != null) {
       const actual = Number(this._entity?.attributes?.temperature);
@@ -186,13 +208,16 @@ class MateriaClimate extends ActionMixin(LitElement) {
 
     const mode = this._mode;
     const isOff = mode === "off" || unavailable;
+    const short = (value) => formatNumber(value, this.hass, { maximumFractionDigits: 1 });
     const tempDisplay = unavailable
       ? t("unavailable", this.hass)
       : isOff
         ? t("state_off", this.hass)
-        : this._targetTemp != null
-          ? Math.round(this._targetTemp)
-          : "\u2014";
+        : this._range
+          ? this._range.map(short).join(" \u2013 ")
+          : this._targetTemp != null
+            ? short(this._targetTemp)
+            : "\u2014";
 
     return html`
       <ha-card

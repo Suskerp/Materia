@@ -7,7 +7,8 @@ import { settledLockState, isLockBusy } from "../../utils/lock-state.js";
 import { t } from "../../utils/i18n.js";
 import { DOMAIN_ACTIVE } from "./active.js";
 import { loadEditors } from "../../utils/load-editors.js";
-import { createCardsNow, loadCardHelpers } from "../../styles/shared.js";
+import { updateCards } from "../../utils/child-cards.js";
+import { EditedCard } from "../../utils/edited-card.js";
 
 /**
  * Expressive headline hero (materia-hero): an eyebrow row, a big state title,
@@ -65,7 +66,6 @@ class MateriaHero extends HeroShellMixin(RulesMixin(ActionMixin(LitElement))) {
     const sig = JSON.stringify(config.cards || []);
     if (this.__cardsSig !== sig) {
       this.__cardsSig = sig;
-      this._cards = null;
       this._buildCards();
     }
   }
@@ -75,24 +75,19 @@ class MateriaHero extends HeroShellMixin(RulesMixin(ActionMixin(LitElement))) {
    *  charger's current slider and pause button, a vacuum's start row). Any
    *  card works; flat ones (materia-level variant: flat, buttons, split
    *  buttons, button groups) read best. Taps inside never reach the hero's
-   *  own tap_action. Built async, like the expander's body: a later
-   *  setConfig can win the race, so a stale build is dropped. */
-  async _buildCards() {
+   *  own tap_action. A later setConfig can be ready first, so an old
+   *  result is dropped. */
+  _buildCards() {
     const configs = Array.isArray(this.config?.cards) ? this.config.cards : [];
-    if (!configs.length) return;
-    this._cards = createCardsNow(configs, this.hass);
-    if (this._cards) return;
     const sig = this.__cardsSig;
-    const helpers = await loadCardHelpers();
-    const els = await Promise.all(
-      configs.map(async (c) => {
-        const el = await helpers.createCardElement(c);
-        if (this.hass) el.hass = this.hass;
-        return el;
-      })
-    );
-    if (this.__cardsSig === sig) this._cards = els;
+    if (!configs.length) this._cards = null;
+    else
+      updateCards(this, this._cards, configs, (els) => {
+        if (this.__cardsSig === sig) this._cards = els;
+      });
   }
+
+  _edited = new EditedCard(this, () => (this._cards ?? []).map((el, i) => [el, ["cards", i]]));
 
   /** The cards can be outside the DOM. */
   get _needsEveryHass() {

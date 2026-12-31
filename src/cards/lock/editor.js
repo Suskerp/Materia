@@ -7,7 +7,7 @@ import { itemListField } from "../../utils/item-list.js";
 
 const remapOf = (rows) => {
   const map = {};
-  for (const { from, to } of rows) if (from) map[from] = to ?? "";
+  for (const { from, to } of rows) if (from && to) map[from] = to;
   return map;
 };
 

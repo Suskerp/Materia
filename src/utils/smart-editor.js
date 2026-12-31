@@ -734,7 +734,8 @@ export class SmartEditorBase extends LitElement {
       this._commit(withColor(this._config, name, value));
       return;
     }
-    this._setField(name, value);
+    // A picker for more than one entity gives an empty list when it is empty.
+    this._setField(name, Array.isArray(value) && !value.length ? undefined : value);
   }
 
   /** A colour field with a text field of its own (`color` and `color_on`). */

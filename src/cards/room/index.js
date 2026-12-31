@@ -1,6 +1,7 @@
 import { html, nothing } from "lit";
 import { MateriaCard } from "../card/index.js";
-import { loadCardHelpers } from "../../styles/shared.js";
+import { updateCards } from "../../utils/child-cards.js";
+import { EditedCard } from "../../utils/edited-card.js";
 import {
   hostStyles,
   haCardReset,
@@ -56,7 +57,6 @@ class MateriaRoom extends MateriaCard {
 
     const newCards = this.config.cards;
     if (JSON.stringify(oldCards) !== JSON.stringify(newCards)) {
-      this._childCards = null;
       if (this.isConnected) this._createChildCards();
     }
   }
@@ -81,21 +81,21 @@ class MateriaRoom extends MateriaCard {
     }
   }
 
-  async _createChildCards() {
-    const cards = this.config?.cards;
-    if (!cards || cards.length === 0) {
-      this._childCards = [];
-      return;
-    }
-    const helpers = await loadCardHelpers();
-    this._childCards = await Promise.all(
-      cards.map(async (cardConfig) => {
-        const el = await helpers.createCardElement(cardConfig);
-        if (this.hass) el.hass = this.hass;
-        return el;
-      })
-    );
-    this.requestUpdate();
+  _createChildCards() {
+    const cards = this.config?.cards ?? [];
+    updateCards(this, this._childCards, cards, (els) => {
+      if (cards !== (this.config?.cards ?? cards)) return;
+      this._childCards = els;
+      this.requestUpdate();
+    });
+  }
+
+  _edited = new EditedCard(this, () => (this._childCards ?? []).map((el, i) => [el, ["cards", i]]));
+
+  /** A closed room opens when a card inside is open in the editor. */
+  willUpdate(changed) {
+    super.willUpdate?.(changed);
+    if (this._edited.path[0] === "cards") this._expanded = true;
   }
 
   _toggleExpand(ev) {

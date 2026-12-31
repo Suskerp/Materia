@@ -2,7 +2,8 @@ import { LitElement, html, nothing } from "lit";
 import { entityOptions, selectCall, MAX_BUTTONS } from "../../utils/entity-options.js";
 import { sensorIds } from "../../utils/sensor-average.js";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
-import { loadCardHelpers } from "../../styles/shared.js";
+import { updateCards } from "../../utils/child-cards.js";
+import { EditedCard } from "../../utils/edited-card.js";
 import { t } from "../../utils/i18n.js";
 import { humidifierAction, humidifierModes } from "../humidifier/model.js";
 import { styles } from "./styles.js";
@@ -94,7 +95,6 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
       if (refused) throw new Error(`Materia Climate Panel: a section cannot hold "${refused}". It takes cards for settings, such as custom:materia-switch or custom:materia-level; for a choice, use custom:materia-button-group or a section with style: menu.`);
     }
     this.config = { ...config };
-    this._extraEls = null;
     if (this.isConnected) this._createExtraCards();
   }
 
@@ -461,31 +461,29 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
     return cfg;
   }
 
-  async _createExtraCards() {
+  _createExtraCards() {
     const gen = (this._extraGen = (this._extraGen || 0) + 1);
-    const secs = this._sectionConfigs;
-    if (!secs.length) { this._extraEls = []; return; }
-    const helpers = await loadCardHelpers();
-    const els = await Promise.all(
-      secs.map(async (s) => {
-        if (s.style !== "section" || this._links) return []; // rendered live, not as nested cards
-        const cards = s.cards ?? (s.entity ? [this._menuCardConfig(s)] : []);
-        return (await Promise.all(
-          cards.map(async (c) => {
-            try {
-              const el = await helpers.createCardElement(c);
-              el.hass = this.hass;
-              return el;
-            } catch {
-              return null;
-            }
-          })
-        )).filter(Boolean);
-      })
+    // Rows with another style, and rows that open a pop-up, have no nested cards.
+    const lists = this._sectionConfigs.map((s) =>
+      s.style !== "section" || this._links ? [] : (s.cards ?? (s.entity ? [this._menuCardConfig(s)] : []))
     );
-    if (gen !== this._extraGen) return;
-    this._extraEls = els;
-    this.requestUpdate();
+    updateCards(this, this._extraEls?.flat(), lists.flat(), (els) => {
+      if (gen !== this._extraGen) return;
+      let at = 0;
+      this._extraEls = lists.map((list) => els.slice(at, (at += list.length)));
+      this.requestUpdate();
+    });
+  }
+
+  _edited = new EditedCard(this, () =>
+    (this._extraEls ?? []).flatMap((els, i) => els.map((el, n) => [el, ["sections", i, ...(this.config.sections[i]?.cards ? ["cards", n] : [])]]))
+  );
+
+  /** The row that is open in the editor is also open in the preview. */
+  willUpdate(changed) {
+    super.willUpdate?.(changed);
+    const [list, i] = this._edited.path;
+    if (list === "sections" && this._sectionConfigs[i]?.style === "section") this._openSection = i;
   }
 
   _accordionSections() {

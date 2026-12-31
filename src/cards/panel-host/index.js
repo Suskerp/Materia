@@ -1,6 +1,7 @@
 import { LitElement, html, css, nothing } from "lit";
 import { t } from "../../utils/i18n.js";
-import { createCardsNow, loadCardHelpers } from "../../styles/shared.js";
+import { updateCards } from "../../utils/child-cards.js";
+import { EditedCard } from "../../utils/edited-card.js";
 import { PanelHostMixin, panelChromeStyles } from "../../primitives/panels.js";
 import { loadEditors } from "../../utils/load-editors.js";
 
@@ -68,8 +69,9 @@ class MateriaPanelHost extends PanelHostMixin(LitElement) {
 
   setConfig(config) {
     if (!Array.isArray(config.cards)) throw new Error("cards is required");
-    const modeChanged = this.config && this.config.mode !== config.mode;
+    const { mode } = this.config ?? {};
     this.config = { mode: "inline", timeout: 30, gap: 16, ...config };
+    const modeChanged = mode && mode !== this.config.mode;
     if (modeChanged) this.closePanel(true);
     const sig = JSON.stringify(config.cards);
     if (sig !== this.__sig) {
@@ -78,30 +80,22 @@ class MateriaPanelHost extends PanelHostMixin(LitElement) {
     }
   }
 
-  async _buildCards() {
-    const now = createCardsNow(this.config.cards, this.hass);
-    if (now) {
-      this._cards = now;
-      return;
-    }
+  _buildCards() {
     const sig = this.__sig;
-    const helpers = await loadCardHelpers();
-    const els = await Promise.all(
-      this.config.cards.map(async (c) => {
-        const el = await helpers.createCardElement(c);
-        if (this.hass) el.hass = this.hass;
-        return el;
-      })
-    );
-    if (sig === this.__sig) this._cards = els;
+    updateCards(this, this._cards, this.config.cards, (els) => {
+      if (sig === this.__sig) this._cards = els;
+    });
   }
+
+  _edited = new EditedCard(this, () => [...(this._cards ?? []).map((el, i) => [el, ["cards", i]]), ...this._editedPanel()]);
 
   _panelRegistry() {
     return this.config?.panels ?? {};
   }
 
   _panelMode() {
-    return this.config?.mode === "sheet" ? "sheet" : "inline";
+    // A pop-up would cover the editor.
+    return this.config?.mode === "sheet" && this._edited.path[0] !== "panels" ? "sheet" : "inline";
   }
 
   _panelTimeout() {
@@ -121,7 +115,7 @@ class MateriaPanelHost extends PanelHostMixin(LitElement) {
   render() {
     if (!this.config) return nothing;
     const open = !!this._panelEl;
-    const h = this._inlineH > 0 ? `height:${this._inlineH}px;` : "";
+    const h = this._inlineH > 0 && !this._editedPanelId ? `height:${this._inlineH}px;` : "";
     return html`
       <div class="cards" style="gap:${Number(this.config.gap)}px;" ?hidden=${open}>${this._cards ?? nothing}</div>
       ${open ? html`<div class="inline" style=${h}>${this._renderPanel(true)}</div>` : nothing}

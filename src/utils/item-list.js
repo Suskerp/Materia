@@ -2,6 +2,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { computeHelper, computeLabel, sortableList } from "./editor-helpers.js";
 import { actionKind } from "./action-model.js";
 import { localize, t, tr } from "./i18n.js";
+import { reportOpen } from "./edited-path.js";
 import "./i18n-editor.js";
 
 /**
@@ -378,10 +379,12 @@ class MateriaItemListEditor extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     if (this._open != null) this.close();
+    reportOpen(this);
   }
 
   updated(changed) {
     if (this._open != null && this._open >= this._items.length) this.close();
+    reportOpen(this, this._open == null ? null : this._items, this._open);
     // Tell the editor which item is open (null: none), for example to preview it.
     if (changed.has("_open") && (this._open ?? null) !== (changed.get("_open") ?? null)) {
       this.dispatchEvent(new CustomEvent("item-expanded", { detail: { index: this._open }, bubbles: true, composed: true }));

@@ -51,7 +51,7 @@ const BLOCKING_CLASSES = new Set([
    could matter to somebody. Kept as its own set, checked before anything else,
    so the guarantee is structural rather than a comment asking future code to
    be careful. Same BinarySensorDeviceClass enum as above. */
-const SAFETY_CLASSES = new Set(["smoke", "gas", "heat", "moisture", "co", "safety", "problem"]);
+const SAFETY_CLASSES = new Set(["smoke", "gas", "heat", "moisture", "carbon_monoxide", "co", "safety", "problem"]);
 
 /* THIRD RUNG: THE INTEGRATION'S OWN ICON.
    Some panel integrations expose zones as `sensor` entities, which have no
@@ -64,7 +64,7 @@ const SAFETY_CLASSES = new Set(["smoke", "gas", "heat", "moisture", "co", "safet
    that switches to an icon VARIANT cannot silently reclassify a zone. The
    lists are deliberately short — anything ambiguous is better left to fall
    through to the behavioural fallback than guessed at here. */
-const SAFETY_ICON_STEMS = ["fire", "smoke", "heat", "gas", "water", "flood"];
+const SAFETY_ICON_STEMS = ["fire", "smoke", "heat", "gas", "water", "flood", "molecule-co"];
 const TRANSIENT_ICON_STEMS = ["motion", "walk", "presence", "occupancy", "radar"];
 const BLOCKING_ICON_STEMS = [
   "door", "window", "garage", "gate", "lock", "shield", "bell",
@@ -85,4 +85,18 @@ export function sensorClass(attributes) {
   const icon = String(attributes?.icon ?? "").toLowerCase();
   const byIcon = kinds.find(([, stems]) => stems.some((stem) => icon.includes(stem)));
   return byIcon ? { ...byIcon[2], by: "icon" } : null;
+}
+
+/** The entities that `zone_filter` finds: the start of an entity ID, or a
+ *  pattern. The dot in an entity ID does not make it a pattern. */
+export function zoneTest(filter) {
+  const text = String(filter);
+  const start = (id) => id.startsWith(text);
+  if (/^\w+\.?\w*$/.test(text)) return start;
+  try {
+    const pattern = new RegExp(text, "i");
+    return (id) => pattern.test(id);
+  } catch {
+    return start;
+  }
 }

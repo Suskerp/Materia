@@ -5,17 +5,11 @@ import { option } from "../../elements/button/fields.js";
 import { itemListField } from "../../utils/item-list.js";
 import "../../utils/card-list-editor.js";
 import { t } from "../../utils/i18n.js";
-import { showEditedTab } from "./index.js";
 
 /** The value of a tab: the label when there is no value. */
 const tabValue = ({ value, label }) => String(value == null || value === "" ? label ?? "" : value);
 
 class MateriaTabsEditor extends SmartEditorBase {
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    showEditedTab(null);
-  }
-
   _formData() {
     return { variant: "connected", vertical: true, fill: false, preset: "secondary", ...this._config };
   }
@@ -118,8 +112,6 @@ class MateriaTabsEditor extends SmartEditorBase {
         itemExtra: (item, update) => this._renderCards(item, update),
         newItem: () => ({ label: "" }),
         min: 1,
-        // The preview shows the tab that is open here.
-        onOpen: showEditedTab,
         addLabel: "e_tabs",
         addText: "ed_add_tab",
       })}

@@ -1,10 +1,11 @@
 import { LitElement, html, nothing } from "lit";
 import { ActionMixin } from "../../utils/action-handler.js";
+import { withoutEmptyActions } from "../../utils/action-model.js";
 import { DisabledMixin } from "../../utils/conditions.js";
 import { t } from "../../utils/i18n.js";
 import { OptimismBus } from "../../utils/optimism-bus.js";
 import { MOTION } from "../../utils/motion.js";
-import { MODES, TRIGGERED_ICON, ZONE_PATTERN, offeredModes, sensorClass } from "./model.js";
+import { MODES, TRIGGERED_ICON, ZONE_PATTERN, offeredModes, sensorClass, zoneTest } from "./model.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
@@ -12,12 +13,12 @@ import { clockOptions } from "../../utils/locale.js";
 
 const ARMED_STATES = new Set(MODES.map((m) => m.state));
 
-/** The two states that mean "the panel is on its way somewhere". Neither is a
+/** The states that mean "the panel is on its way somewhere". Neither is a
  *  destination, so neither may ever overwrite an optimistic pin — that is the
  *  same "don't flicker through the transitional state" problem materia-lock
  *  solves with utils/lock-state.js, and the pin release below is where it is
  *  answered for the alarm. */
-const TRANSITIONAL = new Set(["arming", "pending"]);
+const TRANSITIONAL = new Set(["arming", "pending", "disarming"]);
 
 /** Truthiness for a zone sensor, from the list materia-doorbell already uses
  *  (src/cards/doorbell/index.js _on) plus "detected", since a zone can just as
@@ -25,7 +26,7 @@ const TRANSITIONAL = new Set(["arming", "pending"]);
  *  contact, a lock or a detector, and "not ready" is spelled differently by
  *  each of them. */
 const ON_STATES = new Set([
-  "on", "true", "open", "opening", "unlocked", "unlocking", "detected", "running", "active", "home",
+  "on", "true", "open", "opening", "closing", "unlocked", "unlocking", "jammed", "detected", "running", "active", "home",
 ]);
 
 /* Geometry, all off the M3 button ladder — see the spec header in styles.js.
@@ -158,7 +159,7 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
   }
 
   setConfig(config) {
-    this.config = { ...config };
+    this.config = withoutEmptyActions(config, ["bypass_action", "unbypass_action"]);
   }
 
   constructor() {
@@ -309,7 +310,9 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
     // the last armed state, which may be stale; being unable to abort is
     // plainly the worse of the two, and the hero still says "Arming" rather
     // than naming a mode.
-    if (s === "triggered" || s === "pending" || s === "arming") {
+    // An armed state without a button is the same case: the config can offer
+    // fewer modes than the panel has.
+    if (s === "triggered" || TRANSITIONAL.has(s) || ARMED_STATES.has(s)) {
       return modes.find((m) => m.state === this._lastArmed) || modes[0] || null;
     }
     return null;
@@ -894,22 +897,8 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
   _discoverZones() {
     const f = this.config.zone_filter;
     if (!f || !this.hass?.states) return [];
-    const src = String(f);
-    let test;
-    // A bare prefix is the common case and must not be misread as a pattern:
-    // only a string carrying regex metacharacters is compiled as one.
-    if (/[\\^$.*+?()[\]{}|]/.test(src)) {
-      try {
-        const re = new RegExp(src, "i");
-        test = (id) => re.test(id);
-      } catch (_) {
-        test = (id) => id.startsWith(src);
-      }
-    } else {
-      test = (id) => id.startsWith(src);
-    }
     return Object.keys(this.hass.states)
-      .filter(test)
+      .filter(zoneTest(f))
       .map((entity) => ({ entity }));
   }
 
@@ -1057,7 +1046,8 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
       // saying out loud on a panel where it is news. On an install where seven
       // of them are permanently dark it is just noise, which is what the flag
       // is for. They were never in the not-ready count either way.
-      .filter((z) => this.config.show_unavailable !== false || !z.unavailable);
+      // A 24-hour zone always stays: a detector that does not answer is a fault.
+      .filter((z) => this.config.show_unavailable !== false || !z.unavailable || z.safety);
     /* Attention first, the unknowns next, then the fine ones, and last the
        ones deliberately being ignored. Ties break on the panel's own zone
        number so zone 2 never sorts after zone 10.
@@ -1126,7 +1116,13 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
       this.requestUpdate();
     }, Number(this.config.zone_pending_timeout_ms ?? 10000));
     this._zonePending.set(z.entity, pin);
-    this._handleAction(this._withZone(action, z.zone));
+    Promise.resolve(this._handleAction(this._withZone(action, z.zone))).then((result) => {
+      if (result?.ok !== false || this._zonePending.get(z.entity) !== pin) return;
+      clearTimeout(pin.timer);
+      this._zonePending.delete(z.entity);
+      if (bypassed) this._selfBypassed.delete(z.entity);
+      this.requestUpdate();
+    });
     // The undo affordance appears on the row immediately, without waiting to
     // learn whether the panel reflects a bypass in the zone's own state.
     this.requestUpdate();
@@ -1195,6 +1191,14 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
     return null;
   }
 
+  _refuse(mode, text) {
+    this._showHint(mode.key, text);
+    // A code refusal must not strand the user at a dead control. HA's native
+    // alarm dialog owns protected code entry, so hand off immediately without
+    // ever reading or retaining the secret in this card.
+    if (this._requiresArmCode(mode)) this._handleAction({ action: "more-info", entity: this.config.entity });
+  }
+
   _onPointerDown(ev, mode) {
     if (this._isUnavailable(this._stateObj)) return;
     if (ev.button && ev.button !== 0) return;
@@ -1204,13 +1208,7 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
 
     const refusal = this._refusalFor(mode);
     if (refusal) {
-      this._showHint(mode.key, refusal);
-      // A code refusal must not strand the user at a dead control. HA's native
-      // alarm dialog owns protected code entry, so hand off immediately without
-      // ever reading or retaining the secret in this card.
-      if (this._requiresArmCode(mode)) {
-        this._handleAction({ action: "more-info", entity: this.config.entity });
-      }
+      this._refuse(mode, refusal);
       return;
     }
 
@@ -1363,7 +1361,12 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
     // operated through Home Assistant's native more-info flow instead.
     const data = { entity_id: this.config.entity };
     this._fireHaptic("success");
-    this._callService("alarm_control_panel", service, data);
+    this._callService("alarm_control_panel", service, data).then(({ ok }) => {
+      // The panel refused: show the real state again at once.
+      if (ok || this._pending !== target) return;
+      this._clearPin();
+      this._playShake();
+    });
   }
 
   /** The pin expiry guards ONE failure: nothing came back at all. It must not
@@ -1445,7 +1448,7 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
     if (this._isUnavailable(this._stateObj)) return;
     const refusal = this._refusalFor(mode);
     if (refusal) {
-      this._showHint(mode.key, refusal);
+      this._refuse(mode, refusal);
       return;
     }
     // No pointer capture and no page scroll lock for a key press: there is no
@@ -1915,7 +1918,9 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
        gesture. Giving the sweep a third colour would ask it to carry a taxonomy
        it cannot explain. */
     const safety = zones.filter((z) => z.safety);
-    const safetyFaults = safety.filter((z) => z.open || z.unavailable);
+    // A detector that is bypassed does not protect anyone, so it is not OK.
+    const fault = (z) => z.open || z.unavailable || z.bypassed;
+    const safetyFaults = safety.filter(fault);
     const notReady = zones.filter((z) => z.open && !z.safety);
     const unavailable = zones.filter((z) => z.unavailable && !z.safety);
     const bypassed = zones.filter((z) => z.bypassed && !z.safety);
@@ -1924,8 +1929,8 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
     /* Faults first inside the group, then by zone number — the same ordering
        rule the flat list uses, applied within one category. */
     const safetyRows = [...safety].sort((a, b) => {
-      const fa = (a.open || a.unavailable) ? 0 : 1;
-      const fb = (b.open || b.unavailable) ? 0 : 1;
+      const fa = fault(a) ? 0 : 1;
+      const fb = fault(b) ? 0 : 1;
       if (fa !== fb) return fa - fb;
       if (a.zone != null && b.zone != null) return a.zone - b.zone;
       return String(a.name).localeCompare(String(b.name));

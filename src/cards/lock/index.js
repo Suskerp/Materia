@@ -1,6 +1,7 @@
 import { LitElement, html, svg, nothing } from "lit";
 import { MOTION, reducedMotion } from "../../utils/motion.js";
 import { ActionMixin } from "../../utils/action-handler.js";
+import { withoutEmptyActions } from "../../utils/action-model.js";
 import { materialCookiePath, pillPath, gemPath } from "../../utils/shapes.js";
 import { t } from "../../utils/i18n.js";
 import { OptimismBus } from "../../utils/optimism-bus.js";
@@ -123,7 +124,7 @@ class MateriaLock extends ActionMixin(LitElement) {
   }
 
   setConfig(config) {
-    this.config = { gesture: "slide", ...config };
+    this.config = { gesture: "slide", ...withoutEmptyActions(config, ["open_action"]) };
   }
 
   constructor() {

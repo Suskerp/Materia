@@ -1,5 +1,6 @@
 // The checks. Each one finds a cause of slow cards that Materia had before.
-import { ALLOWED, HOSTS, cases } from "./cases.js";
+import { ALLOWED, HOSTS, PREVIEWS, cases } from "./cases.js";
+import { FAULTS } from "./faults.js";
 import { UNUSED, change, connection, newHass, states } from "./home.js";
 
 const send = (path, body) => fetch(path, { method: "POST", body });
@@ -20,6 +21,10 @@ const CHECKS = {
   editor: "the visual editor opens without an error, a missing text or a change of the config",
   lists: "the menu of a list in the editor copies, moves and removes a row, and undoes the removal",
   nested: "a change of a card inside another card stays, also when the editor updates at the same time",
+  preview: "the preview scrolls to the card that is open in the editor, and stays there after a change",
+  "new-config": "a card that gets a new config looks the same as a new card",
+  "grid-size": "the card asks for the same size in the grid before and after its data arrives",
+  faults: "a repaired fault does not occur again",
   example: "the card accepts its own picker example",
   errors: "no error during the checks",
 };
@@ -570,6 +575,109 @@ async function checkEditor(name, config) {
   editor.remove();
 }
 
+/** The content of a card as text, without the numbers that differ for each element. */
+function drawn(node) {
+  let text = "";
+  for (const child of (node.shadowRoot ?? node).childNodes) {
+    if (child.nodeType === Node.TEXT_NODE) text += child.data.trim();
+    if (child.nodeType !== Node.ELEMENT_NODE || child.localName === "style") continue;
+    const names = [...child.attributes].map(({ name, value }) => `${name}=${value.replace(/\s+/g, " ").trim()}`).filter((name) => !/^(id|aria-labelledby|aria-controls|aria-describedby|for|clip-path|mask|fill)=.*\d/.test(name));
+    text += `<${child.localName} ${names.sort().join(" ")}>${drawn(child)}`;
+  }
+  return text;
+}
+/** A card with a new config must show the same as a new card. The editor gives a card a new config many times. */
+async function checkNewConfig(name, config) {
+  current = name;
+  const type = config.type.replace("custom:", "");
+  const first = { ...(await customElements.get(type).getStubConfig?.(newHass(), Object.keys(states), [])), type: config.type };
+  const size = (card) => JSON.stringify(card.getGridOptions?.());
+  let asked;
+  const cards = [first, config].map((start) => {
+    const card = document.createElement(type);
+    card.setConfig(structuredClone(start));
+    asked = size(card);
+    card.hass = newHass();
+    root.append(card);
+    return card;
+  });
+  await settle();
+  cards[0].setConfig(structuredClone(config));
+  await settle(20);
+  for (const card of cards) await push(card);
+  await settle(400);
+  report("grid-size", asked !== size(cards[1]) && `${asked} became ${size(cards[1])}`);
+  const [used, fresh] = cards.map(drawn);
+  let at = 0;
+  while (used[at] === fresh[at] && at < used.length) at++;
+  report("new-config", used !== fresh && `"${used.slice(at - 60, at + 60)}" and not "${fresh.slice(at - 60, at + 60)}"`);
+  for (const card of cards) card.remove();
+}
+
+/** The preview must show the open card, also after a change. The test builds the dialog of
+ *  Home Assistant: the editor and the preview, each with its own scroll bar. */
+async function checkPreview(name, { config: shared, open }) {
+  current = name;
+  const config = JSON.parse(JSON.stringify(shared)); // no object twice, as in a saved dashboard
+  const [left, right] = ["editor", "preview"].map(() => {
+    const side = document.createElement("div");
+    side.style.cssText = "float: left; width: 400px; height: 500px; overflow: auto";
+    side.append(document.createElement("div"));
+    return side;
+  });
+  const dialog = document.createElement("div");
+  dialog.style.width = "900px";
+  dialog.append(left, right);
+  root.append(dialog);
+  const type = config.type.replace("custom:", "");
+  const card = document.createElement(type);
+  card.preview = true;
+  card.setConfig(config);
+  card.hass = newHass();
+  right.firstChild.append(card);
+  const editor = await customElements.get(type).getConfigElement();
+  editor.hass = newHass();
+  editor.setConfig(config);
+  editor.addEventListener("config-changed", (event) => {
+    editor.setConfig(event.detail.config);
+    card.setConfig(event.detail.config);
+  });
+  left.firstChild.append(editor);
+  await settle();
+  for (const step of open) {
+    if (step === "card") [...elementsIn(editor)].filter((element) => element.localName === "materia-card-slot-editor").at(-1)._open = true;
+    else {
+      const lists = [...elementsIn(editor)].filter((element) => element.localName === "materia-item-list-editor" && element._open == null);
+      lists.findLast((list) => (typeof step === "string" ? list.items.some((item) => item.id === step) : list.items.length > step)).open(typeof step === "string" ? 0 : step);
+    }
+    await settle(60);
+  }
+  await wait(900);
+  const cards = [...elementsIn(card)].filter((element) => element.localName === "materia-hero");
+  const target = () => [...elementsIn(card)].find((element) => element.config?.name === "Target" && element.checkVisibility({ visibilityProperty: true }));
+  const seen = () => {
+    const box = target()?.getBoundingClientRect();
+    const view = right.getBoundingClientRect();
+    return box?.height > 0 && box.top >= view.top - 1 && box.bottom <= view.bottom + 1;
+  };
+  const faults = [];
+  if (!seen()) faults.push("does not show the card that opens");
+  const place = right.scrollTop;
+  let lowest = place;
+  right.addEventListener("scroll", () => (lowest = Math.min(lowest, right.scrollTop)));
+  const inner = [...elementsIn(editor)].filter((element) => element.localName === "hui-card-element-editor").at(-1).editor;
+  for (const icon of ["mdi:fan", "mdi:door"]) {
+    inner._commit({ ...inner._config, icon });
+    await settle(80);
+    if (target()?.config.icon !== icon) faults.push("does not show the change");
+  }
+  await frame();
+  if (!seen() || lowest < place - 40) faults.push("moves after a change");
+  if (cards.some((element) => !element.isConnected)) faults.push("builds the other cards again");
+  report("preview", [...new Set(faults)].join(", "));
+  dialog.remove();
+}
+
 // --- All cards ---
 
 const query = new URLSearchParams(location.search);
@@ -595,11 +703,78 @@ for (const [index, [name, config]] of chosen.entries()) {
     await check(name, config);
     await checkEditor(name, config);
     await checkNested(name, config);
+    await checkNewConfig(name, config);
   } catch (error) {
     current = name;
     report("errors", error.stack);
   }
   root.replaceChildren();
+}
+for (const [index, [name, preview]] of Object.entries(PREVIEWS).filter(([name]) => name.includes(filter)).entries()) {
+  if (index % parts !== part) continue;
+  try {
+    await checkPreview(name, preview);
+  } catch (error) {
+    report("preview", error.stack);
+  }
+}
+
+/** Runs the script of a repaired fault. See faults.js. */
+async function checkFault(name, run) {
+  current = name;
+  const before = { ...states };
+  const calls = [];
+  const withCalls = (hass) => ({ ...hass, callService: async (domain, service, data, target) => void calls.push({ domain, service, data, target }) });
+  const find = (element, selector) => (element.shadowRoot ?? element).querySelector(selector);
+  const mount = async (element) => {
+    element.hass = withCalls(newHass());
+    root.append(element);
+    await settle(30);
+    return element;
+  };
+  const fault = await run({
+    calls,
+    wait: settle,
+    find,
+    text: (element, selector = "ha-card") => find(element, selector)?.innerText.replace(/\s+/g, " ").trim() ?? "",
+    set: (id, state, attributes = {}) => {
+      const old = states[id] ?? states["sensor.power"];
+      states[id] = { ...old, entity_id: id, state, attributes: { ...(states[id] ? old.attributes : {}), ...attributes } };
+    },
+    refuse: (card) => (card.hass = { ...card.hass, callService: () => Promise.reject(new Error("refused")) }),
+    card: async (config) => {
+      const card = document.createElement(config.type.replace("custom:", ""));
+      card.setConfig(config);
+      return mount(card);
+    },
+    editor: async (config) => {
+      const editor = await customElements.get(config.type.replace("custom:", "")).getConfigElement();
+      const page = {
+        config,
+        last: (tag) => [...elementsIn(editor)].filter((element) => element.localName === tag).at(-1),
+        open: async (accepts) => {
+          [...elementsIn(editor)].findLast((element) => element.localName === "materia-item-list-editor" && element.items?.length && accepts(element)).open(0);
+          await settle(40);
+        },
+      };
+      editor.addEventListener("config-changed", (event) => editor.setConfig((page.config = event.detail.config)));
+      editor.setConfig(config);
+      await mount(editor);
+      return page;
+    },
+  });
+  report("faults", fault);
+  for (const id of Object.keys(states)) delete states[id];
+  Object.assign(states, before);
+  root.replaceChildren();
+}
+for (const [index, [name, run]] of Object.entries(FAULTS).filter(([name]) => name.includes(filter)).entries()) {
+  if (index % parts !== part) continue;
+  try {
+    await checkFault(name, run);
+  } catch (error) {
+    report("faults", error.stack);
+  }
 }
 await send("/result", JSON.stringify({
   problems,

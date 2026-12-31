@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from "lit";
-import { loadCardHelpers } from "../../styles/shared.js";
+import { updateCards } from "../../utils/child-cards.js";
+import { EditedCard } from "../../utils/edited-card.js";
 import { artPalette, artPaletteNow, artUrl, themeSettings, ART_TOKENS, ART_HA_VARS } from "../../utils/art-palette.js";
 import { PanelHostMixin } from "../../primitives/panels.js";
 import { styles } from "./styles.js";
@@ -105,7 +106,6 @@ class MateriaArtScope extends PanelHostMixin(LitElement) {
     const sig = JSON.stringify([config.entity, config.cards]);
     if (this.__cardsSig !== sig) {
       this.__cardsSig = sig;
-      this._cards = null;
       this._buildCards();
     }
     if (this._panelMode() !== "side" && this._panelEl) this.closePanel(true);
@@ -127,18 +127,15 @@ class MateriaArtScope extends PanelHostMixin(LitElement) {
     return this.config?.panel_timeout ?? 10;
   }
 
-  async _buildCards() {
+  _buildCards() {
     const sig = this.__cardsSig;
-    const helpers = await loadCardHelpers();
-    const els = await Promise.all(
-      this.config.cards.map(async (c) => {
-        const el = await helpers.createCardElement(inheritScopeEntity(c, this.config.entity));
-        if (this.hass) el.hass = this.hass;
-        return el;
-      })
-    );
-    if (this.__cardsSig === sig) this._cards = els;
+    const configs = this.config.cards.map((c) => inheritScopeEntity(c, this.config.entity));
+    updateCards(this, this._cards, configs, (els) => {
+      if (this.__cardsSig === sig) this._cards = els;
+    });
   }
+
+  _edited = new EditedCard(this, () => [...(this._cards ?? []).map((el, i) => [el, ["cards", i]]), ...this._editedPanel()]);
 
   disconnectedCallback() {
     super.disconnectedCallback();

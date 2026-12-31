@@ -413,7 +413,16 @@ cards:
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-climate-light.png" width="432" alt="materia-climate">
 </picture>
 
-A compact thermostat, with minus and plus buttons for the temperature. Its color follows the mode: heat, cool, auto or off. The state line shows these values, also when the thermostat is off:
+A compact thermostat, with minus and plus buttons for the temperature.
+
+Its color follows the mode:
+
+- heat
+- cool
+- auto
+- off
+
+In the mode "heat/cool" it shows both targets, and the buttons change both. The state line shows these values, also when the thermostat is off:
 
 - the current temperature
 - the humidity
@@ -2240,7 +2249,7 @@ zones:
 | `zone_filter` | string | | Find the zones by the start of the entity ID, such as `sensor.zone`. `zones` replaces this |
 | `zone_pattern` | string | `zone(\d+)state$` | Regular expression that finds the zone number in the entity ID. A bypass needs that number |
 | `zones_start_expanded` | boolean | `false` | Show the ready zones from the start |
-| `show_unavailable` | boolean | `true` | Show unavailable zones |
+| `show_unavailable` | boolean | `true` | Show unavailable zones. An always active zone, such as a smoke detector, always shows |
 | `zone_settle_ms` | number | `8000` | How long a closed zone stays in the list, in ms |
 | `zone_flap_detect` | boolean | `true` | See a zone that changes often as a movement detector |
 | `zone_flap_count` | number | `6` | The number of changes for that. At least 2 |

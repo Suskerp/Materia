@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.23 — 2026-12-31
+## 0.104.0-beta.24 — 2026-12-31
 
 ### Breaking changes
 
@@ -34,6 +34,42 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Changed in beta 24
+
+- The preview scrolls to the card that you open in the editor. It also opens what is around that card:
+  - a tab
+  - a panel
+  - a row
+  - a room
+- `materia-climate` shows both targets of the mode "heat/cool". The buttons change both.
+
+### Fixed in beta 24
+
+The preview:
+
+- It scrolled back to the top after each change of a card inside another card.
+- `materia-tabs` could become very narrow after a change.
+- `materia-panel-host` closed its open panel after each change.
+
+`materia-alarm`:
+
+- A carbon monoxide detector was a normal zone. It is now always active, like a smoke detector.
+- There was no button to disarm when `modes` did not include the mode of the panel.
+- A smoke, gas or water detector that is bypassed counted as OK. With `show_unavailable: false`, the card did not show an unavailable one.
+- A lock that is jammed and a cover that closes counted as ready.
+- After a refused action, the card showed the new state for 20 seconds.
+- `bypass_action` with the action "Nothing" showed a bypass button.
+- `zone_filter: sensor.zone` also found entities such as `binary_sensor.zone_1`.
+- The keyboard did not open the code dialog.
+
+Other cards:
+
+- `materia-doorbell`: the slide worked while the lock was unavailable. `buzz_action` with the action "Nothing" showed a button.
+- `materia-lock`: `open_action` with the action "Nothing" showed a button. In the editor, a row for a state without a name made an option that does not work.
+- `materia-climate`: steps of half a degree were not visible. `step: 0` and an outdoor sensor without a value gave wrong texts.
+- `materia-weekly-scheduler`: the editor lost the periods of a preset when you changed its kind and changed it back.
+- An empty list of entities stayed in the config after you removed the last entity in the editor.
 
 ### Fixed in beta 23
 

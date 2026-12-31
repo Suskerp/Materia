@@ -1,5 +1,6 @@
 import { LitElement, html, css, nothing } from "lit";
-import { loadCardHelpers } from "../../styles/shared.js";
+import { updateCards } from "../../utils/child-cards.js";
+import { EditedCard } from "../../utils/edited-card.js";
 import { loadEditors } from "../../utils/load-editors.js";
 
 /**
@@ -67,17 +68,13 @@ class MateriaStack extends LitElement {
     }
   }
 
-  async _build() {
+  _edited = new EditedCard(this, () => (this._cards ?? []).map((el, i) => [el, ["cards", i]]));
+
+  _build() {
     const sig = this.__sig;
-    const helpers = await loadCardHelpers();
-    const els = await Promise.all(
-      this.config.cards.map(async (c) => {
-        const el = await helpers.createCardElement(c);
-        if (this.hass) el.hass = this.hass;
-        return el;
-      })
-    );
-    if (sig === this.__sig) this._cards = els;
+    updateCards(this, this._cards, this.config.cards, (els) => {
+      if (sig === this.__sig) this._cards = els;
+    });
   }
 
   updated(changed) {

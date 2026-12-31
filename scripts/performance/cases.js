@@ -77,6 +77,25 @@ export const cases = {
   }),
 };
 
+const tall = c("hero", { entity: "light.living" });
+const target = c("hero", { entity: "light.living", name: "Target" });
+const long = [...Array(8).fill(tall), target];
+const below = (card) => c("stack", { cards: [...Array(8).fill(tall), card] });
+
+/** Cards with a card inside that is not in view. `open`: the rows that the user opens in the editor. */
+export const PREVIEWS = {
+  stack: { config: c("stack", { cards: long }), open: [8] },
+  tabs: { config: c("tabs", { vertical: false, items: [{ label: "A", cards: long }, { label: "B", cards: long }] }), open: [1, 8] },
+  "tabs in a stack": { config: below(c("tabs", { items: [{ label: "A", cards: [tall] }, { label: "B", card: target }] })), open: [8, 1, 0] },
+  switcher: { config: c("switcher", { items: [{ name: "A", card: tall }, { name: "B", card: c("stack", { cards: long }) }] }), open: [1, "card", 8] },
+  expander: { config: below(c("expander", { name: "A", cards: [tall, target] })), open: [8, 1] },
+  room: { config: below(c("room", { entity: "light.living", cards: [tall, target] })), open: [8, 1] },
+  hero: { config: below({ ...tall, cards: [target] }), open: [8, 0] },
+  "art-scope": { config: c("art-scope", { entity: "media_player.den", cards: long }), open: [8] },
+  "panel-host": { config: c("panel-host", { cards: [tall], panels: { a: { cards: long } } }), open: ["a", 8] },
+  "panel-host sheet": { config: c("panel-host", { mode: "sheet", cards: [tall], panels: { a: { card: c("stack", { cards: long }) } } }), open: ["a", 0, 8] },
+};
+
 /** Cases that may fail a check, with the reason. */
 export const ALLOWED = {
   "no-layout-read": {

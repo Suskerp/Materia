@@ -1,7 +1,8 @@
 import { LitElement, html, nothing } from "lit";
 import { t } from "../../utils/i18n.js";
 import { ActionMixin } from "../../utils/action-handler.js";
-import { loadCardHelpers } from "../../styles/shared.js";
+import { updateCards } from "../../utils/child-cards.js";
+import { EditedCard } from "../../utils/edited-card.js";
 import { switcherItems, clampIndex, storageKey, readIndex, writeIndex, tabClass } from "./model.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -52,8 +53,8 @@ class MateriaSwitcher extends ActionMixin(LitElement) {
   setConfig(config) {
     if (!switcherItems(config).length) throw new Error("Materia Switcher: at least one item is required");
     this.config = { ...config };
+    this._old = [...(this._cards ?? [])].map((el, i) => el ?? this._old?.[i]);
     this._cards = [];
-    this._card = null;
     this._storageKey = storageKey(config);
     const stored = readIndex(storage(), this._storageKey);
     this._sel = clampIndex(stored ?? this._sel ?? 0, switcherItems(config).length);
@@ -72,35 +73,49 @@ class MateriaSwitcher extends ActionMixin(LitElement) {
   }
 
   /** Builds (once) and shows the selected item's card. */
-  async _buildSelected() {
-    const i = this._sel;
+  _buildSelected() {
+    const i = (this._built = this._shown);
     const cards = this._cards;
     const conf = this._items[i]?.card;
     if (!conf) {
       this._card = null;
       return;
     }
-    if (!cards[i]) {
-      const helpers = await loadCardHelpers();
-      const el = await helpers.createCardElement(conf);
+    const show = () => {
+      if (this._shown !== i || cards !== this._cards) return;
+      if (this.hass) cards[i].hass = this.hass;
+      this._card = cards[i];
+    };
+    if (cards[i]) return show();
+    updateCards(this, [this._old?.[i]], [conf], ([el]) => {
       if (cards !== this._cards) return; // config replaced meanwhile
-      if (cards[i]) return this._buildSelected(); // built by an earlier call meanwhile
+      cards[i] ??= el;
       // An error card that recovers asks to be rebuilt.
-      el.addEventListener("ll-rebuild", (ev) => {
-        ev.stopPropagation();
-        if (cards[i] !== el) return;
-        cards[i] = null;
-        if (this._sel === i) this._buildSelected();
-      });
-      cards[i] = el;
-    }
-    if (this._sel !== i || cards !== this._cards) return;
-    if (this.hass) cards[i].hass = this.hass;
-    this._card = cards[i];
+      el.addEventListener("ll-rebuild", this._rebuild);
+      show();
+    });
   }
+
+  _rebuild = (ev) => {
+    ev.stopPropagation();
+    const i = this._cards.indexOf(ev.currentTarget);
+    if (i < 0) return;
+    this._cards[i] = null;
+    if (this._old) this._old[i] = null;
+    if (this._shown === i) this._buildSelected();
+  };
+
+  /** The index of the card on the screen. In the preview, the item that is open in the editor has priority. */
+  get _shown() {
+    const [list, i] = this._edited.path;
+    return list === "items" && this._items[i] ? i : this._sel;
+  }
+
+  _edited = new EditedCard(this, () => [[this._card, ["items", this._shown, "card"]]]);
 
   willUpdate(changed) {
     super.willUpdate?.(changed);
+    if (this.config && this._shown !== this._built) this._buildSelected();
     if (!this.config || !this.hass) return;
     this._items.forEach((item, i) => {
       this._resolveTemplateValue(`name${i}`, item.name);
@@ -128,7 +143,7 @@ class MateriaSwitcher extends ActionMixin(LitElement) {
   render() {
     if (!this.config) return html``;
     const items = this._items;
-    const sel = clampIndex(this._sel, items.length);
+    const sel = clampIndex(this._shown, items.length);
     const label = this.config.name ?? nothing;
     // bar: connected — the knob style's zone picker: a connected M3 button group.
     if (this.config.bar === "connected") {

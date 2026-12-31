@@ -2,12 +2,14 @@ import { html, css, nothing } from "lit";
 import { createCardContent, openSheet } from "./sheet.js";
 import { t } from "../utils/i18n.js";
 import { motionTiming } from "../utils/motion.js";
+import { updateCards } from "../utils/child-cards.js";
 import {
   PANEL_OPEN_EVENT,
   PANEL_CHANGED_EVENT,
   DISMISS_EVENT,
   panelSpec,
   panelCardConfig,
+  hasPanelContent,
   hostCanShow,
   setPanelSheetFallback,
 } from "./panel-protocol.js";
@@ -132,6 +134,48 @@ export const PanelHostMixin = (superClass) =>
         this.__panelRemoveTimer = setTimeout(() => (this._panelEl = null), ms + 10);
       }
       else this._panelActions = [];
+    }
+
+    /** In the preview, the panel that is open in the editor is also open here. */
+    willUpdate(changed) {
+      super.willUpdate?.(changed);
+      const [list, id] = this._edited.path;
+      const entry = list === "panels" ? this._panelRegistry()[id] : null;
+      const mode = this._panelMode();
+      if (!hasPanelContent(entry) || !mode || mode === "sheet") {
+        if (this._editedPanelId) this.closePanel(true);
+        this._editedPanelId = null;
+        return;
+      }
+      const json = JSON.stringify(entry);
+      const same = this._editedPanelId === id;
+      if (same && json === this._editedPanelJson) return;
+      if (!same) {
+        this.closePanel(true);
+        this._beforePanelOpen?.(mode);
+      }
+      this._editedPanelId = id;
+      this._editedPanelJson = json;
+      const spec = panelSpec(entry);
+      const old = same ? [this._panelEl, ...(this._panelActions ?? [])] : [];
+      updateCards(this, old, [panelCardConfig(spec), ...spec.actions], ([el, ...actions]) => {
+        if (json !== this._editedPanelJson) return;
+        this._panelHead = spec.head;
+        this._panelActions = actions;
+        this._setPanel(id, el, spec.heading);
+      });
+    }
+
+    /** The cards of that panel, for EditedCard. */
+    _editedPanel() {
+      const id = this._editedPanelId;
+      if (!id) return [];
+      const entry = this._panelRegistry()[id];
+      const own = !entry || entry.type ? [] : !Array.isArray(entry.cards) ? ["card"] : entry.cards.length === 1 ? ["cards", 0] : [];
+      return [
+        [this._panelEl, ["panels", id, ...own]],
+        ...(this._panelActions ?? []).map((el, i) => [el, ["panels", id, "actions", i]]),
+      ];
     }
 
     /** (Re)starts the auto-close timer: on open and on every touch inside the panel. */

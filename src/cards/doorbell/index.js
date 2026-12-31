@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from "lit";
 import { ActionMixin } from "../../utils/action-handler.js";
+import { withoutEmptyActions } from "../../utils/action-model.js";
 import { materialCookiePath } from "../../utils/shapes.js";
 import { t } from "../../utils/i18n.js";
 import { styles } from "./styles.js";
@@ -50,7 +51,7 @@ class MateriaDoorbell extends ActionMixin(LitElement) {
 
   setConfig(config) {
     if (!config.entity) throw new Error("entity is required (on = ringing)");
-    this.config = { timeout: 30, ...config };
+    this.config = { timeout: 30, ...withoutEmptyActions(config, ["buzz_action"]) };
   }
 
   connectedCallback() {
@@ -499,6 +500,7 @@ class MateriaDoorbell extends ActionMixin(LitElement) {
                             ? t("db_hold_hint", this.hass)
                             : t("db_slide_hint", this.hass))}
                       .pending=${this._unlocking}
+                      ?disabled=${!this.config.open_action && this._isUnavailable(this.hass?.states[this.config.lock])}
                       .direction=${doorOpen && !this.config.open_action ? "backward" : "forward"}
                       @confirm=${this._slide}
                     ></materia-drag-confirm>

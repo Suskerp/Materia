@@ -2,7 +2,8 @@ import { LitElement, html, nothing } from "lit";
 import { t } from "../../utils/i18n.js";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
-import { loadCardHelpers } from "../../styles/shared.js";
+import { updateCards } from "../../utils/child-cards.js";
+import { EditedCard } from "../../utils/edited-card.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
@@ -19,17 +20,6 @@ const HEIGHT = 48;
 const OUTER_R = HEIGHT / 2;
 const INNER_R = 8;
 let tabInstance = 0;
-
-/** The tab that is open in the visual editor, or null. The preview shows it.
- *  Kept here and not in the event, because Home Assistant can build the
- *  preview again while the editor stays open. */
-let editedTab = null;
-const EDITED_TAB = "materia-tabs-edited";
-
-export function showEditedTab(index) {
-  editedTab = index;
-  window.dispatchEvent(new CustomEvent(EDITED_TAB));
-}
 
 /**
  * Tab rail (materia-tabs): a connected button group turned into a view
@@ -123,7 +113,6 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
       this._openTab = null;
       this._pickOnOpen(false);
     }
-    this._panes = null;
     this._buildPanes();
   }
 
@@ -156,24 +145,23 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
     return null;
   }
 
-  async _buildPanes() {
-    const items = this._items();
-    if (!items.some((i) => this._paneConfigs(i))) return;
-    const helpers = await loadCardHelpers();
-    this._panes = await Promise.all(
-      items.map(async (i) => {
-        const configs = this._paneConfigs(i);
-        if (!configs) return null;
-        return Promise.all(
-          configs.map(async (c) => {
-            const el = await helpers.createCardElement(c);
-            if (this.hass) el.hass = this.hass;
-            return el;
-          })
-        );
-      })
-    );
+  _buildPanes() {
+    const lists = this._items().map((i) => this._paneConfigs(i));
+    const build = (this._build = {});
+    if (!lists.some(Boolean)) {
+      this._panes = null;
+      return;
+    }
+    updateCards(this, this._panes?.flatMap((pane) => pane ?? []), lists.flatMap((list) => list ?? []), (els) => {
+      if (build !== this._build) return;
+      let at = 0;
+      this._panes = lists.map((list) => list && els.slice(at, (at += list.length)));
+    });
   }
+
+  _edited = new EditedCard(this, () =>
+    (this._panes ?? []).flatMap((pane, i) => (pane ?? []).map((el, n) => [el, ["items", i, ...(this._items()[i]?.cards?.length ? ["cards", n] : ["card"])]]))
+  );
 
   /** The cards of the hidden pages are not in the DOM. */
   get _needsEveryHass() {
@@ -270,14 +258,7 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
     return Math.max(min, Math.min(full, Math.floor((cap * w) / h)));
   }
 
-  connectedCallback() {
-    super.connectedCallback();
-    this._onEditedTab ??= () => this.requestUpdate();
-    window.addEventListener(EDITED_TAB, this._onEditedTab);
-  }
-
   disconnectedCallback() {
-    window.removeEventListener(EDITED_TAB, this._onEditedTab);
     super.disconnectedCallback?.();
     this._maxRo?.disconnect();
     window.removeEventListener("resize", this._onMaxResize);
@@ -292,7 +273,9 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
   /** Selected value: the entity's state when one is configured, otherwise
    *  this device's own choice (first item until tapped). */
   get _current() {
-    const edited = this.preview && editedTab != null ? this._items()[editedTab] : null;
+    // The preview shows the tab that is open in the editor.
+    const [list, open] = this._edited.path;
+    const edited = list === "items" ? this._items()[open] : null;
     if (edited) return String(edited.value ?? edited.label);
     if (this.config.entity) {
       const st = this._stateObj;
@@ -465,7 +448,8 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
   }
 
   getGridOptions() {
-    return this._panes ? { columns: 12, rows: "auto" } : { columns: 2, rows: "auto" };
+    // Home Assistant asks this before the cards are ready.
+    return this._items().some((i) => this._paneConfigs(i)) ? { columns: 12, rows: "auto" } : { columns: 2, rows: "auto" };
   }
 
   getCardSize() {

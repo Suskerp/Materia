@@ -1,6 +1,7 @@
 import { LitElement, html, css, nothing } from "lit";
 import { guard } from "lit/directives/guard.js";
 import "./item-list.js";
+import { reportOpen } from "./edited-path.js";
 import { loadCardHelpers } from "../styles/shared.js";
 import { t, tr } from "./i18n.js";
 import "./i18n-editor.js";
@@ -273,6 +274,15 @@ class MateriaCardSlotEditor extends HuiHost {
   _write(card) {
     this.card = card;
     fire(this, card);
+  }
+
+  updated() {
+    reportOpen(this, this._open && this.card ? [this.card] : null, 0);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    reportOpen(this);
   }
 
   render() {

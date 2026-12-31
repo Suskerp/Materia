@@ -63,6 +63,10 @@ result. They count:
 | `editor` | An editor that gives an error, shows a field without its text, or changes the config when it opens |
 | `lists` | A list in an editor whose menu, "Undo" or page of a row does not work |
 | `nested` | An editor that loses a change of a card inside another card, because it updates at the same time |
+| `preview` | A preview that does not show the card that is open in the editor, or that moves after a change |
+| `new-config` | A card that shows an old value after a change in the editor |
+| `grid-size` | A card that asks for another size in the grid before its cards or data arrive |
+| `faults` | A repaired fault that occurs again. See `scripts/performance/faults.js` |
 | `example` | A card that gives an error for its own example in the card picker |
 | `errors` | An error in one of the checks above |
 
@@ -77,6 +81,10 @@ take time:
 
 When you find a new cause of slow cards, add a check for it. Run the new check
 on a build with the cause too, to prove that it fails there.
+
+When you repair another fault, add a short script for it to
+`scripts/performance/faults.js`, or a unit test to `test/`. Prove in the same way
+that it fails without the repair.
 
 ## Updates
 

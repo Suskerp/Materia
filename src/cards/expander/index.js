@@ -2,7 +2,8 @@ import { LitElement, html, svg, nothing } from "lit";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { RulesMixin } from "../../utils/rules.js";
 import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
-import { loadCardHelpers } from "../../styles/shared.js";
+import { updateCards } from "../../utils/child-cards.js";
+import { EditedCard } from "../../utils/edited-card.js";
 import { t } from "../../utils/i18n.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -85,7 +86,6 @@ class MateriaExpander extends DisabledMixin(RulesMixin(ActionMixin(LitElement)))
     const sig = JSON.stringify(config.cards || []);
     if (this.__cardsSig !== sig) {
       this.__cardsSig = sig;
-      this._cards = null;
       this._buildCards();
     }
   }
@@ -94,20 +94,17 @@ class MateriaExpander extends DisabledMixin(RulesMixin(ActionMixin(LitElement)))
     return Array.isArray(this.config?.cards) ? this.config.cards : [];
   }
 
-  async _buildCards() {
-    const configs = this._cardConfigs();
-    if (!configs.length) return;
+  _edited = new EditedCard(this, () => (this._cards ?? []).map((el, i) => [el, ["cards", i]]));
+
+  _buildCards() {
     const sig = this.__cardsSig;
-    const helpers = await loadCardHelpers();
-    const els = await Promise.all(
-      configs.map(async (c) => {
-        const el = await helpers.createCardElement(c);
-        if (this.hass) el.hass = this.hass;
-        return el;
-      })
-    );
-    // A later setConfig may have won the race while we awaited.
-    if (this.__cardsSig === sig) this._cards = els;
+    const configs = this._cardConfigs();
+    if (!configs.length) this._cards = null;
+    else
+      updateCards(this, this._cards, configs, (els) => {
+        // A later setConfig can be ready first.
+        if (this.__cardsSig === sig) this._cards = els;
+      });
   }
 
   /** True when the body should show: it has cards and the row is open (or
@@ -194,9 +191,13 @@ class MateriaExpander extends DisabledMixin(RulesMixin(ActionMixin(LitElement)))
     return this._stateObj?.state === "on";
   }
 
-  /** Open: what the user chose, else `expanded`, else open in the editor's preview. */
+  /** Open or closed. The first rule that applies decides:
+   *  - a card inside is open in the editor: open
+   *  - the user tapped: what the user chose
+   *  - `expanded: true`: open
+   *  - in the editor's preview: open */
   get _isOpen() {
-    return this._open ?? (this.config?.expanded === true || this.preview === true);
+    return this._edited.path[0] === "cards" || (this._open ?? (this.config?.expanded === true || this.preview === true));
   }
 
   /** `collapsible: false`: a grouped card whose cards always show (no chevron, no fold). */

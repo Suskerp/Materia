@@ -167,9 +167,14 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
         toForm: (p) => ({ source_day: "", ...p, kind: p?.periods ? "card" : "helper" }),
         fromForm: (p, { kind, ...v }) => {
           const next = clean({ ...p, ...v });
-          if (kind === "helper") { delete next.periods; return next; }
+          // The periods come back when the user returns to "This card".
+          if (kind === "helper") {
+            if (next.periods) this._keptPeriods = { name: next.name, periods: next.periods };
+            delete next.periods;
+            return next;
+          }
           if (next.periods) return next;
-          if (!next.schedule) return { ...next, periods: [] };
+          if (!next.schedule) return { ...next, periods: this._keptPeriods?.name === next.name ? this._keptPeriods.periods : [] };
           const week = this._weeks?.[next.schedule];
           return week ? presetFromWeek(next, week) : next;
         },
