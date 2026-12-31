@@ -295,7 +295,9 @@ async function check(name, config) {
   }
   await settle();
   const final = visibleTexts(slowCard);
-  const replaced = [...early].filter((text) => ![...final].some((last) => last === text || last.startsWith(`${text} · `)));
+  // A running time such as "0:40" changes by itself.
+  const isRunningTime = (text) => /^-?\d+(:\d\d)+$/.test(text);
+  const replaced = [...early].filter((text) => !isRunningTime(text) && ![...final].some((last) => last === text || last.startsWith(`${text} · `)));
   report("first-load", (moving.size || replaced.length) && [
     moving.size && `animates ${[...moving].join(", ")}`,
     replaced.length && `replaces the text ${replaced.map((text) => JSON.stringify(text)).join(", ")}`,
