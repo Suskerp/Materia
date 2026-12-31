@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.2 — 2026-12-31
+## 0.104.0-beta.3 — 2026-12-31
 
 ### Breaking changes
 
@@ -28,6 +28,7 @@ None.
 - `materia-bars`: tap a row to see the entity and its history.
 - `materia-tabs`: the chosen tab stays open when Home Assistant reconnects, for example when you return to the app. Before, the first tab opened again.
 - `materia-tabs`: when you open a tab in the visual editor, the preview shows that tab.
+- `materia-weather-glance`: the icon, the text and the arrow line up with the other cards.
 - `materia-glance-tile` `binary` and `vacuum`: an active tile uses the device color with its matching text color. Before, the shape in the corner was almost invisible in a light theme.
 
 ## 0.103.0 — 2026-12-31

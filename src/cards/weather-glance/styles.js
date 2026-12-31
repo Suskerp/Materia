@@ -29,11 +29,10 @@ export const styles = [
       box-sizing: border-box;
       display: flex;
       align-items: center;
-      gap: clamp(12px, 3.5cqi, 16px);
       background: var(--wg-bg, var(--ha-card-background, var(--card-background-color)));
       color: var(--wg-fg, var(--md-sys-color-on-surface, var(--primary-text-color)));
       border-radius: 28px; /* match the materia-card family, not a full pill */
-      padding: clamp(12px, 3.5cqi, 15px) clamp(16px, 5cqi, 22px);
+      padding: 0;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition:
@@ -46,9 +45,12 @@ export const styles = [
       transform: scale(0.985);
     }
 
+    /* The icon and text columns of the materia-card family: the middle of the
+       icon at 29 px, the text at 60 px. */
     .glyph {
       width: 36px;
       height: 36px;
+      margin-inline: 11px 13px;
       flex-shrink: 0;
     }
 
@@ -57,7 +59,8 @@ export const styles = [
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      line-height: 18px;
+      margin-inline-end: 16px;
     }
 
     .line1 {
@@ -114,16 +117,17 @@ export const styles = [
       font-family: var(--materia-font-display, inherit);
       font-size: 26px;
       font-weight: 500;
+      margin-inline-end: 16px;
       flex-shrink: 0;
       font-variant-numeric: tabular-nums;
     }
 
     /* Match the materia-card chevron exactly. */
     .chev {
-      --mdc-icon-size: 20px;
-      opacity: 0.5;
+      --mdc-icon-size: 24px;
+      opacity: 0.7;
       flex-shrink: 0;
-      margin: 0 -4px 0 0;
+      margin-inline-end: 16px;
     }
   
     /* An active weather warning (alerts_entity): a tonal pill leading line 2,
