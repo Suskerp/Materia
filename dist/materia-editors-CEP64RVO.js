@@ -2298,7 +2298,7 @@ const Ut=(e,t)=>{const n=e._$AN;if(void 0===n)return!1;for(const e of n)e._$AO?.
             <div class="option-card">
               <div class="option-header">
                 <ha-icon class="drag-handle" icon="mdi:drag"></ha-icon>
-                <span>${e.label||e.value||a(n?"e_button_n":"e_option_n",this.hass,{n:o+1})}</span>
+                <span>${[e.label,e.value,e.icon].find(e=>e&&!He(e))||a(n?"e_button_n":"e_option_n",this.hass,{n:o+1})}</span>
                 <ha-icon-button @click=${()=>this._toggleExpand(o)}>
                   <ha-icon icon=${this._expanded===o?"mdi:chevron-up":"mdi:chevron-down"}></ha-icon>
                 </ha-icon-button>

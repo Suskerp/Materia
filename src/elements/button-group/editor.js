@@ -3,7 +3,7 @@ import { ref } from "lit/directives/ref.js";
 import "../button/editor.js";
 import "../split-button/editor.js";
 import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
-import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
+import { SmartEditorBase, DISABLED_FIELD, isTemplate } from "../../utils/smart-editor.js";
 import { PRESETS } from "./styles.js";
 import { localize, t } from "../../utils/i18n.js";
 
@@ -274,7 +274,7 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
             <div class="option-card">
               <div class="option-header">
                 <ha-icon class="drag-handle" icon="mdi:drag"></ha-icon>
-                <span>${opt.label || opt.value || t(standard ? "e_button_n" : "e_option_n", this.hass, { n: i + 1 })}</span>
+                <span>${[opt.label, opt.value, opt.icon].find((text) => text && !isTemplate(text)) || t(standard ? "e_button_n" : "e_option_n", this.hass, { n: i + 1 })}</span>
                 <ha-icon-button @click=${() => this._toggleExpand(i)}>
                   <ha-icon icon=${this._expanded === i ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
                 </ha-icon-button>
