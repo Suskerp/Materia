@@ -7,6 +7,7 @@ import { styles } from "./dial-styles.js";
 import { PressController } from "../../utils/press.js";
 import { emptiedAction, hasTank, tankFull, tankLevel } from "./tank.js";
 import { sensorAverage } from "../../utils/sensor-average.js";
+import { OnScreenController } from "../../utils/on-screen.js";
 
 const DIAL_START = -135; // degrees, 0 = 12 o'clock
 const DIAL_SWEEP = 270;
@@ -64,6 +65,8 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     // target_temp_step so the device's increments are respected.
     this.config = { ...config };
   }
+
+  _screen = new OnScreenController(this, (visible) => (visible ? this._startLoop() : this._stopLoop()));
 
   connectedCallback() {
     super.connectedCallback();
@@ -203,7 +206,7 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
      Amplitude eases toward its resting point; phase direction encodes intent:
      heating pulls the wave toward the target, cooling pushes it away. */
   _startLoop() {
-    if (this._raf) return;
+    if (this._raf || !this._screen.visible) return;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     const tick = () => {
       const action = this._waveAction;

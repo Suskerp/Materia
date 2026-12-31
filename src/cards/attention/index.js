@@ -9,6 +9,7 @@ import { loadEditors } from "../../utils/load-editors.js";
 import { DragScroll } from "../../utils/drag-scroll.js";
 import { PressController } from "../../utils/press.js";
 import { loadCardHelpers } from "../../styles/shared.js";
+import { clockOptions } from "../../utils/locale.js";
 
 
 const LATER_KEY = "materia_attention_later";
@@ -434,7 +435,7 @@ class MateriaAttention extends ActionMixin(LitElement) {
   _until(item) {
     const lang = this.hass.locale?.language;
     const d = new Date(this._later?.[this._laterKey(item)]);
-    const clock = d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
+    const clock = d.toLocaleTimeString(lang, clockOptions(this.hass, { hour: "2-digit", minute: "2-digit" }));
     // Today: just the time. Tomorrow: "tomorrow 15:18". Later: "Thu 15:18".
     const days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
     const time =

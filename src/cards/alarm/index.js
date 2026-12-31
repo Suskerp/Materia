@@ -7,6 +7,7 @@ import { MOTION } from "../../utils/motion.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
+import { clockOptions } from "../../utils/locale.js";
 
 /** AlarmControlPanelEntityFeature, from HA core
  *  (homeassistant/components/alarm_control_panel/const.py). The modes a panel
@@ -1545,7 +1546,7 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
   _time(iso) {
     if (!iso) return "";
     const locale = this.hass?.locale?.language || "en";
-    return new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+    return new Date(iso).toLocaleTimeString(locale, clockOptions(this.hass, { hour: "numeric", minute: "2-digit" }));
   }
 
   _modeLabel(mode) {

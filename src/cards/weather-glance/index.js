@@ -6,6 +6,7 @@ import { readAlerts, worstSoon } from "../../utils/weather-alerts.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
+import { clockOptions } from "../../utils/locale.js";
 
 function compass(deg, hass) {
   const nl = hass?.locale?.language?.toLowerCase().startsWith("nl");
@@ -77,7 +78,13 @@ class MateriaWeatherGlance extends ActionMixin(LitElement) {
 
   _subscribeForecast() {
     const entity = this.config?.entity;
+    // After the last retry, a new state of the weather entity starts again.
+    if (this._fcGaveUp && this._fcGaveUp !== `${this.hass?.states[entity]?.state}`) {
+      this._forecastRetryCount = 0;
+      this._fcEntity = undefined;
+    }
     if (!this.hass || !entity || this._fcEntity === entity) return;
+    this._fcGaveUp = null;
     this._unsubForecast();
     this._fcEntity = entity;
     this._forecast = [];
@@ -93,7 +100,11 @@ class MateriaWeatherGlance extends ActionMixin(LitElement) {
     if (this._fcUnsub !== promise) return;
     this._fcUnsub = null;
     this._fcEntity = this.config?.entity;
-    if (!this.isConnected || (this._forecastRetryCount || 0) >= 2) return;
+    if (!this.isConnected) return;
+    if ((this._forecastRetryCount || 0) >= 2) {
+      this._fcGaveUp = `${this.hass?.states[this._fcEntity]?.state}`;
+      return;
+    }
     this._forecastRetryCount = (this._forecastRetryCount || 0) + 1;
     clearTimeout(this._forecastRetryTimer);
     this._forecastRetryTimer = setTimeout(() => {
@@ -307,7 +318,7 @@ class MateriaWeatherGlance extends ActionMixin(LitElement) {
     const warnText = warning
       ? warning.active
         ? warning.title
-        : t("glance_warn_from", this.hass, { title: warning.title, time: new Date(warning.start).toLocaleTimeString(this.hass?.locale?.language || undefined, { hour: "2-digit", minute: "2-digit" }) })
+        : t("glance_warn_from", this.hass, { title: warning.title, time: new Date(warning.start).toLocaleTimeString(this.hass?.locale?.language || undefined, clockOptions(this.hass, { hour: "2-digit", minute: "2-digit" })) })
       : "";
     const alert = this._isTemplate(this.config.alert) ? this._resolvedAlert : this.config.alert;
     // Title is ALWAYS the condition (alert overrides); everything else is

@@ -12,6 +12,7 @@ import { styles } from "./styles.js";
 import { MOTION } from "../../utils/motion.js";
 import { PressController } from "../../utils/press.js";
 import "../../elements/button-group/index.js";
+import { formatNumber } from "../../utils/locale.js";
 
 /**
  * Weekly scheduler (materia-weekly-scheduler) — a week of periods for any
@@ -399,7 +400,7 @@ class MateriaWeeklyScheduler extends LitElement {
   _currentValue(group) {
     if (group.members.length !== 1) return "";
     const a = this.hass?.states?.[entityId(group.members[0])]?.attributes;
-    return a?.current_temperature != null ? `${Number(a.current_temperature).toLocaleString(this.hass?.locale?.language)}°` : "";
+    return a?.current_temperature != null ? `${formatNumber(Number(a.current_temperature), this.hass)}°` : "";
   }
 
   _renderGroup() {

@@ -5,6 +5,7 @@ import { cookiePath, arrowPath, moonPath, materialCookiePath, arcPath } from "..
 import { coloredWeatherIcon, moonPhaseFrac } from "../weather-tile/icons.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
+import { clockOptions, formatNumber } from "../../utils/locale.js";
 
 /** Compass point from bearing degrees (16-wind). */
 function compass(deg, hass) {
@@ -110,7 +111,13 @@ class MateriaWeatherMetric extends ActionMixin(LitElement) {
 
   _subscribeForecast() {
     const entity = this.config?.entity;
+    // After the last retry, a new state of the weather entity starts again.
+    if (this._fcGaveUp && this._fcGaveUp !== `${this.hass?.states[entity]?.state}`) {
+      this._forecastRetryCount = 0;
+      this._fcEntity = undefined;
+    }
     if (!this.hass || !entity || this._fcEntity === entity) return;
+    this._fcGaveUp = null;
     this._unsubForecast();
     this._fcEntity = entity;
     this._forecast = null;
@@ -131,7 +138,11 @@ class MateriaWeatherMetric extends ActionMixin(LitElement) {
     if (this._fcUnsub !== promise) return;
     this._fcUnsub = null;
     this._fcEntity = this.config?.entity;
-    if (!this.isConnected || (this._forecastRetryCount || 0) >= 2) return;
+    if (!this.isConnected) return;
+    if ((this._forecastRetryCount || 0) >= 2) {
+      this._fcGaveUp = `${this.hass?.states[this._fcEntity]?.state}`;
+      return;
+    }
     this._forecastRetryCount = (this._forecastRetryCount || 0) + 1;
     clearTimeout(this._forecastRetryTimer);
     this._forecastRetryTimer = setTimeout(() => {
@@ -365,8 +376,7 @@ class MateriaWeatherMetric extends ActionMixin(LitElement) {
     // (Pixel style) rather than hugging it.
     const start = -135;
     const end = start + 270 * frac;
-    const locale = this.hass?.locale?.language || navigator.language || "en";
-    const value = unit === "hPa" ? Math.round(p).toLocaleString(locale) : p;
+    const value = unit === "hPa" ? formatNumber(Math.round(p), this.hass) : p;
     return html`
       <div class="shape-tile">
         <svg class="shape" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
@@ -477,7 +487,7 @@ class MateriaWeatherMetric extends ActionMixin(LitElement) {
     const setting = sunEntity.attributes?.next_setting;
     if (!rising || !setting) return nothing;
     const locale = this.hass?.locale?.language || navigator.language || "en";
-    const fmt = (iso) => new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+    const fmt = (iso) => new Date(iso).toLocaleTimeString(locale, clockOptions(this.hass, { hour: "numeric", minute: "2-digit" }));
     // Local time-of-day in hours — next_* events carry (≈) today's times.
     const hourOf = (d) => d.getHours() + d.getMinutes() / 60;
     const riseH = hourOf(new Date(rising));

@@ -5,6 +5,7 @@ import { OptimisticMixin } from "../../utils/optimistic.js";
 import { styles } from "./styles.js";
 import "../../primitives/slider.js";
 import { loadEditors } from "../../utils/load-editors.js";
+import { formatNumber } from "../../utils/locale.js";
 
 /**
  * Generic level row (materia-level): a label, the current reading, and an M3
@@ -203,7 +204,7 @@ class MateriaLevel extends OptimisticMixin(DisabledMixin(ActionMixin(LitElement)
     // exactly the precision its own step implies.
     const dp = scale.factor === 1 ? decimalsOf(scale.step) : 0;
     const rounded = Number(shown.toFixed(dp));
-    return rounded.toLocaleString(this.hass?.locale?.language || "en", {
+    return formatNumber(rounded, this.hass, {
       minimumFractionDigits: dp,
       maximumFractionDigits: dp,
     });

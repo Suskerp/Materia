@@ -11,6 +11,7 @@ import { PressController } from "../../utils/press.js";
 import "./dial.js";
 import { refusedCard, sectionPanel } from "./section-cards.js";
 import { roommindRoom, isHeld, nextChange, overrideMessage } from "./roommind.js";
+import { clockOptions } from "../../utils/locale.js";
 
 /**
  * Climate surface — its dial as hero with the mode group as a
@@ -171,7 +172,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
     const lang = this.hass?.locale?.language || this.hass?.language;
     const d = new Date(ms);
     const sameDay = d.toDateString() === new Date().toDateString();
-    return d.toLocaleString(lang, sameDay ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", hour: "2-digit", minute: "2-digit" });
+    return d.toLocaleString(lang, clockOptions(this.hass, { ...(!sameDay && { weekday: "short" }), hour: "2-digit", minute: "2-digit" }));
   }
 
   _holdSegment() {

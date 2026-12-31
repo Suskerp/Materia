@@ -20,6 +20,7 @@ import { energyFlow } from "../../utils/energy-flow.js";
 import { autoUnit } from "../../utils/units.js";
 import { warmArt } from "../../utils/art-palette.js";
 import { evalCustomStyles, applyCustomStyles } from "../../utils/custom-styles.js";
+import { formatNumber, timeAgo } from "../../utils/locale.js";
 
 /* ------------------------------------------------------------------ */
 /*  Domain configuration map                                          */
@@ -300,10 +301,10 @@ export class MateriaCard extends ActionMixin(LitElement) {
   _energyValue(grid) {
     const { factor, unit, small } = autoUnit(grid, "W");
     const digits = small || !grid ? 0 : 1;
-    const power = `${new Intl.NumberFormat(this.hass.locale?.language || this.hass.language, {
+    const power = `${formatNumber(Math.abs(grid) * factor, this.hass, {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
-    }).format(Math.abs(grid) * factor)} ${unit}`;
+    })} ${unit}`;
     return t(grid > 0 ? "energy_from_grid" : grid < 0 ? "energy_to_grid" : "energy_grid_zero", this.hass, { power });
   }
 
@@ -334,14 +335,7 @@ export class MateriaCard extends ActionMixin(LitElement) {
   _relativeLastChanged() {
     const stateObj = this._stateObj;
     if (!stateObj?.last_changed) return "";
-    const delta = (Date.now() - new Date(stateObj.last_changed)) / 1000;
-    if (delta < 60) return "just now";
-    const mins = Math.floor(delta / 60);
-    if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"} ago`;
-    const hours = Math.floor(delta / 3600);
-    if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
-    const days = Math.floor(delta / 86400);
-    return `${days} day${days === 1 ? "" : "s"} ago`;
+    return timeAgo(stateObj.last_changed, this.hass);
   }
 
   _baseStateDisplay() {
@@ -394,15 +388,14 @@ export class MateriaCard extends ActionMixin(LitElement) {
       return map[stateObj.state] || this._capitalize(stateObj.state);
     }
 
-    // Default: numeric states get rounded to 2 decimals + unit; otherwise
-    // show the localized/formatted state text.
+    // A number without a unit: at most 2 decimals. Home Assistant formats the
+    // rest, with the unit, the precision and the number format of the user.
     const raw = stateObj.state;
     const num = Number(raw);
-    if (raw !== "" && raw != null && !Number.isNaN(num)) {
-      const rounded = Math.round(num * 100) / 100;
-      const unit = stateObj.attributes?.unit_of_measurement;
-      if (unit) return unit === "%" ? `${rounded}%` : `${rounded} ${unit}`;
-      return `${rounded}`;
+    const unit = stateObj.attributes?.unit_of_measurement;
+    if (raw !== "" && raw != null && !Number.isNaN(num) && !(unit && this.hass.formatEntityState)) {
+      const shown = formatNumber(num, this.hass, { maximumFractionDigits: 2, useGrouping: false });
+      return unit ? `${shown} ${unit}` : shown;
     }
     // Prefer HA's localized formatting (handles device-class states, enums,
     // translations); fall back to a tidy capitalized label with no underscores.

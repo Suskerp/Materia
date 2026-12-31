@@ -8,6 +8,7 @@
  */
 import { html, nothing } from "lit";
 import { settingsSchema } from "./targets.js";
+import { formatNumber } from "../../utils/locale.js";
 
 const SLIDERS = new Set(["brightness_pct", "percentage", "color_temp_kelvin"]);
 const STEPPED = new Set(["temperature", "target_temp_low", "target_temp_high", "humidity", "value"]);
@@ -16,7 +17,7 @@ const round = (value, step) => {
   const decimals = String(step).split(".")[1]?.length || 0;
   return Number((Math.round(value / step) * step).toFixed(decimals));
 };
-const fmt = (value, hass) => (value == null || value === "" ? "–" : Number(value).toLocaleString(hass?.locale?.language || undefined));
+const fmt = (value, hass) => (value == null || value === "" ? "–" : formatNumber(Number(value), hass));
 
 /** Quick picks under a lone temperature: four common targets inside the device's range. */
 export function quickTemperatures(member, min, max, unit) {

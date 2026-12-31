@@ -7,6 +7,7 @@ import { autoUnit } from "../../utils/units.js";
 import { PressController } from "../../utils/press.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
+import { formatNumber } from "../../utils/locale.js";
 
 /* DEFAULT BAR COLOURS, one per row, cycling.
    A single role for every row was a real defect and not a cosmetic one: this
@@ -235,8 +236,7 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
     const { factor, small } = this._scaled(row);
     const shown = row.value * factor;
     const digits = small ? 0 : Number.isFinite(dp) ? dp : this._autoPrecision(shown);
-    const locale = this.hass?.locale?.language || "en";
-    return shown.toLocaleString(locale, {
+    return formatNumber(shown, this.hass, {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     });

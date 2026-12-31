@@ -5,6 +5,7 @@ import { readAlerts, visibleAlerts } from "../../utils/weather-alerts.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
+import { clockOptions } from "../../utils/locale.js";
 
 /**
  * materia-alerts — weather warnings, read from an entity's `warnings`
@@ -79,7 +80,7 @@ class MateriaAlerts extends ActionMixin(LitElement) {
     const today = new Date().toDateString();
     const fmt = (ms) => {
       const d = new Date(ms);
-      const time = d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
+      const time = d.toLocaleTimeString(lang, clockOptions(this.hass, { hour: "2-digit", minute: "2-digit" }));
       if (d.toDateString() === today) return time;
       return `${d.toLocaleDateString(lang, { weekday: "short" })} ${time}`;
     };

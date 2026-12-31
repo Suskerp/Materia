@@ -7,6 +7,7 @@ import { actionSummary, addPresetOffset, clearDatetimeData, helperIsSet, helperM
 import "../../elements/button-group/index.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
+import { clockOptions } from "../../utils/locale.js";
 
 /**
  * Schedule picker (materia-schedule) — design doc 7a and 7b as ONE card.
@@ -1319,10 +1320,10 @@ class MateriaSchedule extends ActionMixin(LitElement) {
   }
 
   _formatMoment(when, { hasDate = true, hasTime = true } = {}) {
-    return new Intl.DateTimeFormat(this._lang, {
+    return new Intl.DateTimeFormat(this._lang, clockOptions(this.hass, {
       ...(hasDate ? { weekday: "short", day: "numeric", month: "short" } : {}),
       ...(hasTime ? { hour: "2-digit", minute: "2-digit" } : {}),
-    }).format(when);
+    })).format(when);
   }
 
   _openDatetime() {
@@ -1672,7 +1673,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
     if (!raw) return stateObj.state === "on" ? t("sched_enabled", this.hass) : t("e_disabled", this.hass);
     const date = new Date(raw);
     if (Number.isNaN(date.getTime())) return String(raw);
-    return new Intl.DateTimeFormat(this._lang, { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(date);
+    return new Intl.DateTimeFormat(this._lang, clockOptions(this.hass, { weekday: "short", hour: "2-digit", minute: "2-digit" })).format(date);
   }
 
   async _toggleScheduleRow(entries, enabled) {
@@ -2091,13 +2092,13 @@ class MateriaSchedule extends ActionMixin(LitElement) {
       value: this._actionKey(item),
       label: item.label || this._actionName(this._actionKey(item)),
     }));
-    const dateTime = (value) => new Intl.DateTimeFormat(this._lang, {
+    const dateTime = (value) => new Intl.DateTimeFormat(this._lang, clockOptions(this.hass, {
       weekday: "short",
       day: "numeric",
       month: "short",
       hour: "2-digit",
       minute: "2-digit",
-    }).format(value);
+    })).format(value);
 
     return html`<div class="single-schedule">
       ${this._isMoment ? this._renderQuickChips() : nothing}

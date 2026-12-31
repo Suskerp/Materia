@@ -10,6 +10,7 @@ import { rampStep } from "../../utils/ramp.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
+import { clockOptions, formatNumber } from "../../utils/locale.js";
 
 // Severity/temperature scale — same harmonizable tokens as the weather metrics.
 const SCALE = {
@@ -520,21 +521,19 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
    *  used: at most one decimal, trailing zeros dropped by the formatter.
    *  `precision` pins it when an author wants more or fewer. */
   _fmtNum(n) {
-    const locale = this.hass?.locale?.language || "en";
     const p = this._num(this.config.precision);
     if (p != null) {
       const dp = Math.max(0, Math.min(6, Math.round(p)));
-      return n.toLocaleString(locale, { minimumFractionDigits: dp, maximumFractionDigits: dp });
+      return formatNumber(n, this.hass, { minimumFractionDigits: dp, maximumFractionDigits: dp });
     }
-    return (Math.round(n * 10) / 10).toLocaleString(locale);
+    return formatNumber(Math.round(n * 10) / 10, this.hass);
   }
 
   /** The unit to write `n` in, and how: the entity's own, or with `auto_unit`
    *  the one that fits the size of the number. */
   _scaled(n) {
     const scaled = autoUnit(this.config.auto_unit && n, this._unit);
-    const locale = this.hass?.locale?.language || "en";
-    const fmt = (v) => (scaled.small ? Math.round(v * scaled.factor).toLocaleString(locale) : this._fmtNum(v * scaled.factor));
+    const fmt = (v) => (scaled.small ? formatNumber(Math.round(v * scaled.factor), this.hass) : this._fmtNum(v * scaled.factor));
     return { ...scaled, fmt };
   }
 
@@ -952,14 +951,14 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const expected = state == null ? this._fmtState() : day.fmt(state);
     const reading = sum == null ? expected : `${day.fmt(sum)} / ${expected}`;
     const locale = this.hass?.locale?.language || "en";
-    const clock = (ms) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+    const clock = (ms) => new Date(ms).toLocaleTimeString(locale, clockOptions(this.hass, { hour: "2-digit", minute: "2-digit" }));
     const height = (v) => (top > 0 ? Math.max(0, (v / top) * 100) : 0);
     const facts = this._configuredMetrics().slice(0, 3);
     // An hour is a fraction of the day: 0.13 at the tile's one decimal says 0.1.
     const hourUnit = (b) => this._scaled(Math.max(b.v, b.actual ?? 0));
     const hourText = (b) => {
       const { factor, small } = hourUnit(b);
-      const fine = (n) => (n * factor).toLocaleString(locale, { maximumFractionDigits: small ? 0 : 2 });
+      const fine = (n) => formatNumber(n * factor, this.hass, { maximumFractionDigits: small ? 0 : 2 });
       return b.actual == null ? fine(b.v) : `${fine(b.actual)} / ${fine(b.v)}`;
     };
     // A tapped bar takes over the reading and lets go by itself, as in `detail`.
@@ -993,7 +992,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
               </div>
               ${axis
                 ? html`<div class="axis-labels values" aria-hidden="true">
-                    ${axis.values.map((n) => html`<span>${n.toLocaleString(locale, n ? { minimumFractionDigits: axis.digits, maximumFractionDigits: axis.digits } : {})}</span>`)}
+                    ${axis.values.map((n) => html`<span>${formatNumber(n, this.hass, n ? { minimumFractionDigits: axis.digits, maximumFractionDigits: axis.digits } : {})}</span>`)}
                   </div>`
                 : nothing}
               ${this.config.show_x_axis === false
@@ -1028,7 +1027,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const locale = this.hass?.locale?.language || navigator.language || "en";
     const { factor, unit, small } = this._scaled(v);
     const shown = v * factor;
-    const display = (small ? Math.round(shown) : Math.round(shown * 10) / 10).toLocaleString(locale);
+    const display = formatNumber(small ? Math.round(shown) : Math.round(shown * 10) / 10, this.hass);
     return html`
       <div class="rect-tile left">
         ${this._header("mdi:lightning-bolt")}
@@ -1472,11 +1471,11 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const date = new Date(changed);
     const locale = this.hass?.locale?.language || globalThis.navigator?.language || "en";
     return {
-      history_changed: new Intl.DateTimeFormat(locale, {
+      history_changed: new Intl.DateTimeFormat(locale, clockOptions(this.hass, {
         day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
-      }).format(date),
+      })).format(date),
       history_date: new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit" }).format(date),
-      history_time: new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(date),
+      history_time: new Intl.DateTimeFormat(locale, clockOptions(this.hass, { hour: "2-digit", minute: "2-digit" })).format(date),
     };
   }
 

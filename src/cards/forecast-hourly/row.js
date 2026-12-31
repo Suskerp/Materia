@@ -1,5 +1,6 @@
 import { html, svg } from "lit";
 import { coloredWeatherIcon } from "../weather-tile/icons.js";
+import { clockOptions } from "../../utils/locale.js";
 
 /** Round while treating unknown/unavailable/empty as missing (null), never 0. */
 export function numOrNull(v) {
@@ -12,14 +13,14 @@ export function numOrNull(v) {
  * Shared hourly item strip: temp, colored glyph, precipitation chance, hour.
  * Used by the standalone hourly card and the daily card's expanded detail.
  */
-export function hourlyItems(hours, { locale = "en", showPrecip = true, minPrecip = 10, moonPhase = null } = {}) {
+export function hourlyItems(hours, { hass, locale = "en", showPrecip = true, minPrecip = 10, moonPhase = null } = {}) {
   return hours.map((h) => {
     const temp = numOrNull(h.temperature);
     const precip = numOrNull(h.precipitation_probability);
     const d = new Date(h.datetime);
     const time = Number.isNaN(d.getTime())
       ? ""
-      : d.toLocaleTimeString(locale, { hour: "numeric" });
+      : d.toLocaleTimeString(locale, clockOptions(hass, { hour: "numeric" }));
     return html`
       <div class="hour">
         <span class="h-temp">${temp != null ? `${temp}°` : "—"}</span>

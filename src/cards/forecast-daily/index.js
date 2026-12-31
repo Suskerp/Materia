@@ -65,7 +65,13 @@ class MateriaForecastDaily extends ActionMixin(LitElement) {
 
   _subscribeForecast() {
     const entity = this.config?.entity;
+    // After the last retry, a new state of the weather entity starts again.
+    if (this._fcGaveUp && this._fcGaveUp !== `${this.hass?.states[entity]?.state}`) {
+      this._forecastRetryCount = 0;
+      this._fcEntity = undefined;
+    }
     if (!this.hass || !entity || this._fcEntity === entity) return;
+    this._fcGaveUp = null;
     this._unsubForecast();
     this._fcEntity = entity;
     this._forecast = null;
@@ -119,7 +125,11 @@ class MateriaForecastDaily extends ActionMixin(LitElement) {
     }
     this._fcUnsubs = null;
     this._fcEntity = this.config?.entity;
-    if (!this.isConnected || (this._forecastRetryCount || 0) >= 2) return;
+    if (!this.isConnected) return;
+    if ((this._forecastRetryCount || 0) >= 2) {
+      this._fcGaveUp = `${this.hass?.states[this._fcEntity]?.state}`;
+      return;
+    }
     this._forecastRetryCount = (this._forecastRetryCount || 0) + 1;
     clearTimeout(this._forecastRetryTimer);
     this._forecastRetryTimer = setTimeout(() => {
@@ -290,7 +300,7 @@ class MateriaForecastDaily extends ActionMixin(LitElement) {
               @pointerup=${this._onPointerUp}
               @pointercancel=${this._onPointerUp}
             >
-              ${open ? hourlyItems(hours, { locale, showPrecip, minPrecip, moonPhase: moonPhaseFrac(this.hass, this.config.moon_entity) }) : ""}
+              ${open ? hourlyItems(hours, { hass: this.hass, locale, showPrecip, minPrecip, moonPhase: moonPhaseFrac(this.hass, this.config.moon_entity) }) : ""}
             </div>
           </div>
         </div>

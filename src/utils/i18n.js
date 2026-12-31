@@ -99,6 +99,7 @@ export const STRINGS = {
   /* ---- materia-vacuum-hero ------------------------------------------- */
   vh_min_left: { en: "about {mins} min left", nl: "nog zo'n {mins} min" },
   vh_drying: { en: "Drying the mop", nl: "De mop droogt" },
+  just_now: { en: "just now", nl: "zojuist" },
   vh_last_cleaned: { en: "Last cleaned {rel} ago", nl: "Laatst gepoetst {rel} geleden" },
   vh_docked: { en: "Docked", nl: "In het dokstation" },
   unit_min: { en: "{n} min", nl: "{n} min" },

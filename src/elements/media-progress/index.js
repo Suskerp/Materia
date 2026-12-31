@@ -5,6 +5,7 @@ import { isLive, isMediaOff, mediaControls, mediaAttr } from "../../utils/media.
 import { attributeMapOf } from "../../utils/media-attributes.js";
 import { t } from "../../utils/i18n.js";
 import { loadEditors } from "../../utils/load-editors.js";
+import { OnScreenController } from "../../utils/on-screen.js";
 
 const H = 28;
 const MID = 14;
@@ -48,6 +49,9 @@ class MateriaMediaProgress extends ActionMixin(LitElement) {
   _attributeMap() {
     return attributeMapOf(this);
   }
+
+  // An update sets the position again and starts the loop when it plays.
+  _screen = new OnScreenController(this, (visible) => (visible ? this.requestUpdate() : this._stopLoop()));
 
   connectedCallback() {
     super.connectedCallback();
@@ -204,12 +208,18 @@ class MateriaMediaProgress extends ActionMixin(LitElement) {
    * hitch; direct attribute writes are cheap and leave the animation untouched.
    */
   _startLoop() {
-    if (this._raf) return;
+    if (this._raf || !this._screen.visible) return;
     const step = () => {
       this._raf = requestAnimationFrame(step);
       this._tickDom();
     };
     this._raf = requestAnimationFrame(step);
+  }
+
+  /** The text changes once a second, the loop runs on every frame. */
+  _writeTime(pos) {
+    const text = this._fmt(pos);
+    if (this._posEl && this._posEl.textContent !== text) this._posEl.textContent = text;
   }
 
   _tickDom() {
@@ -224,7 +234,7 @@ class MateriaMediaProgress extends ActionMixin(LitElement) {
     if (this._clipRect) this._clipRect.setAttribute("width", Math.max(0, playedX));
     if (this._thumbEl) this._thumbEl.setAttribute("x", playedX - 2);
     if (this._trackEl) this._trackEl.setAttribute("x1", playedX);
-    if (this._posEl) this._posEl.textContent = this._fmt(pos);
+    this._writeTime(pos);
     // Position just reached the rolling end of a live stream — freeze and let
     // CSS carry the wave alone (no more per-frame work).
     if (live) this._stopLoop();
@@ -286,7 +296,7 @@ class MateriaMediaProgress extends ActionMixin(LitElement) {
       this._thumbEl.setAttribute("x1", x);
       this._thumbEl.setAttribute("x2", x);
     }
-    if (this._posEl) this._posEl.textContent = this._fmt(pos);
+    this._writeTime(pos);
     if (live) this._stopLoop();
   }
 
