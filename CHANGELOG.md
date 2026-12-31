@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.7 — 2026-12-31
+## 0.104.0-beta.8 — 2026-12-31
 
 ### Breaking changes
 
@@ -24,6 +24,12 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Fixed in beta 8
+
+- `materia-clock` and `materia-weekly-scheduler`: the card no longer updates when an entity that it does not use changes.
+- `materia-climate-panel`: the dial measures its text only when the text or the size changes.
+- `materia-panel-host`: the example in the card picker works.
 
 ### Changed in beta 7
 
