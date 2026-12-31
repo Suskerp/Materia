@@ -1,6 +1,13 @@
 import { html, css } from "lit";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { t } from "../../utils/i18n.js";
+import "../../utils/draft-text.js";
+
+const remapOf = (rows) => {
+  const map = {};
+  for (const { from, to } of rows) if (from) map[from] = to ?? "";
+  return map;
+};
 
 class MateriaLockEditor extends SmartEditorBase {
   static styles = [
@@ -12,7 +19,7 @@ class MateriaLockEditor extends SmartEditorBase {
         gap: 6px;
         margin-top: 8px;
       }
-      .remap-row ha-textfield {
+      .remap-row materia-draft-text {
         flex: 1;
         min-width: 0;
       }
@@ -208,13 +215,21 @@ class MateriaLockEditor extends SmartEditorBase {
 
   _remapEntries() {
     const map = this._config?.state_remap || {};
-    return Object.entries(map).map(([from, to]) => ({ from, to }));
+    // A new row has no key yet, so the config cannot hold it. The rows stay
+    // here for as long as they still match the config.
+    if (!this._remap || JSON.stringify(remapOf(this._remap)) !== JSON.stringify(map)) {
+      this._remap = Object.entries(map).map(([from, to]) => ({ from, to }));
+    }
+    return this._remap;
   }
 
   _commitRemap(entries) {
-    const map = {};
-    for (const e of entries) if (e.from) map[e.from] = e.to ?? "";
-    this._commit({ ...this._config, state_remap: map });
+    this._remap = entries;
+    const map = remapOf(entries);
+    const next = { ...this._config, state_remap: map };
+    if (!Object.keys(map).length) delete next.state_remap;
+    this._commit(next);
+    this.requestUpdate();
   }
 
   _addRemap() {
@@ -253,17 +268,19 @@ class MateriaLockEditor extends SmartEditorBase {
       ${entries.map(
         (e, i) => html`
           <div class="remap-row">
-            <ha-textfield
+            <materia-draft-text
+              .hass=${this.hass}
               .label=${t("e_from_raw", this.hass)}
               .value=${e.from}
-              @change=${(ev) => this._updateRemapFrom(i, ev.target.value)}
-            ></ha-textfield>
+              @value-changed=${(ev) => { ev.stopPropagation(); this._updateRemapFrom(i, ev.detail.value); }}
+            ></materia-draft-text>
             <ha-icon class="remap-arrow" icon="mdi:arrow-right"></ha-icon>
-            <ha-textfield
+            <materia-draft-text
+              .hass=${this.hass}
               .label=${t("e_to", this.hass)}
               .value=${e.to}
-              @change=${(ev) => this._updateRemapTo(i, ev.target.value)}
-            ></ha-textfield>
+              @value-changed=${(ev) => { ev.stopPropagation(); this._updateRemapTo(i, ev.detail.value); }}
+            ></materia-draft-text>
             <ha-icon-button @click=${() => this._removeRemap(i)}>
               <ha-icon icon="mdi:delete"></ha-icon>
             </ha-icon-button>

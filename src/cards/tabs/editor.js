@@ -164,7 +164,7 @@ class MateriaTabsEditor extends SmartEditorBase {
                 <ha-icon-button @click=${() => (this._expanded = isOpen(i) ? null : { key, i })}>
                   <ha-icon icon=${isOpen(i) ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
                 </ha-icon-button>
-                <ha-icon-button @click=${() => this._removeItem(key, i)}>
+                <ha-icon-button .disabled=${key === "items" && items.length < 2} @click=${() => this._removeItem(key, i)}>
                   <ha-icon icon="mdi:delete"></ha-icon>
                 </ha-icon-button>
               </div>
@@ -228,6 +228,7 @@ class MateriaTabsEditor extends SmartEditorBase {
 
   _removeItem(key, index) {
     const items = [...(this._config[key] || [])];
+    if (key === "items" && items.length < 2) return; // the card needs one
     items.splice(index, 1);
     if (this._expanded?.key === key) this._expanded = null;
     this._commit({ ...this._config, [key]: items });

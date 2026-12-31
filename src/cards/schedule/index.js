@@ -144,15 +144,6 @@ class MateriaSchedule extends ActionMixin(LitElement) {
     return this.config.presentation === "manager-editor";
   }
 
-  /** Design 7b: the page-level summary. Not a picker at all — it shows what is
-   *  set and offers the three things you actually want from a glance: skip the
-   *  next run, open an existing schedule, or add another. The picker itself lives
-   *  behind `add_action`, which is why this stays a presentation of the same card
-   *  rather than a second card: same config surface, same wiring seam. */
-  get _isSummary() {
-    return this.config.presentation === "summary";
-  }
-
   /** Parent-facing Scheduler frontend. Technical entity IDs and service names
    *  are declared once in card config; the runtime only exposes friendly
    *  devices, actions and schedules. */
@@ -382,11 +373,6 @@ class MateriaSchedule extends ActionMixin(LitElement) {
     super.updated?.(changed);
     if (changed.has("hass") && this.hass) {
       this._resolveField("pending", "_resolvedPending");
-      this._resolveField("next_label", "_resolvedNextLabel");
-      this._resolveField("next_sub", "_resolvedNextSub");
-      (this.config.schedules || []).forEach((sc, i) => {
-        if (sc.label != null) this._resolveTemplateValue(`schedLabel${i}`, sc.label);
-      });
       // Mirror the live entity while the user isn't mid-edit. _dirty flips true
       // the moment they touch a time or a weekday and only clears on commit or
       // dismiss — open ("sheet" presentation never closes) is not a reliable
@@ -1873,7 +1859,6 @@ class MateriaSchedule extends ActionMixin(LitElement) {
 
     if (this._isManager && !this._open && !this._isManagerEditor) return this._isMoment ? this._renderMomentStrip() : this._renderManager();
     if (this._isDatetime && !this._open) return this._renderMomentStrip();
-    if (this._isSummary) return this._renderSummary();
 
     if (!this._open && !this._isSheet) {
       return html`<ha-card><div class="sheet">${this._renderStrip()}</div></ha-card>`;
@@ -2038,75 +2023,6 @@ class MateriaSchedule extends ActionMixin(LitElement) {
           ${this._isWired
             ? nothing
             : html`<div class="mock">${t("sched_mocked_note", this.hass)}</div>`}
-        </div>
-      </ha-card>
-    `;
-  }
-
-  _renderSummary() {
-    const next = this._tpl("next_label", "_resolvedNextLabel");
-    const sub = this._tpl("next_sub", "_resolvedNextSub");
-    // MULTIPLE SCHEDULES: an entry whose label renders EMPTY is an unused slot and
-    // is dropped, so the dashboard can declare a fixed set of slots and the row
-    // grows and shrinks with what is actually scheduled.
-    //
-    // Fixed slots rather than a discovered list on purpose: discovery means
-    // iterating a whole domain in a template, and HA rate-limits those to about
-    // once a minute — the exact reason a new schedule did not appear until the
-    // page was refreshed. Naming slots makes every read a specific-entity read.
-    const rows = (this.config.schedules || []).filter((sc, i) => {
-      if (sc.label == null) return true;
-      const v = this._isTemplate(sc.label) ? this._tplResults?.[`schedLabel${i}`] : sc.label;
-      return String(v ?? "").trim().length > 0;
-    });
-
-    return html`
-      <ha-card>
-        <div class="summary">
-          ${next
-            ? html`<div class="strip armed">
-                <div class="glyph"><ha-icon icon=${this.config.next_icon ?? "m3o:alarm"}></ha-icon></div>
-                <div class="text">
-                  <span class="head">${next}</span>
-                  ${sub ? html`<span class="sub">${sub}</span>` : nothing}
-                </div>
-                ${this.config.skip_action
-                  ? html`<button
-                      class="strip-cancel"
-                      @click=${() => this._handleAction(this.config.skip_action)}
-                    >${this.config.skip_label ?? t("sched_skip", this.hass)}</button>`
-                  : nothing}
-              </div>`
-            : nothing}
-
-          ${rows.length || this.config.add_action
-            ? html`<div class="rows">
-                ${rows.map((sc) => {
-                  const i = (this.config.schedules || []).indexOf(sc);
-                  return html`<button
-                    class="row-item"
-                    @click=${() => sc.tap_action && this._handleAction(sc.tap_action)}
-                  >
-                    <ha-icon .icon=${sc.icon ?? "m3o:event-repeat"}></ha-icon>
-                    <span>${this._isTemplate(sc.label)
-                      ? (this._tplResults?.[`schedLabel${i}`] ?? "")
-                      : sc.label}</span>
-                  </button>`;
-                })}
-                ${this.config.add_action
-                  ? html`<button
-                      class="row-add"
-                      aria-label=${this.config.add_label ?? t("sched_add", this.hass)}
-                      @click=${() => this._handleAction(this.config.add_action)}
-                    >
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor"
-                          stroke-width="2.2" stroke-linecap="round" />
-                      </svg>
-                    </button>`
-                  : nothing}
-              </div>`
-            : nothing}
         </div>
       </ha-card>
     `;

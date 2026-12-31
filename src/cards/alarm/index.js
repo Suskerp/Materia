@@ -962,9 +962,9 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
   /** The configured-or-discovered zone list, before any hass resolution. Split
    *  out so the survey and the getter walk exactly the same set. */
   _zoneConfigs() {
-    const explicit = Array.isArray(this.config.zones) ? this.config.zones : null;
-    const list = explicit && explicit.length ? explicit : this._discoverZones();
-    return list.filter((z) => z && z.entity);
+    // A row without an entity, as the editor adds it, does not count.
+    const explicit = Array.isArray(this.config.zones) ? this.config.zones.filter((z) => z?.entity) : [];
+    return explicit.length ? explicit : this._discoverZones().filter((z) => z?.entity);
   }
 
   /** Zone auto-discovery. Forty-seven hand-written zone entries is not a

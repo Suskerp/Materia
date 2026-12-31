@@ -8,11 +8,22 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.5 — 2026-12-31
+## 0.104.0-beta.6 — 2026-12-31
 
 ### Breaking changes
 
-None.
+- `materia-schedule`: `presentation: summary` is removed. Use `presentation: manager`, which finds the schedules by itself.
+- `materia-weather-tile`: the options that move or resize parts of the tile are removed. The tile uses its default layout. The removed options are:
+  - `icon_size`
+  - `text_size`
+  - `minmax_size`
+  - `temp_x`
+  - `temp_y`
+  - `icon_x`
+  - `icon_y`
+  - `width`
+  - `height`
+  - `pill_scale`
 
 ### Added
 
@@ -20,6 +31,8 @@ None.
 - `materia-bars`: a row with only a `heading` starts a new group, with a line and the heading above it. It accepts a template. All groups share one scale.
 - `materia-bars`: with `ramp_unit: value`, the limits of `ramp` are readings, for example 5 kWh. By default they are percentages of the scale.
 - `materia-card`: `variant: energy` shows what powers your home, and how much power comes from the grid or goes to it. Select your power sensors, and the card makes its own content.
+- `materia-weather-tile`: the visual editor has fields for `tilt` and `mirror`.
+- `materia-glance-tile`: `accent` accepts a template.
 
 ### Fixed
 
@@ -30,6 +43,20 @@ None.
 - `materia-tabs`: when you open a tab in the visual editor, the preview shows that tab.
 - `materia-weather-glance`: the icon, the text and the arrow line up with the other cards.
 - `materia-glance-tile` `binary` and `vacuum`: an active tile uses the device color with its matching text color. Before, the shape in the corner was almost invisible in a light theme.
+- Visual editors: text fields that Home Assistant no longer showed are visible again. These are the fields for:
+  - the custom color
+  - the state texts of `materia-lock`
+  - the panel ID
+  - the states of a menu color
+- `materia-lock`: the + button in the visual editor adds a row for a state text.
+- `materia-alarm`: a new, empty zone in the visual editor no longer hides the zones that the card found.
+- `materia-tabs`, `materia-cards` and `materia-switcher`: you can no longer delete the last item in the visual editor. The card needs one.
+- `materia-split-button`: templates work for:
+  - `color`
+  - `color_on`
+  - the icons of the menu
+- `materia-weather-tile`: templates work for `icon`.
+- `materia-media-progress`: the total time is correct after the next track starts, and the animation stops when you pause.
 
 ## 0.103.0 — 2026-12-31
 

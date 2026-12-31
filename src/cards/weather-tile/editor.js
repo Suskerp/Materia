@@ -1,5 +1,8 @@
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 
+/** The words an older config can hold. */
+const TILT_WORDS = { right: -45, left: 45, none: 0 };
+
 class MateriaWeatherTileEditor extends SmartEditorBase {
   /* Switches and sliders must be seeded with the card's own defaults, or a key
      absent from config arrives as `undefined`, ha-form draws it as off/0, and
@@ -7,27 +10,11 @@ class MateriaWeatherTileEditor extends SmartEditorBase {
   _formData() {
     // show_minmax is a plain truthy check in the card, so a card without the
     // key hides the range — even though getStubConfig hands new cards `true`.
-    return { show_minmax: false, size: 10, ...this._config };
+    const data = { show_minmax: false, size: 10, mirror: false, tilt: -45, ...this._config };
+    if (typeof data.tilt !== "number") data.tilt = TILT_WORDS[data.tilt] ?? -45;
+    return data;
   }
 
-  /* NO POSITION OR SHAPE FIELDS, deliberately.
-
-     This card briefly exposed temp_x/temp_y/icon_x/icon_y, text_size,
-     icon_size, minmax_size, tilt, pill_scale, width, height and mirror as
-     editable options, to hand-tune the layout against the tilted pill. That
-     tuning is done and its result is now the card's defaults — a weather tile
-     should look right out of the box, not ask its owner to nudge glyphs
-     around or reason about how a rotated stadium clips.
-
-     The shape ones especially: they interact. `width` above 100 defeats the
-     centring, and `pill_scale` above 88 pushes the tilted pill past the box's
-     height onto neighbouring cards. Both are one-way traps for anyone poking
-     at a slider, so neither is offered.
-
-     Every key still WORKS in YAML for anyone re-shaping the pill on purpose;
-     they are simply not advertised, the same way materia-lock keeps
-     shape_style without offering a picker. See index.js for why each default
-     is the number it is. */
   get _sections() {
     return [
       {
@@ -60,6 +47,8 @@ class MateriaWeatherTileEditor extends SmartEditorBase {
         icon: "mdi:palette-outline",
         fields: [
           { name: "size", label: "e_size_10_fill", selector: { number: { min: 1, max: 10, step: 1, mode: "slider" } } },
+          { name: "tilt", label: "e_tilt", selector: { number: { min: -45, max: 45, step: 5, mode: "slider", unit_of_measurement: "°" } } },
+          { name: "mirror", label: "e_mirror_tilt", selector: { boolean: {} } },
           { name: "color", label: "e_background", color: true, template: true, selector: { text: {} } },
           { name: "color_on", label: "e_text_temper", color: true, template: true, selector: { text: {} } },
           { name: "minmax_color", label: "e_min_max_color", color: true, template: true, selector: { text: {} } },

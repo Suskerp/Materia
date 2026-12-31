@@ -289,8 +289,6 @@ export const STRINGS = {
   sched_clear: { en: "Clear", nl: "Wissen" },
   sched_scheduled: { en: "Scheduled", nl: "Ingepland" },
   sched_pending_sub: { en: "Pick again to move it, or clear it.", nl: "Kies opnieuw om het te verplaatsen, of wis het." },
-  sched_skip: { en: "Skip", nl: "Overslaan" },
-  sched_add: { en: "Add a schedule", nl: "Een planning toevoegen" },
   sched_add_short: { en: "Add", nl: "Toevoegen" },
   sched_manager_sub: { en: "Choose a schedule to change it", nl: "Kies een planning om ze aan te passen" },
   sched_choose_device: { en: "Choose a device", nl: "Kies een toestel" },

@@ -14,6 +14,7 @@ class MateriaWeatherTile extends ActionMixin(LitElement) {
     _resolvedColor: { state: true },
     _resolvedColorOn: { state: true },
     _resolvedMinmaxColor: { state: true },
+    _resolvedIcon: { state: true },
     _forecast: { state: true },
   };
 
@@ -42,6 +43,7 @@ class MateriaWeatherTile extends ActionMixin(LitElement) {
       this._resolveField("color", "_resolvedColor");
       this._resolveField("color_on", "_resolvedColorOn");
       this._resolveField("minmax_color", "_resolvedMinmaxColor");
+      this._resolveField("icon", "_resolvedIcon");
       this._subscribeForecast();
     }
   }
@@ -156,58 +158,22 @@ class MateriaWeatherTile extends ActionMixin(LitElement) {
     // to the pill's corners; with the content centred there is nothing left
     // to mirror but the shape itself.
     if (this.config.mirror) tiltDeg = -tiltDeg;
-    // EVERY number below is manual and unclamped on purpose. Auto-fitting the
-    // content to the tilted pill was tried repeatedly and kept being wrong in
-    // one direction or another, so the card now just does what it is told:
-    // place each piece where the config says, at the size the config says,
-    // and let the pill be whatever shape the config says. Nothing here
-    // second-guesses those values or quietly nudges them to fit.
-    //
-    // All offsets are cqi — 1% of the TILE'S OWN WIDTH — for both axes, so x
-    // and y move by the same amount per unit and neither drifts when the
-    // tile's aspect ratio changes. (Mixing % of height with cqi is what
-    // broke every previous attempt.) 0,0 is dead centre.
-    const iconSize = this.config.icon_size ?? (showMinmax ? 34 : 36);
-    const textSize = this.config.text_size ?? (showMinmax ? 26 : 30);
-    const minmaxSize = this.config.minmax_size ?? 5.5;
-    // The x offsets lean the pair along the pill's own tilt — temperature
-    // up-and-right, glyph down-and-left — which is where the tilted stadium
-    // is actually widest, so both sit in the fat part of the shape instead
-    // of near the narrowing ends. Hand-tuned on a real tile; these two
-    // numbers are the whole reason the layout finally reads straight.
-    const tempX = this.config.temp_x ?? 5;
-    const tempY = this.config.temp_y ?? -18;
-    const iconX = this.config.icon_x ?? -5;
-    const iconY = this.config.icon_y ?? 18;
-    // 100, not the old 115: the tile must not spill out of its own card. At
-    // 115 the box was wider than its parent, which silently defeated the
-    // centring (see the note in styles.js) and pushed the pill's right edge
-    // to ~105% of the cell.
-    const width = this.config.width ?? 100;
-    const ratio = (this.config.height ?? 85) / 100;
-    // 88 is the largest scale that keeps the TILTED pill inside the box on
-    // both axes. A 45deg-tilted stadium's screen bounding box is
-    // (long - short)·cos45 + short, so at 100x85 it measures 95.6 before
-    // scaling; the box's own height (85) is the binding limit, and
-    // 95.6 × 0.88 = 84.1 clears it. Raising this spills over the neighbours
-    // again — 0.95 already measures 90.8 against a box only 85 tall.
-    const pillScale = (this.config.pill_scale ?? 88) / 100;
+    // Sizes and offsets are cqi: 1% of the tile's own width, on both axes.
+    // 0,0 is the center.
+    const iconSize = showMinmax ? 34 : 36;
+    const textSize = showMinmax ? 26 : 30;
     // Global size 1–10 caps the tile width (10 = fill the cell). Everything
     // else is in container-query units, so the whole tile scales with it.
     const sizes = ["120px", "150px", "185px", "225px", "270px", "320px", "380px", "460px", "560px", "none"];
     const size = Math.min(10, Math.max(1, this.config.size ?? 10));
     const style =
       `--wt-size:${sizes[size - 1]};` +
-      `--wt-tilt:${tiltDeg}deg;--wt-pill-scale:${pillScale};` +
-      `--wt-icon-size:${iconSize}cqi;--wt-temp-size:${textSize}cqi;--wt-minmax-size:${minmaxSize}cqi;` +
-      `--wt-width:${width}%;--wt-ratio:${ratio};` +
-      `--wt-temp-x:${tempX}cqi;--wt-temp-y:${tempY}cqi;` +
-      `--wt-icon-x:${iconX}cqi;--wt-icon-y:${iconY}cqi;` +
+      `--wt-tilt:${tiltDeg}deg;--wt-icon-size:${iconSize}cqi;--wt-temp-size:${textSize}cqi;` +
       `${bg ? `--wt-bg:${bg};` : ""}${fg ? `--wt-fg:${fg};` : ""}` +
       `${mm ? `--wt-minmax:${mm};--wt-minmax-opacity:1;` : ""}`;
 
     // Colored Pixel-style glyph unless an explicit icon is configured.
-    const customIcon = this.config.icon;
+    const customIcon = this._isTemplate(this.config.icon) ? this._resolvedIcon : this.config.icon;
 
     return html`
       <ha-card>

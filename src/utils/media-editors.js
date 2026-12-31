@@ -69,6 +69,8 @@ class MateriaItemListEditor extends LitElement {
     addLabel: { type: String },
     /** the items are chosen elsewhere: no add or delete here */
     fixed: { type: Boolean },
+    /** the card needs at least this many items */
+    min: { type: Number },
     _expanded: { state: true },
   };
 
@@ -138,6 +140,7 @@ class MateriaItemListEditor extends LitElement {
 
   _remove(i) {
     const items = [...this._items];
+    if (items.length <= (this.min ?? 0)) return;
     items.splice(i, 1);
     if (this._expanded === i) this._expanded = null;
     this._write(items);
@@ -182,7 +185,7 @@ class MateriaItemListEditor extends LitElement {
               <ha-icon-button @click=${() => (this._expanded = this._expanded === i ? null : i)}>
                 <ha-icon icon=${this._expanded === i ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
               </ha-icon-button>
-              ${this.fixed ? nothing : html`<ha-icon-button @click=${() => this._remove(i)}><ha-icon icon="mdi:delete"></ha-icon></ha-icon-button>`}
+              ${this.fixed ? nothing : html`<ha-icon-button .disabled=${items.length <= (this.min ?? 0)} @click=${() => this._remove(i)}><ha-icon icon="mdi:delete"></ha-icon></ha-icon-button>`}
             </div>
             ${this._expanded === i
               ? html`<div class="item-body">

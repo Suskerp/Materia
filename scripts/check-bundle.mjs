@@ -60,7 +60,8 @@ const limits = {
   // Colour picker with translated names and text colour pairs, colour steps for bars: +8.5 KB / +2.5 KB gzip (last 358_000 / 85_500).
   // 0.101.0: their fields: +1 KB (last 366_500).
   // 0.104.0: their fields: +4.5 KB / +1.5 KB gzip (last 367_500 / 88_000).
-  editors: { size: 372_500, gzipSize: 89_500 },
+  // 0.104.0: text fields on ha-selector, with a draft: +2 KB / +0.5 KB gzip (last 372_500 / 89_500).
+  editors: { size: 374_500, gzipSize: 90_000 },
 };
 
 const files = (await readdir(dist)).filter((name) => /^materia(-.+)?\.js$/.test(name)).sort();

@@ -513,7 +513,7 @@ A large, tilted weather tile, in the style of the Google Pixel weather widget. I
 - the minimum and maximum of today, in small text (optional)
 - a **colored** icon for the condition
 
-The tile uses the [Material 3 **pill** shape](https://m3.material.io/styles/shape). Its default background color is the same as that of `materia-clock`, so the two match. The icons use the `--md-sys-cust-color-weather-*` colors (see [Custom Colors](#custom-colors)). The layout itself is fixed, except for `mirror`.
+The tile uses the [Material 3 **pill** shape](https://m3.material.io/styles/shape). Its default background color is the same as that of `materia-clock`, so the two match. The icons use the `--md-sys-cust-color-weather-*` colors (see [Custom Colors](#custom-colors)). You can change the size and the tilt. The rest of the layout is fixed.
 
 ```yaml
 type: custom:materia-weather-tile
@@ -526,10 +526,12 @@ show_minmax: true
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Weather entity ID |
 | `temperature_entity` | string | | Temperature sensor (overrides the weather entity's temperature attribute) |
-| `show_minmax` | boolean | `true` | Show the minimum and maximum of today. They come from `high_entity` and `low_entity`, or from the daily forecast of the weather entity |
+| `show_minmax` | boolean | `false` | Show the minimum and maximum of today. They come from `high_entity` and `low_entity`, or from the daily forecast of the weather entity |
 | `high_entity` | string | | Your own sensor for the maximum |
 | `low_entity` | string | | Your own sensor for the minimum |
-| `mirror` | boolean | `false` | Mirror the layout (temperature left, icon right) |
+| `size` | number | `10` | Largest width, from `1` to `10`. `10` fills the column |
+| `tilt` | number | `-45` | Angle of the pill in degrees, from `-45` to `45` |
+| `mirror` | boolean | `false` | Tilt the pill the other way |
 | `icon` | string | colored icon | A Home Assistant icon in one color, instead of the colored icon. *Templatable* |
 | `color` | string | `surface-container-high` | Tile background. *Color picker / templatable* |
 | `color_on` | string | `primary` | Temperature / text color. *Color picker / templatable* |
@@ -1150,7 +1152,7 @@ battery_entity: sensor.roborock_qrevo_battery
 | `days` / `aggregate` | number / string | 7 / `delta` | `detail`: the number of bars from the recorded history, and how each day is calculated |
 | `headline` / `caption` / `footer` | string (templatable) | | Your own text for `progress_summary`. Supports `{value}`, `{min}`, `{max}`, `{unit}`, `{percent}` |
 | `footer_icon` | string | `m3of:trending-up` | `progress_summary` footer icon |
-| `accent` / `color` / `color_on` | string | | Colors |
+| `accent` / `color` / `color_on` | string | | Colors. *Color picker / templatable* |
 | `tap_action` | object | more-info | Tap |
 
 ---
@@ -1548,7 +1550,7 @@ options:
 | `label` | string | | Label of the first button. *Templatable* |
 | `icon` | string | | Icon of the first button. *Templatable* |
 | `tap_action` | object | `{ action: "more-info" }` | Action of the first button |
-| `options` | array | | Menu items `{ icon, label, tap_action }` |
+| `options` | array | | Menu items `{ icon, label, tap_action }`. `icon` is *templatable* |
 | `variant` | string | `tonal` | `filled` · `tonal` · `elevated` · `outlined` |
 | `size` | string | `s` | `xs` · `s` · `m` · `l` · `xl` |
 | `menu_position` | string | `bottom-right` | Place of the menu: `bottom-right` · `bottom-left` · `top-right` · `top-left` |

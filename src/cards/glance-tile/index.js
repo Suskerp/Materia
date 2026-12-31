@@ -119,6 +119,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     config: { state: true },
     _resolvedColor: { state: true },
     _resolvedColorOn: { state: true },
+    _resolvedAccent: { state: true },
     _resolvedLabel: { state: true },
     _resolvedCaption: { state: true },
     _resolvedDeltaLabel: { state: true },
@@ -160,6 +161,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     if (changedProps.has("hass") && this.hass) {
       this._resolveField("color", "_resolvedColor");
       this._resolveField("color_on", "_resolvedColorOn");
+      this._resolveField("accent", "_resolvedAccent");
       this._resolveField("label", "_resolvedLabel");
       this._resolveField("caption", "_resolvedCaption");
       this._resolveField("delta_label", "_resolvedDeltaLabel");
@@ -277,7 +279,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const rowSize = size != null ? `--ms-size-row:${sizeVar};` : "";
     return html`
       <ha-card
-        style="--ms-size:${sizeVar};${rowSize}${bg ? `--ms-color:${bg};` : ""}${fg ? `--ms-color-on:${fg};` : ""}${this.config.accent ? `--ms-accent:${this.config.accent};` : ""}"
+        style="--ms-size:${sizeVar};${rowSize}${bg ? `--ms-color:${bg};` : ""}${fg ? `--ms-color-on:${fg};` : ""}${this._accent ? `--ms-accent:${this._accent};` : ""}"
         @click=${() => this._handleAction(this.config.tap_action || { action: "more-info", entity: this.config.entity })}
       >
         ${body}
@@ -571,6 +573,10 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     return `${this._fmtNum(g.max)}${g.unit ? ` ${g.unit}` : ""}`;
   }
 
+  get _accent() {
+    return this._isTemplate(this.config.accent) ? this._resolvedAccent : this.config.accent;
+  }
+
   /** The gauge's colour, as a chain rather than a rule.
    *
    *  `accent` pins it outright. `ramp` is a generic severity scale — a list
@@ -581,7 +587,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
    *  the reading whose COLOUR is the warning and dropping it would be a
    *  regression. That is the last rung, and it is overridable. */
   _gaugeAccent(frac) {
-    if (this.config.accent) return this.config.accent;
+    if (this._accent) return this._accent;
     const step = rampStep(this.config.ramp, frac * 100);
     if (step) return step.color || "var(--md-sys-color-primary, #6750a4)";
     if (this._stateObj?.attributes?.device_class === "battery") return this._batteryColor(frac);
@@ -871,7 +877,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const { segments: cut, marks } = layoutZones(this.config.zones, { ...range, value }, (id) =>
       this._num(this.hass?.states?.[id]?.state)
     );
-    const colorOf = (zone) => zone.color || this.config.accent || "var(--md-sys-color-primary, #6750a4)";
+    const colorOf = (zone) => zone.color || this._accent || "var(--md-sys-color-primary, #6750a4)";
     const withUnit = (n) => (n == null ? "-" : `${this._fmtNum(n)}${unit === "%" ? "%" : unit ? ` ${unit}` : ""}`);
     const labelOf = (zone, raw) =>
       this._isTemplate(raw) ? this._tplResults?.[`zone_${this.config.zones.indexOf(zone)}`] ?? "" : raw;
@@ -971,7 +977,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
           : this._rowHead("m3of:bar-chart", reading, state == null ? "" : day.unit)}
         ${bars.length
           ? html`<div class="plot">
-              <div class="hours ${picked ? "picking" : ""}" style="--g-accent:${this.config.accent || "var(--md-sys-color-primary, #6750a4)"}"
+              <div class="hours ${picked ? "picking" : ""}" style="--g-accent:${this._accent || "var(--md-sys-color-primary, #6750a4)"}"
                 role="group" aria-label=${`${this._name}, ${reading} ${day.unit}`}>
                 ${bars.map((b) => {
                   const full = Math.max(b.v, b.actual ?? 0);
@@ -1040,7 +1046,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     if (!active) return "";
     const color = this._isTemplate(this.config.color) ? this._resolvedColor : this.config.color;
     const colorOn = this._isTemplate(this.config.color_on) ? this._resolvedColorOn : this.config.color_on;
-    return this.config.accent || color || colorOn ? "active tinted" : "active";
+    return this._accent || color || colorOn ? "active tinted" : "active";
   }
 
   /* ---- binary: square tile; the sunny star is a corner glyph that takes
@@ -1458,7 +1464,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const days = this._num(this.config.days) ?? 7;
     const buckets = bucketDays(this._histSeries, { days, aggregate: this.config.aggregate || "delta" });
     const vmax = Math.max(...buckets.map((b) => Math.max(0, b.v)), 0);
-    const accent = this.config.accent || this._gaugeAccent(1);
+    const accent = this._accent || this._gaugeAccent(1);
     const metrics = this._configuredMetrics().slice(0, 3);
     // A counter that only ever grows (lifetime energy, a water meter) charted
     // as a daily difference: the headline is today's amount, the last bar, not

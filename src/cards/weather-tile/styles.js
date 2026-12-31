@@ -29,7 +29,7 @@ export const styles = [hostStyles, haCardReset, motionTokens, css`
      right — no rotation to fight, no clipping, no aspect-ratio drift. */
   .blob {
     position: relative;
-    width: var(--wt-width, 100%);
+    width: 100%;
     max-width: var(--wt-size, none);
     /* Centred with left+translate rather than margin:0 auto, because auto
        margins FLOOR AT ZERO: the moment the box is wider than its parent they
@@ -40,7 +40,7 @@ export const styles = [hostStyles, haCardReset, motionTokens, css`
        centred at any width. */
     left: 50%;
     transform: translateX(-50%);
-    aspect-ratio: 1 / var(--wt-ratio, 0.64);
+    aspect-ratio: 1 / 0.85;
     box-sizing: border-box;
     container-type: inline-size;
     cursor: pointer;
@@ -60,7 +60,7 @@ export const styles = [hostStyles, haCardReset, motionTokens, css`
     inset: 0;
     border-radius: 9999px;
     background: var(--wt-bg, var(--md-sys-color-surface-container-high, var(--card-background-color)));
-    transform: rotate(var(--wt-tilt, -26deg)) scale(var(--wt-pill-scale, 0.86));
+    transform: rotate(var(--wt-tilt, -45deg)) scale(0.88);
     z-index: 0;
   }
 
@@ -74,7 +74,7 @@ export const styles = [hostStyles, haCardReset, motionTokens, css`
     background: currentColor;
     opacity: 0;
     pointer-events: none;
-    transform: rotate(var(--wt-tilt, -26deg)) scale(var(--wt-pill-scale, 0.86));
+    transform: rotate(var(--wt-tilt, -45deg)) scale(0.88);
     z-index: 0;
     transition: opacity var(--md-sys-motion-fast-effects);
   }
@@ -103,7 +103,7 @@ export const styles = [hostStyles, haCardReset, motionTokens, css`
     align-items: center;
     gap: 0.5cqi;
     transform: translate(-50%, -50%)
-      translate(var(--wt-temp-x, 0cqi), var(--wt-temp-y, -18cqi));
+      translate(5cqi, -18cqi);
   }
 
   .temp {
@@ -116,7 +116,7 @@ export const styles = [hostStyles, haCardReset, motionTokens, css`
   .minmax {
     display: flex;
     gap: 3.5cqi;
-    font-size: var(--wt-minmax-size, 5.5cqi);
+    font-size: 5.5cqi;
     font-weight: 600;
     color: var(--wt-minmax, currentColor);
     opacity: var(--wt-minmax-opacity, 0.75);
@@ -125,7 +125,7 @@ export const styles = [hostStyles, haCardReset, motionTokens, css`
   .wx,
   .wx-mono {
     transform: translate(-50%, -50%)
-      translate(var(--wt-icon-x, 0cqi), var(--wt-icon-y, 18cqi));
+      translate(-5cqi, 18cqi);
   }
 
   .wx {

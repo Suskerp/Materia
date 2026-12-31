@@ -172,7 +172,7 @@ class MateriaCarouselEditor extends SmartEditorBase {
                 <ha-icon-button @click=${() => this._toggleExpand(i)}>
                   <ha-icon icon=${this._expanded === i ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
                 </ha-icon-button>
-                <ha-icon-button @click=${() => this._removeItem(i)}>
+                <ha-icon-button .disabled=${items.length < 2} @click=${() => this._removeItem(i)}>
                   <ha-icon icon="mdi:delete"></ha-icon>
                 </ha-icon-button>
               </div>
@@ -204,6 +204,7 @@ class MateriaCarouselEditor extends SmartEditorBase {
 
   _removeItem(index) {
     const items = [...(this._config.items || [])];
+    if (items.length < 2) return; // the card needs one
     items.splice(index, 1);
     if (this._expanded === index) this._expanded = null;
     this._commit({ ...this._config, items });

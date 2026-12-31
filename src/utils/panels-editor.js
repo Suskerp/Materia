@@ -3,6 +3,7 @@ import { t } from "./i18n.js";
 import "./i18n-editor.js";
 import { panelList, panelView, patchPanel, renamePanel, addPanel, removePanel, setPanel } from "./panels-model.js";
 import "./card-list-editor.js";
+import "./draft-text.js";
 
 /**
  * <materia-panels-editor .hass .panels> — a panel host's `panels:` registry
@@ -62,7 +63,6 @@ class MateriaPanelsEditor extends LitElement {
       gap: 12px;
       padding: 12px;
     }
-    ha-textfield,
     ha-selector {
       display: block;
       width: 100%;
@@ -79,11 +79,10 @@ class MateriaPanelsEditor extends LitElement {
   }
 
   _rename(id, ev) {
-    const field = ev.target;
-    const next = renamePanel(this.panels, id, field.value);
+    ev.stopPropagation();
+    const next = renamePanel(this.panels, id, ev.detail.value);
     if (!next) {
       this._badId = id;
-      field.value = id;
       return;
     }
     this._badId = null;
@@ -122,13 +121,13 @@ class MateriaPanelsEditor extends LitElement {
       </div>
       ${open
         ? html`<div class="body">
-            <ha-textfield
+            <materia-draft-text
+              .hass=${h}
               .label=${t("ed_panel_id", h)}
               .value=${id}
-              .invalid=${this._badId === id}
-              .errorMessage=${t("ed_panel_id_taken", h)}
-              @change=${(e) => this._rename(id, e)}
-            ></ha-textfield>
+              .helper=${this._badId === id ? t("ed_panel_id_taken", h) : undefined}
+              @value-changed=${(e) => this._rename(id, e)}
+            ></materia-draft-text>
             <ha-selector
               .hass=${h}
               .selector=${TEXT}

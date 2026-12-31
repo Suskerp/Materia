@@ -19,6 +19,8 @@ class MateriaSplitButton extends DisabledMixin(ActionMixin(LitElement)) {
     hass: { attribute: false },
     config: { state: true },
     _open: { state: true },
+    _resolvedColor: { state: true },
+    _resolvedColorOn: { state: true },
   };
 
   static styles = [styles, disabledConditionStyles];
@@ -48,6 +50,14 @@ class MateriaSplitButton extends DisabledMixin(ActionMixin(LitElement)) {
   }
 
   updated(changed) {
+    if (this.hass && this.config) {
+      this._resolveField("color", "_resolvedColor");
+      this._resolveField("color_on", "_resolvedColorOn");
+      const options = this.config.options || [];
+      // Also past the end of a shorter list, so that removed options stop.
+      this._iconCount = Math.max(this._iconCount ?? 0, options.length);
+      for (let i = 0; i < this._iconCount; i++) this._resolveTemplateValue(`icon${i}`, options[i]?.icon);
+    }
     // icon-row sets `.config` directly (bypassing setConfig), so reflect `wide`
     // on every config change too.
     if (changed.has("config")) {
@@ -175,10 +185,11 @@ class MateriaSplitButton extends DisabledMixin(ActionMixin(LitElement)) {
     const { options: _o, type: _t, ...leading } = this.config;
     const leadingConfig = { ...leading, connected: "leading" };
 
+    const bg = this._isTemplate(this.config.color) ? this._resolvedColor : this.config.color;
+    const fg = this._isTemplate(this.config.color_on) ? this._resolvedColorOn : this.config.color_on;
     const vars =
       `--sb-h:${h}px;--sb-inner:${inner}px;--sb-ticon:${ticon}px;` +
-      `${this.config.color ? `--sb-bg:${this.config.color};` : ""}` +
-      `${this.config.color_on ? `--sb-fg:${this.config.color_on};` : ""}`;
+      `${bg ? `--sb-bg:${bg};` : ""}${fg ? `--sb-fg:${fg};` : ""}`;
 
     return html`
       <div class="wrap" style=${vars}>
@@ -206,7 +217,8 @@ class MateriaSplitButton extends DisabledMixin(ActionMixin(LitElement)) {
           aria-hidden=${this._open ? "false" : "true"}
           @keydown=${this._menuKeydown}
         >
-          ${options.map((opt) => {
+          ${options.map((opt, i) => {
+            const icon = this._isTemplate(opt.icon) ? this._tplResults?.[`icon${i}`] : opt.icon;
             const sel = this._isSelected(opt);
             return html`
               <button
@@ -218,7 +230,7 @@ class MateriaSplitButton extends DisabledMixin(ActionMixin(LitElement)) {
                 ?disabled=${opt.disabled === true}
                 @click=${(e) => this._selectOption(opt, e)}
               >
-                ${opt.icon ? html`<ha-icon .icon=${opt.icon}></ha-icon>` : ""}
+                ${icon ? html`<ha-icon .icon=${icon}></ha-icon>` : ""}
                 <span class="item-text">${opt.label || ""}</span>
                 ${sel ? html`<ha-icon class="item-check" icon="m3of:check"></ha-icon>` : ""}
               </button>

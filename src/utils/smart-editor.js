@@ -14,6 +14,7 @@ export function isTemplate(val) {
 
 /** Stable selector object for template-mode fields (avoids re-render churn). */
 const TEMPLATE_SELECTOR = { template: {} };
+const CUSTOM_COLOR = { text: {} };
 
 /* ------------------------------------------------------------------ */
 /*  Material You color picker                                          */
@@ -130,7 +131,7 @@ export class MateriaColorPicker extends LitElement {
     .check { color: var(--primary-color); --mdc-icon-size: 18px; }
     .cust-ic { color: var(--secondary-text-color); --mdc-icon-size: 18px; width: 18px; }
 
-    ha-textfield { display: block; width: 100%; margin-top: 8px; }
+    .custom { display: block; width: 100%; margin-top: 8px; }
   `;
 
   get _isCustom() {
@@ -212,12 +213,16 @@ export class MateriaColorPicker extends LitElement {
 
       ${this._isCustom || this._customOpen
         ? html`
-            <ha-textfield
+            <ha-selector
+              class="custom"
+              .hass=${this.hass}
+              .selector=${CUSTOM_COLOR}
               .label=${t("e_custom_css", this.hass)}
-              placeholder="#ff8800 · rgb(…) · var(--…)"
+              .placeholder=${"#ff8800 · rgb(…) · var(--…)"}
+              .required=${false}
               .value=${this._isCustom ? this.value : ""}
-              @input=${this._onCustomInput}
-            ></ha-textfield>
+              @value-changed=${this._onCustomInput}
+            ></ha-selector>
           `
         : ""}
     `;
@@ -259,7 +264,10 @@ export class MateriaColorPicker extends LitElement {
   }
 
   _onCustomInput(ev) {
-    this._emit(ev.target.value);
+    ev.stopPropagation();
+    // The field stays open when it is empty.
+    this._customOpen = true;
+    this._emit(ev.detail.value ?? "");
   }
 
   _emit(value) {

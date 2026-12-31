@@ -1226,6 +1226,8 @@ export const EDITOR_STRINGS = {
   ed_panel_id: { en: "Panel id (a button opens it with panel: id)", nl: "Paneel-id (een knop opent het met panel: id)" },
   ed_action_panel: { en: "Open a panel", nl: "Paneel openen" },
   ed_action_panel_id: { en: "Panel id (optional)", nl: "Paneel-id (optioneel)" },
+  e_tilt: { en: "Tilt", nl: "Helling" },
+  e_mirror_tilt: { en: "Tilt the other way", nl: "Naar de andere kant hellen" },
   ed_panel_id_taken: { en: "Empty, or already in use", nl: "Leeg, of al in gebruik" },
   ed_panel_heading: { en: "Heading", nl: "Titel" },
   ed_panel_large: { en: "Large pop-up", nl: "Grote pop-up" },

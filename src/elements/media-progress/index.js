@@ -374,8 +374,8 @@ class MateriaMediaProgress extends ActionMixin(LitElement) {
           </div>
           ${showTimes
             ? html`<div class="times">
-                <span class="time">${this._fmt(pos)}</span>
-                <span class="time">${this._fmt(dur)}</span>
+                <span class="time" .textContent=${this._fmt(pos)}></span>
+                <span class="time" .textContent=${this._fmt(dur)}></span>
               </div>`
             : nothing}
           ${live ? html`<div class="livechip"><i></i>${t("media_live", this.hass)}</div>` : nothing}
@@ -434,8 +434,8 @@ class MateriaMediaProgress extends ActionMixin(LitElement) {
           ${showTimes
             ? html`
                 <div class="times">
-                  <span class="time">${this._fmt(pos)}</span>
-                  <span class="time">${live ? "∞" : this._fmt(dur)}</span>
+                  <span class="time" .textContent=${this._fmt(pos)}></span>
+                  <span class="time" .textContent=${live ? "∞" : this._fmt(dur)}></span>
                 </div>
               `
             : nothing}

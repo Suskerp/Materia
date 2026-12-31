@@ -60,6 +60,7 @@ class MateriaSwitcherEditor extends SmartEditorBase {
   _renderExtra() {
     const h = this.hass;
     return html`<materia-item-list-editor
+      min="1"
       .hass=${h}
       .items=${Array.isArray(this._config.items) ? this._config.items : []}
       .schema=${itemSchema(h)}

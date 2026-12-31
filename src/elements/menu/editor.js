@@ -4,6 +4,7 @@ import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { localize, t } from "../../utils/i18n.js";
 import { withColor } from "../../utils/palette.js";
 import { menuItemsField } from "../../utils/media-editors.js";
+import "../../utils/draft-text.js";
 
 class MateriaMenuEditor extends SmartEditorBase {
   static properties = {
@@ -250,11 +251,12 @@ class MateriaMenuEditor extends SmartEditorBase {
               </ha-icon-button>
             </div>
             <div class="option-body">
-              <ha-textfield
+              <materia-draft-text
+                .hass=${this.hass}
                 .label=${t("e_state_csv", this.hass)}
                 .value=${this._stateLabel(it.state)}
-                @change=${(e) => this._updateStateColor(i, "state", this._parseStateInput(e.target.value))}
-              ></ha-textfield>
+                @value-changed=${(e) => { e.stopPropagation(); this._updateStateColor(i, "state", this._parseStateInput(e.detail.value)); }}
+              ></materia-draft-text>
               <materia-color-picker
                 .hass=${this.hass}
                 .label=${t("e_background", this.hass)}
