@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from "lit";
+import { entityOptions, selectCall } from "../../utils/entity-options.js";
 import { sensorIds } from "../../utils/sensor-average.js";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { loadCardHelpers } from "../../styles/shared.js";
@@ -18,8 +19,9 @@ import { roommindRoom, isHeld, nextChange, overrideMessage } from "./roommind.js
  *
  * MODULAR: everything below the mode group comes from `sections:` — no
  * built-ins. Each section is style "section" (cards for settings, see
- * section-cards.js) or "menu" (compact row opening a materia-menu from an
- * entity's options or manual options). `section_mode` says how the first kind
+ * section-cards.js), "menu" (compact row opening a materia-menu from an
+ * entity's options or manual options) or "buttons" (the same options as a
+ * button group in the row). `section_mode` says how the first kind
  * opens, for the whole card: "fold" (wallet accordion) or "link" (two-line
  * rows, each opening its cards in a pop-up). Sections take `info` (text or Jinja
  * template) and `actions: [{label, icon?, tap_action}]` chips for the open
@@ -36,6 +38,13 @@ const MODE_COLORS = {
   off: ["var(--md-sys-color-secondary)", "var(--md-sys-color-on-secondary)"],
   humidity: ["var(--md-sys-cust-color-climate-cool-accent, #205f82)", "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)"],
   drying: ["var(--md-sys-cust-color-climate-cool-accent, #327ea7)", "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)"],
+};
+
+// A water heater's modes have their own pairs.
+const WATER_COLORS = {
+  off: MODE_COLORS.off,
+  eco: ["var(--md-sys-cust-color-water-eco, #c8e6c9)", "var(--md-sys-cust-color-on-water-eco, #256029)"],
+  performance: ["var(--md-sys-cust-color-water-performance, #ffd1b0)", "var(--md-sys-cust-color-on-water-performance, #9c3a00)"],
 };
 
 const HUMIDIFIER_MODE_ICONS = {
@@ -338,9 +347,10 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
 
   /* ---- wallet accordion: EVERY section is chrome around nested cards -------
      No built-ins: `sections:` is the whole story. Each section:
-       { style: "section" | "menu", title, icon,
+       { style: "section" | "menu" | "buttons", title, icon,
          cards: [...]                     (section style)
          entity, options?, substate?      (menu style)
+         entity, options?, compact?       (buttons style)
          heading                          (link mode: the pop-up's, default title)
          info | info_entity, actions: [{label, icon?, tap_action}] } */
   get _sectionConfigs() {
@@ -349,7 +359,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
 
   /** One wallet section is always open, by default the first that folds. */
   get _firstFold() {
-    return this._sectionConfigs.findIndex((s) => s.style !== "menu");
+    return this._sectionConfigs.findIndex((s) => s.style === "section");
   }
 
   get _links() {
@@ -372,6 +382,48 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
         </span>
         <ha-icon class="link-chev" icon="mdi:chevron-right"></ha-icon>
       </button>`;
+  }
+
+  /** buttons style: every option in sight. `compact` puts them beside the text
+   *  as icons, otherwise they stand below it as words, `secondary` included. */
+  _renderButtons(s, i) {
+    const { entity, options, compact } = s.section;
+    const stateObj = this.hass.states[entity];
+    const choices = entityOptions(entity, stateObj, options);
+    const water = entity?.startsWith("water_heater.");
+    // An option without an icon would leave an empty button.
+    const icons = compact && choices.every((o) => o.icon);
+    const current = choices.find((o) => String(o.value) === stateObj?.state);
+    const buttons = choices.map((o, j) => {
+      const key = `opt${i}_${j}`;
+      this._resolveTemplateValue(key, o.secondary);
+      const extra = this._isTemplate(o.secondary) ? this._tplResults?.[key] : o.secondary;
+      const text = [o.label || o.value, extra].filter(Boolean).join(", ");
+      return {
+        value: o.value,
+        aria_label: text,
+        ...(icons ? { icon: o.icon } : { label: text }),
+        colors: water ? WATER_COLORS[o.value] : undefined,
+        on_select: (value) => {
+          const call = selectCall(entity, value);
+          if (call) this._callService(...call);
+        },
+      };
+    });
+    return html`
+      <div class="seg btn-seg ${icons ? "compact" : ""}" style="--n:${choices.length}">
+        <div class="btn-row">
+          ${s.icon ? html`<ha-icon class="link-icon" icon=${s.icon}></ha-icon>` : ""}
+          <span class="link-text">
+            <span class="link-title">${s.title}</span>
+            <span class="link-sub">${s.info || current?.label || (stateObj ? this.hass.formatEntityState?.(stateObj) ?? stateObj.state : BLANK)}</span>
+          </span>
+        </div>
+        <materia-button-group
+          .hass=${this.hass}
+          .config=${{ entity, size: "s", variant: "tonal", equal_width: icons, aria_label: s.title, options: buttons }}
+        ></materia-button-group>
+      </div>`;
   }
 
   /** materia-menu config for a menu-style section (also the nested card when
@@ -397,7 +449,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
     const helpers = await loadCardHelpers();
     const els = await Promise.all(
       secs.map(async (s) => {
-        if (s.style === "menu" || this._links) return []; // rendered live, not as nested cards
+        if (s.style !== "section" || this._links) return []; // rendered live, not as nested cards
         const cards = s.cards ?? (s.entity ? [this._menuCardConfig(s)] : []);
         return (await Promise.all(
           cards.map(async (c) => {
@@ -447,6 +499,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
         : null;
       return {
         style: s.style,
+        section: s,
         menuConfig: s.style === "menu" ? this._menuCardConfig(s) : null,
         title: this._sectionField(i, "title", s.title) ?? t("cp_section_default", this.hass, { n: i + 1 }),
         icon: this._sectionField(i, "icon", s.icon),
@@ -532,6 +585,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
               <div class="seg menu-seg">
                 <materia-menu .hass=${this.hass} .config=${s.menuConfig}></materia-menu>
               </div>`
+            : s.style === "buttons" ? this._renderButtons(s, i)
             : this._links ? this._renderLink(s, i)
             : html`
               <div class="seg acc-sec ${open === i ? "open" : ""}">

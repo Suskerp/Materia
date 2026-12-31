@@ -275,8 +275,10 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
               }
             }
 
-            const bg = isActive ? colors.active : undefined;
-            const fg = isActive ? colors.onActive : undefined;
+            // colors: set by a card that builds the group, so a tap shows the
+            // new choice in its own color at once.
+            const bg = isActive ? opt.colors?.[0] ?? colors.active : undefined;
+            const fg = isActive ? opt.colors?.[1] ?? colors.onActive : undefined;
             return html`
               <button
                 type="button"

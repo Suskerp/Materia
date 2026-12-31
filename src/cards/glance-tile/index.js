@@ -1035,6 +1035,14 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     `;
   }
 
+  /** An active tile takes the device pair, unless its colors are configured. */
+  _activeClass(active) {
+    if (!active) return "";
+    const color = this._isTemplate(this.config.color) ? this._resolvedColor : this.config.color;
+    const colorOn = this._isTemplate(this.config.color_on) ? this._resolvedColorOn : this.config.color_on;
+    return this.config.accent || color || colorOn ? "active tinted" : "active";
+  }
+
   /* ---- binary: square tile; the sunny star is a corner glyph that takes
      color and slowly turns while the entity is active ----------------------- */
   _binary() {
@@ -1055,7 +1063,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const active = configuredActive.some((state) => String(state).toLowerCase() === String(this._stateObj.state).toLowerCase());
     const sunny = roundedPolygonPath(50, 50, 46, { vertices: 8, innerRadius: 0.8, rounding: 0.15, rotate: -Math.PI / 2 });
     return html`
-      <div class="rect-tile left binary ${active ? "active" : ""}">
+      <div class="rect-tile left binary ${this._activeClass(active)}">
         ${this._header("mdi:power")}
         <div class="big small-big">${this._fmtState()}</div>
         <div class="binary-bottom">
@@ -1150,7 +1158,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const battColor = battFrac != null ? this._batteryColor(battFrac) : null;
 
     return html`
-      <div class="rect-tile vacuum ${active ? "active" : ""}">
+      <div class="rect-tile vacuum ${this._activeClass(active)}">
         ${this._header(this._icon("mdi:robot-vacuum"))}
         <div class="vacuum-row">
           <div class="vacuum-main">

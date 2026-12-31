@@ -117,17 +117,22 @@ export const styles = [
     }
 
     .rect-tile.binary.active .binary-star path {
-      fill: color-mix(in srgb, var(--ms-accent, var(--md-sys-cust-color-device, var(--md-sys-color-primary, #6750a4))) 55%, transparent);
+      fill: var(--ms-accent, currentColor);
     }
 
-    /* Active: the whole tile takes a translucent wash of the accent (same
-       convention as the percent tile's fill), not just the corner glyph.
-       Defaults to the "device" custom color — the same family materia-card
-       already uses for switch/fan/input_boolean/vacuum active states —
-       falling back to primary if custom colors aren't configured. */
-    .rect-tile.binary.active {
+    /* Active: the device pair, as materia-card uses for switches, fans and
+       vacuums. The device color is a pale surface in a light theme, so words
+       and glyph take its on-color: a wash of it on itself is invisible. */
+    .rect-tile.active {
+      background: var(--md-sys-cust-color-device, var(--md-sys-color-primary-container, #eaddff));
+      color: var(--md-sys-cust-color-on-device, var(--md-sys-color-on-primary-container, #21005d));
+      transition: background-color var(--md-sys-motion-default-effects), color var(--md-sys-motion-default-effects);
+    }
+
+    /* Configured colors win: an accent washes over the tile's own color. */
+    .rect-tile.active.tinted {
       background: color-mix(in srgb, var(--ms-accent, var(--md-sys-cust-color-device, var(--md-sys-color-primary, #6750a4))) 30%, var(--ms-color, var(--ha-card-background, var(--card-background-color))));
-      transition: background-color var(--md-sys-motion-default-effects);
+      color: var(--ms-color-on, var(--md-sys-color-on-surface, var(--primary-text-color)));
     }
 
     .big {
@@ -222,14 +227,8 @@ export const styles = [
       justify-content: flex-start;
     }
 
-    /* Defaults to the "device" custom color — vacuums get device colors
-       while cleaning in materia-card too — falling back to primary. */
-    .rect-tile.vacuum.active {
-      background: color-mix(in srgb, var(--ms-accent, var(--md-sys-cust-color-device, var(--md-sys-color-primary, #6750a4))) 22%, var(--ms-color, var(--ha-card-background, var(--card-background-color))));
-    }
-
     .rect-tile.vacuum.active .header ha-icon {
-      color: var(--ms-accent, var(--md-sys-cust-color-device, var(--md-sys-color-primary, #6750a4)));
+      color: var(--ms-accent, currentColor);
     }
 
     .vacuum-row {

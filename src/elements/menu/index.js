@@ -1,5 +1,6 @@
 import { LitElement, html, render } from "lit";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
+import { entityOptions, selectCall } from "../../utils/entity-options.js";
 import { motionTiming } from "../../utils/motion.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -49,32 +50,7 @@ class MateriaMenu extends ActionMixin(LitElement) {
   }
 
   get _resolvedOptions() {
-    if (this.config.options?.length) return this.config.options;
-    const stateObj = this.hass?.states[this.config.entity];
-    const domain = this.config.entity?.split(".")[0];
-    if ((domain === "input_select" || domain === "select") && stateObj?.attributes?.options) {
-      return stateObj.attributes.options.map((opt) => ({
-        label: this._capitalize(opt),
-        value: opt,
-      }));
-    }
-    if (domain === "water_heater" && stateObj?.attributes?.operation_list) {
-      const ICONS = {
-        eco: "mdi:leaf",
-        performance: "mdi:speedometer",
-        electric: "mdi:lightning-bolt",
-        gas: "mdi:fire",
-        heat_pump: "mdi:heat-pump-outline",
-        high_demand: "mdi:water-plus",
-        off: "mdi:power",
-      };
-      return stateObj.attributes.operation_list.map((opt) => ({
-        label: this._capitalize(opt),
-        value: opt,
-        icon: ICONS[opt],
-      }));
-    }
-    return [];
+    return entityOptions(this.config.entity, this.hass?.states[this.config.entity], this.config.options);
   }
 
   /** Effective open direction. position: "auto" (default) measures the
@@ -127,18 +103,8 @@ class MateriaMenu extends ActionMixin(LitElement) {
     this._optimisticValue = value;
     this._open = false;
 
-    const domain = this.config.entity?.split(".")[0];
-    if (domain === "input_select" || domain === "select") {
-      this._callService(domain, "select_option", {
-        entity_id: this.config.entity,
-        option: value,
-      });
-    } else if (domain === "water_heater") {
-      this._callService("water_heater", "set_operation_mode", {
-        entity_id: this.config.entity,
-        operation_mode: value,
-      });
-    }
+    const call = selectCall(this.config.entity, value);
+    if (call) this._callService(...call);
 
     clearTimeout(this._optimisticTimer);
     this._optimisticTimer = setTimeout(() => {

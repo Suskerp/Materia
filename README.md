@@ -603,7 +603,7 @@ sections:
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Climate, humidifier, or dehumidifier entity |
 | `section_mode` | `fold` \| `link` | `fold` | Sections fold out in the card, or each open a pop-up |
-| `sections` | list | `[]` | `{title, icon, heading, style: section\|menu, cards / entity+options, info, info_entity, actions}`. `title` and `icon` of a section take templates |
+| `sections` | list | `[]` | `{title, icon, heading, style: section\|menu\|buttons, cards / entity+options, compact, info, info_entity, actions}`. `title` and `icon` of a section take templates |
 | `reserve_height` | boolean | `false` | Keep the height of the tallest section |
 | `temperature_entity` | string | | Current-temp sensor (marker on the dial) |
 | `humidity_entity` | string | | Current-humidity sensor (marker on a humidity dial) |
@@ -615,6 +615,16 @@ sections:
 | `wave` | `auto` \| `always` \| `never` | `auto` | Dial wave animation |
 
 A section holds cards for settings only: `materia-switch`, `-level`, `-time-input`, `-button-group`, `-bar-select`, `-chips`, `-menu`, `-checkbox`, `-button`, `-split-button`, `-toggle-chip`, `-heading`, `-spacer`, `-schedule`, `-weekly-scheduler`, and Home Assistant's `heading`. `conditional` and `materia-stack` are fine around those. Any other card, such as `materia-card`, shows an error; for a choice between options use a button group or a menu row.
+
+`style: buttons` shows the options of a select or water heater in the row, without a menu. `compact: true` puts them beside the text as icons (up to three fit on a phone); otherwise they stand below it as words, each with its `secondary`:
+
+```yaml
+  - title: Water heater
+    style: buttons
+    compact: true
+    icon: mdi:water-boiler
+    entity: water_heater.home
+```
 
 Zone switches folded out in the panel automatically sync their track/thumb colors to the active hvac mode.
 

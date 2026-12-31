@@ -8,6 +8,20 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.104.0-beta.1 — 2026-12-31
+
+### Breaking changes
+
+None.
+
+### Added
+
+- `materia-climate-panel`: a section with `style: buttons` shows every option of a select or water heater in the row, as a button group. `compact: true` puts them beside the text as icons, otherwise they stand below it as words.
+
+### Fixed
+
+- `materia-glance-tile` `binary` and `vacuum`: an active tile takes the device color with its matching text color. The shape in the corner was nearly invisible in a light theme.
+
 ## 0.103.0 — 2026-12-31
 
 ### Breaking changes

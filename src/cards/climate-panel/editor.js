@@ -108,9 +108,9 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
             <div style=${ROW} @click=${() => { this._secIdx = i; }}>
               <span style="opacity:.6;font-weight:600;">${i + 1}</span>
               <span style="flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-                ${this._secName(s) || t(s.style === "menu" ? "e_menu" : "e_section", this.hass)}
+                ${this._secName(s) || t({ menu: "e_menu", buttons: "e_cp_buttons" }[s.style] ?? "e_section", this.hass)}
               </span>
-              <span style="opacity:.6;font-size:12px;">${s.style === "menu" ? t("e_menu", this.hass).toLowerCase() : t("e_n_cards", this.hass, { n: (s.cards || []).length })}</span>
+              <span style="opacity:.6;font-size:12px;">${s.style === "menu" || s.style === "buttons" ? t(s.style === "menu" ? "e_menu" : "e_cp_buttons", this.hass).toLowerCase() : t("e_n_cards", this.hass, { n: (s.cards || []).length })}</span>
               <button style=${ICON_BTN} title=${t("e_move_up", this.hass)} @click=${(e) => { e.stopPropagation(); this._moveSec(i, -1); }}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
               <button style=${ICON_BTN} title=${t("e_move_down", this.hass)} @click=${(e) => { e.stopPropagation(); this._moveSec(i, 1); }}><ha-icon icon="mdi:arrow-down"></ha-icon></button>
               <button style=${ICON_BTN} title=${t("e_edit", this.hass)} @click=${(e) => { e.stopPropagation(); this._secIdx = i; }}><ha-icon icon="mdi:pencil"></ha-icon></button>
@@ -132,7 +132,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
       this._secIdx = null;
       return html``;
     }
-    const style = s.style === "menu" ? "menu" : "section";
+    const style = ["menu", "buttons"].includes(s.style) ? s.style : "section";
     const name = (key) => `sec_${i}_${key}`;
     return html`
       ${this._back(this._secName(s) || t("e_section_n", this.hass, { n: i + 1 }), () => { this._secIdx = null; })}
@@ -144,8 +144,9 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
       ${this._sel("e_style", { select: { mode: "dropdown", options: [
         { value: "section", label: "e_wallet_sectio_nested" },
         { value: "menu", label: "e_menu_tap_opens" },
+        { value: "buttons", label: "e_cp_buttons_row" },
       ] } }, style, (v) => this._patchSec(i, { style: v }))}
-      ${style === "menu" ? this._renderMenuFields(i, s) : this._renderSectionCards(i, s)}
+      ${style !== "section" ? this._renderMenuFields(i, s) : this._renderSectionCards(i, s)}
     `;
   }
 
@@ -168,7 +169,10 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
     };
     return html`
       ${this._sel("e_cp_entity", { entity: {} }, s.entity, (v) => this._patchSec(i, { entity: v }))}
-      ${this._sel("e_cp_substate", { template: {} }, s.substate, (v) => this._patchSec(i, { substate: v }))}
+      ${s.style === "buttons"
+        ? html`${this._sel("e_cp_info", { template: {} }, s.info, (v) => this._patchSec(i, { info: v }))}
+          ${this._sel("e_cp_compact", { boolean: {} }, s.compact === true, (v) => this._patchSec(i, { compact: v || undefined }))}`
+        : this._sel("e_cp_substate", { template: {} }, s.substate, (v) => this._patchSec(i, { substate: v }))}
       <div style="font-weight:600;font-size:13px;margin:6px 0 8px;">${t("e_manual_opts", this.hass)}</div>
       ${opts.map((o, oi) => html`
         <div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:8px;">

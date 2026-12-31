@@ -175,6 +175,33 @@ export const styles = [
       opacity: 0.7;
     }
 
+    /* buttons style: the same row, with its options below or (compact) beside. */
+    .stack > .seg.btn-seg {
+      padding: 0 12px 8px;
+    }
+    .btn-row {
+      display: flex;
+      align-items: center;
+      height: 56px;
+      padding-inline-start: 5px; /* + the seg's 12 = the rows' icon column */
+    }
+    .stack > .seg.btn-seg.compact {
+      display: flex;
+      align-items: center;
+      padding: 0 8px 0 12px;
+    }
+    .compact > .btn-row {
+      flex: 1;
+      min-width: 0;
+    }
+    .compact .link-text {
+      margin-inline-end: 8px;
+    }
+    .compact > materia-button-group {
+      flex: none;
+      width: calc(var(--n) * 50px - 2px); /* 48 each, 2 between */
+    }
+
     /* reserve_height: the stack gets a JS-measured min-height (tallest
        section); the open section absorbs the reserved space. */
     .stack.reserve > .seg.acc-sec.open {
