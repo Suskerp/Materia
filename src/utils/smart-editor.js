@@ -1,4 +1,6 @@
 import { LitElement, html, css } from "lit";
+import { repeat } from "lit/directives/repeat.js";
+import { arrangeSections } from "./editor-sections.js";
 import { effectiveEditorValue, isImplicitDefaultEvent } from "./editor-defaults.js";
 import { computeLabel } from "./editor-helpers.js";
 import { localize, resolveLanguage, t } from "./i18n.js";
@@ -401,9 +403,10 @@ export const DISABLED_TEMPLATE_FIELD = { ...DISABLED_FIELD, template: true };
 /*  SmartEditorBase                                                    */
 /*                                                                     */
 /*  Subclasses provide `get _sections()` returning:                    */
-/*    [{ title, icon?, secondary?, expanded?, fields: [field] }]       */
+/*    [{ title, icon?, secondary?, fields: [field] }]                  */
+/*  arrangeSections (editor-sections.js) gives them their order.       */
 /*  where each field is:                                               */
-/*    { name, label?, helper?, required?,                              */
+/*    { name, label?, helper?, required?, top?,                        */
 /*      selector,            // the friendly selector ({ icon:{} } …)   */
 /*      template?: true,     // adds a </> toggle → {{ template }}      */
 /*      render?: (value, data) => template  // a custom control        */
@@ -431,6 +434,18 @@ export class SmartEditorBase extends LitElement {
       margin-bottom: 12px;
       border-radius: 12px;
       --expansion-panel-content-padding: 0;
+    }
+
+    .top {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .lists > * {
+      display: block;
+      margin-bottom: 16px;
     }
 
     .section-body {
@@ -522,7 +537,7 @@ export class SmartEditorBase extends LitElement {
     const sig = `${own ?? JSON.stringify(sections)}|${lang}`;
     if (this.__secSig !== sig || !this.__secVal) {
       this.__secSig = sig;
-      this.__secVal = localize(sections ?? this._sections, this.hass);
+      this.__secVal = localize(arrangeSections(sections ?? this._sections), this.hass);
     }
     return this.__secVal;
   }
@@ -557,19 +572,23 @@ export class SmartEditorBase extends LitElement {
   render() {
     if (!this.hass || !this._config) return html``;
     const data = this._formData();
+    const { top, sections, listAt } = this._sectionsMemo;
+    const panels = (list) => repeat(list, (section) => section.key, (section) => this._renderSection(section, data));
     return this._pages.render(html`
-      ${this._sectionsMemo.map((s, index) => this._renderSection(s, data, index))}
-      ${this._renderExtra ? this._renderExtra(data) : ""}
+      ${top.length ? html`<div class="top">${repeat(top, (field) => field.name, (field) => this._renderField(field, data))}</div>` : ""}
+      ${panels(sections.slice(0, listAt))}
+      ${this._renderExtra ? html`<div class="lists">${this._renderExtra(data)}</div>` : ""}
+      ${panels(sections.slice(listAt))}
     `);
   }
 
-  _renderSection(section, data, index) {
+  _renderSection(section, data) {
     return html`
       <ha-expansion-panel
         outlined
         .header=${section.title}
         .secondary=${section.secondary || ""}
-        .expanded=${section.expanded ?? index === 0}
+        .expanded=${section.expanded}
       >
         ${section.icon
           ? html`<ha-icon slot="leading-icon" .icon=${section.icon}></ha-icon>`
@@ -694,7 +713,8 @@ export class SmartEditorBase extends LitElement {
 
   /** A colour field with a text field of its own (`color` and `color_on`). */
   _hasInkTwin(name) {
-    const fields = this._sectionsMemo.flatMap((s) => s.fields || []);
+    const { top, sections } = this._sectionsMemo;
+    const fields = [...top, ...sections.flatMap((s) => s.fields || [])];
     return fields.some((f) => f.color && f.name === name) && fields.some((f) => f.color && f.name === `${name}_on`);
   }
 

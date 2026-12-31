@@ -66,7 +66,6 @@ class MateriaRoomEditor extends SmartEditorBase {
     return html`
       ${subButtonsField(this)}
       <materia-card-list-editor
-        add-button
         .hass=${this.hass}
         .lovelace=${this.lovelace}
         .label=${"e_cards"}

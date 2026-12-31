@@ -139,7 +139,6 @@ class MateriaActionField extends LitElement {
     const v = panelView(this.value);
     const lovelace = this.lovelace ?? lovelaceOf(this);
     const list = (key, label) => html`<materia-card-list-editor
-      add-button
       .hass=${h}
       .lovelace=${lovelace}
       .label=${label}

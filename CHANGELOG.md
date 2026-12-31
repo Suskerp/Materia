@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.15 — 2026-12-31
+## 0.104.0-beta.16 — 2026-12-31
 
 ### Breaking changes
 
@@ -34,6 +34,18 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Changed in beta 16
+
+- All visual editors have the same order:
+  1. The entity and the name, above the sections.
+  2. "Content".
+  3. The sections that only this card has.
+  4. "Appearance".
+  5. "Interactions", before this version "Actions".
+  6. "More", with the options that people seldom need.
+- An editor with few options shows them without sections.
+- A list of cards shows the card picker after a tap on "Add card".
 
 ### Changed in beta 15
 

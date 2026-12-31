@@ -102,7 +102,6 @@ export class MateriaExpanderEditor extends SmartEditorBase {
       {
         title: "e_disabled",
         icon: "mdi:cancel",
-        expanded: false,
         fields: [DISABLED_FIELD],
       },
     ];

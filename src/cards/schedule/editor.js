@@ -266,7 +266,7 @@ class MateriaScheduleEditor extends SmartEditorBase {
   get _sections() {
     const purpose = schedulePurpose(this._config);
     const purposeField = {
-      name: "presentation",
+      name: "presentation", top: true,
       label: "e_card_purpose",
       helper: "e_card_purpose_helper",
       selector: { select: { mode: "dropdown", options: [
@@ -281,7 +281,7 @@ class MateriaScheduleEditor extends SmartEditorBase {
       { name: "empty_label", label: "e_strip_title_when", selector: { text: {} } },
       { name: "empty_sub", label: "e_strip_sub_line", selector: { text: {} } },
     ];
-    const triggersSection = (secondary, fields) => ({ title: "e_triggers", secondary, icon: "mdi:sensors", expanded: false, fields });
+    const triggersSection = (secondary, fields) => ({ title: "e_triggers", secondary, icon: "mdi:sensors", fields });
 
     const titleFields = [
       { name: "name", label: "e_title", helper: "e_moment_name_helper", selector: { text: {} } },
@@ -293,7 +293,6 @@ class MateriaScheduleEditor extends SmartEditorBase {
         {
           title: "e_setup",
           icon: "mdi:tune",
-          expanded: true,
           fields: [
             purposeField,
             {
@@ -305,8 +304,8 @@ class MateriaScheduleEditor extends SmartEditorBase {
             ...titleFields,
           ],
         },
-        { title: "e_labels", icon: "mdi:label-outline", expanded: false, fields: emptyLabels },
-        { title: "e_quick_picks", secondary: "e_optional", icon: "mdi:clock-fast", expanded: false, fields: [this._presetsField] },
+        { title: "e_labels", icon: "mdi:label-outline", fields: emptyLabels },
+        { title: "e_quick_picks", secondary: "e_optional", icon: "mdi:clock-fast", fields: [this._presetsField] },
       ];
     }
 
@@ -315,20 +314,18 @@ class MateriaScheduleEditor extends SmartEditorBase {
         {
           title: "e_setup",
           icon: "mdi:tune",
-          expanded: true,
           fields: [
             purposeField,
             ...titleFields,
             this._list("steps", (value, write) => stepsEditor(this.hass, value, write, "e_moment_steps")),
           ],
         },
-        { title: "e_labels", icon: "mdi:label-outline", expanded: false, fields: emptyLabels },
-        { title: "e_quick_picks", secondary: "e_optional", icon: "mdi:clock-fast", expanded: false, fields: [this._presetsField] },
+        { title: "e_labels", icon: "mdi:label-outline", fields: emptyLabels },
+        { title: "e_quick_picks", secondary: "e_optional", icon: "mdi:clock-fast", fields: [this._presetsField] },
         triggersSection("e_optional", [this._triggersField]),
         {
           title: "e_advanced",
           icon: "mdi:cog-outline",
-          expanded: false,
           fields: [{ name: "manager_tag", label: "e_schedu_group", helper: "e_friend_intern_tag", selector: { text: {} } }],
         },
       ];
@@ -340,7 +337,6 @@ class MateriaScheduleEditor extends SmartEditorBase {
         {
           title: "e_setup",
           icon: "mdi:tune",
-          expanded: true,
           fields: [
             purposeField,
             { name: "name", label: "e_title", selector: { text: {} } },
@@ -360,7 +356,6 @@ class MateriaScheduleEditor extends SmartEditorBase {
         {
           title: "e_advanced",
           icon: "mdi:cog-outline",
-          expanded: false,
           fields: [
             {
               name: "editor_presentation",
@@ -389,7 +384,6 @@ class MateriaScheduleEditor extends SmartEditorBase {
       {
         title: "e_setup",
         icon: "mdi:tune",
-        expanded: true,
         fields: [
           purposeField,
           { name: "name", label: "e_eyebro_above_chosen", helper: "e_what_being_schedu", selector: { text: {} } },
@@ -410,7 +404,7 @@ class MateriaScheduleEditor extends SmartEditorBase {
           { name: "clear_action", label: "e_sched_clear_action", selector: { ui_action: { default_action: "none" } } },
         ],
       },
-      { title: "e_quick_picks", secondary: "e_presets_builtin", icon: "mdi:clock-fast", expanded: false, fields: [this._presetsField] },
+      { title: "e_quick_picks", secondary: "e_presets_builtin", icon: "mdi:clock-fast", fields: [this._presetsField] },
       triggersSection("e_triggers_builtin", [
         { name: "show_time", label: "e_sched_show_time", selector: { boolean: {} } },
         { name: "show_triggers", label: "e_show_when_tab", helper: "e_disabl_for_straig", selector: { boolean: {} } },
@@ -433,7 +427,6 @@ class MateriaScheduleEditor extends SmartEditorBase {
       {
         title: "e_window",
         icon: "mdi:clock-start",
-        expanded: false,
         fields: [
           {
             name: "schedule_entity",
@@ -454,7 +447,6 @@ class MateriaScheduleEditor extends SmartEditorBase {
       {
         title: "e_advanced",
         icon: "mdi:cog-outline",
-        expanded: false,
         fields: [
           {
             name: "close_action",

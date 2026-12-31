@@ -1,4 +1,3 @@
-import { html } from "lit";
 import { SmartEditorBase, isTemplate, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import { itemListField } from "../../utils/item-list.js";
 import { ActionMapMixin } from "../../utils/action-map-editor.js";
@@ -24,7 +23,13 @@ class MateriaSplitButtonEditor extends ActionMapMixin(SmartEditorBase) {
         fields: [
           { name: "icon", template: true, selector: { icon: {} } },
           { name: "label", template: true, selector: { text: {} } },
+        ],
+      },
+      {
+        title: "e_actions",
+        fields: [
           { name: "tap_action", label: "sched_action", selector: { ui_action: { default_action: "more-info" } } },
+          this._actionMapField,
         ],
       },
       {
@@ -82,7 +87,6 @@ class MateriaSplitButtonEditor extends ActionMapMixin(SmartEditorBase) {
       {
         title: "e_disabled",
         icon: "mdi:cancel",
-        expanded: false,
         fields: [DISABLED_FIELD],
       },
     ];
@@ -100,10 +104,6 @@ class MateriaSplitButtonEditor extends ActionMapMixin(SmartEditorBase) {
   }
 
   _renderExtra() {
-    return html`${this._renderActionMap()}${this._renderOptions()}`;
-  }
-
-  _renderOptions() {
     return itemListField(this, "options", this._config.options, {
       schema: (opt) => this._optionSchema(opt),
       itemLabel: (opt, i) => opt.label || (!isTemplate(opt.icon) && opt.icon) || t("e_option_n", this.hass, { n: i + 1 }),

@@ -60,7 +60,6 @@ export const vacuumEntitySection = ({ status = false } = {}) => ({
 export const vacuumStateSection = ({ status = false } = {}) => ({
   title: "e_vh_states",
   icon: "mdi:state-machine",
-  expanded: false,
   fields: status ? [IDLE_STATES, ETA] : [IDLE_STATES, NO_PROGRESS_STATES, ETA],
 });
 

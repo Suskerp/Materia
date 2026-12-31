@@ -250,7 +250,6 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
         : nothing}
       ${this._renderActions(i, s)}
       <materia-card-list-editor
-        add-button
         .hass=${this.hass}
         .lovelace=${this.lovelace}
         .label=${t("e_cards", this.hass)}

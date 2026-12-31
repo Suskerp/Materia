@@ -57,7 +57,6 @@ class MateriaSelectHeroEditor extends SmartEditorBase {
         // connected strip as its hero — e.g. "Mop pad still drying".
         title: "e_alerts",
         icon: "mdi:alert-circle-outline",
-        expanded: false,
         fields: [
           { name: "alerts", render: (value) => alertsField(this, value ?? this._config?.alert) },
           { name: "alert_tints_hero", label: "e_alert_recolo_whole", selector: { boolean: {} } },
@@ -66,7 +65,6 @@ class MateriaSelectHeroEditor extends SmartEditorBase {
       {
         title: "e_disabled",
         icon: "mdi:cancel",
-        expanded: false,
         fields: [DISABLED_FIELD],
       },
     ];

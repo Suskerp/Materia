@@ -38,13 +38,11 @@ class MateriaMediaHeaderEditor extends SmartEditorBase {
       {
         title: "media_stations",
         icon: "mdi:radio",
-        expanded: false,
         fields: [{ name: "stations", render: (value) => stationsField(this, value) }],
       },
       {
         title: "e_power_menu",
         icon: "mdi:power",
-        expanded: false,
         fields: [
           {
             name: "power_menu",

@@ -86,7 +86,7 @@ class MateriaWeatherMetricEditor extends SmartEditorBase {
       title: "e_content",
       icon: "mdi:card-text-outline",
       fields: [
-        { name: "metric", required: true, selector: { select: { mode: "dropdown", options: METRICS } } },
+        { name: "metric", top: true, required: true, selector: { select: { mode: "dropdown", options: METRICS } } },
         ...(m !== "sun" && m !== "pollen"
           ? [
               { name: "entity", label: "e_weathe_entity", selector: { entity: { domain: "weather" } } },

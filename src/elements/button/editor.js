@@ -157,13 +157,10 @@ class MateriaButtonEditor extends ActionMapMixin(SmartEditorBase) {
         icon: "mdi:gesture-tap",
         fields: [
           { name: "tap_action", label: "e_defaul_action", selector: { ui_action: {} } },
+          this._actionMapField,
         ],
       },
     ];
-  }
-
-  _renderExtra() {
-    return this._renderActionMap();
   }
 }
 

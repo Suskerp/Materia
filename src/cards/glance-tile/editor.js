@@ -124,7 +124,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
       icon: "mdi:card-text-outline",
       fields: [
         { name: "entity", required: true, selector: { entity: {} } },
-        { name: "variant", label: "e_category", required: true, selector: { select: { mode: "dropdown", options: VARIANTS } } },
+        { name: "variant", top: true, label: "e_category", required: true, selector: { select: { mode: "dropdown", options: VARIANTS } } },
         { name: "name", label: "e_title", selector: { text: {} } },
         { name: "icon", label: "e_icon_overri_entity", selector: { icon: {} } },
         { name: "label", label: "e_subtitle", selector: { text: {} } },

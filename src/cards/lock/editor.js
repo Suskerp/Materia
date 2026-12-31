@@ -103,7 +103,6 @@ class MateriaLockEditor extends SmartEditorBase {
       {
         title: "e_open_button",
         icon: "mdi:door-open",
-        expanded: hasOpenButton,
         fields: [
           {
             name: "open_action",
@@ -154,6 +153,7 @@ class MateriaLockEditor extends SmartEditorBase {
                 label: "e_start_out_locked",
                 selector: { boolean: {} },
               }]),
+          { name: "state_remap", render: () => this._renderRemap() },
         ],
       },
       {
@@ -263,7 +263,7 @@ class MateriaLockEditor extends SmartEditorBase {
     this._commitRemap(entries);
   }
 
-  _renderExtra() {
+  _renderRemap() {
     if (!this._showRemapList) return "";
     const entries = this._remapEntries();
     return html`

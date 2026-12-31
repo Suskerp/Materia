@@ -86,7 +86,6 @@ class MateriaPanelsEditor extends LitElement {
       ></ha-selector>
       ${v.head
         ? html`<materia-card-list-editor
-            add-button
             .hass=${h}
             .lovelace=${this.lovelace}
             .label=${t("ed_panel_actions", h)}
@@ -95,7 +94,6 @@ class MateriaPanelsEditor extends LitElement {
           ></materia-card-list-editor>`
         : nothing}
       <materia-card-list-editor
-        add-button
         .hass=${h}
         .lovelace=${this.lovelace}
         .label=${t("ed_panel_cards", h)}

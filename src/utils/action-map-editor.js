@@ -18,6 +18,11 @@ export const ActionMapMixin = (Base) =>
       this._actionRows ??= Object.entries(config.tap_action_map || {}).map(([state, tap_action]) => ({ state, tap_action }));
     }
 
+    /** The list, as a field for the actions of the editor. */
+    get _actionMapField() {
+      return { name: "tap_action_map", render: () => this._renderActionMap() };
+    }
+
     _renderActionMap() {
       return html`<materia-item-list-editor
         .hass=${this.hass}

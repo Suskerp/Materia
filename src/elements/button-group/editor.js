@@ -76,7 +76,7 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
   }
 
   get _groupField() {
-    return { name: "group", label: "e_configuratio", selector: { select: { mode: "dropdown", options: [
+    return { name: "group", top: true, label: "e_configuratio", selector: { select: { mode: "dropdown", options: [
       { value: "connected", label: "e_connec_segmen_entity" },
       { value: "standard", label: "e_standa_spaced_row" },
       { value: "transport", label: "e_media_transp_prev" },
@@ -143,7 +143,6 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
     sections.push({
       title: "e_disabled",
       icon: "mdi:cancel",
-      expanded: false,
       fields: [DISABLED_FIELD],
     });
 

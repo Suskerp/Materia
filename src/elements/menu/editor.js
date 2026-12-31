@@ -78,6 +78,7 @@ class MateriaMenuEditor extends SmartEditorBase {
   get _modeField() {
     return {
       name: "mode",
+      top: true,
       label: "ed_menu_mode",
       selector: { select: { mode: "dropdown", options: [
         { value: "select", label: "ed_menu_mode_select" },

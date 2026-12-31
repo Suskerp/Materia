@@ -159,13 +159,13 @@ class MateriaAttentionEditor extends SmartEditorBase {
         title: "ed_att_sec_show",
         icon: "mdi:view-carousel-outline",
         fields: [
-          { name: "show_as", label: "ed_att_show_as", selector: { select: { mode: "dropdown", options: [
+          { name: "show_as", top: true, label: "ed_att_show_as", selector: { select: { mode: "dropdown", options: [
             { value: "horizontal", label: "ed_att_layout_horizontal" },
             { value: "vertical", label: "ed_att_layout_vertical" },
             { value: "frame", label: "ed_att_layout_frame" },
             { value: "later", label: "ed_att_mode_later" },
           ] } } },
-          { name: "heading", label: frame ? "ed_att_heading_frame" : "ed_att_heading", helper: frame ? undefined : "ed_att_heading_help", selector: { text: {} } },
+          { name: "heading", top: true, label: frame ? "ed_att_heading_frame" : "ed_att_heading", helper: frame ? undefined : "ed_att_heading_help", selector: { text: {} } },
           ...(frame
             ? [
                 { name: "card", render: (value) => html`<materia-card-slot-editor
@@ -187,7 +187,6 @@ class MateriaAttentionEditor extends SmartEditorBase {
       {
         title: "ed_att_items",
         icon: "mdi:format-list-checks",
-        expanded: true,
         fields: [
           { name: "rules_from", label: later ? "ed_att_rules_from" : "ed_att_rules_from_now", helper: later ? "ed_att_rules_from_help" : "ed_att_rules_from_now_help", selector: { select: { mode: "dropdown", custom_value: true, options: others } } },
           ...(later || borrowed

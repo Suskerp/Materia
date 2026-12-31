@@ -263,6 +263,9 @@ An option without an editor field does not exist. Nobody should need YAML.
 - Use pickers: entity, icon, colour, action, condition. No free text where a
   choice exists, no code field, no backend names.
 - The common case first and short, the rest in closed groups.
+  `src/utils/editor-sections.js` gives each editor the same sections in the same
+  order. Use its titles, and `top: true` for a choice that decides which other
+  fields there are.
 - The editor shows the value that is really in use. A switch that is on by
   default shows on. Do not save a default that means "work it out".
 - A list of items uses `itemListField` or `materia-item-list-editor`

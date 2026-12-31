@@ -1,6 +1,6 @@
 import { html } from "lit";
 import { computeHelper, computeLabel } from "./editor-helpers.js";
-import { localize } from "./i18n.js";
+import { localize, t } from "./i18n.js";
 import { DEFAULT_ATTRIBUTES } from "./media.js";
 
 const SCHEMA = [
@@ -33,10 +33,9 @@ const fromForm = (form) => {
 export const mediaAttributesSection = (editor) => ({
   title: "e_ma_title",
   icon: "mdi:tag-text-outline",
-  expanded: false,
   fields: [{
     name: "attributes",
-    render: (value) => html`<ha-form
+    render: (value) => html`<div class="field-caption" style="margin-bottom:12px">${t("e_ma_title", editor.hass)}</div><ha-form
       .hass=${editor.hass}
       .data=${toForm(value)}
       .schema=${localize(SCHEMA, editor.hass)}

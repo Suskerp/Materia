@@ -70,7 +70,6 @@ class MateriaHeroEditor extends SmartEditorBase {
       {
         title: t("ed_alerts_title", this.hass),
         icon: "mdi:alert-circle-outline",
-        expanded: false,
         fields: [
           { name: "alerts", render: (value) => alertsField(this, value ?? this._config?.alert) },
           { name: "alert_tints_hero", label: t("ed_alert_tints", this.hass), selector: { boolean: {} } },
@@ -83,13 +82,10 @@ class MateriaHeroEditor extends SmartEditorBase {
    *  picker and editors), as the expander and the stack use it. */
   _renderExtra() {
     const cards = Array.isArray(this._config?.cards) ? this._config.cards : [];
-    // Once there are cards the full picker would push them out of view;
-    // collapse it behind an Add button, as the tabs editor does.
     return html`<materia-card-list-editor
       .hass=${this.hass}
       .lovelace=${this.lovelace}
       .cards=${cards}
-      .addButton=${cards.length > 0}
       .label=${"e_inside_hero"}
       .hint=${"e_inside_hero_hint"}
       @value-changed=${(e) => {

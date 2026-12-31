@@ -63,7 +63,7 @@ export class MateriaCardEditor extends SmartEditorBase {
     const isLight = domain === "light";
     const hasSlider = isLight || isCover;
     const variant = {
-      name: "variant",
+      name: "variant", top: true,
       selector: {
         select: {
           mode: "dropdown",

@@ -36,7 +36,6 @@ class MateriaLevelEditor extends SmartEditorBase {
         title: "e_range",
         icon: "mdi:ruler",
         secondary: "e_left_empty_these",
-        expanded: false,
         fields: [
           {
             name: "min",
@@ -76,7 +75,6 @@ class MateriaLevelEditor extends SmartEditorBase {
       {
         title: "e_appearance",
         icon: "mdi:palette-outline",
-        expanded: false,
         fields: [
           {
             name: "variant",
@@ -120,7 +118,6 @@ class MateriaLevelEditor extends SmartEditorBase {
       {
         title: "e_advanced",
         icon: "mdi:tune",
-        expanded: false,
         fields: [
           { name: "service", label: "e_overri_servic_domain", selector: { text: {} } },
           { name: "service_key", label: "e_overri_servic_data", selector: { text: {} } },
@@ -129,7 +126,6 @@ class MateriaLevelEditor extends SmartEditorBase {
       {
         title: "e_disabled",
         icon: "mdi:cancel",
-        expanded: false,
         fields: [DISABLED_FIELD],
       },
     ];

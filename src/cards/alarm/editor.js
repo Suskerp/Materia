@@ -191,7 +191,6 @@ class MateriaAlarmEditor extends SmartEditorBase {
       {
         title: "e_zones",
         icon: "mdi:door-closed-lock",
-        expanded: false,
         fields: [
           {
             name: "zone_filter",
@@ -319,7 +318,6 @@ class MateriaAlarmEditor extends SmartEditorBase {
       {
         title: "e_mode_labels_icons",
         icon: "mdi:text-short",
-        expanded: false,
         fields: MODE_OPTIONS.flatMap((m) => [
           { name: `label_${m.value}`, label: `${t(m.label, this.hass)} — ${t("e_label", this.hass)}`, selector: { text: {} } },
           { name: `icon_${m.value}`, label: `${t(m.label, this.hass)} — ${t("e_icon", this.hass)}`, selector: { icon: {} } },
@@ -342,7 +340,6 @@ class MateriaAlarmEditor extends SmartEditorBase {
       {
         title: "e_disabled",
         icon: "mdi:cancel",
-        expanded: false,
         fields: [DISABLED_FIELD],
       },
     ];

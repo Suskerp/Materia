@@ -38,7 +38,6 @@ class MateriaTabsEditor extends SmartEditorBase {
       {
         title: "e_disabled",
         icon: "mdi:cancel",
-        expanded: false,
         fields: [DISABLED_FIELD],
       },
     ];
@@ -113,7 +112,6 @@ class MateriaTabsEditor extends SmartEditorBase {
       .lovelace=${this.lovelace}
       .cards=${cards}
       .label=${"e_tab_cards"}
-      .addButton=${cards.length > 0}
       @value-changed=${(e) => {
         e.stopPropagation();
         const { card, ...rest } = item;

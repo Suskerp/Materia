@@ -9,7 +9,7 @@ import "./i18n-editor.js";
  * hui-card-element-editor to edit. Both live in a lazy frontend chunk;
  * asking a vertical stack for its config element imports it.
  *
- *   <materia-card-list-editor .hass .cards label hint add-button>
+ *   <materia-card-list-editor .hass .cards label hint>
  *       a sortable list (add, edit, reorder, delete); value-changed { value: cards[] }
  *   <materia-card-slot-editor .hass .card label>
  *       one card (pick, edit, clear); value-changed { value: card | undefined }
@@ -178,8 +178,6 @@ class MateriaCardListEditor extends HuiHost {
     hint: { type: String },
     /** Card types that can be added; without it, HA's picker offers them all. */
     types: { attribute: false },
-    /** Show the picker only after a + tap (for lists that sit beside others). */
-    addButton: { type: Boolean, attribute: "add-button" },
     _adding: { state: true },
   };
 
@@ -209,7 +207,6 @@ class MateriaCardListEditor extends HuiHost {
 
   render() {
     const h = this.hass;
-    const picking = !this.addButton || this._adding;
     return html`
       <materia-item-list-editor
         .hass=${h}
@@ -225,12 +222,10 @@ class MateriaCardListEditor extends HuiHost {
         }}
       ></materia-item-list-editor>
       ${this.hint ? html`<div class="hint">${tr(this.hint, h)}</div>` : nothing}
-      ${this.addButton
-        ? html`<button class="add" @click=${() => (this._adding = !this._adding)}>
-            <ha-icon icon=${this._adding ? "mdi:close" : "mdi:plus"}></ha-icon>${t(this._adding ? "cancel" : "ed_add_card", h)}
-          </button>`
-        : nothing}
-      ${picking
+      <button class="add" @click=${() => (this._adding = !this._adding)}>
+        <ha-icon icon=${this._adding ? "mdi:close" : "mdi:plus"}></ha-icon>${t(this._adding ? "cancel" : "ed_add_card", h)}
+      </button>
+      ${this._adding
         ? (this.types ? this._typePicker : this._picker).call(this, (c) => {
             this._adding = false;
             this._write([...this._cards, c]);
