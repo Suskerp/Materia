@@ -3,7 +3,8 @@ import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { t } from "../../utils/i18n.js";
 import { WHEN, needsValue, readWhen, writeWhen } from "./when.js";
 import { RULES, PREVIEW_EVENT } from "./index.js";
-import { BRAND_FIELD, VACUUM_ALERT_FIELDS } from "../vacuum-hero/fields.js";
+import { followsVacuumCard } from "../../utils/vacuum-status.js";
+import { BRAND_FIELD, USE_CARD_FIELD, VACUUM_ALERT_FIELDS } from "../vacuum-hero/fields.js";
 import "../../utils/card-list-editor.js";
 
 /* One schema per (language, kind, test), so ha-form keeps its controls across renders.
@@ -11,8 +12,8 @@ import "../../utils/card-list-editor.js";
    is …, how urgent, what it says, what the button does. */
 const schemas = {};
 const BATTERY_FILTER = [{ domain: "sensor", device_class: "battery" }, { domain: "binary_sensor", device_class: "battery" }];
-const itemSchema = (hass, kind, when, entity = "", later = false, all = true) =>
-  (schemas[`${hass?.locale?.language ?? ""}|${kind}|${when}|${needsValue(when) ? entity : ""}|${later}|${all}`] ??= [
+const itemSchema = (hass, kind, when, entity = "", later = false, all = true, follows = false) =>
+  (schemas[`${hass?.locale?.language ?? ""}|${kind}|${when}|${needsValue(when) ? entity : ""}|${later}|${all}|${follows}`] ??= [
     { name: "type", label: t("ed_att_kind", hass), selector: { select: { mode: "dropdown", options: [
       { value: "rule", label: t("ed_att_kind_rule", hass) },
       { value: "vacuum", label: t("ed_att_kind_vacuum", hass) },
@@ -43,11 +44,12 @@ const itemSchema = (hass, kind, when, entity = "", later = false, all = true) =>
       : kind === "vacuum"
       ? [
           { name: "entity", label: t("ed_att_vacuum", hass), selector: { entity: { domain: "vacuum" } } },
-          { ...BRAND_FIELD, label: t("ed_att_brand", hass) },
+          USE_CARD_FIELD,
+          ...(follows ? [] : [{ ...BRAND_FIELD, label: t("ed_att_brand", hass) }]),
           { name: "errors_only", label: t("ed_att_errors_only", hass), selector: { boolean: {} } },
           { name: "later", label: t("ed_att_later", hass), selector: { boolean: {} } },
           ...(later ? [{ name: "later_hours", label: t("ed_att_later_hours_item", hass), selector: { number: { min: 1, max: 168, step: 1, mode: "box" } } }] : []),
-          { type: "expandable", name: "", flatten: true, title: t("e_entity_overri", hass), icon: "mdi:link-variant", schema: VACUUM_ALERT_FIELDS },
+          ...(follows ? [] : [{ type: "expandable", name: "", flatten: true, title: t("e_entity_overri", hass), icon: "mdi:link-variant", schema: VACUUM_ALERT_FIELDS }]),
         ]
       : [
           { name: "entity", label: t("ed_att_entity", hass), selector: { entity: {} } },
@@ -76,9 +78,9 @@ const itemSchema = (hass, kind, when, entity = "", later = false, all = true) =>
   ]);
 
 const kindOf = (item) => (item?.type === "vacuum" || item?.type === "battery" ? item.type : "rule");
-const toForm = (item) => ({
+const toForm = (item, follows) => ({
   level: "warning",
-  ...(kindOf(item) === "vacuum" ? { brand: "roborock" } : {}),
+  ...(kindOf(item) === "vacuum" ? { use_vacuum_card: follows, ...(follows ? {} : { brand: "roborock" }) } : {}),
   ...(kindOf(item) === "battery" ? { all: true, below: 20 } : {}),
   ...item,
   type: kindOf(item),
@@ -86,8 +88,8 @@ const toForm = (item) => ({
 });
 /** What only one kind uses: switching kind must not leave the other's behind. */
 const RULE_ONLY = ["conditions", "name", "secondary", "action", "action_label", "action2", "action2_label"];
-const VACUUM_ONLY = ["brand", "errors_only", ...VACUUM_ALERT_FIELDS.map((field) => field.name)];
-const fromForm = (item, value) => {
+const VACUUM_ONLY = ["use_vacuum_card", "brand", "errors_only", ...VACUUM_ALERT_FIELDS.map((field) => field.name)];
+const fromForm = (item, value, follows) => {
   const { when, value: v, ...rest } = value;
   const next = { ...item, ...rest };
   if (next.type === "battery") {
@@ -113,6 +115,8 @@ const fromForm = (item, value) => {
       else delete next.conditions;
     }
   }
+  // The form shows this choice for each vacuum. Store it only when the user changes it.
+  if (item?.use_vacuum_card == null && next.use_vacuum_card === follows) delete next.use_vacuum_card;
   for (const k of Object.keys(next)) if (next[k] === "" || next[k] == null || (k === "consumable_entities" && !next[k].length)) delete next[k];
   if (next.action?.action === "none") delete next.action;
   if (next.action2?.action === "none") delete next.action2;
@@ -223,18 +227,19 @@ class MateriaAttentionEditor extends SmartEditorBase {
 
   _itemsField(value) {
     const h = this.hass;
+    const follows = (item) => kindOf(item) === "vacuum" && !!followsVacuumCard(item, h, this);
     return html`<materia-item-list-editor
       .hass=${h}
       .items=${Array.isArray(value) ? value : []}
-      .schema=${(item) => itemSchema(h, kindOf(item), kindOf(item) === "rule" ? readWhen(item).when : "", kindOf(item) === "rule" ? item?.entity : "", !!item?.later, item?.all !== false)}
+      .schema=${(item) => itemSchema(h, kindOf(item), kindOf(item) === "rule" ? readWhen(item).when : "", kindOf(item) === "rule" ? item?.entity : "", !!item?.later, item?.all !== false, follows(item))}
       .itemLabel=${(item) =>
         kindOf(item) === "battery"
           ? t("ed_att_kind_battery", h)
           : kindOf(item) === "vacuum"
           ? h?.states?.[item.entity]?.attributes?.friendly_name || t("ed_att_kind_vacuum", h)
           : item?.name || h?.states?.[item?.entity]?.attributes?.friendly_name || t("ed_att_kind_rule", h)}
-      .toForm=${toForm}
-      .fromForm=${fromForm}
+      .toForm=${(item) => toForm(item, follows(item))}
+      .fromForm=${(item, value) => fromForm(item, value, follows(item))}
       .newItem=${() => ({ level: "warning" })}
       .itemExtra=${(item, update) =>
         kindOf(item) !== "rule" || readWhen(item).when !== "custom"

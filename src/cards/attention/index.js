@@ -2,6 +2,7 @@ import { LitElement, html, nothing } from "lit";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { t } from "../../utils/i18n.js";
 import { vacuumAlerts } from "../../utils/vacuum-status.js";
+import { dashboardConfig, onDashboardSaved } from "../../utils/dashboard-config.js";
 import { activeItems, findRules } from "./model.js";
 import { triggeringEntities } from "../../utils/conditions.js";
 import { styles } from "./styles.js";
@@ -24,8 +25,13 @@ let laterCache = null;
 
 /** Rules fetched from the dashboard config, by card name: for a copy on another
  *  view (a wall tablet opening straight on it) whose main card never loaded. */
-const FETCHED = new Map();
-let watchingDashboard = false;
+const FETCHED = new Set();
+// The dashboard was saved, so these rules are out of date.
+onDashboardSaved(() => {
+  for (const id of FETCHED) RULES.delete(id);
+  FETCHED.clear();
+  window.dispatchEvent(new Event(SYNC));
+});
 
 /** The editor's "this rule is open" signal: the card's editor preview shows that rule. */
 export const PREVIEW_EVENT = "materia-attention-preview";
@@ -116,33 +122,14 @@ class MateriaAttention extends ActionMixin(LitElement) {
   /** The named card is not on this view: read its rules from the dashboard's config, once per page. */
   _fetchRules(id) {
     if (FETCHED.has(id) || !this.hass?.connection) return;
-    // The dashboard was saved: what was read from it is out of date. Without
-    // this a borrowed list kept showing removed alerts until a full reload.
-    if (!watchingDashboard) {
-      watchingDashboard = true;
-      this.hass.connection
-        .subscribeEvents(() => {
-          for (const fetched of FETCHED.keys()) RULES.delete(fetched);
-          FETCHED.clear();
-          window.dispatchEvent(new Event(SYNC));
-        }, "lovelace_updated")
-        .catch(() => { watchingDashboard = false; });
-    }
-    const dashboard = location.pathname.split("/")[1];
-    const url_path = !dashboard || dashboard === "lovelace" ? null : dashboard;
-    FETCHED.set(
-      id,
-      this.hass.connection
-        .sendMessagePromise({ type: "lovelace/config", url_path })
-        .then((config) => {
-          const rules = findRules(config, id);
-          if (rules && !RULES.has(id)) {
-            RULES.set(id, rules);
-            window.dispatchEvent(new Event(SYNC));
-          }
-        })
-        .catch(() => {}),
-    );
+    FETCHED.add(id);
+    dashboardConfig(this.hass).then((config) => {
+      const rules = findRules(config, id);
+      if (rules && !RULES.has(id)) {
+        RULES.set(id, rules);
+        window.dispatchEvent(new Event(SYNC));
+      }
+    });
   }
 
   get _vertical() {
@@ -246,7 +233,7 @@ class MateriaAttention extends ActionMixin(LitElement) {
         }
         if (rule.type !== "vacuum")
           return [{ ...rule, key: `r${index}`, index, level: ["urgent", "warning", "info"].includes(rule.level) ? rule.level : "warning" }];
-        const alerts = activeItems([rule], this.hass, (item) => vacuumAlerts(this.hass, item));
+        const alerts = activeItems([rule], this.hass, (item) => vacuumAlerts(this.hass, item, this));
         // No alerts right now: a sample, so the open vacuum item still shows something.
         return alerts.length
           ? alerts
@@ -267,7 +254,7 @@ class MateriaAttention extends ActionMixin(LitElement) {
     if (this._usesLater && !this._later) return [];
     const later = this._later ?? {};
     const now = Date.now();
-    const all = activeItems(this._rules, this.hass, (item) => vacuumAlerts(this.hass, item));
+    const all = activeItems(this._rules, this.hass, (item) => vacuumAlerts(this.hass, item, this));
     const isOff = (i) => later[this._laterKey(i)] > now;
     const on = all.filter((i) => !isOff(i));
     const off = all.filter(isOff).map((i) => ({ ...i, off: true }));

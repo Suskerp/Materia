@@ -1034,6 +1034,8 @@ export const EDITOR_STRINGS = {
   e_vh_clean_water: { en: "Clean water tank", nl: "Schoonwatertank" },
   e_vh_dirty_water: { en: "Dirty water tank", nl: "Vuilwatertank" },
   e_vh_consumables: { en: "Parts that wear out", nl: "Slijtende onderdelen" },
+  e_vh_use_card: { en: "Settings from the vacuum card", nl: "Instellingen van de stofzuigerkaart" },
+  e_vh_use_card_help: { en: "The vacuum card must be on this dashboard.", nl: "De stofzuigerkaart moet op dit dashboard staan." },
   e_vh_states: { en: "States of the vacuum", nl: "Statussen van de robotstofzuiger" },
   e_vh_idle_states: { en: "States without work", nl: "Statussen zonder werk" },
   e_vh_idle_states_help: { en: "In all other states, the card shows that the vacuum works.", nl: "Bij alle andere statussen toont de kaart dat de robot werkt." },

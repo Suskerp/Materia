@@ -21,6 +21,12 @@ const CHECKS = {
   example: "the card accepts its own picker example",
   errors: "no error during the checks",
 };
+/** All subscriptions except the one that the cards share while the page is open. */
+const cardSubscriptions = () => {
+  const all = [...connection.subscriptions.values()];
+  const shared = all.findIndex((message) => message.event_type === "lovelace_updated");
+  return all.length - (shared < 0 ? 0 : 1);
+};
 const problems = [];
 const tested = Object.fromEntries(Object.keys(CHECKS).map((check) => [check, new Set()]));
 let current = "start";
@@ -269,7 +275,7 @@ const list = (object) => Object.entries(object).map(([name, count]) => `${name} 
 
 async function check(name, config) {
   current = name;
-  const before = { timers: timers.size, listeners: listeners.size, subscriptions: connection.subscriptions.size };
+  const before = { timers: timers.size, listeners: listeners.size, subscriptions: cardSubscriptions() };
   const card = createCardElement(config);
   card.hass = newHass();
   root.append(card);
@@ -381,7 +387,7 @@ async function check(name, config) {
   // clean-up
   card.remove();
   await settle();
-  const left = Object.entries({ timers: timers.size, listeners: listeners.size, subscriptions: connection.subscriptions.size })
+  const left = Object.entries({ timers: timers.size, listeners: listeners.size, subscriptions: cardSubscriptions() })
     .map(([what, count]) => [what, count - before[what]])
     .filter(([, count]) => count > 0);
   report("clean-up", left.length && left.map(([what, count]) => `${count} ${what}`).join(", "));

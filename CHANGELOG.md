@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.13 — 2026-12-31
+## 0.104.0-beta.14 — 2026-12-31
 
 ### Breaking changes
 
@@ -34,6 +34,18 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Added in beta 14
+
+- Set the options of a vacuum in one place. These cards use the options of the `materia-vacuum-hero` for the same vacuum on the same dashboard:
+  - `materia-card`
+  - `materia-glance-tile`
+  - `materia-attention`
+- `use_vacuum_card: false` turns this off for one card. A card with its own vacuum entities or states also keeps its own options.
+
+### Fixed in beta 14
+
+- `materia-card`: when you clear the list of idle states of a vacuum, the card uses the states of the brand again.
 
 ### Added in beta 13
 

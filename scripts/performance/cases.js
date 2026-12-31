@@ -62,6 +62,8 @@ export const cases = {
   list: c("list", { entities: ["sensor.temperature", "sensor.humidity", "sensor.battery"] }),
   lock: c("lock", { entity: "lock.front", gesture: "slide" }),
   humidifier: c("humidifier", { entity: "humidifier.dryer", humidity_entity: "sensor.humidity" }),
+  "card vacuum": c("card", { entity: "vacuum.robot" }),
+  "glance-tile vacuum": glance("vacuum", "vacuum.robot"),
   "vacuum-hero": c("vacuum-hero", { entity: "vacuum.robot" }),
   "weekly-scheduler": c("weekly-scheduler", { groups: [{ name: "Heating", members: [{ entity: "climate.living" }], schedule: "schedule.heating" }] }),
   room: c("room", { entity: "light.living", cards: [c("card", { entity: "light.kitchen" }), c("switch", { entity: "switch.fan" })] }),

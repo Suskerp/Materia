@@ -4,7 +4,8 @@ import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
 import { localize, t } from "../../utils/i18n.js";
 import { itemListField } from "../../utils/media-editors.js";
 import { rampField, rampStyles } from "../../utils/ramp-editor.js";
-import { BRAND_FIELD, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "../vacuum-hero/fields.js";
+import { followsVacuumCard } from "../../utils/vacuum-status.js";
+import { BRAND_FIELD, USE_CARD_FIELD, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "../vacuum-hero/fields.js";
 
 /** A mark on the scale. */
 const MARKER_SCHEMA = [
@@ -107,6 +108,11 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
      variant, exactly like the fields they sit next to. The temperature scale is
      deliberately absent: its default depends on the entity's unit (10–30 °C,
      50–86 °F), so the field labels state it instead. */
+  /** A vacuum with the options of its vacuum card. */
+  get _followsVacuum() {
+    return this._config?.variant === "vacuum" && followsVacuumCard(this._config, this.hass, this);
+  }
+
   _formData() {
     const v = this._config?.variant;
     const perVariant =
@@ -143,7 +149,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
                   : v === "detail"
                     ? { days: 7, aggregate: "delta", history_refresh: 5 }
                     : v === "vacuum"
-                    ? vacuumDefaults(this._config)
+                    ? { ...vacuumDefaults(this._config), use_vacuum_card: this._followsVacuum }
                     : {};
     return { variant: "percent", show_icon: true, ...perVariant, ...this._config };
   }
@@ -153,7 +159,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
   }
 
   _sectionsSignature() {
-    return this._config?.variant || "";
+    return `${this._config?.variant || ""}|${this._followsVacuum}`;
   }
 
   get _sections() {
@@ -360,7 +366,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
       );
     }
     if (v === "vacuum") {
-      extras.fields.push(BRAND_FIELD);
+      extras.fields.push(USE_CARD_FIELD, ...(this._followsVacuum ? [] : [BRAND_FIELD]));
     }
     // Only meaningful for device_class: moisture (soil sensors) — harmless
     // no-ops for battery/humidity/other percent entities.
@@ -493,7 +499,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
       fields: [{ name: "tap_action", selector: { ui_action: { default_action: "more-info" } } }],
     };
 
-    if (v === "vacuum") return [content, extras, vacuumEntitySection({ status: true }), vacuumStateSection({ status: true }), appearance, actions];
+    if (v === "vacuum" && !this._followsVacuum) return [content, extras, vacuumEntitySection({ status: true }), vacuumStateSection({ status: true }), appearance, actions];
     return extras.fields.length
       ? [content, extras, appearance, actions]
       : [content, appearance, actions];

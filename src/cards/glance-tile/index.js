@@ -1145,7 +1145,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     // The robot-vacuum hero's reading (shared, utils/vacuum-status.js): working
     // by negation, the richer status sensor and room it discovers itself.
     // Explicit status_entity / room_entity still win.
-    const hero = vacuumReading(this.hass, this.config);
+    const hero = vacuumReading(this.hass, this.config, this);
     const active = hero ? hero.working : st.state === "cleaning";
 
     const statusSt = this.config.status_entity ? this.hass.states[this.config.status_entity] : null;

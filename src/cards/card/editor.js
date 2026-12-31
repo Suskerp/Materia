@@ -1,6 +1,7 @@
 import { html, css } from "lit";
 import { computeHelper, computeLabel } from "../../utils/editor-helpers.js";
-import { BRAND_FIELD, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "../vacuum-hero/fields.js";
+import { BRAND_FIELD, USE_CARD_FIELD, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "../vacuum-hero/fields.js";
+import { followsVacuumCard } from "../../utils/vacuum-status.js";
 import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
 import { localize, t } from "../../utils/i18n.js";
 import { subButtonSchema, cleanSubButton } from "./sub-button-schema.js";
@@ -73,14 +74,19 @@ export class MateriaCardEditor extends SmartEditorBase {
     this._expandedButton ??= null;
   }
 
+  /** A vacuum with the options of its vacuum card. */
+  get _followsVacuum() {
+    return !!this._config?.entity?.startsWith("vacuum.") && followsVacuumCard(this._config, this.hass, this);
+  }
+
   _formData() {
     const energy = this._config?.variant === "energy" ? { max: 5000 } : {};
-    const vacuum = this._config?.entity?.startsWith("vacuum.") ? vacuumDefaults(this._config) : {};
+    const vacuum = this._config?.entity?.startsWith("vacuum.") ? { ...vacuumDefaults(this._config), use_vacuum_card: this._followsVacuum } : {};
     return { variant: "default", ...energy, ...vacuum, ...applyCardFormDefaults(this._config) };
   }
 
   _sectionsSignature() {
-    return `${this._config?.entity?.split(".")[0] || ""}|${this._config?.variant || ""}`;
+    return `${this._config?.entity?.split(".")[0] || ""}|${this._config?.variant || ""}|${this._followsVacuum}`;
   }
 
   get _sections() {
@@ -110,7 +116,7 @@ export class MateriaCardEditor extends SmartEditorBase {
           variant,
           { name: "entity", selector: { entity: {} } },
           ...(domain === "vacuum"
-            ? [BRAND_FIELD]
+            ? [USE_CARD_FIELD, ...(this._followsVacuum ? [] : [BRAND_FIELD])]
             : []),
           { name: "name", template: true, selector: { text: {} } },
           { name: "subtitle", template: true, selector: { text: {} } },
@@ -124,7 +130,7 @@ export class MateriaCardEditor extends SmartEditorBase {
           { name: "fallback_image", label: "e_fallba_image_shown", selector: { text: {} } },
         ],
       },
-      ...(domain === "vacuum" ? [vacuumEntitySection({ status: true }), vacuumStateSection({ status: true })] : []),
+      ...(domain === "vacuum" && !this._followsVacuum ? [vacuumEntitySection({ status: true }), vacuumStateSection({ status: true })] : []),
       {
         title: "e_appearance",
         icon: "mdi:palette-outline",

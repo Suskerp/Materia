@@ -12,6 +12,9 @@ export const BRAND_FIELD = {
   ] } },
 };
 
+/** For the other cards: use the options of the vacuum card of the same vacuum. */
+export const USE_CARD_FIELD = { name: "use_vacuum_card", label: "e_vh_use_card", helper: "e_vh_use_card_help", selector: { boolean: {} } };
+
 const ENTITIES = [
   { name: "status_entity", label: "e_status_work_mode", selector: { entity: {} } },
   { name: "progress_entity", label: "e_cleani_progre", selector: { entity: {} } },

@@ -42,9 +42,9 @@ Each item: `name` T, `secondary` T, `icon`, `level` (`urgent`, `warning` or
 `info`), `entity`, `conditions` (Home Assistant card conditions), `for_minutes`,
 `action` with `action_label`, `action2` with `action2_label`, `later`,
 `later_hours`. An item with `type: vacuum` brings in the messages of a robot:
-`entity`, `brand`, `errors_only`. A robot without a profile also takes the entities
-of `materia-vacuum-hero`, such as `error_entity`, as do `materia-card` and
-`materia-glance-tile`.
+`entity`, `brand`, `errors_only`. The item uses the options of the
+`materia-vacuum-hero` for the same robot on the dashboard, as do `materia-card`
+and `materia-glance-tile`. `use_vacuum_card: false` turns this off.
 
 ## Layout
 
