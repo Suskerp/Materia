@@ -1328,7 +1328,7 @@ options:
 | `name` | string | | Display name. *Templatable* |
 | `icon` | string | | Icon to show. *Templatable* |
 | `position` | string | `below` | Menu open direction: `below` or `above` |
-| `options` | array | | Option entries `{ label, value, icon }` |
+| `options` | array | | Option entries `{ label, value, icon, secondary }`. `secondary` is a line below the label. *Templatable* |
 | `color` / `color_on` | string | | Trigger background / text. *Templatable* |
 | `state_colors` | array | | Per-state colors `{ state, color, color_on }` — the matching state tints the trigger and dropdown (`state` may be a list). Set in the editor's **State colors** manager |
 

@@ -186,6 +186,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
             <ha-icon icon="mdi:delete"></ha-icon>
           </button>
         </div>
+        ${this._sel("e_second_text_templa", { template: {} }, o.secondary, (v) => patchOpt(oi, { secondary: v }))}
       `)}
       <button style=${ADD_BTN} @click=${() => this._patchSec(i, { options: [...opts, { label: "", value: "" }] })}>
         <ha-icon icon="mdi:plus" style="--mdc-icon-size:16px;"></ha-icon>${t("e_add_option", this.hass)}

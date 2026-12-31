@@ -177,6 +177,7 @@ class MateriaMenuEditor extends SmartEditorBase {
     return [
       { name: "label", selector: { text: {} } },
       { name: "value", required: true, selector: { text: {} } },
+      { name: "secondary", label: "e_second_text_templa", selector: { template: {} } },
       { name: "icon", selector: { icon: {} } },
     ];
   }

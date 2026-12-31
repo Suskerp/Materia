@@ -182,7 +182,7 @@ export const ActionMixin = (superClass) =>
             break;
           }
           const opened = openPanel(this, actionConfig, this.hass);
-          if (opened.sheet) this.__actionSheet = opened.sheet;
+          if (opened.sheet) this._followSheet(opened.sheet);
           break;
         }
 
@@ -357,10 +357,19 @@ export const ActionMixin = (superClass) =>
       this._tplSubs = {};
     }
 
-    updated(changed) {
-      super.updated?.(changed);
-      // A sheet opened by a materia-panel action follows this card's hass.
-      if (changed.has("hass") && this.__actionSheet?.open) this.__actionSheet.setHass(this.hass);
+    /** A sheet opened by a materia-panel action follows this card's hass. A
+     *  controller, not updated(): a card that overrides updated() without
+     *  calling super would leave its pop-up frozen at the state it opened with. */
+    _followSheet(sheet) {
+      this.__actionSheet = sheet;
+      let seen = this.hass;
+      const follower = {
+        hostUpdated: () => {
+          if (!sheet.open) this.removeController(follower);
+          else if (this.hass !== seen) sheet.setHass((seen = this.hass));
+        },
+      };
+      this.addController(follower);
     }
 
     disconnectedCallback() {

@@ -89,3 +89,25 @@ test("a templated line is pending until Home Assistant answers, also with nothin
   assert.equal(card._templatePending("caption", "_resolvedCaption"), false);
   assert.ok(!card._templatePending("missing", "_resolvedMissing"));
 });
+
+test("an open pop-up follows its card, also when the card overrides updated() without super", async () => {
+  class Card extends Harness {
+    controllers = new Set();
+    addController(c) { this.controllers.add(c); }
+    removeController(c) { this.controllers.delete(c); }
+    updated() {}
+    set(hass) { this.hass = hass; for (const c of this.controllers) c.hostUpdated(); }
+  }
+  const card = new Card();
+  const seen = [];
+  const sheet = { open: true, setHass: (h) => seen.push(h) };
+  card._followSheet(sheet);
+  const next = { states: { "switch.a": { state: "off" } } };
+  card.set(next);
+  card.set(next);
+  assert.deepEqual(seen, [next]);
+  sheet.open = false;
+  card.set({ states: {} });
+  assert.equal(seen.length, 1);
+  assert.equal(card.controllers.size, 0);
+});

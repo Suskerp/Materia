@@ -1,5 +1,5 @@
 import { LitElement, html, render } from "lit";
-import { ActionMixin } from "../../utils/action-handler.js";
+import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { motionTiming } from "../../utils/motion.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -174,6 +174,8 @@ class MateriaMenu extends ActionMixin(LitElement) {
       this._resolveField("substate", "_resolvedSubstate");
       this._resolveField("color", "_resolvedColor");
       this._resolveField("color_on", "_resolvedColorOn");
+      // Read before the menu opens, so its lines are there from the first frame.
+      this.config.options?.forEach((o, i) => this._resolveTemplateValue(`option${i}`, o.secondary));
     }
     if (changedProps.has("hass") && this._optimisticValue != null) {
       const actual = this.hass?.states[this.config.entity]?.state;
@@ -395,6 +397,12 @@ class MateriaMenu extends ActionMixin(LitElement) {
     render(this._dropdownTemplate(), this._portalRoot);
   }
 
+  /** An option's label, with its `secondary` line below it when it has one. */
+  _optionText(opt, i) {
+    const secondary = this._isTemplate(opt.secondary) ? this._tplResults?.[`option${i}`] ?? BLANK : opt.secondary;
+    return html`<span class="item-text">${opt.label || opt.value}${secondary ? html`<span class="item-sub">${secondary}</span>` : ""}</span>`;
+  }
+
   _dropdownTemplate() {
     if (!this.hass || !this.config) return html``;
     const { panelStyle, currentValue } = this._colors();
@@ -409,14 +417,14 @@ class MateriaMenu extends ActionMixin(LitElement) {
     return html`
       <div class="portal-panel ${pos} ${expressive ? "exp" : ""} ${this._closing ? "closing" : ""}">
         <div class="dropdown ${expressive ? "expressive" : ""}" style=${panelStyle + customPanel}>
-          ${options.map((opt) => html`
+          ${options.map((opt, i) => html`
             <div
               class="menu-item ${opt.value === currentValue ? "selected" : ""}"
               @click=${(e) => { e.stopPropagation(); this._selectOption(opt); }}
             >
               ${expressive
-                ? html`<span class="item-text">${opt.label || opt.value}</span>${opt.icon ? html`<ha-icon .icon=${opt.icon}></ha-icon>` : ""}`
-                : html`${opt.icon ? html`<ha-icon .icon=${opt.icon}></ha-icon>` : ""}<span class="item-text">${opt.label || opt.value}</span>`}
+                ? html`${this._optionText(opt, i)}${opt.icon ? html`<ha-icon .icon=${opt.icon}></ha-icon>` : ""}`
+                : html`${opt.icon ? html`<ha-icon .icon=${opt.icon}></ha-icon>` : ""}${this._optionText(opt, i)}`}
             </div>
           `)}
         </div>

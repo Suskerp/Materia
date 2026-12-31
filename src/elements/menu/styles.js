@@ -253,6 +253,14 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
     flex: 1;
   }
 
+  .item-sub {
+    display: block;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    opacity: 0.8;
+  }
+
   .divider {
     height: 1px;
     background: var(--md-sys-color-outline-variant, var(--divider-color, rgba(0, 0, 0, 0.08)));

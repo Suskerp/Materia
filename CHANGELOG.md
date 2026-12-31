@@ -8,6 +8,20 @@ Assistant Marketplace shows as the update's release notes.
 Every release starts with **Breaking changes**: what an existing dashboard has to change,
 or "None" when nothing does.
 
+## 0.103.0 — 2026-12-31
+
+### Breaking changes
+
+None.
+
+### Added
+
+- `materia-menu`, and a `style: menu` section of `materia-climate-panel`: an option takes `secondary`, a line below its label. It accepts a template.
+
+### Fixed
+
+- A pop-up opened from `materia-climate-panel`, `materia-switch`, `materia-heading` and many other cards kept showing the states it opened with. It now follows every change.
+
 ## 0.102.3 — 2026-12-30
 
 ### Breaking changes
