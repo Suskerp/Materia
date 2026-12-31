@@ -1,71 +1,11 @@
-import { html, css } from "lit";
-import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
+import { html } from "lit";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
+import { itemListField } from "../../utils/item-list.js";
 import "../../utils/card-list-editor.js";
-import { localize, t } from "../../utils/i18n.js";
+import { t } from "../../utils/i18n.js";
 import { showEditedTab } from "./index.js";
 
 class MateriaTabsEditor extends SmartEditorBase {
-  static properties = {
-    _expanded: { state: true },
-  };
-
-  static styles = [
-    SmartEditorBase.styles,
-    css`
-      .options-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-top: 16px;
-        font-weight: 600;
-        font-size: 14px;
-      }
-      .option-card {
-        border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
-        border-radius: 12px;
-        margin-top: 8px;
-        overflow: hidden;
-      }
-      .option-header {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding: 4px 4px 4px 12px;
-        background: var(--secondary-background-color, rgba(0, 0, 0, 0.04));
-      }
-      .option-header span {
-        flex: 1;
-        font-size: 13px;
-        font-weight: 500;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .option-body {
-        padding: 8px 12px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .option-body materia-form {
-        display: block;
-        width: 100%;
-      }
-    `,
-  ];
-
-  setConfig(config) {
-    super.setConfig(config);
-    this._expanded ??= null;
-  }
-
-  /** The preview follows the tab that is open here. */
-  updated(changed) {
-    super.updated?.(changed);
-    if (changed.has("_expanded")) showEditedTab(this._expanded?.key === "items" ? this._expanded.i : null);
-  }
-
   disconnectedCallback() {
     super.disconnectedCallback();
     showEditedTab(null);
@@ -133,124 +73,55 @@ class MateriaTabsEditor extends SmartEditorBase {
   /** Buttons only exist on the horizontal bar, so their list only shows there. */
   _renderExtra() {
     const horizontal = this._config.vertical === false || this._config.variant === "secondary";
+    const name = (key) => (item, i) => item.label || item.name || item.value || t(key, this.hass, { n: i + 1 });
     return html`
-      ${this._renderList("items", "e_tabs", "e_tab_n", (item, i) => this._renderItemBody(item, i))}
+      ${itemListField(this, "items", this._config.items, {
+        schema: this._itemSchema,
+        itemLabel: name("e_tab_n"),
+        toForm: (item) => ({ ...item, max_height: [item.max_height ?? ""].flat().join(", ") }),
+        fromForm: (item, value) => {
+          const next = { ...item, ...value };
+          if (!next.max_height) delete next.max_height;
+          return next;
+        },
+        itemExtra: (item, update) => this._renderCards(item, update),
+        newItem: () => ({ label: "", value: "", icon: "" }),
+        min: 1,
+        // The preview shows the tab that is open here.
+        onOpen: showEditedTab,
+        addLabel: "e_tabs",
+        addText: "ed_add_tab",
+      })}
       ${horizontal
-        ? this._renderList("buttons", "e_tabs_buttons", "e_button_n", (button, i) => html`
-            <div class="option-body">${this._renderForm("buttons", this._buttonSchema, button, i)}</div>
-          `)
+        ? itemListField(this, "buttons", this._config.buttons, {
+            schema: this._buttonSchema,
+            itemLabel: name("e_button_n"),
+            newItem: () => ({ name: "", icon: "" }),
+            keepEmpty: true,
+            addLabel: "e_tabs_buttons",
+            addText: "ed_add_button",
+          })
         : ""}
     `;
   }
 
-  _renderList(key, title, rowTitle, body) {
-    const items = this._config[key] || [];
-    const isOpen = (i) => this._expanded?.key === key && this._expanded.i === i;
-    return html`
-      <div class="options-header">
-        <span>${t(title, this.hass)}</span>
-        <ha-icon-button @click=${() => this._addItem(key)}>
-          <ha-icon icon="mdi:plus"></ha-icon>
-        </ha-icon-button>
-      </div>
-
-      ${sortableList(
-        (from, to) => this._moveItem(key, from, to),
-        items.map(
-          (item, i) => html`
-            <div class="option-card">
-              <div class="option-header">
-                <ha-icon class="drag-handle" icon="mdi:drag"></ha-icon>
-                <span>${item.label || item.name || item.value || t(rowTitle, this.hass, { n: i + 1 })}</span>
-                <ha-icon-button @click=${() => (this._expanded = isOpen(i) ? null : { key, i })}>
-                  <ha-icon icon=${isOpen(i) ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
-                </ha-icon-button>
-                <ha-icon-button .disabled=${key === "items" && items.length < 2} @click=${() => this._removeItem(key, i)}>
-                  <ha-icon icon="mdi:delete"></ha-icon>
-                </ha-icon-button>
-              </div>
-              ${isOpen(i) ? body(item, i) : ""}
-            </div>
-          `
-        )
-      )}
-    `;
-  }
-
-  _renderForm(key, schema, data, i) {
-    return html`
-      <materia-form
-        .hass=${this.hass}
-        .data=${data}
-        .schema=${localize(schema, this.hass)}
-        .computeLabel=${computeLabel}
-        .computeHelper=${computeHelper}
-        @value-changed=${(e) => this._updateItem(key, i, e.detail.value)}
-      ></materia-form>
-    `;
-  }
-
-  _renderItemBody(item, i) {
+  /** The cards of a tab. A change writes `cards`, also for a tab with one `card`. */
+  _renderCards(item, update) {
     const cards = this._itemCards(item);
-    return html`
-      <div class="option-body">
-        ${this._renderForm("items", this._itemSchema, { ...item, max_height: [item.max_height ?? ""].flat().join(", ") }, i)}
-
-        <materia-card-list-editor
-          .hass=${this.hass}
-          .lovelace=${this.lovelace}
-          .cards=${cards}
-          .label=${"e_tab_cards"}
-          .addButton=${cards.length > 0}
-          @value-changed=${(e) => {
-            e.stopPropagation();
-            this._writeCards(i, e.detail.value);
-          }}
-        ></materia-card-list-editor>
-      </div>
-    `;
+    return html`<materia-card-list-editor
+      .hass=${this.hass}
+      .lovelace=${this.lovelace}
+      .cards=${cards}
+      .label=${"e_tab_cards"}
+      .addButton=${cards.length > 0}
+      @value-changed=${(e) => {
+        e.stopPropagation();
+        const { card, ...rest } = item;
+        update({ ...rest, cards: e.detail.value });
+      }}
+    ></materia-card-list-editor>`;
   }
 
-  /** All card writes normalize onto `cards` (dropping one-card `card`
-   *  sugar), so the editor and the card read the same key. */
-  _writeCards(i, cards) {
-    const items = [...(this._config.items || [])];
-    const item = { ...items[i], cards };
-    delete item.card;
-    items[i] = item;
-    this._commit({ ...this._config, items });
-  }
-
-  _addItem(key) {
-    const added = key === "items" ? { label: "", value: "", icon: "" } : { name: "", icon: "" };
-    const items = [...(this._config[key] || []), added];
-    this._expanded = { key, i: items.length - 1 };
-    this._commit({ ...this._config, [key]: items });
-  }
-
-  _removeItem(key, index) {
-    const items = [...(this._config[key] || [])];
-    if (key === "items" && items.length < 2) return; // the card needs one
-    items.splice(index, 1);
-    if (this._expanded?.key === key) this._expanded = null;
-    this._commit({ ...this._config, [key]: items });
-  }
-
-  _moveItem(key, from, to) {
-    const items = [...(this._config[key] || [])];
-    const [m] = items.splice(from, 1);
-    items.splice(to, 0, m);
-    if (this._expanded?.key === key) this._expanded = this._expanded.i === from ? { key, i: to } : null;
-    this._commit({ ...this._config, [key]: items });
-  }
-
-  _updateItem(key, index, value) {
-    const items = [...(this._config[key] || [])];
-    // Spread preserves keys the form doesn't manage (cards, card).
-    items[index] = { ...items[index], ...value };
-    if (!items[index].max_height) delete items[index].max_height;
-    this._commit({ ...this._config, [key]: items });
-  }
 }
 
 customElements.define("materia-tabs-editor", MateriaTabsEditor);

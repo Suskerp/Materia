@@ -80,6 +80,7 @@ class MateriaSwitcherEditor extends SmartEditorBase {
         }}
       ></materia-card-slot-editor>`}
       addLabel=${t("ed_items", h)}
+      addText="ed_add_item"
       @value-changed=${(e) => {
         e.stopPropagation();
         this._commit({ ...this._config, items: e.detail.value });

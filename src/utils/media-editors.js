@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from "lit";
-import { computeHelper, computeLabel, sortableList } from "./editor-helpers.js";
-import { localize, t, tr } from "./i18n.js";
+import "./item-list.js";
+import { t } from "./i18n.js";
 import "./i18n-editor.js";
 import {
   DEFAULT_TOOLBAR,
@@ -49,189 +49,6 @@ const shared = css`
 
 
 /* ------------------------------------------------------------------ */
-/*  Sortable list of items, each edited with an ha-form schema          */
-/* ------------------------------------------------------------------ */
-
-class MateriaItemListEditor extends LitElement {
-  static properties = {
-    hass: { attribute: false },
-    items: { attribute: false },
-    /** an ha-form schema, or item -> schema when items differ in kind */
-    schema: { attribute: false },
-    /** item -> header text */
-    itemLabel: { attribute: false },
-    /** item -> form data / (item, formValue) -> item: for legacy shapes */
-    toForm: { attribute: false },
-    fromForm: { attribute: false },
-    newItem: { attribute: false },
-    /** (item, update(nextItem)) -> extra controls under the form (a card slot …) */
-    itemExtra: { attribute: false },
-    addLabel: { type: String },
-    /** the items are chosen elsewhere: no add or delete here */
-    fixed: { type: Boolean },
-    /** the card needs at least this many items */
-    min: { type: Number },
-    _expanded: { state: true },
-  };
-
-  static styles = [
-    shared,
-    css`
-      .head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-weight: 600;
-        font-size: 14px;
-      }
-      .item {
-        border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
-        border-radius: 12px;
-        margin-top: 8px;
-        overflow: hidden;
-      }
-      .item-head {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding: 4px 4px 4px 12px;
-        background: var(--secondary-background-color, rgba(0, 0, 0, 0.04));
-      }
-      .item-head span {
-        flex: 1;
-        font-size: 13px;
-        font-weight: 500;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .item-body {
-        padding: 8px 12px 12px;
-      }
-      .drag-handle {
-        cursor: grab;
-        opacity: 0.5;
-        --mdc-icon-size: 20px;
-      }
-    `,
-  ];
-
-  get _items() {
-    return Array.isArray(this.items) ? this.items : [];
-  }
-
-  _write(items) {
-    fire(this, items);
-  }
-
-  /** Tell the editor around us which item is open (null: none), e.g. to preview it. */
-  updated(changed) {
-    super.updated?.(changed);
-    if (changed.has("_expanded")) {
-      this.dispatchEvent(new CustomEvent("item-expanded", { detail: { index: this._expanded ?? null }, bubbles: true, composed: true }));
-    }
-  }
-
-  _add() {
-    const items = [...this._items, this.newItem ? this.newItem() : {}];
-    this._expanded = items.length - 1;
-    this._write(items);
-  }
-
-  _remove(i) {
-    const items = [...this._items];
-    if (items.length <= (this.min ?? 0)) return;
-    items.splice(i, 1);
-    if (this._expanded === i) this._expanded = null;
-    this._write(items);
-  }
-
-  _move(from, to) {
-    const items = [...this._items];
-    const [m] = items.splice(from, 1);
-    items.splice(to, 0, m);
-    if (this._expanded === from) this._expanded = to;
-    this._write(items);
-  }
-
-  _replace(i, item) {
-    const items = [...this._items];
-    items[i] = item;
-    this._write(items);
-  }
-
-  _update(i, value) {
-    const items = [...this._items];
-    const old = items[i];
-    items[i] = this.fromForm ? this.fromForm(old, value) : { ...old, ...value };
-    this._write(items);
-  }
-
-  render() {
-    if (!this.hass) return nothing;
-    const items = this._items;
-    return html`
-      <div class="head">
-        <span>${tr(this.addLabel, this.hass) ?? ""}</span>
-        ${this.fixed ? nothing : html`<ha-icon-button .label=${t("e_add", this.hass)} @click=${this._add}><ha-icon icon="mdi:plus"></ha-icon></ha-icon-button>`}
-      </div>
-      ${sortableList(
-        (from, to) => this._move(from, to),
-        items.map(
-          (item, i) => html`<div class="item">
-            <div class="item-head">
-              <ha-icon class="drag-handle" icon="mdi:drag"></ha-icon>
-              <span>${(this.itemLabel ? this.itemLabel(item) : "") || `${i + 1}`}</span>
-              <ha-icon-button @click=${() => (this._expanded = this._expanded === i ? null : i)}>
-                <ha-icon icon=${this._expanded === i ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
-              </ha-icon-button>
-              ${this.fixed ? nothing : html`<ha-icon-button .disabled=${items.length <= (this.min ?? 0)} @click=${() => this._remove(i)}><ha-icon icon="mdi:delete"></ha-icon></ha-icon-button>`}
-            </div>
-            ${this._expanded === i
-              ? html`<div class="item-body">
-                  <materia-form
-                    .hass=${this.hass}
-                    .data=${this.toForm ? this.toForm(item) : item}
-                    .schema=${localize(typeof this.schema === "function" ? this.schema(item) : this.schema, this.hass)}
-                    .computeLabel=${computeLabel}
-                    .computeHelper=${computeHelper}
-                    @value-changed=${(e) => {
-                      e.stopPropagation();
-                      this._update(i, e.detail.value);
-                    }}
-                  ></materia-form>
-                  ${this.itemExtra ? this.itemExtra(item, (next) => this._replace(i, next)) : nothing}
-                </div>`
-              : nothing}
-          </div>`
-        )
-      )}
-    `;
-  }
-}
-
-customElements.define("materia-item-list-editor", MateriaItemListEditor);
-
-/** An item list as an editor field: use it in the `render` of the field. */
-export const itemListField = (editor, name, items, { schema, itemLabel, toForm, fromForm, newItem, min, addLabel }) => html`
-  <materia-item-list-editor
-    .hass=${editor.hass}
-    .items=${Array.isArray(items) ? items : []}
-    .schema=${schema}
-    .itemLabel=${itemLabel}
-    .toForm=${toForm}
-    .fromForm=${fromForm}
-    .newItem=${newItem}
-    .min=${min}
-    addLabel=${addLabel}
-    @value-changed=${(e) => {
-      e.stopPropagation();
-      editor._setField(name, e.detail.value.length ? e.detail.value : undefined);
-    }}
-  ></materia-item-list-editor>
-`;
-
-/* ------------------------------------------------------------------ */
 /*  Stations                                                            */
 /* ------------------------------------------------------------------ */
 
@@ -272,6 +89,7 @@ export function stationsField(editor, value, key = "stations", tiles = false) {
     .fromForm=${tiles ? tileItemFromForm : stationFromForm}
     .newItem=${() => ({ name: "" })}
     addLabel=${key === "stations" ? "media_stations" : "e_items"}
+    addText=${key === "stations" ? "ed_add_station" : "ed_add_item"}
     @value-changed=${(e) => {
       e.stopPropagation();
       editor._setField(key, e.detail.value?.length ? e.detail.value : undefined);
@@ -298,6 +116,7 @@ export function menuItemsField(editor, value, write, label = "ed_menu_items") {
     .fromForm=${menuItemFromForm}
     .newItem=${() => ({})}
     addLabel=${label}
+    addText="ed_add_row"
     @value-changed=${(e) => {
       e.stopPropagation();
       write(e.detail.value?.length ? e.detail.value : undefined);
@@ -343,6 +162,7 @@ export function alertsField(editor, value, severity = false) {
     .fromForm=${alertFromForm}
     .newItem=${() => ({ text: "" })}
     addLabel=${t("ed_alerts", h)}
+    addText="ed_add_alert"
     @value-changed=${(e) => {
       e.stopPropagation();
       const next = { ...editor._config };
@@ -451,6 +271,7 @@ class MateriaToolbarButtonsEditor extends LitElement {
         .itemLabel=${(b) => b?.label || b?.icon}
         .newItem=${() => ({ icon: "mdi:gesture-tap" })}
         addLabel="e_own_buttons"
+        addText="ed_add_button"
         @value-changed=${(e) => {
           e.stopPropagation();
           this._emit(setToolbarCustoms(this.value, e.detail.value));

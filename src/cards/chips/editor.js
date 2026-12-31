@@ -1,5 +1,5 @@
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
-import { itemListField } from "../../utils/media-editors.js";
+import { itemListField } from "../../utils/item-list.js";
 
 const CHIP_SCHEMA = [
   { name: "label", label: "e_label", selector: { text: {} } },
@@ -42,7 +42,7 @@ class MateriaChipsEditor extends SmartEditorBase {
                 toForm: (c) => (typeof c === "string" ? { label: c, value: c } : c),
                 fromForm: (old, form) => ({ ...(typeof old === "string" ? {} : old), ...form }),
                 min: 1,
-                addLabel: "e_chips",
+                addLabel: "e_chips", addText: "ed_add_chip",
               }),
           },
         ],

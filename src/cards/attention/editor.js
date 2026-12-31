@@ -258,7 +258,7 @@ class MateriaAttentionEditor extends SmartEditorBase {
               }}
             ></materia-conditions-field>`}
       @item-expanded=${(e) => this._previewItem(e.detail.index)}
-      addLabel=${t("ed_att_add", h)}
+      addText="ed_add_alert"
       @value-changed=${(e) => {
         e.stopPropagation();
         this._setField("items", e.detail.value?.length ? e.detail.value : []);

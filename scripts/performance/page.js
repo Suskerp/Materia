@@ -18,6 +18,7 @@ const CHECKS = {
   "first-load": "no animation and no temporary text while the first data arrives",
   "same-height": "the same height before and after the first data arrives",
   editor: "the visual editor opens without an error, a missing text or a change of the config",
+  lists: "the menu of a list in the editor copies, moves and removes a row, and undoes the removal",
   example: "the card accepts its own picker example",
   errors: "no error during the checks",
 };
@@ -429,12 +430,66 @@ function editorTexts(editor) {
     for (const node of element.childNodes) if (node.nodeType === Node.TEXT_NODE && element.localName !== "style") texts.push(node.data.trim());
     // An element of Materia translates its own texts.
     if (!element.localName.startsWith("materia-")) texts.push(element.label, element.helper, element.header);
+    // A list gives its schema to the form on the page of a row.
+    if (element.localName === "materia-item-list-editor") continue;
     for (const field of Array.isArray(element.schema) ? element.schema : []) {
       texts.push(element.computeLabel?.(field), element.computeHelper?.(field));
       if (field.helper && !element.computeHelper?.(field)) texts.push(`e_hidden_help_of_${field.name}`);
     }
   }
   return texts.filter((text) => typeof text === "string");
+}
+const listsIn = (editor) => [...elementsIn(editor)].filter((element) => element.localName === "materia-item-list-editor" && element.checkVisibility());
+/** Uses each list in the editor as a user does: with its buttons. */
+async function checkLists(editor, texts, depth = 0) {
+  for (let at = 0; at < listsIn(editor).length; at++) {
+    const list = listsIn(editor)[at];
+    const click = async (selector, row = 0) => {
+      list.renderRoot.querySelectorAll(selector)[row].click();
+      await settle(20);
+    };
+    const choose = async (row, icon) => {
+      await click(".row > ha-icon-button", row);
+      list.renderRoot.querySelector(`.menu ha-icon[icon="${icon}"]`).closest("button").click();
+      await settle(20);
+    };
+    const now = () => JSON.stringify(list.items ?? []);
+    const back = async () => {
+      const page = [...elementsIn(editor)].filter((element) => element.localName === "materia-item-page").at(-1);
+      page?.renderRoot.querySelector(".head ha-icon-button").click();
+      await settle(20);
+      return !!page;
+    };
+    const faults = [];
+    if (!list.items?.length && !list.fixed && !list.noAdd) {
+      await click(".add");
+      if (!(await back())) faults.push("a new row does not open");
+    }
+    const count = list.items?.length ?? 0;
+    if (!count) continue;
+    if (!list.fixed && !list.flat) {
+      const before = now();
+      await choose(0, "mdi:content-copy");
+      if (list.items.length !== count + 1) faults.push("Duplicate");
+      const copied = now();
+      await choose(0, "mdi:arrow-down");
+      await choose(1, "mdi:arrow-up");
+      if (now() !== copied) faults.push("Move");
+      await choose(1, "mdi:delete");
+      if (now() !== before) faults.push("Remove");
+      await click(".undo button");
+      if (now() !== copied) faults.push("Undo");
+      await choose(1, "mdi:delete");
+    }
+    for (let row = 0; row < count && !list.flat; row++) {
+      await click(".open", row);
+      if (list.checkVisibility()) faults.push("the list stays on the page of a row");
+      texts.push(...editorTexts(editor));
+      if (depth < 2) await checkLists(editor, texts, depth + 1);
+      if (!(await back()) || !list.checkVisibility()) faults.push("Back");
+    }
+    report("lists", faults.length && `${list.addLabel}: ${[...new Set(faults)].join(", ")}`);
+  }
 }
 async function checkEditor(name, config) {
   const type = customElements.get(config.type.replace("custom:", ""));
@@ -448,19 +503,12 @@ async function checkEditor(name, config) {
   root.append(editor);
   await settle(20);
   const texts = editorTexts(editor);
-  // Open each closed row once: its fields are only on the page while it is open.
-  const chevrons = () => [...elementsIn(editor)].filter((icon) => icon.localName === "ha-icon" && icon.getAttribute("icon") === "mdi:chevron-down");
-  for (let i = 0, count = chevrons().length; i < count; i++) {
-    const button = chevrons()[Math.min(i, chevrons().length - 1)]?.closest("ha-icon-button");
-    if (!button) break;
-    button.click();
-    await settle(20);
-    texts.push(...editorTexts(editor));
-  }
+  const opened = written.length;
+  await checkLists(editor, texts);
   const missing = texts.filter((text) => /^(e|ed|f)_[a-z0-9_]+$/.test(text));
-  report("editor", (missing.length || written.length || !editor.shadowRoot?.childElementCount) && [
+  report("editor", (missing.length || opened || !editor.shadowRoot?.childElementCount) && [
     missing.length && `shows no text for ${[...new Set(missing)].join(", ")}`,
-    written.length && "changes the config when it opens",
+    opened && "changes the config when it opens",
     !editor.shadowRoot?.childElementCount && "is empty",
   ].filter(Boolean).join("; "));
   editor.remove();

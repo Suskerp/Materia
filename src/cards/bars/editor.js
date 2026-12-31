@@ -1,67 +1,14 @@
-import { html, css } from "lit";
-import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
-import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
-import { localize, t } from "../../utils/i18n.js";
+import { html } from "lit";
+import { isTemplate, SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
+import { itemListField } from "../../utils/item-list.js";
+import { t } from "../../utils/i18n.js";
 import { rampField, rampStyles } from "../../utils/ramp-editor.js";
 
 class MateriaBarsEditor extends SmartEditorBase {
-  static properties = {
-    _expanded: { state: true },
-  };
-
   static styles = [
     SmartEditorBase.styles,
     rampStyles,
-    css`
-      .options-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-top: 16px;
-        font-weight: 600;
-        font-size: 14px;
-      }
-      .options-header span {
-        flex: 1;
-      }
-      .option-card {
-        border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
-        border-radius: 12px;
-        margin-top: 8px;
-        overflow: hidden;
-      }
-      .option-header {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding: 4px 4px 4px 12px;
-        background: var(--secondary-background-color, rgba(0, 0, 0, 0.04));
-      }
-      .option-header span {
-        flex: 1;
-        font-size: 13px;
-        font-weight: 500;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .option-body {
-        padding: 8px 12px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .option-body ha-form {
-        display: block;
-        width: 100%;
-      }
-    `,
   ];
-
-  setConfig(config) {
-    super.setConfig(config);
-    this._expanded ??= null;
-  }
 
   /* No booleans and one number on this card, but the rule stands: anything
      with a card-side default is seeded here, or opening and saving the editor
@@ -183,45 +130,6 @@ class MateriaBarsEditor extends SmartEditorBase {
     ];
   }
 
-  _rows() {
-    return Array.isArray(this._config?.rows) ? this._config.rows : [];
-  }
-
-  _commitRows(rows) {
-    const next = { ...this._config };
-    if (rows.length) next.rows = rows;
-    else delete next.rows;
-    this._commit(next);
-  }
-
-  _addRow(row) {
-    const rows = [...this._rows(), row];
-    this._expanded = rows.length - 1;
-    this._commitRows(rows);
-  }
-
-  _removeRow(index) {
-    const rows = [...this._rows()];
-    rows.splice(index, 1);
-    if (this._expanded === index) this._expanded = null;
-    this._commitRows(rows);
-  }
-
-  _moveRow(from, to) {
-    const rows = [...this._rows()];
-    const [m] = rows.splice(from, 1);
-    rows.splice(to, 0, m);
-    if (this._expanded === from) this._expanded = to;
-    this._commitRows(rows);
-  }
-
-  _updateRow(index, value) {
-    const rows = [...this._rows()];
-    // Spread preserves keys the form does not manage.
-    rows[index] = { ...rows[index], ...value };
-    this._commitRows(rows);
-  }
-
   _setRamp(steps) {
     const next = { ...this._config };
     if (steps.length) next.ramp = steps;
@@ -268,85 +176,36 @@ class MateriaBarsEditor extends SmartEditorBase {
     });
   }
 
-  _setRowColor(index, value) {
-    const rows = [...this._rows()];
-    rows[index] = { ...rows[index], color: value };
-    if (!value) delete rows[index].color;
-    this._commitRows(rows);
-  }
-
-  _toggleExpand(i) {
-    this._expanded = this._expanded === i ? null : i;
-  }
-
   _rowTitle(row, i) {
-    if (this._isHeading(row)) return `${t("e_heading", this.hass)}: ${row.heading}`;
-    if (row.label && !String(row.label).includes("{{")) return row.label;
+    if (this._isHeading(row)) return isTemplate(row.heading) ? t("e_heading", this.hass) : row.heading;
+    if (row.label && !isTemplate(row.label)) return row.label;
     const st = row.entity ? this.hass?.states[row.entity] : null;
     return st?.attributes?.friendly_name || row.entity || t("e_row_n", this.hass, { n: i + 1 });
   }
 
   _renderExtra() {
-    const rows = this._rows();
-    return html`
-      <div class="options-header">
-        <span>${t("e_bars", this.hass)}</span>
-        <ha-icon-button
-          .label=${t("e_bars_add_heading", this.hass)}
-          @click=${() => this._addRow({ heading: t("e_heading", this.hass) })}
-        >
-          <ha-icon icon="mdi:format-title"></ha-icon>
-        </ha-icon-button>
-        <ha-icon-button .label=${t("e_bars_add_bar", this.hass)} @click=${() => this._addRow({ entity: "" })}>
-          <ha-icon icon="mdi:plus"></ha-icon>
-        </ha-icon-button>
-      </div>
-
-      ${sortableList(
-        (from, to) => this._moveRow(from, to),
-        rows.map(
-          (row, i) => html`
-            <div class="option-card">
-              <div class="option-header">
-                <ha-icon class="drag-handle" icon="mdi:drag"></ha-icon>
-                <span>${this._rowTitle(row, i)}</span>
-                <ha-icon-button @click=${() => this._toggleExpand(i)}>
-                  <ha-icon icon=${this._expanded === i ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
-                </ha-icon-button>
-                <ha-icon-button @click=${() => this._removeRow(i)}>
-                  <ha-icon icon="mdi:delete"></ha-icon>
-                </ha-icon-button>
-              </div>
-              ${this._expanded === i
-                ? html`
-                    <div class="option-body">
-                      <ha-form
-                        .hass=${this.hass}
-                        .data=${row}
-                        .schema=${localize(this._isHeading(row) ? this._headingSchema : this._rowSchema, this.hass)}
-                        .computeLabel=${computeLabel}
-                        .computeHelper=${computeHelper}
-                        @value-changed=${(e) => this._updateRow(i, e.detail.value)}
-                      ></ha-form>
-                      ${this._isHeading(row)
-                        ? ""
-                        : html`<materia-color-picker
-                            .hass=${this.hass}
-                            .label=${t("e_bar_colour", this.hass)}
-                            .value=${row.color || ""}
-                            @value-changed=${(e) => {
-                              e.stopPropagation();
-                              this._setRowColor(i, e.detail.value);
-                            }}
-                          ></materia-color-picker>`}
-                    </div>
-                  `
-                : ""}
-            </div>
-          `
-        )
-      )}
-    `;
+    return itemListField(this, "rows", this._config?.rows, {
+      schema: (row) => (this._isHeading(row) ? this._headingSchema : this._rowSchema),
+      itemLabel: (row, i) => this._rowTitle(row, i),
+      itemText: (row) => (this._isHeading(row) ? t("e_heading", this.hass) : ""),
+      newItem: () => ({ entity: "" }),
+      itemExtra: (row, update) =>
+        this._isHeading(row)
+          ? ""
+          : html`<materia-color-picker
+              .hass=${this.hass}
+              .label=${t("e_bar_colour", this.hass)}
+              .value=${row.color || ""}
+              @value-changed=${(e) => {
+                e.stopPropagation();
+                const { color, ...rest } = row;
+                update(e.detail.value ? { ...rest, color: e.detail.value } : rest);
+              }}
+            ></materia-color-picker>`,
+      addLabel: "e_bars",
+      addText: "e_bars_add_bar",
+      moreAdds: [{ text: "e_bars_add_heading", icon: "mdi:format-title", item: () => ({ heading: t("e_heading", this.hass) }) }],
+    });
   }
 }
 

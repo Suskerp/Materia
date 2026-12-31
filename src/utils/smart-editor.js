@@ -5,6 +5,7 @@ import { localize, resolveLanguage, t } from "./i18n.js";
 import "./i18n-editor.js";
 import { offersPanel } from "./action-model.js";
 import "./action-editor.js";
+import { editorPages } from "./item-list.js";
 import { COLOR_GROUPS, findColor, withColor } from "./palette.js";
 
 /** Jinja2 template detection — mirrors the cards' own _isTemplate(). */
@@ -423,15 +424,7 @@ export class SmartEditorBase extends LitElement {
 
   static styles = css`
     :host { display: block; }
-
-    /* Drag handle for sortable list rows (see editor-helpers sortableList). */
-    .drag-handle {
-      cursor: grab;
-      opacity: 0.5;
-      --mdc-icon-size: 20px;
-      flex-shrink: 0;
-    }
-    .drag-handle:active { cursor: grabbing; }
+    [hidden] { display: none !important; }
 
     ha-expansion-panel {
       display: block;
@@ -484,6 +477,16 @@ export class SmartEditorBase extends LitElement {
       color: var(--primary-color);
     }
   `;
+
+  constructor() {
+    super();
+    this._pages = editorPages(this, () => this._showsPages);
+  }
+
+  /** False while the editor shows something else than its sections. */
+  get _showsPages() {
+    return true;
+  }
 
   setConfig(config) {
     this._config = config;
@@ -554,10 +557,10 @@ export class SmartEditorBase extends LitElement {
   render() {
     if (!this.hass || !this._config) return html``;
     const data = this._formData();
-    return html`
+    return this._pages.render(html`
       ${this._sectionsMemo.map((s, index) => this._renderSection(s, data, index))}
       ${this._renderExtra ? this._renderExtra(data) : ""}
-    `;
+    `);
   }
 
   _renderSection(section, data, index) {

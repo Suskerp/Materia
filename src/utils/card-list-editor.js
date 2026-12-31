@@ -1,5 +1,5 @@
 import { LitElement, html, css, nothing } from "lit";
-import { sortableList } from "./editor-helpers.js";
+import "./item-list.js";
 import { loadCardHelpers } from "../styles/shared.js";
 import { t, tr } from "./i18n.js";
 import "./i18n-editor.js";
@@ -94,23 +94,25 @@ const styles = css`
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .drag-handle {
-    cursor: grab;
-    opacity: 0.5;
-    --mdc-icon-size: 20px;
-    flex-shrink: 0;
-  }
   hui-card-picker {
     display: block;
     margin-top: 8px;
   }
-  .edit-head {
-    display: flex;
+  .add {
+    display: inline-flex;
     align-items: center;
-    gap: 4px;
-    margin-top: 16px;
-    font-weight: 600;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 20px;
+    background: none;
+    color: var(--primary-color);
+    font: inherit;
     font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    --mdc-icon-size: 20px;
   }
   .slot-body {
     margin-top: 8px;
@@ -178,7 +180,6 @@ class MateriaCardListEditor extends HuiHost {
     types: { attribute: false },
     /** Show the picker only after a + tap (for lists that sit beside others). */
     addButton: { type: Boolean, attribute: "add-button" },
-    _editing: { state: true },
     _adding: { state: true },
   };
 
@@ -189,27 +190,6 @@ class MateriaCardListEditor extends HuiHost {
   _write(cards) {
     this.cards = cards;
     fire(this, cards);
-  }
-
-  _move(from, to) {
-    const cards = [...this._cards];
-    const [m] = cards.splice(from, 1);
-    cards.splice(to, 0, m);
-    if (this._editing === from) this._editing = to;
-    this._write(cards);
-  }
-
-  _remove(i) {
-    const cards = [...this._cards];
-    cards.splice(i, 1);
-    if (this._editing === i) this._editing = null;
-    this._write(cards);
-  }
-
-  _update(i, card) {
-    const cards = [...this._cards];
-    cards[i] = card;
-    this._write(cards);
   }
 
   /** HA's card picker cannot be narrowed, so a limited list gets a dropdown. */
@@ -228,37 +208,28 @@ class MateriaCardListEditor extends HuiHost {
   }
 
   render() {
-    const cards = this._cards;
-    const i = this._editing;
-    if (i != null && cards[i]) {
-      return html`
-        <div class="edit-head">
-          ${this._iconButton("mdi:arrow-left", t("ed_back", this.hass), () => (this._editing = null))}
-          <span>${t("ed_card_n", this.hass, { n: i + 1, type: cardType(cards[i]) })}</span>
-        </div>
-        ${this._editor(cards[i], (c) => this._update(i, c))}
-      `;
-    }
+    const h = this.hass;
     const picking = !this.addButton || this._adding;
     return html`
-      <div class="head">
-        <span>${tr(this.label, this.hass) ?? ""}</span>
-        ${this.addButton
-          ? this._iconButton(this._adding ? "mdi:close" : "mdi:plus", t("ed_add_card", this.hass), () => (this._adding = !this._adding))
-          : nothing}
-      </div>
-      ${this.hint ? html`<div class="hint">${tr(this.hint, this.hass)}</div>` : nothing}
-      ${sortableList(
-        (from, to) => this._move(from, to),
-        cards.map(
-          (c, j) => html`<div class="card-row">
-            <ha-icon class="drag-handle" icon="mdi:drag"></ha-icon>
-            <span>${cardType(c)}</span>
-            ${this._iconButton("mdi:pencil", t("ed_edit_card", this.hass), () => (this._editing = j))}
-            ${this._iconButton("mdi:delete", t("ed_remove_card", this.hass), () => this._remove(j))}
-          </div>`
-        )
-      )}
+      <materia-item-list-editor
+        .hass=${h}
+        .items=${this._cards}
+        .itemLabel=${cardType}
+        .itemText=${(card) => card?.name || card?.title || h?.states?.[card?.entity]?.attributes?.friendly_name || card?.entity}
+        .itemBody=${(card, update) => this._editor(card, update)}
+        .addLabel=${this.label}
+        noAdd
+        @value-changed=${(e) => {
+          e.stopPropagation();
+          this._write(e.detail.value);
+        }}
+      ></materia-item-list-editor>
+      ${this.hint ? html`<div class="hint">${tr(this.hint, h)}</div>` : nothing}
+      ${this.addButton
+        ? html`<button class="add" @click=${() => (this._adding = !this._adding)}>
+            <ha-icon icon=${this._adding ? "mdi:close" : "mdi:plus"}></ha-icon>${t(this._adding ? "cancel" : "ed_add_card", h)}
+          </button>`
+        : nothing}
       ${picking
         ? (this.types ? this._typePicker : this._picker).call(this, (c) => {
             this._adding = false;

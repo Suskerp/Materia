@@ -1,5 +1,5 @@
 import { SmartEditorBase } from "../../utils/smart-editor.js";
-import { itemListField } from "../../utils/media-editors.js";
+import { itemListField } from "../../utils/item-list.js";
 
 const RANGE_SCHEMA = [
   { name: "label", label: "e_text", selector: { text: {} } },
@@ -40,7 +40,7 @@ class MateriaPillEditor extends SmartEditorBase {
               itemListField(this, "ranges", value, {
                 schema: RANGE_SCHEMA,
                 itemLabel: (r) => [r.label, r.max != null ? `≤ ${r.max}` : ""].filter(Boolean).join(" "),
-                addLabel: "e_ranges",
+                addLabel: "e_ranges", addText: "ed_add_range",
               }),
           },
         ],

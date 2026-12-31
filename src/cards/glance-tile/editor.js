@@ -1,8 +1,7 @@
-import { html, css } from "lit";
-import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
+import { html } from "lit";
 import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
-import { localize, t } from "../../utils/i18n.js";
-import { itemListField } from "../../utils/media-editors.js";
+import { t } from "../../utils/i18n.js";
+import { itemListField } from "../../utils/item-list.js";
 import { rampField, rampStyles } from "../../utils/ramp-editor.js";
 import { followsVacuumCard } from "../../utils/vacuum-status.js";
 import { BRAND_FIELD, USE_CARD_FIELD, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "../vacuum-hero/fields.js";
@@ -53,66 +52,21 @@ const SCALED = ["fill", "bar", "ladder", "ring", "scale", "progress_summary"];
 const NO_UNIT = ["percent", "battery", "binary", "vacuum"];
 
 class MateriaGlanceTileEditor extends SmartEditorBase {
-  static properties = {
-    _expanded: { state: true },
-  };
-
   static styles = [
     SmartEditorBase.styles,
     rampStyles,
-    css`
-      .options-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-top: 16px;
-        font-weight: 600;
-        font-size: 14px;
-      }
-      .option-card {
-        border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
-        border-radius: 12px;
-        margin-top: 8px;
-        overflow: hidden;
-      }
-      .option-header {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding: 4px 4px 4px 12px;
-        background: var(--secondary-background-color, rgba(0, 0, 0, 0.04));
-      }
-      .option-header span {
-        flex: 1;
-        font-size: 13px;
-        font-weight: 500;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .option-body {
-        padding: 8px 12px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .option-body ha-form {
-        display: block;
-        width: 100%;
-      }
-    `,
   ];
+
+  /** A vacuum with the options of its vacuum card. */
+  get _followsVacuum() {
+    return this._config?.variant === "vacuum" && followsVacuumCard(this._config, this.hass, this);
+  }
 
   /* The threshold/label defaults belong to the soil-moisture scale the percent
      tile draws, and the full-load watts to the power tile — both scoped to the
      variant, exactly like the fields they sit next to. The temperature scale is
      deliberately absent: its default depends on the entity's unit (10–30 °C,
      50–86 °F), so the field labels state it instead. */
-  /** A vacuum with the options of its vacuum card. */
-  get _followsVacuum() {
-    return this._config?.variant === "vacuum" && followsVacuumCard(this._config, this.hass, this);
-  }
-
   _formData() {
     const v = this._config?.variant;
     const perVariant =
@@ -272,6 +226,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
               itemLabel: (m) => (isTemplate(m?.label) ? null : m?.label) || (m?.value != null ? String(m.value) : null),
               newItem: () => ({}),
               addLabel: "e_markers",
+              addText: "ed_add_marker",
             }),
         },
       );
@@ -514,30 +469,11 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
     ];
   }
 
-  _zones() {
-    return Array.isArray(this._config?.zones) ? this._config.zones : [];
-  }
-
-  _commitZones(zones) {
-    const next = { ...this._config };
-    if (zones.length) next.zones = zones;
-    else delete next.zones;
-    this._commit(next);
-  }
-
-  _updateZone(index, value) {
-    const zone = { ...this._zones()[index], ...value };
+  _zoneFromForm(old, value) {
+    const zone = { ...old, ...value };
     for (const key of ["label", "to", "entity", "color"]) if (zone[key] == null || zone[key] === "") delete zone[key];
     if (!zone.closed) delete zone.closed;
-    this._commitZones(this._zones().map((z, i) => (i === index ? zone : z)));
-  }
-
-  _moveZone(from, to) {
-    const zones = [...this._zones()];
-    const [moved] = zones.splice(from, 1);
-    zones.splice(to, 0, moved);
-    this._expanded = null;
-    this._commitZones(zones);
+    return zone;
   }
 
   _zoneTitle(zone, i) {
@@ -547,69 +483,23 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
 
   _renderExtra() {
     if (this._config?.variant !== "zones") return "";
-    const zones = this._zones();
-    return html`
-      <div class="options-header">
-        <span>${t("e_zones", this.hass)}</span>
-        <ha-icon-button
-          .label=${t("e_zone_add", this.hass)}
-          @click=${() => {
-            this._expanded = zones.length;
-            this._commitZones([...zones, {}]);
-          }}
-        >
-          <ha-icon icon="mdi:plus"></ha-icon>
-        </ha-icon-button>
-      </div>
-      ${sortableList(
-        (from, to) => this._moveZone(from, to),
-        zones.map(
-          (zone, i) => html`
-            <div class="option-card">
-              <div class="option-header">
-                <ha-icon class="drag-handle" icon="mdi:drag"></ha-icon>
-                <span>${this._zoneTitle(zone, i)}</span>
-                <ha-icon-button @click=${() => (this._expanded = this._expanded === i ? null : i)}>
-                  <ha-icon icon=${this._expanded === i ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
-                </ha-icon-button>
-                <ha-icon-button
-                  @click=${() => {
-                    this._expanded = null;
-                    this._commitZones(zones.filter((_, n) => n !== i));
-                  }}
-                >
-                  <ha-icon icon="mdi:delete"></ha-icon>
-                </ha-icon-button>
-              </div>
-              ${this._expanded === i
-                ? html`<div class="option-body">
-                    <ha-form
-                      .hass=${this.hass}
-                      .data=${zone}
-                      .schema=${localize(this._zoneSchema, this.hass)}
-                      .computeLabel=${computeLabel}
-                      .computeHelper=${computeHelper}
-                      @value-changed=${(e) => {
-                        e.stopPropagation();
-                        this._updateZone(i, e.detail.value);
-                      }}
-                    ></ha-form>
-                    <materia-color-picker
-                      .hass=${this.hass}
-                      .label=${t("e_color", this.hass)}
-                      .value=${zone.color || ""}
-                      @value-changed=${(e) => {
-                        e.stopPropagation();
-                        this._updateZone(i, { color: e.detail.value });
-                      }}
-                    ></materia-color-picker>
-                  </div>`
-                : ""}
-            </div>
-          `
-        )
-      )}
-    `;
+    return itemListField(this, "zones", this._config.zones, {
+      schema: this._zoneSchema,
+      itemLabel: (zone, i) => this._zoneTitle(zone, i),
+      fromForm: this._zoneFromForm,
+      newItem: () => ({}),
+      itemExtra: (zone, update) => html`<materia-color-picker
+        .hass=${this.hass}
+        .label=${t("e_color", this.hass)}
+        .value=${zone.color || ""}
+        @value-changed=${(e) => {
+          e.stopPropagation();
+          update(this._zoneFromForm(zone, { color: e.detail.value }));
+        }}
+      ></materia-color-picker>`,
+      addLabel: "e_zones",
+      addText: "e_zone_add",
+    });
   }
 }
 

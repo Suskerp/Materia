@@ -1,7 +1,7 @@
 import { html, css } from "lit";
-import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
-import { localize, t } from "../../utils/i18n.js";
+import { itemListField } from "../../utils/item-list.js";
+import { t } from "../../utils/i18n.js";
 import { hasLegacyAlarmCode, sanitizeAlarmConfig } from "./config-policy.js";
 
 /** Every arm mode the card knows how to offer, for the mode-order picker.
@@ -16,56 +16,13 @@ const MODE_OPTIONS = [
 ];
 
 class MateriaAlarmEditor extends SmartEditorBase {
-  static properties = {
-    _expanded: { state: true },
-  };
-
   static styles = [
     SmartEditorBase.styles,
     css`
-      .options-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-top: 16px;
-        font-weight: 600;
-        font-size: 14px;
-      }
       .options-note {
         font-size: 12px;
         opacity: 0.65;
         padding: 0 4px 4px;
-      }
-      .option-card {
-        border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
-        border-radius: 12px;
-        margin-top: 8px;
-        overflow: hidden;
-      }
-      .option-header {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding: 4px 4px 4px 12px;
-        background: var(--secondary-background-color, rgba(0, 0, 0, 0.04));
-      }
-      .option-header span {
-        flex: 1;
-        font-size: 13px;
-        font-weight: 500;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .option-body {
-        padding: 8px 12px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .option-body ha-form {
-        display: block;
-        width: 100%;
       }
       .security-note {
         display: flex;
@@ -88,7 +45,6 @@ class MateriaAlarmEditor extends SmartEditorBase {
     // edit removes it, while opening an old dashboard alone remains non-mutating.
     this._legacyCodeConfigured = hasLegacyAlarmCode(config);
     super.setConfig(sanitizeAlarmConfig(config));
-    this._expanded ??= null;
   }
 
   render() {
@@ -422,49 +378,6 @@ class MateriaAlarmEditor extends SmartEditorBase {
     ];
   }
 
-  _zones() {
-    return Array.isArray(this._config?.zones) ? this._config.zones : [];
-  }
-
-  _commitZones(zones) {
-    const next = { ...this._config };
-    if (zones.length) next.zones = zones;
-    else delete next.zones;
-    this._commit(next);
-  }
-
-  _addZone() {
-    const zones = [...this._zones(), { entity: "" }];
-    this._expanded = zones.length - 1;
-    this._commitZones(zones);
-  }
-
-  _removeZone(index) {
-    const zones = [...this._zones()];
-    zones.splice(index, 1);
-    if (this._expanded === index) this._expanded = null;
-    this._commitZones(zones);
-  }
-
-  _moveZone(from, to) {
-    const zones = [...this._zones()];
-    const [m] = zones.splice(from, 1);
-    zones.splice(to, 0, m);
-    if (this._expanded === from) this._expanded = to;
-    this._commitZones(zones);
-  }
-
-  _updateZone(index, value) {
-    const zones = [...this._zones()];
-    // Spread preserves keys the form does not manage.
-    zones[index] = { ...zones[index], ...value };
-    this._commitZones(zones);
-  }
-
-  _toggleExpand(i) {
-    this._expanded = this._expanded === i ? null : i;
-  }
-
   _zoneTitle(zone, i) {
     if (zone.name) return zone.name;
     const st = zone.entity ? this.hass?.states[zone.entity] : null;
@@ -472,50 +385,14 @@ class MateriaAlarmEditor extends SmartEditorBase {
   }
 
   _renderExtra() {
-    const zones = this._zones();
-    return html`
-      <div class="options-header">
-        <span>${t("e_zones", this.hass)}</span>
-        <ha-icon-button @click=${this._addZone}>
-          <ha-icon icon="mdi:plus"></ha-icon>
-        </ha-icon-button>
-      </div>
-      <div class="options-note">${t("e_zones_note", this.hass)}</div>
-
-      ${sortableList(
-        (from, to) => this._moveZone(from, to),
-        zones.map(
-          (zone, i) => html`
-            <div class="option-card">
-              <div class="option-header">
-                <ha-icon class="drag-handle" icon="mdi:drag"></ha-icon>
-                <span>${this._zoneTitle(zone, i)}</span>
-                <ha-icon-button @click=${() => this._toggleExpand(i)}>
-                  <ha-icon icon=${this._expanded === i ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
-                </ha-icon-button>
-                <ha-icon-button @click=${() => this._removeZone(i)}>
-                  <ha-icon icon="mdi:delete"></ha-icon>
-                </ha-icon-button>
-              </div>
-              ${this._expanded === i
-                ? html`
-                    <div class="option-body">
-                      <ha-form
-                        .hass=${this.hass}
-                        .data=${zone}
-                        .schema=${localize(this._zoneSchema, this.hass)}
-                        .computeLabel=${computeLabel}
-                        .computeHelper=${computeHelper}
-                        @value-changed=${(e) => this._updateZone(i, e.detail.value)}
-                      ></ha-form>
-                    </div>
-                  `
-                : ""}
-            </div>
-          `
-        )
-      )}
-    `;
+    return html`${itemListField(this, "zones", this._config?.zones, {
+      schema: this._zoneSchema,
+      itemLabel: (zone, i) => this._zoneTitle(zone, i),
+      newItem: () => ({ entity: "" }),
+      addLabel: "e_zones",
+      addText: "e_zone_add",
+    })}
+      <div class="options-note">${t("e_zones_note", this.hass)}</div>`;
   }
 }
 

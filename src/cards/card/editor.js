@@ -1,9 +1,9 @@
-import { html, css } from "lit";
-import { computeHelper, computeLabel } from "../../utils/editor-helpers.js";
+import { html } from "lit";
 import { BRAND_FIELD, USE_CARD_FIELD, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "../vacuum-hero/fields.js";
 import { followsVacuumCard } from "../../utils/vacuum-status.js";
 import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
-import { localize, t } from "../../utils/i18n.js";
+import { itemListField } from "../../utils/item-list.js";
+import { t } from "../../utils/i18n.js";
 import { subButtonSchema, cleanSubButton } from "./sub-button-schema.js";
 
 const DOMAINS_WITH_SUB_BUTTONS = new Set(["cover"]);
@@ -20,58 +20,26 @@ export function applyCardFormDefaults(config) {
   return { ...defaults, ...config };
 }
 
+/** The list of the buttons on the card, for this card and the room card. */
+export function subButtonsField(editor) {
+  return itemListField(editor, "sub_buttons", editor._config.sub_buttons, {
+    schema: (btn) => subButtonSchema(btn, editor.hass),
+    itemLabel: (btn, i) =>
+      [btn.name, btn.label].find((text) => text && !isTemplate(text)) ||
+      (btn.type && btn.type !== "button" ? t(`e_sub_type_${btn.type}`, editor.hass) : "") ||
+      (!isTemplate(btn.icon) && btn.icon) ||
+      t("e_button_n", editor.hass, { n: i + 1 }),
+    fromForm: (btn, value) => cleanSubButton({ ...btn, ...value }),
+    newItem: () => ({ icon: "mdi:star" }),
+    addLabel: "e_custom_subbuttons",
+    addText: "ed_add_button",
+  });
+}
+
 export class MateriaCardEditor extends SmartEditorBase {
-  static properties = {
-    _expandedButton: { state: true },
-  };
-
-  static styles = [
-    SmartEditorBase.styles,
-    css`
-      .section-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin: 16px 0 4px;
-        font-weight: 600;
-        font-size: 14px;
-      }
-      .button-card {
-        border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
-        border-radius: 12px;
-        margin-top: 8px;
-        overflow: hidden;
-      }
-      .button-header {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding: 4px 4px 4px 12px;
-        background: var(--secondary-background-color, rgba(0, 0, 0, 0.04));
-        cursor: pointer;
-      }
-      .button-header span {
-        flex: 1;
-        font-size: 13px;
-        font-weight: 500;
-      }
-      .button-body {
-        padding: 8px 12px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-    `,
-  ];
-
   static getStubConfig(hass) {
     const entity = Object.keys(hass?.states || {}).find((e) => e.startsWith("light.")) || "light.example";
     return { entity };
-  }
-
-  setConfig(config) {
-    super.setConfig(config);
-    this._expandedButton ??= null;
   }
 
   /** A vacuum with the options of its vacuum card. */
@@ -200,83 +168,14 @@ export class MateriaCardEditor extends SmartEditorBase {
 
   /* ---- Sub-buttons manager (appended after sections) ------------ */
 
-  _subButtonSchema(btn) {
-    return subButtonSchema(btn, this.hass);
-  }
-
   _renderExtra() {
-    if (this._config.variant === "energy") return "";
-    const subButtons = Array.isArray(this._config.sub_buttons) ? this._config.sub_buttons : [];
-    return html`
-      <div class="section-header">
-        <span>${t("e_custom_subbuttons", this.hass)}</span>
-        <ha-icon-button @click=${this._addButton}>
-          <ha-icon icon="mdi:plus"></ha-icon>
-        </ha-icon-button>
-      </div>
-
-      ${subButtons.map(
-        (btn, i) => html`
-          <div class="button-card">
-            <div class="button-header" @click=${() => this._toggleButton(i)}>
-              <span>${btn.name || btn.label || (btn.type && btn.type !== "button" ? t(`e_sub_type_${btn.type}`, this.hass) : "") || (btn.icon && !isTemplate(btn.icon) ? btn.icon : t("e_button_n", this.hass, { n: i + 1 }))}</span>
-              <ha-icon-button @click=${(e) => { e.stopPropagation(); this._toggleButton(i); }}>
-                <ha-icon icon=${this._expandedButton === i ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
-              </ha-icon-button>
-              <ha-icon-button @click=${(e) => { e.stopPropagation(); this._removeButton(i); }}>
-                <ha-icon icon="mdi:delete"></ha-icon>
-              </ha-icon-button>
-            </div>
-            ${this._expandedButton === i
-              ? html`
-                  <div class="button-body">
-                    <materia-form
-                      .hass=${this.hass}
-                      .data=${btn}
-                      .schema=${localize(this._subButtonSchema(btn), this.hass)}
-                      .computeLabel=${computeLabel}
-                      .computeHelper=${computeHelper}
-                      @value-changed=${(e) => this._subButtonChanged(i, e.detail.value)}
-                    ></materia-form>
-                  </div>
-                `
-              : ""}
-          </div>
-        `
-      )}
-    `;
+    return this._config.variant === "energy" ? "" : subButtonsField(this);
   }
 
   _setField(name, value) {
     super._setField(name, name === "variant" && value === "default" ? undefined : vacuumValue(name, value));
   }
 
-  _toggleButton(i) {
-    this._expandedButton = this._expandedButton === i ? null : i;
-  }
-
-  _addButton() {
-    const buttons = [...(this._config.sub_buttons || []), { icon: "mdi:star" }];
-    this._commit({ ...this._config, sub_buttons: buttons });
-    this._expandedButton = buttons.length - 1;
-  }
-
-  _removeButton(i) {
-    const buttons = [...(this._config.sub_buttons || [])];
-    buttons.splice(i, 1);
-    if (this._expandedButton === i) this._expandedButton = null;
-    const next = { ...this._config };
-    if (buttons.length === 0) delete next.sub_buttons;
-    else next.sub_buttons = buttons;
-    this._commit(next);
-  }
-
-  _subButtonChanged(i, value) {
-    const buttons = [...(this._config.sub_buttons || [])];
-    const next = cleanSubButton({ ...buttons[i], ...value });
-    buttons[i] = next;
-    this._commit({ ...this._config, sub_buttons: buttons });
-  }
 }
 
 customElements.define("materia-card-editor", MateriaCardEditor);

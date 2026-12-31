@@ -265,6 +265,8 @@ An option without an editor field does not exist. Nobody should need YAML.
 - The common case first and short, the rest in closed groups.
 - The editor shows the value that is really in use. A switch that is on by
   default shows on. Do not save a default that means "work it out".
+- A list of items uses `itemListField` or `materia-item-list-editor`
+  (`src/utils/item-list.js`), never a list of its own.
 - Typing does not collapse a section or close a row. The preview shows the
   part that is being edited.
 - If only some cards make sense in a slot, offer only those and refuse the

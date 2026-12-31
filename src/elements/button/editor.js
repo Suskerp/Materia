@@ -3,8 +3,6 @@ import { ActionMapMixin } from "../../utils/action-map-editor.js";
 import { t } from "../../utils/i18n.js";
 
 class MateriaButtonEditor extends ActionMapMixin(SmartEditorBase) {
-  static styles = [SmartEditorBase.styles, this.mapStyles];
-
   /** In a button group: the group sets the size. */
   inGroup = false;
 

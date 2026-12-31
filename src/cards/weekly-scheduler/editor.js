@@ -84,6 +84,9 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
     const next = { ...rest, groups };
     const plans = relinkPlans(rest.plans, this._groups, groups);
     if (plans) next.plans = plans;
+    // Removing a group also removes it from the plans. Undo puts it back there too.
+    if (groups.length < this._groups.length) this._before = { groups: JSON.stringify(this._groups), plans: rest.plans };
+    else if (this._before?.plans && this._before.groups === JSON.stringify(groups)) next.plans = this._before.plans;
     this._commit(next);
   }
 
@@ -147,6 +150,7 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
       .newItem=${() => ({ name: "", periods: [] })}
       .itemExtra=${(preset, write) => (preset?.periods ? this._periods(group, preset, write) : "")}
       addLabel="ed_ws_presets"
+      addText="ed_add_preset"
       @value-changed=${(e) => {
         e.stopPropagation();
         const list = e.detail.value || [];
@@ -236,6 +240,7 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
             <div class="ws-nested">${this._members(group, update)}</div>
             <div class="ws-nested">${this._presets(group, update)}</div>`}
           addLabel="ed_ws_groups"
+          addText="ed_add_group"
           @value-changed=${(e) => {
             e.stopPropagation();
             this._setGroups(e.detail.value || []);
@@ -252,6 +257,7 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
           .fromForm=${(p, v) => this._planFromForm(p, v)}
           .newItem=${() => ({ name: "", groups: [] })}
           addLabel="ed_ws_plans"
+          addText="ed_add_plan"
           @value-changed=${(e) => {
             e.stopPropagation();
             const list = e.detail.value || [];

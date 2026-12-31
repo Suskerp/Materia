@@ -1,16 +1,12 @@
 import { html, css } from "lit";
-import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
-import { localize, t } from "../../utils/i18n.js";
+import { itemListField } from "../../utils/item-list.js";
+import { t } from "../../utils/i18n.js";
 import { withColor } from "../../utils/palette.js";
 import { menuItemsField } from "../../utils/media-editors.js";
 import "../../utils/draft-text.js";
 
 class MateriaMenuEditor extends SmartEditorBase {
-  static properties = {
-    _expanded: { state: true },
-  };
-
   static styles = [
     SmartEditorBase.styles,
     css`
@@ -49,17 +45,8 @@ class MateriaMenuEditor extends SmartEditorBase {
         flex-direction: column;
         gap: 8px;
       }
-      .option-body ha-form {
-        display: block;
-        width: 100%;
-      }
     `,
   ];
-
-  setConfig(config) {
-    super.setConfig(config);
-    this._expanded ??= null;
-  }
 
   /** List mode: `mode: list`, or `items` without a mode (same rule as the card). */
   get _isList() {
@@ -184,51 +171,16 @@ class MateriaMenuEditor extends SmartEditorBase {
   }
 
   _renderExtra() {
-    if (this._isList)
-      return html`<div class="options-header"></div>${menuItemsField(this, this._config.items, (items) =>
-        this._commit({ ...this._config, items: items ?? [] })
-      )}`;
-    return html`
-      <div class="options-header">
-        <span>${t("e_options", this.hass)}</span>
-        <ha-icon-button @click=${this._addOption}>
-          <ha-icon icon="mdi:plus"></ha-icon>
-        </ha-icon-button>
-      </div>
-
-      ${sortableList(
-        (from, to) => this._moveOption(from, to),
-        (this._config.options || []).map(
-          (opt, i) => html`
-            <div class="option-card">
-              <div class="option-header">
-                <ha-icon class="drag-handle" icon="mdi:drag"></ha-icon>
-                <span>${opt.label || opt.value || t("e_option_n", this.hass, { n: i + 1 })}</span>
-                <ha-icon-button @click=${() => this._toggleExpand(i)}>
-                  <ha-icon icon=${this._expanded === i ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
-                </ha-icon-button>
-                <ha-icon-button @click=${() => this._removeOption(i)}>
-                  <ha-icon icon="mdi:delete"></ha-icon>
-                </ha-icon-button>
-              </div>
-              ${this._expanded === i
-                ? html`
-                    <div class="option-body">
-                      <ha-form
-                        .hass=${this.hass}
-                        .data=${opt}
-                        .schema=${localize(this._optionSchema, this.hass)}
-                        .computeLabel=${computeLabel}
-                        .computeHelper=${computeHelper}
-                        @value-changed=${(e) => this._updateOptionForm(i, e.detail.value)}
-                      ></ha-form>
-                    </div>
-                  `
-                : ""}
-            </div>
-          `
-        )
-      )}
+    if (this._isList) return menuItemsField(this, this._config.items, (items) => this._commit({ ...this._config, items: items ?? [] }));
+    return html`${itemListField(this, "options", this._config.options, {
+      schema: this._optionSchema,
+      itemLabel: (opt, i) => opt.label || opt.value || t("e_option_n", this.hass, { n: i + 1 }),
+      itemText: (opt) => opt.secondary,
+      newItem: () => ({ label: "", value: "", icon: "" }),
+      keepEmpty: true,
+      addLabel: "e_options",
+      addText: "e_add_option",
+    })}
       ${this._renderStateColors()}
     `;
   }
@@ -317,36 +269,6 @@ class MateriaMenuEditor extends SmartEditorBase {
     this._commit({ ...this._config, state_colors: list });
   }
 
-  _addOption() {
-    const options = [...(this._config.options || []), { label: "", value: "", icon: "" }];
-    this._expanded = options.length - 1;
-    this._commit({ ...this._config, options });
-  }
-
-  _removeOption(index) {
-    const options = [...(this._config.options || [])];
-    options.splice(index, 1);
-    if (this._expanded === index) this._expanded = null;
-    this._commit({ ...this._config, options });
-  }
-
-  _moveOption(from, to) {
-    const options = [...(this._config.options || [])];
-    const [m] = options.splice(from, 1);
-    options.splice(to, 0, m);
-    if (this._expanded === from) this._expanded = to;
-    this._commit({ ...this._config, options });
-  }
-
-  _updateOptionForm(index, value) {
-    const options = [...(this._config.options || [])];
-    options[index] = { ...options[index], ...value };
-    this._commit({ ...this._config, options });
-  }
-
-  _toggleExpand(i) {
-    this._expanded = this._expanded === i ? null : i;
-  }
 }
 
 customElements.define("materia-menu-editor", MateriaMenuEditor);

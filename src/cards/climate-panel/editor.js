@@ -69,6 +69,10 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
     this._secIdx = idx;
   }
 
+  get _showsPages() {
+    return this._secIdx == null;
+  }
+
   /* ---- views ---------------------------------------------------------------- */
 
   render() {

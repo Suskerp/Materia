@@ -100,6 +100,7 @@ class MateriaListEditor extends SmartEditorBase {
       .fromForm=${rowFromForm}
       .newItem=${() => ({ text: "" })}
       addLabel=${t("ed_list_rows", h)}
+      addText="ed_add_row"
       @value-changed=${(e) => {
         e.stopPropagation();
         this._setField("rows", e.detail.value?.length ? e.detail.value : undefined);

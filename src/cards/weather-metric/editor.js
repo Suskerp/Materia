@@ -1,5 +1,5 @@
 import { SmartEditorBase } from "../../utils/smart-editor.js";
-import { itemListField } from "../../utils/media-editors.js";
+import { itemListField } from "../../utils/item-list.js";
 
 const POLLEN_SCHEMA = [
   { name: "entity", required: true, selector: { entity: { domain: "sensor" } } },
@@ -59,7 +59,7 @@ class MateriaWeatherMetricEditor extends SmartEditorBase {
       schema: POLLEN_SCHEMA,
       itemLabel: (item) => item?.label || this.hass?.states[item?.entity]?.attributes?.friendly_name || item?.entity,
       newItem: () => ({}),
-      addLabel: "e_pollen_sensor",
+      addLabel: "e_pollen_sensor", addText: "ed_add_sensor",
     });
   }
 

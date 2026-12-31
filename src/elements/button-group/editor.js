@@ -1,72 +1,13 @@
-import { html, css } from "lit";
+import { html } from "lit";
 import { ref } from "lit/directives/ref.js";
 import "../button/editor.js";
 import "../split-button/editor.js";
-import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase, DISABLED_FIELD, isTemplate } from "../../utils/smart-editor.js";
+import { itemListField } from "../../utils/item-list.js";
 import { PRESETS } from "./styles.js";
-import { localize, t } from "../../utils/i18n.js";
+import { t } from "../../utils/i18n.js";
 
 class MateriaButtonGroupEditor extends SmartEditorBase {
-  static properties = {
-    _expanded: { state: true },
-  };
-
-  static styles = [
-    SmartEditorBase.styles,
-    css`
-      .options-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-top: 16px;
-        font-weight: 600;
-        font-size: 14px;
-      }
-      .option-card {
-        border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
-        border-radius: 12px;
-        margin-top: 8px;
-        overflow: hidden;
-      }
-      .option-header {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding: 4px 4px 4px 12px;
-        background: var(--secondary-background-color, rgba(0, 0, 0, 0.04));
-      }
-      .option-header .glyph-note {
-        flex: none;
-        font-size: 11px;
-        opacity: 0.6;
-      }
-      .option-header span {
-        flex: 1;
-        font-size: 13px;
-        font-weight: 500;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .option-body {
-        padding: 8px 12px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .option-body materia-form {
-        display: block;
-        width: 100%;
-      }
-    `,
-  ];
-
-  setConfig(config) {
-    super.setConfig(config);
-    this._expanded ??= null;
-  }
-
   /* gap and padding only reach the DOM in the standard group, which is also the
      only group that shows those fields. Max columns stays out: the card reads a missing value as 0 ("as many
      as fit"), which the 1–8 selector cannot represent. */
@@ -232,7 +173,7 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
   }
 
   /** A button of a standard group has the editor of the button or the split button. */
-  _renderButton(button, i) {
+  _renderButton(button, update) {
     const setup = ref((el) => {
       if (!el || el.__item === button) return;
       el.__item = button;
@@ -241,7 +182,7 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
     });
     const changed = (e) => {
       e.stopPropagation();
-      this._updateButton(i, e.detail.config);
+      update(e.detail.config);
     };
     return button.type?.endsWith("split") || button.type?.endsWith("split-button") || button.options?.length
       ? html`<materia-split-button-editor .hass=${this.hass} ${setup} @config-changed=${changed}></materia-split-button-editor>`
@@ -258,93 +199,18 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
     if (this._isMediaGroup) return html``;
     const key = this._listKey;
     const standard = key === "buttons";
-    const items = this._config[key] || [];
-    return html`
-      <div class="options-header">
-        <span>${t(standard ? "e_buttons" : "e_options", this.hass)}</span>
-        <ha-icon-button @click=${this._addOption}>
-          <ha-icon icon="mdi:plus"></ha-icon>
-        </ha-icon-button>
-      </div>
-
-      ${sortableList(
-        (from, to) => this._moveOption(from, to),
-        items.map(
-          (opt, i) => html`
-            <div class="option-card">
-              <div class="option-header">
-                <ha-icon class="drag-handle" icon="mdi:drag"></ha-icon>
-                <span>${[opt.label, opt.value, opt.icon].find((text) => text && !isTemplate(text)) || t(standard ? "e_button_n" : "e_option_n", this.hass, { n: i + 1 })}</span>
-                <ha-icon-button @click=${() => this._toggleExpand(i)}>
-                  <ha-icon icon=${this._expanded === i ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
-                </ha-icon-button>
-                <ha-icon-button @click=${() => this._removeOption(i)}>
-                  <ha-icon icon="mdi:delete"></ha-icon>
-                </ha-icon-button>
-              </div>
-              ${this._expanded === i
-                ? html`
-                    <div class="option-body">
-                      ${standard
-                        ? this._renderButton(opt, i)
-                        : html`<materia-form
-                            .hass=${this.hass}
-                            .data=${opt}
-                            .schema=${localize(this._optionSchema, this.hass)}
-                            .computeLabel=${computeLabel}
-                            .computeHelper=${computeHelper}
-                            @value-changed=${(e) => this._updateOptionForm(i, e.detail.value)}
-                          ></materia-form>`}
-                    </div>
-                  `
-                : ""}
-            </div>
-          `
-        )
-      )}
-    `;
+    return itemListField(this, key, this._config[key], {
+      schema: this._optionSchema,
+      itemLabel: (opt, i) =>
+        [opt.label, opt.value, opt.icon].find((text) => text && !isTemplate(text)) || t(standard ? "e_button_n" : "e_option_n", this.hass, { n: i + 1 }),
+      itemBody: standard ? (button, update) => this._renderButton(button, update) : undefined,
+      newItem: () => (standard ? { icon: "", variant: "tonal" } : { label: "", value: "", icon: "" }),
+      keepEmpty: true,
+      addLabel: standard ? "e_buttons" : "e_options",
+      addText: standard ? "ed_add_button" : "e_add_option",
+    });
   }
 
-  _addOption() {
-    const key = this._listKey;
-    const items = [
-      ...(this._config[key] || []),
-      key === "buttons" ? { icon: "", variant: "tonal" } : { label: "", value: "", icon: "" },
-    ];
-    this._expanded = items.length - 1;
-    this._commit({ ...this._config, [key]: items });
-  }
-
-  _removeOption(index) {
-    const key = this._listKey;
-    const items = [...(this._config[key] || [])];
-    items.splice(index, 1);
-    this._expanded = null;
-    this._commit({ ...this._config, [key]: items });
-  }
-
-  _moveOption(from, to) {
-    const key = this._listKey;
-    const items = [...(this._config[key] || [])];
-    const [m] = items.splice(from, 1);
-    items.splice(to, 0, m);
-    this._expanded = null;
-    this._commit({ ...this._config, [key]: items });
-  }
-
-  _updateOptionForm(index, value) {
-    const options = [...(this._config.options || [])];
-    options[index] = { ...options[index], ...value };
-    this._commit({ ...this._config, options });
-  }
-
-  _updateButton(index, config) {
-    this._commit({ ...this._config, buttons: this._config.buttons.map((b, i) => (i === index ? config : b)) });
-  }
-
-  _toggleExpand(i) {
-    this._expanded = this._expanded === i ? null : i;
-  }
 }
 
 customElements.define("materia-button-group-editor", MateriaButtonGroupEditor);

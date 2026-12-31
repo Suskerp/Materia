@@ -111,7 +111,7 @@ const actionLabel = (hass, action) => actionSummary(hass, action);
 
 /** A list control that stops its value-changed at its own boundary, so a list
  *  nested in a list item never reaches the outer list's handler. */
-const listEditor = (hass, { items, schema, itemLabel, toForm, fromForm, newItem, addLabel, itemExtra, write }) => html`
+const listEditor = (hass, { items, schema, itemLabel, toForm, fromForm, newItem, addLabel, addText = "e_add", itemExtra, write }) => html`
   <materia-item-list-editor
     .hass=${hass}
     .items=${Array.isArray(items) ? items : []}
@@ -122,6 +122,7 @@ const listEditor = (hass, { items, schema, itemLabel, toForm, fromForm, newItem,
     .newItem=${newItem}
     .itemExtra=${itemExtra}
     addLabel=${addLabel}
+    addText=${addText}
     @value-changed=${(e) => {
       e.stopPropagation();
       write(e.detail.value?.length ? e.detail.value : undefined);

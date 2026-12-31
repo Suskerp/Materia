@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.14 — 2026-12-31
+## 0.104.0-beta.15 — 2026-12-31
 
 ### Breaking changes
 
@@ -34,6 +34,15 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Changed in beta 15
+
+- All lists in the visual editors work in the same way:
+  - A row shows an icon next to the name and the action of the item.
+  - A row opens on a page of its own. The arrow at the top goes back to the list.
+  - The menu of a row can duplicate, move or remove it.
+  - After "Remove", "Undo" puts the row back.
+- `materia-room`: the cards are a list, instead of numbered tabs.
 
 ### Added in beta 14
 
