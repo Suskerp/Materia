@@ -3,6 +3,9 @@ import { SmartEditorBase, DISABLED_TEMPLATE_FIELD } from "../../utils/smart-edit
 import { ActionMapMixin } from "../../utils/action-map-editor.js";
 import { itemListField } from "../../utils/item-list.js";
 import { CYCLE_DELAY, cycleOptions } from "../../utils/cycle.js";
+import { stateSelector } from "../../utils/editor-helpers.js";
+import { secondsChange, secondsData, secondsField } from "../../utils/seconds-field.js";
+import { slideChange, slideData, slideField } from "../../utils/slide-field.js";
 import { t } from "../../utils/i18n.js";
 import { VARIANTS, activeFields, kindField, nameField, offField, option, sizeField, widthFields } from "./fields.js";
 import { toneField } from "../../utils/tone-field.js";
@@ -12,10 +15,10 @@ const text = { text: {} };
 /** The names that the card also accepts for a variant. */
 const OLD_VARIANTS = { "filled-tonal": "tonal", standard: "text" };
 
-const CYCLE_SCHEMA = [
+const cycleSchema = ({ entity, cycle_attribute: attribute }) => [
   { name: "label", label: "ed_btn_text", selector: text },
   { name: "icon", selector: { icon: {} } },
-  { name: "value", label: "ed_btn_active_value", selector: text },
+  { name: "value", label: "ed_btn_active_value", selector: stateSelector(entity, { attribute }) },
   { name: "tap_action", label: "sched_action", selector: { ui_action: {} } },
 ];
 
@@ -32,13 +35,13 @@ class MateriaButtonEditor extends ActionMapMixin(SmartEditorBase) {
   }
 
   _formData() {
-    const data = { size: "m", shape: "round", layout: "inline", confirm_hold_ms: 800, cycle_delay: CYCLE_DELAY, ...this._config };
+    const data = { size: "m", shape: "round", layout: "inline", ...this._config, ...secondsData(this._config, { confirm_hold_ms: 800, cycle_delay: CYCLE_DELAY }), ...slideData(this._config, "confirm_threshold") };
     data.variant = OLD_VARIANTS[data.variant] ?? data.variant ?? "filled";
     data.role ??= "";
     data.confirm = this._confirm;
     data.confirm_both = data.confirm_direction === "both";
-    data.confirm_percent = Math.round(Number(data.confirm_threshold ?? 0.55) * 100);
-    data.disabled_when ??= data.disabled;
+    // `disabled: true` turns the button off all the time.
+    data.disabled_when ??= data.disabled === true ? "{{ true }}" : data.disabled || undefined;
     return data;
   }
 
@@ -46,13 +49,12 @@ class MateriaButtonEditor extends ActionMapMixin(SmartEditorBase) {
   _setField(name, value) {
     if (name === "confirm") return super._setField(name, value === "none" ? undefined : value);
     if (name === "confirm_both") return super._setField("confirm_direction", value ? "both" : undefined);
-    if (name === "confirm_percent") return super._setField("confirm_threshold", value == null || value === "" ? undefined : value / 100);
     // `disabled` is the old name of disabled_when.
     if (name === "disabled_when" && "disabled" in this._config) {
       const { disabled, ...config } = this._config;
       this._config = config;
     }
-    super._setField(name, value);
+    super._setField(...(secondsChange(name, value) ?? slideChange(name, value) ?? [name, value]));
   }
 
   get _sections() {
@@ -111,10 +113,10 @@ class MateriaButtonEditor extends ActionMapMixin(SmartEditorBase) {
       { name: "tap_action", label: "ed_btn_tap", selector: { ui_action: {} } },
       option(this, "confirm", "ed_btn_confirm", [["none", "ed_btn_confirm_none"], ["hold", "ed_btn_confirm_hold"], ["slide", "ed_btn_confirm_slide"]]),
       ...(mode === "hold"
-        ? [{ name: "confirm_hold_ms", label: "ed_btn_confirm_hold_ms", sub: true, selector: { number: { min: 200, max: 3000, step: 50, mode: "box", unit_of_measurement: "ms" } } }]
+        ? [secondsField("confirm_hold_ms", "ed_al_hold", 0.2, 3, { step: 0.05, sub: true })]
         : []),
       ...(mode === "slide"
-        ? [{ name: "confirm_percent", label: "ed_btn_confirm_threshold", sub: true, selector: { number: { min: 10, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } } }]
+        ? [slideField("confirm_threshold")]
         : []),
       ...(mode !== "none" && this._config.entity ? [{ name: "confirm_both", label: "ed_btn_confirm_both", sub: true, selector: { boolean: {} } }] : []),
       this._actionMapField,
@@ -128,7 +130,7 @@ class MateriaButtonEditor extends ActionMapMixin(SmartEditorBase) {
       {
         name: "cycle",
         render: (value) => html`${itemListField(this, "cycle", value, {
-          schema: CYCLE_SCHEMA,
+          schema: cycleSchema(this._config),
           itemLabel: (step, i) => step.label || step.value || t("e_option_n", this.hass, { n: i + 1 }),
           itemText: (step) => (step.label ? step.value : ""),
           newItem: () => ({}),
@@ -138,7 +140,7 @@ class MateriaButtonEditor extends ActionMapMixin(SmartEditorBase) {
       ...(cycle?.length && !one
         ? [
             { name: "cycle_attribute", label: "e_cycle_attribute", helper: "ed_btn_attribute_help", sub: true, selector: entity ? { attribute: { entity_id: entity } } : text },
-            { name: "cycle_delay", label: "e_cycle_delay", sub: true, selector: { number: { min: 0, max: 5000, step: 100, mode: "box", unit_of_measurement: "ms" } } },
+            secondsField("cycle_delay", "e_cycle_delay", 0, 5, { step: 0.1, sub: true }),
           ]
         : []),
     ];

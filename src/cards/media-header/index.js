@@ -8,7 +8,7 @@ import { attributeMapOf } from "../../utils/media-attributes.js";
 import "../../cards/tile-grid/index.js";
 import "../../elements/menu/index.js";
 import "../../elements/media-source/index.js";
-import { menuRows, entityRows } from "../../elements/menu-list/model.js";
+import { powerPlayers, withoutZone } from "./model.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
@@ -79,11 +79,8 @@ class MateriaMediaHeader extends SheetOpenerMixin(ActionMixin(LitElement)) {
     this._openVolumePanel(e.currentTarget);
   }
 
-  /** The players in the power menu (its media player rows), else this player alone. */
   get _powerZones() {
-    const rows = entityRows(menuRows(this.config.power_menu?.items, this.config.entity));
-    const players = rows.filter((r) => r.entity.startsWith("media_player."));
-    return players.length ? players : this.config.entity ? [{ entity: this.config.entity }] : [];
+    return powerPlayers(this.config);
   }
 
   /** The power button: a materia-menu list, red power icon; `kiosk` is the 44 px button, `seg` its place in the pair. */
@@ -126,10 +123,7 @@ class MateriaMediaHeader extends SheetOpenerMixin(ActionMixin(LitElement)) {
     const a = s?.attributes ?? {};
     if (!isMediaOff(s) && !powerTransition(s, this._attributeMap())) return a.source ?? mediaAttr(s, "input", this._attributeMap()) ?? a.friendly_name ?? "";
     if (this.config.device_name) return this.config.device_name;
-    const name = a.friendly_name ?? "";
-    const zone = this._zoneName;
-    const trimmed = zone && name.toLowerCase().endsWith(` ${String(zone).toLowerCase()}`) ? name.slice(0, -zone.length - 1) : name;
-    return trimmed || name;
+    return withoutZone(a.friendly_name ?? "", this._zoneName);
   }
 
   /** "app · zone": the app only when it is neither the title nor the source. */

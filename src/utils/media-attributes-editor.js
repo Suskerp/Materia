@@ -16,12 +16,12 @@ const SCHEMA = [
 /** `false` turns an attribute off. The field shows it as an empty text. */
 const toForm = (value) => Object.fromEntries(Object.entries({ ...DEFAULT_ATTRIBUTES, ...value }).map(([key, name]) => [key, name === false || name === null ? "" : name]));
 
-/** Keeps only the names that differ from the default. */
-const fromForm = (form) => {
+/** Keeps the names that the config has, and those that differ from the default. */
+const fromForm = (form, old = {}) => {
   const next = {};
   for (const [key, standard] of Object.entries(DEFAULT_ATTRIBUTES)) {
     const name = form[key];
-    if (name === standard) continue;
+    if (name === standard && !(key in old)) continue;
     if (name === "" || name == null) {
       if (key !== "steps") next[key] = false;
     } else next[key] = name;
@@ -43,7 +43,7 @@ export const mediaAttributesSection = (editor) => ({
       .computeHelper=${computeHelper}
       @value-changed=${(e) => {
         e.stopPropagation();
-        editor._setField("attributes", fromForm(e.detail.value));
+        editor._setField("attributes", fromForm(e.detail.value, value ?? undefined));
       }}
     ></ha-form>`,
   }],

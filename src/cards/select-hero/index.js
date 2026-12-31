@@ -216,7 +216,7 @@ class MateriaSelectHero extends OptimisticMixin(DisabledMixin(HeroShellMixin(Act
               <div
                 class="pills"
                 role="radiogroup"
-                aria-label=${this.config.name ?? this.config.entity}
+                aria-label=${this.config.name ?? st?.attributes?.friendly_name ?? this.config.entity}
                 @keydown=${this._onKeydown}
               >
                 ${options.map((o) => {

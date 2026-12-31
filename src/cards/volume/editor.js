@@ -1,6 +1,7 @@
 import { mediaAttributesSection } from "../../utils/media-attributes-editor.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { choiceField } from "../../utils/choice-field.js";
+import { playerField } from "../../utils/player-field.js";
 
 /* "materia-volume-editor" is the volume block editor in utils/media-editors.js. */
 class MateriaVolumeCardEditor extends SmartEditorBase {
@@ -9,7 +10,7 @@ class MateriaVolumeCardEditor extends SmartEditorBase {
   }
 
   _sectionsSignature() {
-    return `${this._config?.style}|${!!this._config?.column}`;
+    return `${this._config?.style}|${!!this._config?.column}|${this._config?.show_name}`;
   }
 
   get _sections() {
@@ -19,8 +20,9 @@ class MateriaVolumeCardEditor extends SmartEditorBase {
         title: "e_content",
         icon: "mdi:card-text-outline",
         fields: [
-          { name: "entity", label: "ed_power_player", helper: "e_player_help", selector: { entity: { domain: "media_player" } } },
-          { name: "name", label: "e_name", selector: { text: {} } },
+          playerField(this),
+          // Only the narrow column shows the name.
+          { name: "name", label: column && this._config.show_name !== false ? "e_name" : "ed_btn_reader", selector: { text: {} } },
         ],
       },
       {

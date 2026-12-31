@@ -3,13 +3,14 @@ import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
 import { t } from "../../utils/i18n.js";
 import { activeStateOptions, chosenStates } from "../../utils/active-state-options.js";
 import { choiceField } from "../../utils/choice-field.js";
+import { stable, stateSelector } from "../../utils/editor-helpers.js";
 import { itemListField } from "../../utils/item-list.js";
 import { rampField } from "../../utils/ramp-editor.js";
 import { followsVacuumCard } from "../../utils/vacuum-status.js";
 import { BRAND_FIELD, USE_CARD_FIELD, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "../vacuum-hero/fields.js";
 import { rulesField } from "../../utils/rules-editor.js";
 import { ACTIVE_STATES, configuredMetrics } from "./model.js";
-import { automaticRange, textOption } from "./looks.js";
+import { automaticRange, textOption, usesAccent, usesNumberOption } from "./looks.js";
 import "./look-field.js";
 
 /** A mark on the scale. */
@@ -119,13 +120,17 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
       title: "e_appearance",
       icon: "mdi:palette-outline",
       fields: [
-        { name: "icon", label: "e_icon", selector: { icon: {} } },
-        { name: "show_icon", label: "ed_gt_show_icon", selector: toggle },
+        ...(v === "events"
+          ? []
+          : [
+              { name: "icon", label: "e_icon", selector: { icon: {} } },
+              { name: "show_icon", label: "ed_gt_show_icon", selector: toggle },
+            ]),
         ...(v === "percent" ? [this._surfaceField] : []),
         ...(v === "scale"
           ? [{ name: "ramp", render: (value) => rampField(this, { ramp: value, commit: (steps) => this._setField("ramp", steps.length ? steps : undefined), title: "e_scale_colors" }) }]
           : []),
-        { name: "accent", label: "ed_gt_accent", color: true, template: true, selector: text },
+        ...(usesAccent(v, this._stateObj) ? [{ name: "accent", label: "ed_gt_accent", color: true, template: true, selector: text }] : []),
         { name: "color", label: "ed_gt_tile_color", color: true, template: true, selector: text },
         { name: "color_on", label: "e_text_color", color: true, template: true, selector: text },
         rulesField(this),
@@ -181,7 +186,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
             ]
           : []),
         ...(LINES.includes(v) || v === "zones" ? [{ name: "show_value", label: "e_show_value", selector: toggle }] : []),
-        ...(FIXED_DECIMALS.includes(v) ? [] : [{ name: "precision", label: "ed_gt_decimals", placeholder: "ed_gt_auto", selector: number(0, 6) }]),
+        ...(FIXED_DECIMALS.includes(v) || !usesNumberOption("precision", this._config) ? [] : [{ name: "precision", label: "ed_gt_decimals", placeholder: "ed_gt_auto", selector: number(0, 6) }]),
         ...(v === "binary" ? [this._countsAsOn] : []),
         ...(v === "plain" ? [{ name: "battery_entity", label: "ed_gt_battery", selector: { entity: { domain: "sensor" } } }] : []),
         ...(v === "detail" || v === "forecast" ? [this._extraValues] : []),
@@ -224,7 +229,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
             ></materia-choice-field>`
           : html`<ha-selector
               .hass=${this.hass}
-              .selector=${{ state: { entity_id: this._config.entity, multiple: true } }}
+              .selector=${stable(stateSelector(this._config.entity, { multiple: true }))}
               .label=${label}
               .value=${chosen}
               .required=${false}
@@ -244,9 +249,9 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
       ...(detail
         ? [
             { name: "unit", label: "f_unit", helper: "e_unit_help", selector: text },
-            { name: "tap_action", selector: { ui_action: { default_action: "more-info" } } },
           ]
         : []),
+      { name: "tap_action", selector: { ui_action: { default_action: "more-info" } } },
     ];
     const nameOf = (item) => this.hass?.states[item?.entity]?.attributes?.friendly_name;
     return {
@@ -414,9 +419,9 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
     return {
       title: "e_advanced",
       fields: [
-        ...(NO_UNIT.includes(v) ? [] : [{ name: "unit", label: "f_unit", helper: "e_unit_help", selector: text }]),
+        ...(NO_UNIT.includes(v) || !usesNumberOption("unit", this._config) ? [] : [{ name: "unit", label: "f_unit", helper: "e_unit_help", selector: text }]),
         ...(AUTO_UNIT.includes(v) ? [{ name: "auto_unit", label: "e_auto_unit", helper: "e_auto_unit_hint", selector: toggle }] : []),
-        ...(v === "binary" ? [{ name: "active_state", label: "ed_gt_on_template", template: true, selector: text }] : []),
+        ...(v === "binary" ? [{ name: "active_state", label: "ed_gt_on_template", template: true, selector: stateSelector(this._config.entity) }] : []),
         ...(LINES.includes(v) ? [{ name: "points", label: "ed_gt_points", selector: number(2, 400) }] : []),
         ...(reads ? [REFRESH] : []),
       ],
@@ -427,7 +432,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
     return [
       { name: "label", label: "e_label", template: true, selector: { text: {} } },
       { name: "to", label: "e_zone_to", helper: "e_zone_to_hint", selector: { number: { mode: "box", step: "any" } } },
-      { name: "entity", label: "e_zone_entity", selector: { entity: { domain: ["number", "input_number", "sensor"] } } },
+      { name: "entity", label: "e_zone_entity", helper: "ed_zone_entity_help", selector: { entity: { domain: ["number", "input_number", "sensor"] } } },
       { name: "closed", label: "e_zone_closed", selector: { boolean: {} } },
     ];
   }

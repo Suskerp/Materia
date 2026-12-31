@@ -535,9 +535,10 @@ export const HeroShellMixin = (Base) =>
           class="alert"
           role="status"
           @click=${() =>
-            this._handleAction(
-              alert.tap_action || { action: "more-info", entity: alert.entity || fallbackEntity }
-            )}
+            this._handleAction({
+              entity: alert.entity || fallbackEntity,
+              ...(alert.tap_action || { action: "more-info" }),
+            })}
         >
           <ha-icon .icon=${alert.icon ?? "mdi:alert-circle-outline"}></ha-icon>
           <span>${alert.text}</span>

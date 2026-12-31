@@ -22,7 +22,6 @@ export const styles = css`
     position: relative;
     width: 100%;
     height: 28px;
-    cursor: pointer;
     touch-action: none;
   }
 
@@ -86,10 +85,9 @@ export const styles = css`
 
   .wrap.player .bar {
     height: 32px;
-    cursor: default;
   }
 
-  .wrap.player.seekable .bar {
+  .wrap.seekable .bar {
     cursor: pointer;
   }
 

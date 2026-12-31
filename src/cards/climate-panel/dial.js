@@ -75,6 +75,12 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     this._startLoop();
   }
 
+  /** Home Assistant refused the target, or did not answer: show the real one again. */
+  _onRefused() {
+    clearTimeout(this._optimisticTimer);
+    this._optimisticTemp = null;
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback();
     this._stopLoop();
@@ -206,7 +212,7 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
      Amplitude eases toward its resting point; phase direction encodes intent:
      heating pulls the wave toward the target, cooling pushes it away. */
   _startLoop() {
-    if (this._raf || !this._screen.visible) return;
+    if (this._raf || !this._screen.visible || !this.isConnected) return; // an update can come after removal
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     const tick = () => {
       const action = this._waveAction;
@@ -393,7 +399,7 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     clearTimeout(this._adjustTimer);
     this._adjustTimer = setTimeout(() => { this._adjusting = false; }, 650);
     clearTimeout(this._optimisticTimer);
-    this._optimisticTimer = setTimeout(() => { this._optimisticTemp = null; }, 10000);
+    this._optimisticTimer = setTimeout(() => this._onRefused(), 10000);
     clearTimeout(this._sendTimer);
     this._sendTimer = setTimeout(() => {
       // A host (the climate panel on a RoomMind room) may send the change itself.

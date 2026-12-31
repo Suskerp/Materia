@@ -2,6 +2,8 @@ import { html } from "lit";
 import { choiceField } from "../../utils/choice-field.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { secondsChange, secondsData, secondsField } from "../../utils/seconds-field.js";
+import { slideChange, slideData, slideField } from "../../utils/slide-field.js";
+import { stateSelector } from "../../utils/editor-helpers.js";
 import { t } from "../../utils/i18n.js";
 import { itemListField } from "../../utils/item-list.js";
 
@@ -11,19 +13,22 @@ const remapOf = (rows) => {
   return map;
 };
 
-const REMAP_SCHEMA = [
-  { name: "from", label: "ed_lk_from", selector: { text: {} } },
-  { name: "to", label: "e_to", helper: "e_state_skips_note", selector: { text: {} } },
+/** The states that the card knows. */
+const LOCK_STATES = ["locked", "locking", "unlocked", "unlocking", "open", "jammed"].map((value) => ({ value, label: `state_${value}` }));
+
+const remapSchema = (entity) => [
+  { name: "from", label: "ed_lk_from", selector: stateSelector(entity) },
+  { name: "to", label: "e_to", helper: "e_state_skips_note", selector: { select: { mode: "dropdown", custom_value: true, options: LOCK_STATES } } },
 ];
 
 class MateriaLockEditor extends SmartEditorBase {
   /** The values of the card for the options that the config does not have. */
   _formData() {
-    return { gesture: "slide", shape: true, shape_style: "cookie9", initial_locked: true, unlock_service: "unlock", hold_ms: 800, threshold: 0.55, ...this._config, ...secondsData(this._config, { pending_timeout_ms: 10000 }) };
+    return { gesture: "slide", shape: true, shape_style: "cookie9", initial_locked: true, unlock_service: "unlock", ...this._config, ...secondsData(this._config, { hold_ms: 800, pending_timeout_ms: 10000 }), ...slideData(this._config, "threshold") };
   }
 
   _setField(name, value) {
-    super._setField(...(secondsChange(name, value) ?? [name, value]));
+    super._setField(...(secondsChange(name, value) ?? slideChange(name, value) ?? [name, value]));
   }
 
   get _sections() {
@@ -53,8 +58,8 @@ class MateriaLockEditor extends SmartEditorBase {
         fields: [
           choice("gesture", "ed_lk_how", [["slide", "ed_lk_slide"], ["hold", "e_press_hold"]]),
           hold
-            ? { name: "hold_ms", label: "ed_al_hold", helper: "e_keep_above_500ms", sub: true, selector: { number: { min: 300, max: 5000, step: 50, mode: "box", unit_of_measurement: "ms" } } }
-            : { name: "threshold", label: "ed_lk_distance", helper: "ed_lk_distance_help", sub: true, selector: { number: { min: 0.2, max: 1, step: 0.05, mode: "box" } } },
+            ? secondsField("hold_ms", "ed_al_hold", 0.3, 5, { step: 0.05, helper: "e_keep_above_500ms", sub: true })
+            : slideField("threshold"),
           ...(isLock ? [choice("unlock_service", "ed_lk_unlock", [["unlock", "ed_lk_unlock_only"], ["open", "ed_lk_unlock_open"]]), { render: () => html`<div class="field-helper">${t("e_open_for_strike", this.hass)}</div>` }] : []),
         ],
       },
@@ -126,7 +131,7 @@ class MateriaLockEditor extends SmartEditorBase {
         title: "e_advanced",
         fields: hasEntity
           ? [
-              { name: "locked_state", label: "ed_lk_locked_state", helper: "e_defaul_locked_for", selector: { text: {} } },
+              { name: "locked_state", label: "ed_lk_locked_state", helper: "e_defaul_locked_for", selector: stateSelector(config.entity) },
               secondsField("pending_timeout_ms", "ed_lk_wait", 1, 60),
               { name: "state_remap", render: () => this._renderRemap() },
             ]
@@ -160,7 +165,7 @@ class MateriaLockEditor extends SmartEditorBase {
     return itemListField(list, "state_remap", this._remapEntries(), {
       addLabel: "ed_lk_remap",
       addText: "e_state_add",
-      schema: REMAP_SCHEMA,
+      schema: remapSchema(this._config.entity),
       newItem: () => ({ from: "", to: "" }),
       itemLabel: (row) => (row.from || row.to ? `${row.from || "…"} → ${row.to || "…"}` : t("e_state_n", this.hass, { n: this._remapEntries().indexOf(row) + 1 })),
     });

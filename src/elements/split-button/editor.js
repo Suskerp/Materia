@@ -1,4 +1,5 @@
 import { SmartEditorBase, isTemplate, DISABLED_FIELD } from "../../utils/smart-editor.js";
+import { stateSelector } from "../../utils/editor-helpers.js";
 import { itemListField } from "../../utils/item-list.js";
 import { ActionMapMixin } from "../../utils/action-map-editor.js";
 import { t } from "../../utils/i18n.js";
@@ -45,12 +46,7 @@ class MateriaSplitButtonEditor extends ActionMapMixin(SmartEditorBase) {
           {
             name: "menu_position",
             label: "ed_btn_menu_place",
-            selector: { select: { mode: "dropdown", options: [
-              { value: "bottom-right", label: "e_below_right_aligne" },
-              { value: "bottom-left", label: "e_below_left_aligne" },
-              { value: "top-right", label: "e_above_right_aligne" },
-              { value: "top-left", label: "e_above_left_aligne" },
-            ] } },
+            choices: [["bottom-right", "e_below_right_aligne"], ["bottom-left", "e_below_left_aligne"], ["top-right", "e_above_right_aligne"], ["top-left", "e_above_left_aligne"]],
           },
         ],
       },
@@ -73,13 +69,15 @@ class MateriaSplitButtonEditor extends ActionMapMixin(SmartEditorBase) {
     ];
   }
 
+  /** The values are states of the entity of the menu. */
   _optionSchema(opt) {
+    const { entity, attribute, preset_entity: menuEntity, preset_attribute: menuAttribute } = this._config;
     return [
       { name: "label", label: "ed_btn_text", selector: text },
       isTemplate(opt?.icon)
         ? { name: "icon", selector: { template: {} } }
         : { name: "icon", selector: { icon: {} } },
-      { name: "value", label: "ed_btn_active_value", selector: text },
+      { name: "value", label: "ed_btn_active_value", selector: menuEntity ? stateSelector(menuEntity, { attribute: menuAttribute }) : stateSelector(entity, { attribute }) },
       { name: "tap_action", label: "sched_action", selector: { ui_action: {} } },
     ];
   }

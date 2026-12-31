@@ -7,6 +7,7 @@ import { styles } from "./styles.js";
 import { placeholderForecast } from "../../utils/first-load.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
+import { EditedCard } from "../../utils/edited-card.js";
 
 /**
  * Pixel-style daily forecast: a horizontally scrollable row of stadium pills,
@@ -14,6 +15,8 @@ import { PressController } from "../../utils/press.js";
  * weekday. Tapping a pill selects (highlights) it.
  */
 class MateriaForecastDaily extends ActionMixin(LitElement) {
+  /** Keeps what is open in the preview. */
+  _edited = new EditedCard(this, () => [], "_selected", "_expanded");
   /** Holds the pressed shape on touch (see utils/press.js). */
   _pressController = new PressController(this, ".pill");
   static properties = {

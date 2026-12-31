@@ -3,7 +3,7 @@ import { ActionMixin } from "../../utils/action-handler.js";
 import { t } from "../../utils/i18n.js";
 import { vacuumAlerts } from "../../utils/vacuum-status.js";
 import { dashboardConfig, onDashboardSaved } from "../../utils/dashboard-config.js";
-import { activeItems, findRules } from "./model.js";
+import { activeItems, findRules, ruleConditions } from "./model.js";
 import { triggeringEntities } from "../../utils/conditions.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -11,6 +11,7 @@ import { DragScroll } from "../../utils/drag-scroll.js";
 import { PressController } from "../../utils/press.js";
 import { loadCardHelpers } from "../../styles/shared.js";
 import { clockOptions } from "../../utils/locale.js";
+import { EditedCard } from "../../utils/edited-card.js";
 
 
 const LATER_KEY = "materia_attention_later";
@@ -77,6 +78,8 @@ export const PREVIEW_EVENT = "materia-attention-preview";
  *                then hides), and hides again when something comes up.
  */
 class MateriaAttention extends ActionMixin(LitElement) {
+  /** Keeps what is open in the preview. */
+  _edited = new EditedCard(this, () => [], "_open");
   /** Holds the pressed shape on touch (see utils/press.js). */
   _pressController = new PressController(this, ".act");
   static properties = {
@@ -232,7 +235,7 @@ class MateriaAttention extends ActionMixin(LitElement) {
             : [{ key: `b${index}-sample`, index, level: rule.level || "warning", name: t("attention_battery_sample", this.hass), icon: rule.icon || "mdi:battery-low", later: rule.later }];
         }
         if (rule.type !== "vacuum")
-          return [{ ...rule, key: `r${index}`, index, level: ["urgent", "warning", "info"].includes(rule.level) ? rule.level : "warning" }];
+          return [{ ...rule, conditions: ruleConditions(rule), key: `r${index}`, index, level: ["urgent", "warning", "info"].includes(rule.level) ? rule.level : "warning" }];
         const alerts = activeItems([rule], this.hass, (item) => vacuumAlerts(this.hass, item, this));
         // No alerts right now: a sample, so the open vacuum item still shows something.
         return alerts.length
@@ -400,8 +403,13 @@ class MateriaAttention extends ActionMixin(LitElement) {
   }
 
   _tap(item) {
-    const action = item.tap_action ?? (item.entity ? { action: "more-info", entity: item.entity } : null);
-    if (action) this._handleAction(action);
+    const action = item.tap_action ?? (item.entity ? { action: "more-info" } : null);
+    if (action) this._run(item, action);
+  }
+
+  /** An action works on the entity of its rule, unless it names another one. */
+  _run(item, action) {
+    this._handleAction({ entity: item.entity, ...action });
   }
 
   _quick(e, item) {
@@ -409,7 +417,7 @@ class MateriaAttention extends ActionMixin(LitElement) {
     if (item.reset) {
       this._fireHaptic("light");
       this._callService("button", "press", {}, { entity_id: item.reset });
-    } else this._handleAction(item.action);
+    } else this._run(item, item.action);
   }
 
   _laterBtn(item) {
@@ -446,7 +454,7 @@ class MateriaAttention extends ActionMixin(LitElement) {
     return html`<div class="page item ${extra} ${i.off ? "off" : i.level} ${only ? "only" : ""}" @click=${() => !this._dragger.didDrag() && this._tap(i)}>
       <span class="badge"><ha-icon .icon=${i.icon || this.hass.states[i.entity]?.attributes?.icon || "mdi:alert-circle-outline"}></ha-icon></span>
       <span class="body"><span class="name">${this._text(i, "n")}</span>${secondary ? html`<span class="detail">${secondary}</span>` : nothing}</span>
-      <div class="acts">${label ? html`<button class="act" @click=${(e) => this._quick(e, i)}>${label}</button>` : nothing}${i.action2 ? html`<button class="act second" @click=${(e) => { e.stopPropagation(); this._handleAction(i.action2); }}>${i.action2_label || t("attention_do", this.hass)}</button>` : nothing}${i.later || i.off ? this._laterBtn(i) : nothing}</div>
+      <div class="acts">${label ? html`<button class="act" @click=${(e) => this._quick(e, i)}>${label}</button>` : nothing}${i.action2 ? html`<button class="act second" @click=${(e) => { e.stopPropagation(); this._run(i, i.action2); }}>${i.action2_label || t("attention_do", this.hass)}</button>` : nothing}${i.later || i.off ? this._laterBtn(i) : nothing}</div>
     </div>`;
   }
 

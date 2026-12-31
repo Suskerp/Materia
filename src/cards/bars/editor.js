@@ -23,6 +23,7 @@ class MateriaBarsEditor extends SmartEditorBase {
     return [
       (this._config?.rows || []).length,
       this._config?.status ? "s" : "",
+      this._config?.status_icon ? "i" : "",
       this._config?.max != null ? "m" : "",
       this._config?.footnote ? "f" : "",
     ].join("|");
@@ -59,7 +60,7 @@ class MateriaBarsEditor extends SmartEditorBase {
           ...(this._config?.status
             ? [
                 { name: "status_icon", label: "e_status_icon", sub: true, template: true, selector: { icon: {} } },
-                { name: "status_color", label: "e_status_icon_colour", sub: true, color: true, template: true, selector: { text: {} } },
+                ...(this._config.status_icon ? [{ name: "status_color", label: "e_status_icon_colour", sub: true, color: true, template: true, selector: { text: {} } }] : []),
               ]
             : []),
           {

@@ -1,8 +1,10 @@
 import { LitElement, html } from "lit";
+import { t } from "../../utils/i18n.js";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
+import { sensorWithValue } from "../../utils/sensor-state.js";
 
 const CONDITION_ICONS = {
   sunny: "m3o:sunny",
@@ -14,8 +16,10 @@ const CONDITION_ICONS = {
   rainy: "m3o:rainy",
   pouring: "m3o:rainy",
   snowy: "mdi:weather-snowy",
+  "snowy-rainy": "mdi:weather-snowy-rainy",
   fog: "m3o:foggy",
   windy: "mdi:weather-windy",
+  "windy-variant": "mdi:weather-windy-variant",
   lightning: "mdi:weather-lightning",
   "lightning-rainy": "mdi:weather-lightning-rainy",
   hail: "mdi:weather-hail",
@@ -74,32 +78,23 @@ class MateriaWeather extends ActionMixin(LitElement) {
     const showTemp = this.config.show_temperature !== false;
     let temp = stateObj?.attributes?.temperature;
     let tempUnit = stateObj?.attributes?.temperature_unit || "\u00B0";
-    if (this.config.temperature_entity) {
-      const tObj = this.hass.states[this.config.temperature_entity];
-      if (tObj) {
-        temp = tObj.state;
-        tempUnit = tObj.attributes?.unit_of_measurement || tempUnit;
-      }
+    const tempSensor = sensorWithValue(this.hass, this.config.temperature_entity);
+    if (tempSensor) {
+      temp = tempSensor.state;
+      tempUnit = tempSensor.attributes?.unit_of_measurement || tempUnit;
     }
     const icon = this._isTemplate(this.config.icon)
       ? this._resolvedIcon
       : (this.config.icon || CONDITION_ICONS[condition] || "mdi:weather-partly-cloudy");
 
-    let humidity = null;
-    if (this.config.humidity_entity) {
-      const humObj = this.hass.states[this.config.humidity_entity];
-      if (humObj) humidity = humObj.state;
-    }
-    if (humidity == null && stateObj?.attributes?.humidity != null) {
-      humidity = stateObj.attributes.humidity;
-    }
+    const humidity = sensorWithValue(this.hass, this.config.humidity_entity)?.state ?? stateObj?.attributes?.humidity;
 
     const conditionDisplay = (stateObj && this.hass.formatEntityState?.(stateObj)) || CONDITION_LABELS[condition] || this._capitalize(condition.replace(/-|_/g, " "));
     const nameVal = this._isTemplate(this.config.name) ? this._resolvedName : this.config.name;
     const tempStr = showTemp && temp != null ? `${temp}${tempUnit}` : null;
 
     let primary;
-    if (unavailable) primary = "Unavailable";
+    if (unavailable) primary = t("unavailable", this.hass);
     else if (nameVal) primary = nameVal;
     else if (tempStr) primary = tempStr;
     else primary = conditionDisplay || "\u2014";

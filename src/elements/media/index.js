@@ -313,7 +313,7 @@ class MateriaMedia extends ActionMixin(LitElement) {
   }
 
   _tap() {
-    // The player variant is a control surface: its cover does nothing on tap
+    // The player variant is a control surface: it does nothing on tap
     // unless a tap_action asks for it. The plain card keeps more-info.
     const fallback = this.config.variant === "player" ? { action: "none" } : { action: "more-info" };
     this._handleAction(this.config.tap_action || fallback);
@@ -363,13 +363,12 @@ class MateriaMedia extends ActionMixin(LitElement) {
     const app = this.config.show_app !== false && !off && !same(np.appChip, title) ? np.appChip : null;
     return html`
       <ha-card>
-        <div class="player ${off ? "off" : ""}">
+        <div class="player ${off ? "off" : ""}" @click=${this._tap}>
           ${this.config.show_art === false
             ? nothing
             : html`<div
                 class="art pl-art ${size.cls} ${logo ? "logo" : ""} ${off && this.config.off_animation !== false ? "resting" : ""}"
                 style="${size.style}${image && !(off && this.config.off_animation !== false) ? `background-image:url('${image}');` : ""}"
-                @click=${this._tap}
               >${off && this.config.off_animation !== false ? html`<materia-shape-morph></materia-shape-morph>` : nothing}</div>`}
           ${this.config.show_titles === false
             ? nothing

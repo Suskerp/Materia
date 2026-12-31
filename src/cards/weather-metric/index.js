@@ -6,6 +6,7 @@ import { coloredWeatherIcon, moonPhaseFrac } from "../weather-tile/icons.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { clockOptions, formatNumber } from "../../utils/locale.js";
+import { sensorWithValue } from "../../utils/sensor-state.js";
 
 /** Compass point from bearing degrees (16-wind). */
 function compass(deg, hass) {
@@ -43,6 +44,16 @@ const AQI_BANDS = [
   { max: 300, label: "aqi_very_unhealthy", color: SCALE.purple },
   { max: Infinity, label: "aqi_hazardous", color: SCALE.maroon },
 ];
+
+/** How many of each pressure unit are in 1 hPa. */
+const PER_HPA = { hPa: 1, mbar: 1, Pa: 100, kPa: 0.1, cbar: 0.1, bar: 0.001, mmHg: 0.750062, psi: 0.0145038 };
+
+/** The scale of the pressure gauge in this unit, without `min` and `max`. */
+function pressureScale(unit) {
+  if (unit === "inHg") return [28, 31];
+  const factor = PER_HPA[unit] ?? 1;
+  return [950 * factor, 1050 * factor];
+}
 
 /**
  * Expressive weather metric tiles (Pixel weather style): one card, one
@@ -185,6 +196,23 @@ class MateriaWeatherMetric extends ActionMixin(LitElement) {
     return this._numRaw(w?.attributes?.[attrName]);
   }
 
+  /** The unit of the value: from the sensor when there is one, else from the weather entity. */
+  _sourceUnit(attrName) {
+    const sensor = this.config.sensor && this.hass.states[this.config.sensor];
+    return (sensor && sensor.attributes?.unit_of_measurement) || this._weatherAttr(attrName);
+  }
+
+  /** The entity that a tap opens. */
+  get _tapEntity() {
+    const { metric, sensor, entity, sun_entity: sun } = this.config;
+    return sensor || entity || (metric === "sun" ? sun ?? "sun.sun" : undefined);
+  }
+
+  _tap() {
+    const action = this.config.tap_action ?? (this._tapEntity ? { action: "more-info" } : undefined);
+    this._handleAction(action && { ...action, entity: action.entity ?? this._tapEntity });
+  }
+
   _weatherAttr(name) {
     return this.hass.states[this.config.entity]?.attributes?.[name];
   }
@@ -236,12 +264,12 @@ class MateriaWeatherMetric extends ActionMixin(LitElement) {
     // margins) — the tile should always read the same size, not stretch to
     // fill a wide section. Set size: 10 explicitly to opt back into filling.
     const sizes = ["120px", "150px", "185px", "225px", "270px", "320px", "380px", "460px", "560px", "none"];
-    const size = this.config.size != null ? Math.min(10, Math.max(1, this.config.size)) : null;
+    const size = this.config.size != null ? Math.round(Math.min(10, Math.max(1, this.config.size))) : null;
     const sizeVar = size != null ? sizes[size - 1] : "200px";
     return html`
       <ha-card
         style="--wm-size:${sizeVar};${bg ? `--wm-color:${bg};` : ""}${fg ? `--wm-color-on:${fg};` : ""}${this.config.shape_color ? `--wm-shape:${this.config.shape_color};` : ""}"
-        @click=${() => this._handleAction(this.config.tap_action || (this.config.sensor || this.config.entity ? { action: "more-info", entity: this.config.sensor || this.config.entity } : undefined))}
+        @click=${this._tap}
       >
         ${body}
       </ha-card>
@@ -288,9 +316,7 @@ class MateriaWeatherMetric extends ActionMixin(LitElement) {
       ? this.hass.states[this.config.sensor]?.attributes?.unit_of_measurement ?? "km/h"
       : this._weatherAttr("wind_speed_unit") ?? "km/h";
     const { v, u } = this._convertWind(speed, srcUnit, this.config.unit);
-    let bearing = this.config.bearing_entity
-      ? this._numRaw(this.hass.states[this.config.bearing_entity]?.state)
-      : this._numRaw(this._weatherAttr("wind_bearing"));
+    const bearing = this._numRaw(sensorWithValue(this.hass, this.config.bearing_entity)?.state ?? this._weatherAttr("wind_bearing"));
     const from = bearing != null ? `${this.config.from_label ?? t("wm_wind_from", this.hass)} ${compass(bearing, this.hass)}` : "";
     // The shape is a compass-direction cue: it points at the direction named
     // by the label below it. Home Assistant's wind_bearing is the direction
@@ -352,7 +378,7 @@ class MateriaWeatherMetric extends ActionMixin(LitElement) {
         ? nothing
         : this._hint("mdi:eye-outline", this.config.name ?? t("wm_visibility", this.hass), t("wm_visibility_hint", this.hass));
     }
-    const unit = this.config.unit ?? this._weatherAttr("visibility_unit") ?? "km";
+    const unit = this.config.unit ?? this._sourceUnit("visibility_unit") ?? "km";
     // Two layers — a plain circle backdrop with a smaller cookie inset in it.
     // Unlike UV (one edge-to-edge cookie), visibility's reference really is
     // "a circle with a cookie inside", so the two tiles differ on purpose.
@@ -374,15 +400,19 @@ class MateriaWeatherMetric extends ActionMixin(LitElement) {
   _pressure() {
     const p = this._value("pressure");
     if (p == null) return nothing;
-    const unit = this.config.unit ?? this._weatherAttr("pressure_unit") ?? "hPa";
-    const min = this.config.min ?? (unit === "hPa" ? 950 : 28);
-    const max = this.config.max ?? (unit === "hPa" ? 1050 : 31);
+    // The option `unit` changes only the text, so the scale follows the unit of the value.
+    const sourceUnit = this._sourceUnit("pressure_unit") ?? this.config.unit ?? "hPa";
+    const unit = this.config.unit ?? sourceUnit;
+    const [low, high] = pressureScale(sourceUnit);
+    let min = this._numRaw(this.config.min) ?? low;
+    let max = this._numRaw(this.config.max) ?? high;
+    if (!(max > min)) [min, max] = [low, high];
     const frac = Math.min(1, Math.max(0, (p - min) / (max - min)));
     // 270° sweep starting at 7:30, ring thin and INSET from the circle edge
     // (Pixel style) rather than hugging it.
     const start = -135;
     const end = start + 270 * frac;
-    const value = unit === "hPa" ? formatNumber(Math.round(p), this.hass) : p;
+    const value = ["hPa", "mbar"].includes(sourceUnit) ? formatNumber(Math.round(p), this.hass) : p;
     return html`
       <div class="shape-tile">
         <svg class="shape" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
@@ -434,7 +464,7 @@ class MateriaWeatherMetric extends ActionMixin(LitElement) {
       amount = this._numRaw(fc?.precipitation);
     }
     if (amount == null) return nothing;
-    const unit = this.config.unit ?? this._weatherAttr("precipitation_unit") ?? "mm";
+    const unit = this.config.unit ?? this._sourceUnit("precipitation_unit") ?? "mm";
     const none = this.config.none_label ?? t("wm_no_precip", this.hass);
     // Pixel layout: left-aligned value + subtitle, rainy glyph bottom-right.
     const subtitle = amount > 0 ? (this.config.total_label ?? t("wm_total_rain", this.hass)) : none;
@@ -460,9 +490,7 @@ class MateriaWeatherMetric extends ActionMixin(LitElement) {
         ? nothing
         : this._hint("mdi:water-percent", this.config.name ?? t("wm_humidity", this.hass), t("wm_humidity_hint", this.hass));
     }
-    const dew = this.config.dew_entity
-      ? this._numRaw(this.hass.states[this.config.dew_entity]?.state)
-      : this._numRaw(this._weatherAttr("dew_point"));
+    const dew = this._numRaw(sensorWithValue(this.hass, this.config.dew_entity)?.state ?? this._weatherAttr("dew_point"));
     const level = Math.min(1, Math.max(0, hum / 100));
     const y = 100 - level * 78; // wave crest height inside the tile
     const wave = this._scallopWave(y);

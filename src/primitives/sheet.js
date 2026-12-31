@@ -4,7 +4,7 @@ import { hostStyles } from "../styles/card-styles.js";
 import { ART_VARIABLES } from "../utils/art-palette.js";
 import { loadCardHelpers } from "../styles/shared.js";
 import { volumePanelCard } from "../utils/media.js";
-import { openPanel } from "./panel-protocol.js";
+import { PANEL_OPEN_EVENT, openPanel } from "./panel-protocol.js";
 
 /**
  * <materia-sheet> — M3 bottom sheet that hosts any card (the volume knob, the
@@ -191,6 +191,11 @@ class MateriaSheet extends LitElement {
       e.stopPropagation();
       this.close();
     });
+    // The sheet is on the page, not in the card that opened it. That card looks for the panel.
+    this.addEventListener(PANEL_OPEN_EVENT, (e) => {
+      e.stopPropagation();
+      this.origin?.dispatchEvent(new CustomEvent(PANEL_OPEN_EVENT, { detail: e.detail, bubbles: true, composed: true }));
+    });
   }
 
   render() {
@@ -277,7 +282,14 @@ class MateriaSheet extends LitElement {
 
 customElements.define("materia-sheet", MateriaSheet);
 
+/** The sheet on the page, and its controller. */
 let current = null;
+
+/** Whether `node` is in `holder`, also through shadow roots. */
+function isIn(node, holder) {
+  for (let at = node; at; at = at.parentNode ?? at.host) if (at === holder) return true;
+  return false;
+}
 
 export function createCardContent(cardConfig) {
   const tag = String(cardConfig.type || "").replace(/^custom:/, "");
@@ -301,15 +313,20 @@ export function createCardContent(cardConfig) {
 /**
  * Opens a card config in a sheet. Returns a controller: setHass() keeps the
  * content live (the opener forwards its own hass updates), close() closes it,
- * and `open` reports whether it is still showing. `options` (a panel spec)
+ * and `open` reports whether it is still showing. A sheet that opens from
+ * another sheet replaces it. The first controller then also controls the new
+ * sheet. `replaced(opener)` tells an opener inside the old sheet to leave the
+ * new one open. `options` (a panel spec)
  * may carry `actions` (card configs beside the heading), `head: false`
  * (no heading row) and `large` (fills the height).
  */
 export function openSheet(origin, cardConfig, hass, heading, onClose, options = {}) {
-  current?.close();
+  const previous = isIn(origin, current?.sheet) ? current : null;
+  current?.sheet.close();
   const content = createCardContent(cardConfig);
   content.hass = hass;
   const sheet = document.createElement("materia-sheet");
+  sheet.origin = previous?.sheet.origin ?? origin;
   sheet.heading = heading || "";
   sheet.head = options.head !== false;
   sheet.toggleAttribute("large", !!options.large);
@@ -320,23 +337,33 @@ export function openSheet(origin, cardConfig, hass, heading, onClose, options = 
         return a;
       })
     : [];
+  let shown = true;
   const controller = {
-    open: true,
+    next: null,
+    get open() {
+      return shown || !!this.next?.open;
+    },
+    replaced: (opener) => !!previous && isIn(opener, previous.sheet),
     setHass(h) {
+      if (this.next) return this.next.setHass(h);
       for (const el of [sheet.content, ...sheet.actions]) {
         const target = el?.real ?? el;
         if (target) target.hass = h;
       }
     },
-    close: () => sheet.close(),
+    close() {
+      if (this.next) this.next.close();
+      else sheet.close();
+    },
   };
   sheet.onclose = () => {
-    controller.open = false;
-    if (current === sheet) current = null;
+    shown = false;
+    if (current?.sheet === sheet) current = null;
     onClose?.();
   };
   sheet.show(origin, content);
-  current = sheet;
+  if (previous) previous.controller.next = controller;
+  current = { sheet, controller };
   return controller;
 }
 
@@ -426,7 +453,7 @@ export const SheetOpenerMixin = (superClass) =>
 
     disconnectedCallback() {
       super.disconnectedCallback();
-      if (this.__sheet?.open) this.__sheet.close();
+      if (this.__sheet?.open && !this.__sheet.replaced(this)) this.__sheet.close();
       this.__sheet = null;
       this.__panelHost?.removeEventListener("materia-panel-changed", this.__onPanel);
       this.__panelHost = null;

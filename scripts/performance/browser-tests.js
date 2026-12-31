@@ -1,0 +1,142 @@
+// Unit tests that need a browser: sizes, places, focus and the preview. All
+// other faults of one card have a unit test in test/.
+//
+// `lab` gives:
+// - set(entity, state, attributes)  changes the made-up home
+// - card(config)                    puts a card on the page
+// - editor(config)                  opens an editor, and gives:
+//   - config                        what it saves
+//   - open(accepts)                 opens the first row of the list that `accepts` is true for
+//   - last(tag)                     the innermost element with this tag
+// - find(card, selector)            a part of a card
+// - text(card, selector)            the text of a card or of a part
+// - refuse(card)                    makes Home Assistant refuse its actions
+// - calls                           the actions that the cards ran
+// - wait(ms)
+// A test returns the texts of what is wrong. It returns nothing when all is good.
+export const TESTS = {
+  "button: the name for a screen reader wins from the label": async ({ card, find }) => {
+    const faults = [];
+    for (const type of ["button", "split-button"]) {
+      const element = await card({ type: `custom:materia-${type}`, label: "Text", aria_label: "Spoken", options: [{ label: "A" }] });
+      const button = type === "button" ? element : find(element, "materia-button");
+      if (!find(button, "button[aria-label='Spoken']")) faults.push(type);
+    }
+    return faults.join(", ");
+  },
+  "color picker: name, state and Escape": async ({ editor, wait }) => {
+    const page = await editor({ type: "custom:materia-pill", entity: "sensor.power" });
+    const picker = page.last("materia-color-picker");
+    const button = picker?.renderRoot.querySelector("button");
+    if (!button) return "no color picker";
+    const faults = [button.getAttribute("aria-expanded") !== "false" && "no aria-expanded", !button.hasAttribute("aria-labelledby") && "no name"];
+    button.click();
+    await wait(60);
+    const chosen = picker.renderRoot.querySelector("[role=option]");
+    faults.push(!chosen && "no options");
+    chosen?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+    await wait(60);
+    faults.push(picker.renderRoot.querySelector("[role=option]") && "Escape does not close it", picker.renderRoot.activeElement !== button && "the focus is lost");
+    return faults.filter(Boolean).join(", ");
+  },
+  "volume: the arc shows, and ends at the dot": async ({ set, card, find }) => {
+    set("media_player.den", "playing", { volume_level: 0.4, volume_steps: undefined, limit: undefined, is_volume_muted: false });
+    const volume = await card({ type: "custom:materia-volume", entity: "media_player.den", style: "arc" });
+    const faults = [];
+    const angle = (x, y) => (Math.atan2(y - 150, x - 150) * 180) / Math.PI;
+    const path = find(volume, ".lvl");
+    const [x, y] = path.getAttribute("d").split(" ").slice(-2).map(Number);
+    const dot = find(volume, ".dot");
+    if (!(Math.abs(angle(x, y) - angle(dot.getAttribute("cx"), dot.getAttribute("cy"))) < 1)) faults.push(`the arc is ${path.getAttribute("d")}`);
+    for (const name of [".trk", ".lvl"]) {
+      const { fill, strokeWidth } = getComputedStyle(find(volume, name));
+      if (fill !== "none" || strokeWidth !== "16px") faults.push(`${name} has fill ${fill} and width ${strokeWidth}`);
+    }
+    return faults.join(", ");
+  },
+  "volume: the buttons fit in a narrow card": async ({ set, card, find, wait }) => {
+    set("media_player.den", "playing", { volume_level: 0.4 });
+    const faults = [];
+    for (const style of ["knob", "arc", "tap"]) {
+      const volume = await card({ type: "custom:materia-volume", entity: "media_player.den", style });
+      for (const width of [160, 198]) {
+        volume.style.width = `${width}px`;
+        await wait(20);
+        const edge = volume.getBoundingClientRect();
+        for (const button of volume.shadowRoot.querySelectorAll(".pfoot button, .tfoot button")) {
+          const { left, right, width: size } = button.getBoundingClientRect();
+          if (left < edge.left || right > edge.right || size < 47.5) faults.push(`${style} at ${width} px: ${button.getAttribute("aria-label")} is ${size} px wide and ends at ${right - edge.left}`);
+        }
+      }
+    }
+    return faults.join(", ");
+  },
+  "panel host: a high panel scrolls in the same height": async ({ card, find, wait }) => {
+    const spacer = (height) => ({ type: "custom:materia-spacer", height });
+    const faults = [];
+    for (const height of [160, 48]) {
+      const host = await card({ type: "custom:materia-panel-host", cards: [spacer(height)], panels: { a: { heading: "A", cards: [spacer(100), { type: "custom:materia-expander", name: "More", cards: [spacer(20)] }] } } });
+      await wait(40);
+      const before = host.offsetHeight;
+      host.dispatchEvent(new CustomEvent("materia-open-panel", { detail: { request: { panel: "a" } } }));
+      await wait(80);
+      const stack = find(host, "materia-stack");
+      const last = stack.shadowRoot.querySelector("materia-expander");
+      if (host.offsetHeight !== before) faults.push(`the host goes from ${before} to ${host.offsetHeight} px`);
+      if (!(last.offsetHeight > 40)) faults.push(`the expander is ${last.offsetHeight} px high`);
+      for (const scroller of [find(host, ".inline"), find(host, ".m-panel-body")]) scroller.scrollTop = 1000;
+      const { bottom } = last.getBoundingClientRect();
+      if (bottom > host.getBoundingClientRect().bottom + 1) faults.push(`in ${height} px, the end of the panel stays out of view`);
+    }
+    return faults.join(", ");
+  },
+  "tabs and attention: a card inside keeps its own layout": async ({ card, wait }) => {
+    const spacer = { type: "custom:materia-spacer", height: 20 };
+    const inner = [{ type: "custom:materia-switcher", items: [{ name: "A", card: spacer }, { name: "B", card: spacer }] }, { type: "custom:materia-toggle-chip", entity: "switch.pump", variant: "switch" }];
+    const holders = [{ type: "custom:materia-tabs", items: [{ label: "A", cards: inner }] }, ...inner.map((held) => ({ type: "custom:materia-attention", mode: "frame", items: [], card: held }))];
+    const seen = [];
+    for (const config of holders) {
+      const holder = await card(config);
+      await wait(60);
+      for (const element of holder.shadowRoot.querySelectorAll("materia-switcher, materia-toggle-chip")) seen.push([`${element.localName} in ${config.type.slice(7)}`, getComputedStyle(element).display]);
+    }
+    return seen.length !== 4 ? `${seen.length} cards` : seen.filter(([, display]) => display !== "flex").map((part) => part.join(": ")).join(", ");
+  },
+  "pop-up: a button inside opens another pop-up": async ({ set, card, find, wait }) => {
+    const open = (panel, extra) => ({ type: "custom:materia-button", label: `to ${panel}`, tap_action: { action: "materia-panel", panel, ...extra } });
+    const last = { type: "custom:materia-hero", entity: "light.living", name: "Last" };
+    const panels = { a: { heading: "A", cards: [open("b")] }, b: { heading: "B", cards: [last] } };
+    const faults = [];
+    for (const [name, config] of Object.entries({
+      "own cards": open("a", { cards: [open("b", { cards: [last] })] }),
+      "panel host": { type: "custom:materia-panel-host", mode: "sheet", cards: [open("a")], panels },
+    })) {
+      const element = await card(config);
+      const tap = async (holder) => {
+        const button = holder.localName === "materia-button" ? holder : find(holder, "materia-button") ?? holder.querySelector("materia-button");
+        find(button, "button").click();
+        await wait(700);
+      };
+      const popUps = () => [...document.querySelectorAll("materia-sheet")];
+      await tap(element);
+      if (popUps().length !== 1) faults.push(`${name}: ${popUps().length} pop-ups after one tap`);
+      else {
+        await tap(popUps()[0]);
+        const hero = popUps()[0]?.querySelector("materia-hero");
+        if (popUps().length !== 1 || !hero) faults.push(`${name}: the second pop-up is not open`);
+        else {
+          set("light.living", "off");
+          element.hass = { ...element.hass, states: { ...element.hass.states, "light.living": { ...element.hass.states["light.living"], state: "off" } } };
+          await wait(60);
+          if (hero.hass.states["light.living"].state !== "off") faults.push(`${name}: the second pop-up gets no new states`);
+        }
+      }
+      element.remove();
+      await wait(500);
+      if (popUps().length) faults.push(`${name}: a pop-up stays after its card is gone`);
+      popUps().forEach((popUp) => popUp.remove());
+      set("light.living", "on");
+    }
+    return faults.join(", ");
+  },
+};

@@ -64,7 +64,7 @@ export function actionOptions(kind, fallback, label, panelLabel) {
 }
 
 /** Actions the card itself runs on a touch; the others are handed to something that opens no panel. */
-const TOUCH_ACTION = /(^|_)(tap|hold)_action(_(un)?checked)?$|^action2?$/;
+const TOUCH_ACTION = /(^|_)(tap|hold)_action(_(un)?checked)?$|^(deactivate_action|action2?)$/;
 
 /** Whether a form field's action may open a panel (a selector limited to some actions may not). */
 export function offersPanel(field) {

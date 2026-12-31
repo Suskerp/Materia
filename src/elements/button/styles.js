@@ -79,7 +79,7 @@ export const styles = [
       padding: 0;
     }
 
-    .btn ha-icon {
+    .btn :is(ha-icon, ha-state-icon) {
       --mdc-icon-size: var(--mb-icon, 24px);
       display: flex;
     }
@@ -282,7 +282,7 @@ export const styles = [
 
     /* The content has to sit above the fill. The button is already
        position:relative with overflow:hidden, so this is the only lift needed. */
-    .btn.confirming > ha-icon,
+    .btn.confirming > :is(ha-icon, ha-state-icon),
     .btn.confirming > .text {
       position: relative;
     }

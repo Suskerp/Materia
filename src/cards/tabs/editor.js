@@ -2,12 +2,15 @@ import { html } from "lit";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import { toneField } from "../../utils/tone-field.js";
 import { option } from "../../elements/button/fields.js";
-import { itemListField } from "../../utils/item-list.js";
+import { itemListField, labelItem } from "../../utils/item-list.js";
+import { itemFields } from "../../utils/item-fields.js";
 import "../../utils/card-list-editor.js";
 import { t } from "../../utils/i18n.js";
+import { stateSelector } from "../../utils/editor-helpers.js";
+import { followSelected, tabNames, tabValue } from "./model.js";
 
-/** The value of a tab: the label when there is no value. */
-const tabValue = ({ value, label }) => String(value == null || value === "" ? label ?? "" : value);
+/** `max_height` as one text. The config can also have a number or a list. */
+const heightText = (item) => [item.max_height ?? ""].flat().join(", ");
 
 class MateriaTabsEditor extends SmartEditorBase {
   _formData() {
@@ -22,7 +25,7 @@ class MateriaTabsEditor extends SmartEditorBase {
   get _sections() {
     const { entity, items, buttons, variant, title } = this._config ?? {};
     const secondary = variant === "secondary";
-    const tabs = (Array.isArray(items) ? items : []).map((item) => (typeof item === "string" ? { label: item } : item ?? {}));
+    const tabs = (Array.isArray(items) ? items : []).map(labelItem);
     return [
       {
         title: "e_content",
@@ -35,7 +38,7 @@ class MateriaTabsEditor extends SmartEditorBase {
                 label: "ed_tb_first",
                 helper: "ed_tb_first_help",
                 template: true,
-                selector: { select: { mode: "dropdown", custom_value: true, options: tabs.map((tab) => tabValue(tab)).filter(Boolean).map((value) => ({ value, label: tabs.find((tab) => tabValue(tab) === value).label || value })) } },
+                selector: { select: { mode: "dropdown", custom_value: true, options: tabNames(tabs).map((value, i) => ({ value, label: tabs[i].label || tabValue(tabs[i]) || t("e_tab_n", this.hass, { n: i + 1 }) })) } },
               },
         ],
       },
@@ -72,22 +75,27 @@ class MateriaTabsEditor extends SmartEditorBase {
     { name: "label", label: "ed_btn_text", selector: { text: {} } },
     { name: "icon", selector: { icon: {} } },
     ...(this._config.entity || tabValue({ value: item?.value })
-      ? [{ name: "value", label: this._config.entity ? "ed_tb_state" : "f_value", helper: "ed_tb_state_help", selector: { text: {} } }]
+      ? [{ name: "value", label: this._config.entity ? "ed_tb_state" : "f_value", helper: "ed_tb_state_help", selector: stateSelector(this._config.entity, { attribute: this._config.attribute }) }]
       : []),
     { name: "count", label: "ed_tb_count", helper: "ed_tb_count_help", selector: { template: {} } },
     { name: "max_height", label: "e_tab_max_height", helper: "e_tab_max_height_help", selector: { text: {} } },
     { name: "tap_action", label: "ed_own_action", helper: "ed_tb_action_help", selector: { ui_action: { default_action: "none" } } },
   ];
 
-  get _buttonSchema() {
-    return [
-      { name: "name", label: "ed_btn_reader", selector: { text: {} } },
-      { name: "icon", selector: { icon: {} } },
-      { name: "active", label: "ed_btn_on_template", selector: { template: {} } },
-      { name: "disabled_when", label: "ed_btn_off", helper: "ed_btn_off_help", selector: { condition: {} } },
-      { name: "tap_action", label: "ed_btn_tap", selector: { ui_action: { default_action: "none" } } },
-    ];
+  /** A new name of the tab that opens first also goes into `selected`. */
+  _setField(name, value) {
+    const { selected, items } = this._config;
+    if (name !== "items" || selected == null || !Array.isArray(items) || !value) return super._setField(name, value);
+    this._commit({ ...this._config, items: value, selected: followSelected(selected, items, value) });
   }
+
+  _buttonFields = () => [
+    { name: "name", label: "ed_btn_reader", selector: { text: {} } },
+    { name: "icon", selector: { icon: {} } },
+    { name: "active", label: "ed_btn_on_template", selector: { template: {} } },
+    { name: "disabled_when", label: "ed_btn_off", helper: "ed_btn_off_help", conditions: true },
+    { name: "tap_action", label: "ed_btn_tap", selector: { ui_action: { default_action: "none" } } },
+  ];
 
   _itemCards(item) {
     if (Array.isArray(item?.cards)) return item.cards;
@@ -96,14 +104,15 @@ class MateriaTabsEditor extends SmartEditorBase {
 
   /** Buttons only exist on the horizontal bar, so their list only shows there. */
   _renderExtra() {
-    const name = (key) => (item, i) => item.label || item.name || item.value || t(key, this.hass, { n: i + 1 });
+    const name = (key) => (item, i) => labelItem(item).label || item.name || item.value || t(key, this.hass, { n: i + 1 });
     return html`
       ${itemListField(this, "items", this._config.items, {
         schema: this._itemSchema,
         itemLabel: name("e_tab_n"),
-        toForm: (item) => ({ ...item, max_height: [item.max_height ?? ""].flat().join(", ") }),
+        toForm: (item) => ({ ...labelItem(item), max_height: heightText(item) }),
         fromForm: (item, value) => {
-          const next = { ...item, ...value };
+          const next = { ...labelItem(item), ...value };
+          if (next.max_height === heightText(item)) next.max_height = item.max_height;
           if (!next.max_height) delete next.max_height;
           // An empty value has priority over the label in the config: leave it out.
           if (!tabValue({ value: next.value })) delete next.value;
@@ -117,7 +126,7 @@ class MateriaTabsEditor extends SmartEditorBase {
       })}
       ${this._isHorizontal
         ? itemListField(this, "buttons", this._config.buttons, {
-            schema: this._buttonSchema,
+            itemBody: itemFields(this, { fields: this._buttonFields }),
             itemLabel: name("e_button_n"),
             newItem: () => ({ name: "" }),
             keepEmpty: true,
@@ -138,7 +147,7 @@ class MateriaTabsEditor extends SmartEditorBase {
       .label=${"e_tab_cards"}
       @value-changed=${(e) => {
         e.stopPropagation();
-        const { card, ...rest } = item;
+        const { card, ...rest } = labelItem(item);
         update({ ...rest, cards: e.detail.value });
       }}
     ></materia-card-list-editor>`;

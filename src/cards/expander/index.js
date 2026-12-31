@@ -94,7 +94,12 @@ class MateriaExpander extends DisabledMixin(RulesMixin(ActionMixin(LitElement)))
     return Array.isArray(this.config?.cards) ? this.config.cards : [];
   }
 
-  _edited = new EditedCard(this, () => (this._cards ?? []).map((el, i) => [el, ["cards", i]]));
+  _edited = new EditedCard(this, () => (this._cards ?? []).map((el, i) => [el, ["cards", i]]), "_open");
+
+  /** For EditedCard: the number of cards changed in the editor. */
+  _showCards() {
+    this._open = true;
+  }
 
   _buildCards() {
     const sig = this.__cardsSig;
@@ -159,10 +164,10 @@ class MateriaExpander extends DisabledMixin(RulesMixin(ActionMixin(LitElement)))
       this._unfolded = true;
       this.requestUpdate();
     }
-    // _open is only ever set by a tap: a row that starts open never scrolls the page.
+    // Only a tap scrolls the page, not a row that starts open.
     if (changed.has("_open")) {
       this._stopFollow?.();
-      this._stopFollow = this._open ? followFold(this) : null;
+      this._stopFollow = this._open && !changed.has("config") ? followFold(this) : null;
     }
     if (changed.has("hass") && this.hass) {
       // name went through raw while secondary was resolved, so a templated

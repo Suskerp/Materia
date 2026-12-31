@@ -1,4 +1,5 @@
 import { choiceField } from "../../utils/choice-field.js";
+import { playerField } from "../../utils/player-field.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 
 class MateriaMediaSourceEditor extends SmartEditorBase {
@@ -11,7 +12,7 @@ class MateriaMediaSourceEditor extends SmartEditorBase {
       {
         title: "e_content",
         fields: [
-          { name: "entity", label: "ed_power_player", helper: "e_player_help", selector: { entity: { domain: "media_player" } } },
+          playerField(this),
           choiceField(this, {
             name: "mode",
             label: "ed_ms_tap",

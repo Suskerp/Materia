@@ -1,5 +1,5 @@
 import { LitElement, html, css, nothing } from "lit";
-import { computeHelper, computeLabel, sortableList } from "./editor-helpers.js";
+import { computeHelper, computeLabel, sortableList, stable } from "./editor-helpers.js";
 import { actionKind } from "./action-model.js";
 import { localize, t, tr } from "./i18n.js";
 import { reportOpen } from "./edited-path.js";
@@ -30,6 +30,9 @@ function actionName(hass, action) {
   if (kind === "panel") return t("ed_action_panel", hass);
   return hass.localize?.(`ui.panel.lovelace.editor.action-editor.actions.${kind}`) || kind;
 }
+
+/** An item that is only a text in the config: the text is its label. */
+export const labelItem = (item) => (typeof item === "string" ? { label: item } : item ?? {});
 
 /** A copy with a new key, when the items of the list have one. */
 export function copyItem(item, fresh) {
@@ -297,9 +300,9 @@ class MateriaItemListEditor extends LitElement {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      min-height: 40px;
+      min-height: 48px;
       padding: 0 12px;
-      border-radius: 20px;
+      border-radius: 24px;
       font-size: 14px;
       font-weight: 500;
       color: var(--primary-color);
@@ -434,7 +437,7 @@ class MateriaItemListEditor extends LitElement {
     return html`<materia-form
         .hass=${this.hass}
         .data=${this.toForm ? this.toForm(item) : item}
-        .schema=${localize(typeof this.schema === "function" ? this.schema(item) : this.schema, this.hass)}
+        .schema=${localize(stable(typeof this.schema === "function" ? this.schema(item) : this.schema), this.hass)}
         .computeLabel=${computeLabel}
         .computeHelper=${computeHelper}
         @value-changed=${(e) => {
@@ -632,6 +635,12 @@ class MateriaItemListEditor extends LitElement {
 
 customElements.define("materia-item-page", MateriaItemPage);
 customElements.define("materia-item-list-editor", MateriaItemListEditor);
+
+/** For a list in which an item can be a text only: its label and its value. */
+export const textItem = {
+  toForm: (item) => (typeof item === "string" ? { label: item, value: item } : item),
+  fromForm: (old, form) => ({ ...(typeof old === "string" ? {} : old), ...form }),
+};
 
 /**
  * A list for the option `name` of a card, for the `render` of a field or for

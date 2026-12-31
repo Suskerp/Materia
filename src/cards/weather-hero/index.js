@@ -4,6 +4,7 @@ import { ActionMixin } from "../../utils/action-handler.js";
 import { coloredWeatherIcon, moonPhaseFrac } from "../weather-tile/icons.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
+import { sensorWithValue } from "../../utils/sensor-state.js";
 
 /**
  * Current-conditions hero: condition text, a huge temperature with a unit
@@ -138,27 +139,15 @@ class MateriaWeatherHero extends ActionMixin(LitElement) {
     ) || this._capitalize(String(condition).replace(/-|_/g, " "));
 
     // Current temperature — real external sensor override, else the entity.
-    let temp = stateObj?.attributes?.temperature;
-    if (this.config.temperature_entity) {
-      const t = this.hass.states[this.config.temperature_entity];
-      if (t && !this._isUnavailable(t)) temp = t.state;
-    }
+    const temp = sensorWithValue(this.hass, this.config.temperature_entity)?.state ?? stateObj?.attributes?.temperature;
     const tempNum = this._num(temp);
 
     // Feels like — sensor override, else apparent_temperature. Hidden if absent.
-    let feels = stateObj?.attributes?.apparent_temperature;
-    if (this.config.feels_like_entity) {
-      const f = this.hass.states[this.config.feels_like_entity];
-      if (f && !this._isUnavailable(f)) feels = f.state;
-    }
+    const feels = sensorWithValue(this.hass, this.config.feels_like_entity)?.state ?? stateObj?.attributes?.apparent_temperature;
     const feelsNum = this._num(feels);
 
-    // Night/Day from today's forecast (explicit sensors override; unavailable
-    // sensors fall through to the forecast).
-    const readSensor = (id) => {
-      const s = id ? this.hass.states[id] : null;
-      return s && !this._isUnavailable(s) ? s.state : null;
-    };
+    // The sensors for the night and the day replace the forecast of today.
+    const readSensor = (id) => sensorWithValue(this.hass, id)?.state;
     let low = readSensor(this.config.low_entity);
     let high = readSensor(this.config.high_entity);
     const fc = this._forecast?.[0] || stateObj?.attributes?.forecast?.[0];

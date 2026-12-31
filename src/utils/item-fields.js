@@ -1,4 +1,5 @@
 import { html } from "lit";
+import { secondsChange } from "./seconds-field.js";
 import { SmartEditorBase } from "./smart-editor.js";
 import { t } from "./i18n.js";
 
@@ -28,7 +29,7 @@ class MateriaItemFields extends SmartEditorBase {
   }
 
   _setField(name, value) {
-    if (!this.fromForm) return super._setField(name, value);
+    if (!this.fromForm) return super._setField(...(secondsChange(name, value) ?? [name, value]));
     this._commit(this.fromForm(this._config, { ...this._formData(), [name]: value }, this));
   }
 }

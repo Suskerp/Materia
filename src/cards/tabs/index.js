@@ -4,6 +4,7 @@ import { ActionMixin } from "../../utils/action-handler.js";
 import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
 import { updateCards } from "../../utils/child-cards.js";
 import { EditedCard } from "../../utils/edited-card.js";
+import { tabNames, tabValue } from "./model.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
@@ -108,7 +109,7 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
     // After a reconnect Home Assistant builds the card again: keep the tab. A
     // templated `selected` chooses the tab when the page opens.
     this._viewKey = config.entity || this._isTemplate(config.selected) ? null : viewKey(config);
-    if (this._viewKey) this._sel ??= keptView(this._viewKey, this._items().map((i) => String(i.value ?? i.label)));
+    if (this._viewKey) this._sel ??= keptView(this._viewKey, this._names());
     if (newSelected) {
       this._openTab = null;
       this._pickOnOpen(false);
@@ -133,8 +134,11 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
   }
 
   _items() {
-    // An empty value from an older editor is no value: the label identifies the tab.
-    return (this.config.items || []).map((i) => (typeof i === "string" ? { label: i, value: i } : i.value === "" ? { ...i, value: undefined } : i));
+    return (this.config.items || []).map((i) => (typeof i === "string" ? { label: i } : i));
+  }
+
+  _names() {
+    return tabNames(this._items());
   }
 
   /** Each tab's page is a LIST of cards (`cards:`, with `card:` accepted
@@ -160,8 +164,22 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
   }
 
   _edited = new EditedCard(this, () =>
-    (this._panes ?? []).flatMap((pane, i) => (pane ?? []).map((el, n) => [el, ["items", i, ...(this._items()[i]?.cards?.length ? ["cards", n] : ["card"])]]))
+    (this._panes ?? []).flatMap((pane, i) => (pane ?? []).map((el, n) => [el, ["items", i, ...(this._items()[i]?.cards?.length ? ["cards", n] : ["card"])]])),
+    "_tapped"
   );
+
+  /** The tab that the user chose, for EditedCard. Another `selected` in the config removes the choice. */
+  get _tapped() {
+    return this._sel == null ? null : JSON.stringify([this.config.selected, this._sel]);
+  }
+
+  set _tapped(json) {
+    const [selected, tab] = JSON.parse(json) ?? [];
+    if (tab == null || selected !== (this.config.selected ?? null)) return;
+    if (!this._items().some((item) => String(item.value ?? item.label) === tab)) return;
+    this._sel = tab;
+    this._picking = false;
+  }
 
   /** The cards of the hidden pages are not in the DOM. */
   get _needsEveryHass() {
@@ -270,23 +288,21 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
     return this.config.entity ? this.hass?.states[this.config.entity] : null;
   }
 
-  /** Selected value: the entity's state when one is configured, otherwise
+  /** Name of the selected tab: the entity's state when one is configured, otherwise
    *  this device's own choice (first item until tapped). */
   get _current() {
     // The preview shows the tab that is open in the editor.
     const [list, open] = this._edited.path;
-    const edited = list === "items" ? this._items()[open] : null;
-    if (edited) return String(edited.value ?? edited.label);
+    const names = this._names();
+    if (list === "items" && names[open]) return names[open];
     if (this.config.entity) {
       const st = this._stateObj;
       if (!st) return null;
       const cur = this.config.attribute ? st.attributes?.[this.config.attribute] : st.state;
       return cur == null ? null : String(cur);
     }
-    const values = this._items().map((item) => String(item.value ?? item.label));
-    if (this._sel != null) return this._sel;
-    if (this._isTemplate(this.config.selected)) return values.includes(this._openTab) ? this._openTab : values[0];
-    return String(this.config.selected ?? values[0]);
+    const wanted = this._isTemplate(this.config.selected) ? this._openTab : String(this.config.selected);
+    return [this._sel, wanted].find((name) => names.includes(name)) ?? names[0];
   }
 
   /** The page opened: the next result of a templated `selected` picks the tab.
@@ -306,19 +322,20 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
     return ["", "0", "None", "unknown", "unavailable"].includes(text) ? null : text;
   }
 
-  _tap(item) {
+  _tap(item, name) {
     this._fireHaptic?.("selection");
     this._picking = false;
     if (item.tap_action) {
       this._handleAction(item.tap_action);
       return;
     }
-    const value = String(item.value ?? item.label);
     if (!this.config.entity) {
-      this._sel = value;
-      if (this._viewKey) keepView(this._viewKey, value);
+      this._sel = name;
+      if (this._viewKey) keepView(this._viewKey, name);
       return;
     }
+    const value = tabValue(item);
+    if (!value) return;
     const st = this._stateObj;
     const domain = st?.entity_id?.split(".")[0];
     if (domain === "select" || domain === "input_select") {
@@ -339,7 +356,7 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
     }
     if (next == null) return;
     event.preventDefault();
-    this._tap(items[next]);
+    this._tap(items[next], this._names()[next]);
     this.updateComplete.then(() => {
       this.shadowRoot?.querySelectorAll('[role="tab"]')?.[next]?.focus();
     });
@@ -371,7 +388,7 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
     const current = this._current;
     const vertical = this.config.vertical !== false;
     const secondary = this.config.variant === "secondary";
-    const selectedIndex = items.findIndex((item) => String(item.value ?? item.label) === current);
+    const selectedIndex = this._names().indexOf(current);
     const rail = html`
       <div
         class="rail"
@@ -381,8 +398,7 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
         style="height:${vertical ? "auto" : `${HEIGHT}px`};"
       >
         ${items.map((item, i) => {
-          const value = String(item.value ?? item.label);
-          const on = current === value;
+          const on = i === selectedIndex;
           const radius = this._segmentRadius(i, items.length, on, vertical);
           const count = this._count(item, i);
           return html`
@@ -394,11 +410,11 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
               aria-controls=${this._panes?.[i] ? `${this.__tabUid}-panel-${i}` : nothing}
               tabindex=${on ? "0" : "-1"}
               style="border-radius:${secondary ? "0px" : radius};${vertical ? `min-height:${HEIGHT}px;` : `height:${HEIGHT}px;`}"
-              @click=${() => this._tap(item)}
+              @click=${() => this._tap(item, this._names()[i])}
               @keydown=${(event) => this._tabKeydown(event, i, items, vertical)}
             >
               ${item.icon ? html`<ha-icon class="glyph" .icon=${item.icon}></ha-icon>` : nothing}
-              <span class="label">${item.label ?? value}</span>
+              <span class="label">${item.label ?? tabValue(item)}</span>
               ${count ? html`<span class="count">${count}</span>` : nothing}
             </button>
           `;
@@ -424,15 +440,15 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
         <div class="wrap">
           <div class="stage">
             ${items.map((item, i) => {
-              const value = String(item.value ?? item.label);
+              const on = i === selectedIndex;
               return this._panes[i]
                 ? html`<div
-                    class="pane ${current === value ? "on" : ""}"
+                    class="pane ${on ? "on" : ""}"
                     id="${this.__tabUid}-panel-${i}"
                     role="tabpanel"
                     aria-labelledby="${this.__tabUid}-tab-${i}"
-                    aria-hidden=${current === value ? "false" : "true"}
-                    tabindex=${current === value ? "0" : "-1"}
+                    aria-hidden=${on ? "false" : "true"}
+                    tabindex=${on ? "0" : "-1"}
                   >
                     ${this._panes[i].map(
                       (el) => html`<div class="pane-card" data-max-height=${item.max_height != null ? JSON.stringify(item.max_height) : ""}>${el}</div>`
@@ -448,8 +464,7 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
   }
 
   getGridOptions() {
-    // Home Assistant asks this before the cards are ready.
-    return this._items().some((i) => this._paneConfigs(i)) ? { columns: 12, rows: "auto" } : { columns: 2, rows: "auto" };
+    return { columns: 12, rows: "auto" };
   }
 
   getCardSize() {

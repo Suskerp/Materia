@@ -1,6 +1,7 @@
 import { choiceField } from "../../utils/choice-field.js";
 import { t } from "../../utils/i18n.js";
 import { secondsChange, secondsData, secondsField } from "../../utils/seconds-field.js";
+import { slideChange, slideData, slideField } from "../../utils/slide-field.js";
 import { SmartEditorBase, DISABLED_FIELD, isTemplate } from "../../utils/smart-editor.js";
 
 const text = { text: {} };
@@ -13,16 +14,15 @@ class MateriaConfirmEditor extends SmartEditorBase {
     return {
       gesture: "hold",
       require_gesture: "activate",
-      hold_ms: 800,
-      threshold: 0.55,
       caption_warn: true,
       ...this._config,
-      ...secondsData(this._config, { pending_timeout_ms: 10000 }),
+      ...secondsData(this._config, { hold_ms: 800, pending_timeout_ms: 10000 }),
+      ...slideData(this._config, "threshold"),
     };
   }
 
   _setField(name, value) {
-    super._setField(...(secondsChange(name, value) ?? [name, value]));
+    super._setField(...(secondsChange(name, value) ?? slideChange(name, value) ?? [name, value]));
   }
 
   _choice(name, label, options) {
@@ -60,8 +60,8 @@ class MateriaConfirmEditor extends SmartEditorBase {
         fields: [
           this._choice("gesture", "e_gesture", [["hold", "e_press_hold"], ["slide", "ed_lk_slide"]]),
           slide
-            ? { name: "threshold", label: "ed_lk_distance", helper: "ed_lk_distance_help", sub: true, selector: { number: { min: 0.2, max: 1, step: 0.05, mode: "box" } } }
-            : { name: "hold_ms", label: "ed_al_hold", helper: "e_keep_above_500ms", sub: true, selector: { number: { min: 300, max: 5000, step: 50, mode: "box", unit_of_measurement: "ms" } } },
+            ? slideField("threshold")
+            : secondsField("hold_ms", "ed_al_hold", 0.3, 5, { step: 0.05, helper: "e_keep_above_500ms", sub: true }),
           ...own([this._choice("require_gesture", "ed_cf_ask", [["activate", "ed_cf_ask_on"], ["both", "ed_cf_ask_both"]])]),
         ],
       },
@@ -73,7 +73,7 @@ class MateriaConfirmEditor extends SmartEditorBase {
             { name: "active_state", label: "e_counts_as_on", helper: "ed_cf_on_help", selector: { state: { entity_id: c.entity } } },
             this._text("active_label", "e_text", label, { template: true }),
             ...(both ? [] : [this._text("deactivate_hint", "e_second_text_templa", t("cf_tap_to_stop", h))]),
-            this._text("active_caption", "ed_cf_warning", c.caption, { template: true }),
+            this._text("active_caption", "ed_cf_warning_on", c.caption, { template: true }),
             ...(both ? [] : [{ name: "active_icon", label: "f_icon", selector: { icon: {} } }]),
             ...(both
               ? []

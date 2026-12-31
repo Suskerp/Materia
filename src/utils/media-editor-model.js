@@ -99,29 +99,21 @@ const MEDIA_CARDS = new Set([
 ]);
 const MEDIA_GROUPS = new Set(["transport", "toolbar"]);
 
-/** Fills in the scope entity on media cards without one, also inside stacks. */
-export function inheritScopeEntity(card, entity) {
-  if (!card || typeof card !== "object" || !entity) return card;
-  let out = card;
-  const media = MEDIA_CARDS.has(card.type) || (card.type === "custom:materia-button-group" && MEDIA_GROUPS.has(card.group));
-  if (media && !card.entity) out = { ...out, entity };
-  if (Array.isArray(card.cards)) {
-    const cards = card.cards.map((c) => inheritScopeEntity(c, entity));
-    if (cards.some((c, i) => c !== card.cards[i])) out = { ...out, cards };
-  }
-  // A nested card (`card:`) and the panels of a panel host inherit as well.
-  if (card.card && typeof card.card === "object") {
-    const inner = inheritScopeEntity(card.card, entity);
-    if (inner !== card.card) out = { ...out, card: inner };
-  }
-  if (card.panels && typeof card.panels === "object") {
-    let changed = false;
-    const panels = {};
-    for (const [id, p] of Object.entries(card.panels)) {
-      panels[id] = inheritScopeEntity(p, entity);
-      changed ||= panels[id] !== p;
-    }
-    if (changed) out = { ...out, panels };
+/**
+ * Fills in the scope entity on media cards without one, at any depth: in lists
+ * of cards, in tabs, in panels and in the panel of a tap action. An art scope
+ * inside this one keeps its own player.
+ */
+export function inheritScopeEntity(part, entity) {
+  if (!part || typeof part !== "object" || !entity) return part;
+  if (part.type === "custom:materia-art-scope" && part.entity) return part;
+  const media = MEDIA_CARDS.has(part.type) || (part.type === "custom:materia-button-group" && MEDIA_GROUPS.has(part.group));
+  let out = media && !part.entity ? { ...part, entity } : part;
+  for (const [key, value] of Object.entries(part)) {
+    const next = inheritScopeEntity(value, entity);
+    if (next === value) continue;
+    if (out === part) out = Array.isArray(part) ? [...part] : { ...part };
+    out[key] = next;
   }
   return out;
 }

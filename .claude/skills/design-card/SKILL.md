@@ -301,7 +301,7 @@ Look at real pictures of the result, not at the code:
 - [ ] The editor: add, change, save, open again.
 - [ ] The checklist in §10 of M3_EXPRESSIVE.
 - [ ] `npm run check:performance` is green, with a case for the new part.
-- [ ] Each repaired fault has a script in `scripts/performance/faults.js` or a unit test, and it failed before the repair.
+- [ ] Each repaired fault has a unit test in `test/` that failed before the repair. A pattern that other cards can have is a general check (`docs/PERFORMANCE.md`).
 - [ ] A card that holds cards uses `updateCards` and `EditedCard`, and has a case in `PREVIEWS` (`scripts/performance/cases.js`).
 
 Then ask: what would someone notice in the first two seconds? Fix that before

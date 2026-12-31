@@ -1,4 +1,5 @@
 import { LitElement, html } from "lit";
+import { t } from "../../utils/i18n.js";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { RulesMixin } from "../../utils/rules.js";
 import { unavailableStyles } from "../../styles/card-styles.js";
@@ -94,7 +95,7 @@ class MateriaPill extends RulesMixin(ActionMixin(LitElement)) {
 
     let stateText;
     if (unavailable) {
-      stateText = "Unavailable";
+      stateText = t("unavailable", this.hass);
     } else if (this.config.state_display) {
       stateText = this._isTemplate(this.config.state_display)
         ? (this._resolvedStateDisplay ?? "")

@@ -1,11 +1,11 @@
 /* A field in seconds for an option in ms (no Lit, no DOM: node-testable).
  * The name of the field is `<option>:s`. */
 
-/** The field. `min` and `max` are in seconds. */
-export const secondsField = (option, label, min, max, field) => ({
+/** The field. `min`, `max` and `step` are in seconds. */
+export const secondsField = (option, label, min, max, { step = 0.5, ...field } = {}) => ({
   name: `${option}:s`,
   label,
-  selector: { number: { min, max, step: 0.5, mode: "box", unit_of_measurement: "s" } },
+  selector: { number: { min, max, step, mode: "box", unit_of_measurement: "s" } },
   ...field,
 });
 

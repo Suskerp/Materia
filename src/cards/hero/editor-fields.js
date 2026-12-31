@@ -53,14 +53,14 @@ const severityField = (editor, page) => {
 
 /** The list of alerts. `vacuum`: an alert has a severity, and only its text decides when it shows. */
 export function alertsField(editor, vacuum = false) {
-  const h = editor.hass;
-  const name = (entity) => h.states?.[entity]?.attributes?.friendly_name || entity;
+  // The editor keeps this field, so read `hass` at the moment of use.
+  const name = (entity) => editor.hass.states?.[entity]?.attributes?.friendly_name || entity;
   return {
     name: "alerts",
     render: () => html`<materia-item-list-editor
-      .hass=${h}
+      .hass=${editor.hass}
       .items=${alertList(editor._config)}
-      .itemLabel=${(alert, i) => (alert.text && !isTemplate(alert.text) ? alert.text : name(alert.entity) || t("ed_alert_n", h, { n: i + 1 }))}
+      .itemLabel=${(alert, i) => (alert.text && !isTemplate(alert.text) ? alert.text : name(alert.entity) || t("ed_alert_n", editor.hass, { n: i + 1 }))}
       .itemText=${(alert) => name(alert.entity) ?? ""}
       .itemBody=${itemFields(editor, { fields: alertFields(editor, vacuum), toForm: alertForm, fromForm: alertFromForm })}
       .newItem=${() => ({ text: "" })}

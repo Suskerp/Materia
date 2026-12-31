@@ -18,3 +18,10 @@ test("anything else is custom; missing input writes nothing", () => {
   assert.equal(writeWhen("", "on"), null);
   assert.equal(readWhen({}).when, "on");
 });
+
+test("a limit that is another entity is custom, so an edit keeps it", () => {
+  for (const limit of ["above", "below"]) {
+    assert.equal(readWhen({ entity: "a.b", conditions: [{ condition: "numeric_state", entity: "a.b", [limit]: "sensor.limit" }] }).when, "custom");
+  }
+  assert.deepEqual(readWhen({ entity: "a.b", conditions: [{ condition: "numeric_state", entity: "a.b", above: "20" }] }), { when: "above", value: "20" });
+});

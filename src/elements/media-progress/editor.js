@@ -1,5 +1,6 @@
 import { mediaAttributesSection } from "../../utils/media-attributes-editor.js";
 import { choiceField } from "../../utils/choice-field.js";
+import { playerField } from "../../utils/player-field.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 
 class MateriaMediaProgressEditor extends SmartEditorBase {
@@ -14,7 +15,7 @@ class MateriaMediaProgressEditor extends SmartEditorBase {
       {
         title: "e_content",
         fields: [
-          { name: "entity", required: true, selector: { entity: { domain: "media_player" } } },
+          playerField(this),
           choiceField(this, {
             name: "variant",
             top: true,

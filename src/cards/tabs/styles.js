@@ -169,8 +169,11 @@ export const styles = [
         visibility 0s var(--md-sys-motion-fast-effects-duration);
     }
 
-    .pane-card > * {
-      display: block;
+    /* Makes each card a block. A display rule on the card itself would replace
+       the flex or grid layout of the card. */
+    .pane-card {
+      display: flex;
+      flex-direction: column;
     }
 
     /* ---- horizontal bar (vertical: false) ---- */

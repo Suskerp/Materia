@@ -1,8 +1,10 @@
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 
 class MateriaClockEditor extends SmartEditorBase {
+  /** `squiggle` is the old name of `cookie`. */
   _formData() {
-    return { hand_width: 5, size: 10, show_seconds: true, numbers: "cardinal", ...this._config };
+    const c = this._config ?? {};
+    return { hand_width: 5, size: 10, show_seconds: true, numbers: "cardinal", ...c, cookie: c.cookie ?? !!c.squiggle };
   }
 
   get _sections() {
@@ -14,12 +16,7 @@ class MateriaClockEditor extends SmartEditorBase {
         fields: [
           {
             name: "numbers",
-            selector: { select: { mode: "dropdown", options: [
-              { value: "cardinal", label: "e_cardin_12_3" },
-              { value: "all", label: "e_all_1_12" },
-              { value: "dots", label: "e_hour_dots" },
-              { value: "none", label: "level_none" },
-            ] } },
+            choices: [["cardinal", "e_cardin_12_3"], ["all", "e_all_1_12"], ["dots", "e_hour_dots"], ["none", "level_none"]],
           },
           { name: "show_seconds", selector: { boolean: {} } },
           ...(seconds

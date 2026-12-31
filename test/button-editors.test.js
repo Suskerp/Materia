@@ -85,15 +85,17 @@ test("only a button in a group has a kind, and only a button outside a group has
 
 test("hold and slide show the values that the card uses", () => {
   const hold = open("button", { icon: "mdi:play", confirm: true });
-  assert.ok(names(hold).includes("confirm_hold_ms") && !names(hold).includes("confirm_percent"));
+  assert.ok(names(hold).includes("confirm_hold_ms:s") && !names(hold).includes("confirm_threshold:%"));
   assert.equal(hold._formData().confirm, "hold");
-  assert.equal(hold._formData().confirm_hold_ms, 800);
+  assert.equal(hold._formData()["confirm_hold_ms:s"], 0.8);
+  hold._setField("confirm_hold_ms:s", 1.2);
+  assert.equal(hold.saved.at(-1).confirm_hold_ms, 1200);
   const slide = open("button", { icon: "mdi:play", confirm: "slide" });
-  assert.ok(names(slide).includes("confirm_percent") && !names(slide).includes("confirm_hold_ms"));
-  assert.equal(slide._formData().confirm_percent, 55);
-  slide._setField("confirm_percent", 70);
+  assert.ok(names(slide).includes("confirm_threshold:%") && !names(slide).includes("confirm_hold_ms:s"));
+  assert.equal(slide._formData()["confirm_threshold:%"], 55);
+  slide._setField("confirm_threshold:%", 70);
   assert.equal(slide.saved.at(-1).confirm_threshold, 0.7);
-  assert.ok(!("confirm_percent" in slide.saved.at(-1)));
+  assert.ok(!("confirm_threshold:%" in slide.saved.at(-1)));
 });
 
 test("a button that steps through options hides the tap action", () => {
@@ -114,7 +116,7 @@ test("the active color shows what the card uses", () => {
 });
 
 test("each connected option has a name for a screen reader", () => {
-  assert.ok(open("button-group", {})._optionSchema.some((field) => field.name === "aria_label"));
+  assert.ok(open("button-group", {})._optionSchema({}).some((field) => field.name === "aria_label"));
 });
 
 test("the icon row has the fields of separate buttons, without a kind", () => {

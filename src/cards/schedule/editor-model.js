@@ -17,9 +17,10 @@ export const schedulePurpose = (config = {}) => {
 };
 
 /** Switching purpose: keys that only mean "manager" go when leaving it, and a
- * moment card gets its own Scheduler tag so it finds its entries again. */
-export const withPurpose = (config, purpose, makeTag) => {
-  const next = { ...config, presentation: purpose };
+ * moment card gets its own Scheduler tag so it finds its entries again.
+ * `kept` has the keys that went, for the way back. */
+export const withPurpose = (config, purpose, makeTag, kept = {}) => {
+  const next = { ...(purpose === "manager" ? kept : {}), ...config, presentation: purpose };
   if (purpose !== "manager") {
     delete next.manage_schedules;
     delete next.targets;

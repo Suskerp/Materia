@@ -1,11 +1,12 @@
-import { html } from "lit";
-import { activeStateOptions, chosenStates } from "../../utils/active-state-options.js";
+import { activeStates } from "../../elements/button/fields.js";
 import { choiceField } from "../../utils/choice-field.js";
 import { itemListField } from "../../utils/item-list.js";
 import { rulesField } from "../../utils/rules-editor.js";
 import { isTemplate } from "../../utils/smart-editor.js";
 import { t } from "../../utils/i18n.js";
-import { subButtonSchema, cleanSubButton } from "./sub-button-schema.js";
+import { itemFields } from "../../utils/item-fields.js";
+import { DOMAIN_ACTIVE } from "./active.js";
+import { subButtonFields, subButtonForm } from "./sub-button-fields.js";
 import { defaultCoverSubButtons } from "./sub-buttons.js";
 
 /** The editor fields that the card and the room card share. */
@@ -69,13 +70,12 @@ export function sliderFields(editor) {
 const buttonList = (editor, keepEmpty) =>
   itemListField(editor, "sub_buttons", editor._config.sub_buttons, {
     keepEmpty,
-    schema: (btn) => subButtonSchema(btn, editor.hass),
+    itemBody: itemFields(editor, { fields: subButtonFields(editor), toForm: subButtonForm }),
     itemLabel: (btn, i) =>
       [btn.name, btn.label].find((text) => text && !isTemplate(text)) ||
       (btn.type && btn.type !== "button" ? t(`e_sub_type_${btn.type}`, editor.hass) : "") ||
       (!isTemplate(btn.icon) && btn.icon) ||
       t("e_button_n", editor.hass, { n: i + 1 }),
-    fromForm: (btn, value) => cleanSubButton({ ...btn, ...value }),
     newItem: () => ({ icon: "mdi:star" }),
     addText: "ed_add_button",
   });
@@ -100,6 +100,7 @@ export function buttonFields(editor) {
     heading,
     choiceField(editor, {
       name: "button_source",
+      groupName: "e_cp_buttons",
       options: [["none", "e_buttons_none"], ["standard", "e_buttons_standard"], ["own", "e_buttons_own"]],
       write: (next) => {
         const config = editor._config;
@@ -114,43 +115,15 @@ export function buttonFields(editor) {
   ];
 }
 
-/** The states in which the card has its active colors. */
-const activeStates = (editor) => ({
-  name: "active_state",
-  render: (value) => {
-    const { hass } = editor;
-    const state = hass?.states?.[editor._config.entity];
-    const options = activeStateOptions(state, value);
-    const label = t("e_counts_as_on", hass);
-    const save = (e) => {
-      e.stopPropagation();
-      editor._setField("active_state", e.detail.value ?? []);
-    };
-    const chosen = chosenStates(state, value, options);
-    return options
-      ? html`<materia-choice-field
-          multiple
-          .label=${label}
-          .options=${options.map((option) => ({ value: option, label: hass.formatEntityState?.(state, option) || option }))}
-          .value=${chosen}
-          @value-changed=${save}
-        ></materia-choice-field>`
-      : html`<ha-selector
-          .hass=${hass}
-          .selector=${{ state: { entity_id: editor._config.entity, multiple: true } }}
-          .label=${label}
-          .value=${chosen}
-          .required=${false}
-          @value-changed=${save}
-        ></ha-selector>`;
-  },
-});
-
-/** The colors while the entity is active, and the rules. */
+/** The colors while the entity is active, and the rules. A scene and a card without an entity are never active. */
 export const colorFields = (editor) => [
-  { heading: "e_when_on" },
-  { name: "color", label: "e_color", color: true, template: true, selector: { text: {} } },
-  { name: "color_on", label: "e_text_icon_color", color: true, template: true, selector: { text: {} } },
-  ...(editor._config?.entity && domainOf(editor._config) !== "scene" ? [activeStates(editor)] : []),
+  ...(editor._config?.entity && domainOf(editor._config) !== "scene"
+    ? [
+        { heading: "e_when_on" },
+        { name: "color", label: "e_color", color: true, template: true, selector: { text: {} } },
+        { name: "color_on", label: "e_text_icon_color", color: true, template: true, selector: { text: {} } },
+        { name: "active_state", render: () => activeStates(editor, DOMAIN_ACTIVE) },
+      ]
+    : []),
   rulesField(editor),
 ];

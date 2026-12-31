@@ -87,6 +87,20 @@ export const PanelHostMixin = (superClass) =>
         return;
       }
       const spec = panelSpec(registry?.[request.panel], request);
+      this._showPanel(id, spec, mode);
+    }
+
+    /** The panel that the user opened in place of the cards, for EditedCard. */
+    get _openedPanel() {
+      return this._panelEl && !this._editedPanelId ? this._panelId : null;
+    }
+
+    set _openedPanel(id) {
+      const entry = this._panelRegistry()[id];
+      if (hasPanelContent(entry) && this._panelMode() === "inline") this._showPanel(id, panelSpec(entry), "inline");
+    }
+
+    _showPanel(id, spec, mode) {
       if (mode === "sheet") {
         this.closePanel(true);
         this.__panelSheet = openSheet(this, panelCardConfig(spec), this.hass, spec.heading, () => {

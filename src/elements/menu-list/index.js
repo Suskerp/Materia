@@ -118,6 +118,13 @@ export class MenuButton extends ActionMixin(LitElement) {
  * or off. A media header's power button is one of these.
  */
 class MateriaMenuList extends MenuButton {
+  static properties = { _resolvedColor: { state: true } };
+
+  updated(changed) {
+    super.updated(changed);
+    this._resolveField("color", "_resolvedColor");
+  }
+
   get _rows() {
     return menuRows(this.config?.items, this._entityId);
   }
@@ -171,7 +178,7 @@ class MateriaMenuList extends MenuButton {
     if (!rows.length) return nothing;
     const someOn = anyOn(allRows(rows), this.hass.states);
     const busy = switches.some((r) => powerTransition(this.hass.states[r.entity]));
-    const color = this.config?.color;
+    const color = this._isTemplate(this.config?.color) ? this._resolvedColor : this.config?.color;
     const danger = color === "error";
     const base = this.config?.variant === "kiosk" ? "pill round" : segClass("iconbtn", this.seg);
     // One switch and nothing else (a single-zone player): no menu, the button is the switch.

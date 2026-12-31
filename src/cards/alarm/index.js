@@ -10,6 +10,7 @@ import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
 import { clockOptions } from "../../utils/locale.js";
+import { EditedCard } from "../../utils/edited-card.js";
 
 const ARMED_STATES = new Set(MODES.map((m) => m.state));
 
@@ -87,6 +88,8 @@ const ACTIVE_R = 28;
  * legible from across the room before anyone reads a word of it.
  */
 class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
+  /** Keeps what is open in the preview. */
+  _edited = new EditedCard(this, () => [], "_zonesOpen", "_unavailOpen", "_safetyOpen");
   /** Holds the pressed shape on touch (see utils/press.js). */
   _pressController = new PressController(this, "button.mode, .chip");
   static properties = {
@@ -468,6 +471,7 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
   }
 
   _startSweep() {
+    if (!this.isConnected) return; // an update can come after removal
     if (this._sweepRaf) return; // already running; the anchor does the rest
     this._sweeping = true;
     const tick = () => {
@@ -1362,8 +1366,10 @@ class MateriaAlarm extends DisabledMixin(ActionMixin(LitElement)) {
     const data = { entity_id: this.config.entity };
     this._fireHaptic("success");
     this._callService("alarm_control_panel", service, data).then(({ ok }) => {
-      // The panel refused: show the real state again at once.
-      if (ok || this._pending !== target) return;
+      // The panel refused: show the real state again at once, also on other cards.
+      if (ok) return;
+      OptimismBus.withdraw(this.config.entity, target);
+      if (this._pending !== target) return;
       this._clearPin();
       this._playShake();
     });

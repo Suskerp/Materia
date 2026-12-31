@@ -8,7 +8,7 @@ const ui = (name, ui_action = {}) => ({ name, selector: { ui_action } });
 const CARD = { type: "markdown", content: "x" };
 
 test("touch actions may open a panel; actions handed elsewhere may not", () => {
-  for (const name of ["tap_action", "hold_action", "double_tap_action", "metric_1_tap_action", "tap_action_unchecked", "action", "action2"]) {
+  for (const name of ["tap_action", "hold_action", "double_tap_action", "metric_1_tap_action", "tap_action_unchecked", "action", "action2", "deactivate_action"]) {
     assert.ok(offersPanel(ui(name)), name);
   }
   for (const name of ["confirm_action", "trigger_action", "close_action", "tank_emptied_action"]) assert.ok(!offersPanel(ui(name)), name);

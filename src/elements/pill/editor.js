@@ -4,7 +4,7 @@ import { rulesField } from "../../utils/rules-editor.js";
 
 const RANGE_SCHEMA = [
   { name: "label", label: "e_text", selector: { text: {} } },
-  { name: "max", label: "e_range_up_to", selector: { number: { mode: "box", step: "any" } } },
+  { name: "max", label: "e_range_up_to", helper: "ed_range_help", selector: { number: { mode: "box", step: "any" } } },
 ];
 
 class MateriaPillEditor extends SmartEditorBase {
@@ -60,7 +60,7 @@ class MateriaPillEditor extends SmartEditorBase {
         title: "e_actions",
         icon: "mdi:gesture-tap",
         fields: [
-          { name: "tap_action", selector: { ui_action: {} } },
+          { name: "tap_action", selector: { ui_action: { default_action: "more-info" } } },
         ],
       },
     ];

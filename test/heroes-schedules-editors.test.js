@@ -173,3 +173,36 @@ test("the quick temperatures are text in the field and numbers in the config", (
   assert.equal(quickFromForm([]), undefined);
   assert.equal(quickToForm(undefined), undefined);
 });
+
+/** Changes the kind of an alert on its page. */
+const change = (alert, type) => {
+  alert._setField("type", type);
+  return alert.saved.at(-1);
+};
+
+for (const type of ["battery", "vacuum"]) {
+  test(`an alert that becomes ${type} and then a rule again loses nothing`, () => {
+    const rule = { level: "info", name: "Pump", entity: "light.a", conditions: [{ condition: "state", entity: "light.a", state: "on" }], action: { action: "toggle" } };
+    const alert = page(open("attention", { items: [rule] }), "items", rule);
+    const other = change(alert, type);
+    assert.deepEqual([other.conditions, other.name], [undefined, undefined]);
+    assert.deepEqual(change(alert, "rule"), rule);
+  });
+}
+
+test("a battery alert leaves nothing in a new rule", () => {
+  const battery = { type: "battery", below: 15 };
+  const alert = page(open("attention", { items: [battery] }), "items", battery);
+  assert.deepEqual(Object.keys(change(alert, "rule")).filter((key) => key !== "level"), []);
+});
+
+test("the periods of a preset return with \"This card\"", () => {
+  const preset = { name: "Day", periods: [{ from: "07:00", to: "09:00", temperature: 21 }] };
+  const group = { name: "Heating", members: [{ entity: "climate.a" }], schedule: "schedule.a", presets: [preset] };
+  const editor = open("weekly-scheduler", { groups: [group] });
+  const { values } = editor._presets(group, () => {});
+  const [, , , , , fromForm] = values.find((value) => typeof value === "function" && value(preset, () => {})?.values?.length === 7)(preset, () => {}).values;
+  const helper = fromForm(preset, { ...preset, kind: "helper" });
+  assert.equal(helper.periods, undefined);
+  assert.deepEqual(fromForm(helper, { ...helper, kind: "card" }).periods, preset.periods);
+});

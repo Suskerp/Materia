@@ -71,11 +71,6 @@ class MateriaActionField extends LitElement {
       flex-direction: column;
       gap: 12px;
     }
-    .label {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--secondary-text-color);
-    }
     ha-selector {
       display: block;
       width: 100%;
@@ -149,26 +144,30 @@ class MateriaActionField extends LitElement {
       <ha-selector
         .hass=${h}
         .selector=${TEXT}
-        .label=${t("ed_action_panel_id", h)}
+        .label=${t("ed_ph_name", h)}
         .value=${this.value.panel ?? ""}
         .required=${false}
         @value-changed=${this._setId}
       ></ha-selector>
       <ha-selector
         .hass=${h}
-        .selector=${TEXT}
-        .label=${t("ed_panel_heading", h)}
-        .value=${v.heading}
-        .required=${false}
-        @value-changed=${this._on("heading")}
-      ></ha-selector>
-      <ha-selector
-        .hass=${h}
         .selector=${BOOL}
-        .label=${t("ed_panel_head", h)}
+        .label=${t("ed_ph_head", h)}
         .value=${v.head}
         @value-changed=${this._on("head")}
       ></ha-selector>
+      ${v.head
+        ? html`<ha-selector
+            .hass=${h}
+            .selector=${TEXT}
+            .label=${t("ed_ph_title", h)}
+            .value=${v.heading}
+            .required=${false}
+            @value-changed=${this._on("heading")}
+          ></ha-selector>
+            ${list("actions", t("ed_ph_head_cards", h))}`
+        : nothing}
+      ${list("cards", t("ed_ph_cards", h))}
       <ha-selector
         .hass=${h}
         .selector=${BOOL}
@@ -176,8 +175,6 @@ class MateriaActionField extends LitElement {
         .value=${this.value.size === "large"}
         @value-changed=${this._setLarge}
       ></ha-selector>
-      ${v.head ? list("actions", t("ed_panel_actions", h)) : nothing}
-      ${list("cards", t("ed_panel_cards", h))}
     `;
   }
 
@@ -229,10 +226,10 @@ class MateriaActionField extends LitElement {
     const kind = actionKind(this.value);
     const loading = !this._perform;
     return html`<div class="stack">
-      ${this.label ? html`<div class="label">${this.label}</div>` : nothing}
       <ha-selector
         .hass=${this.hass}
         .selector=${this._list(kind)}
+        .label=${this.label}
         .value=${kind}
         @value-changed=${this._pick}
       ></ha-selector>

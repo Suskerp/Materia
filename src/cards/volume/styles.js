@@ -12,7 +12,9 @@ export const volumePanelShell = css`
       display: flex;
       flex-direction: column;
       gap: 16px;
-      padding: 20px;
+      /* In a narrow card, the space at the sides gets smaller, so that three
+         buttons of 48 px fit. */
+      padding: 20px clamp(4px, 50% - 76px, 20px);
       border: none;
       border-radius: 28px;
       box-shadow: var(--ha-card-box-shadow, none);
@@ -23,7 +25,7 @@ export const volumePanelShell = css`
     /* ---- tap style: calm, finger-tap first (tablets) ---- */
     ha-card.panel.tap {
       gap: 18px;
-      padding: 24px;
+      padding: 24px clamp(4px, 50% - 76px, 24px);
       border-radius: 32px;
       height: 100%;
       box-sizing: border-box;
@@ -90,7 +92,11 @@ export const volumeControlStyles = css`
 
 
     .trk,
-    .lvl,
+    .lvl {
+      fill: none;
+      stroke-width: 16;
+      stroke-linecap: round;
+    }
 
     .trk {
       stroke: var(--mx-s3);
@@ -168,19 +174,14 @@ export const volumeControlStyles = css`
     .pfoot {
       display: flex;
       align-items: center;
-      gap: 12px;
-    }
-
-    .pfoot .info {
-      flex: 1;
-      text-align: center;
-      font-size: 13px;
-      color: var(--mx-onv);
+      justify-content: space-between;
+      gap: 4px;
     }
 
     .round {
-      width: 56px;
-      height: 56px;
+      flex: 0 1 56px;
+      min-width: 0;
+      aspect-ratio: 1;
       border-radius: 50%;
       display: grid;
       place-items: center;
@@ -196,13 +197,17 @@ export const volumeControlStyles = css`
       border-radius: 16px;
     }
 
+    /* Shrinks faster than the mute button: all three reach 48 px together. */
     .pm {
+      flex: 0 1.7 132px;
+      min-width: 0;
       display: flex;
       gap: 4px;
     }
 
     .pm button {
-      width: 64px;
+      flex: 1 1 0;
+      min-width: 0;
       height: 56px;
       display: grid;
       place-items: center;
@@ -233,9 +238,10 @@ export const volumeControlStyles = css`
       flex: 1;
       min-height: 160px;
       display: flex;
-      gap: 24px;
+      gap: clamp(8px, 100% - 140px, 24px);
       align-items: stretch;
-      padding: 8px 0;
+      /* The handle is 8 px wider than the bar on each side. */
+      padding: 8px 0 8px clamp(0px, 160px - 100%, 8px);
     }
 
     /* M3 Expressive slider, vertical: active track (bottom) | 6 px gap |
@@ -383,8 +389,13 @@ export const volumeControlStyles = css`
       gap: 3px;
     }
 
+    .col .tfoot .step {
+      flex: 1;
+    }
+
     .col .tfoot .mute {
-      width: 44px;
+      flex: 0 1 44px;
+      min-width: 0;
     }
 
     .treadout {
@@ -424,7 +435,8 @@ export const volumeControlStyles = css`
     }
 
     .tfoot .step {
-      flex: 1;
+      flex: 1 1 48px;
+      min-width: 0;
       background: var(--mx-sc);
       color: var(--mx-osc);
     }
@@ -443,7 +455,8 @@ export const volumeControlStyles = css`
     }
 
     .tfoot .mute {
-      width: 72px;
+      flex: 0 1000 72px;
+      min-width: min(48px, 30%);
       border-radius: 10px;
       background: var(--mx-s3);
       color: var(--mx-on);

@@ -43,6 +43,8 @@ export const cases = {
   "media player": c("media", { entity: "media_player.den", variant: "player" }),
   "media-progress": c("media-progress", { entity: "media_player.den" }),
   "media-progress player": c("media-progress", { entity: "media_player.den", variant: "player" }),
+  "volume arc": c("volume", { entity: "media_player.den", style: "arc" }),
+  "volume tap": c("volume", { entity: "media_player.den", style: "tap" }),
   "volume knob": c("volume", { entity: "media_player.den", style: "knob" }),
   alarm: c("alarm", { entity: "alarm_control_panel.home", zones: zones.map((entity) => ({ entity })) }),
   attention: c("attention", {
@@ -77,6 +79,24 @@ export const cases = {
   }),
 };
 
+/** More configs for the check `options-work`: here an option shows that has no effect in the cases above. */
+export const OPTION_CASES = {
+  "bars in kW": c("bars", { rows: [{ entity: "sensor.heat_pump" }] }),
+  "glance-tile in Wh": glance("energy", "sensor.heat_meter"),
+  "chips with more choices": c("chips", { entity: "input_text.days", multi_select: true, chips: choices("Mon", "Tue", "Wed") }),
+  "button on": c("button", { icon: "mdi:fan", label: "Fan", entity: "switch.pump" }),
+  "split-button on": c("split-button", { icon: "mdi:fan", label: "Fan", entity: "switch.pump", menu: choices("Quiet", "Max") }),
+  "vacuum-hero docked": c("vacuum-hero", { entity: "vacuum.docked" }),
+  "climate off step": c("climate", { entity: "climate.living", step: 0.5 }),
+  "weather-metric dew": c("weather-metric", { entity: "weather.home", metric: "humidity", dew_entity: "sensor.temperature" }),
+  "alarm with a silent zone": c("alarm", { entity: "alarm_control_panel.home", zones: [{ entity: "binary_sensor.zone_1" }, { entity: "binary_sensor.gone" }] }),
+  "time-input date": c("time-input", { entity: "input_datetime.later" }),
+  "media radio": c("media", { entity: "media_player.radio", variant: "player" }),
+  "alerts of each level": c("alerts", { entity: "sensor.more_warnings", max: 5 }),
+  "lock with a button to open": c("lock", { entity: "lock.front", gesture: "slide", open_action: { action: "perform-action", perform_action: "lock.open" } }),
+  "level slider": c("level", { entity: "number.level" }),
+};
+
 const tall = c("hero", { entity: "light.living" });
 const target = c("hero", { entity: "light.living", name: "Target" });
 const long = [...Array(8).fill(tall), target];
@@ -96,8 +116,32 @@ export const PREVIEWS = {
   "panel-host sheet": { config: c("panel-host", { mode: "sheet", cards: [tall], panels: { a: { card: c("stack", { cards: long }) } } }), open: ["a", 0, 8] },
 };
 
+const button = c("button", { icon: "mdi:play" });
+const room = c("room", { entity: "light.living", cards: [button] });
+const expander = c("expander", { name: "A", cards: [button] });
+
+/** Cards that the user opens in the preview. `tap`: what the user taps, and which one. `more`: the
+ *  config with another card inside, which must also open the card. */
+export const OPENED = {
+  room: { config: room, tap: [".room-expand"], more: { ...room, cards: [button, button] } },
+  "room in an expander": { config: { ...expander, cards: [button, room] }, tap: [".room-expand"], more: { ...expander, cards: [button, { ...room, cards: [button, button] }] } },
+  "second room in a stack": { config: c("stack", { cards: [room, room] }), tap: [".room-expand", 1] },
+  "expander that closes": { config: expander, tap: [".disclosure"] },
+  "expander in a stack": { config: c("stack", { cards: [expander] }), tap: [".disclosure"], more: c("stack", { cards: [{ ...expander, cards: [button, button] }] }) },
+  "climate-panel": { config: c("climate-panel", { entity: "climate.living", sections: [{ title: "A", cards: [button] }, { title: "B", cards: [button] }] }), tap: [".acc-bar", 1] },
+  tabs: { config: c("tabs", { items: [{ label: "A", cards: [button] }, { label: "B", cards: [button] }] }), tap: [".tab", 1] },
+  "tabs with a template": { config: c("tabs", { selected: "{{ 'A' }}", items: [{ label: "A", cards: [button] }, { label: "B", cards: [button] }] }), tap: [".tab", 1] },
+  switcher: { config: c("switcher", { items: [{ name: "A", card: button }, { name: "B", card: room }] }), tap: [".ztabs button", 1] },
+  "panel-host": { config: c("panel-host", { panels: { a: { heading: "A", cards: [room] } }, cards: [{ ...button, tap_action: { action: "materia-panel", panel: "a" } }] }), tap: ["button"] },
+  alarm: { config: c("alarm", { entity: "alarm_control_panel.home", zones: [{ entity: "binary_sensor.zone_1" }] }), tap: [".summary"] },
+  attention: { config: c("attention", { card: button, items: [{ name: "Door", conditions: [{ condition: "state", entity: "switch.pump", state: "on" }] }] }), tap: [".strip"] },
+  alerts: { config: c("alerts", { entity: "sensor.warnings" }), tap: [".alert"] },
+  "forecast-daily": { config: c("forecast-daily", { entity: "weather.home" }), tap: [".pill", 2] },
+};
+
 /** Cases that may fail a check, with the reason. */
 export const ALLOWED = {
+  fits: { "button-group": "three texts with icons need more width; the user chooses the texts" },
   "no-layout-read": {
     "media-progress player": "reads the width of its bar once, because the observer can miss the last size",
     "art-scope (picker example)": "holds a media-progress player",

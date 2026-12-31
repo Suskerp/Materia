@@ -616,7 +616,7 @@ class MateriaVacuumHero extends HeroShellMixin(ActionMixin(LitElement)) {
             ? html`<div
                 class="alert"
                 role="status"
-                @click=${() => this._handleAction(alert.tap_action || { action: "more-info", entity: alert.entity || this.config.entity })}
+                @click=${() => this._handleAction({ entity: alert.entity, ...(alert.tap_action || { action: "more-info" }) })}
               >
                 <ha-icon .icon=${alert.icon ?? "mdi:alert-circle-outline"}></ha-icon>
                 <span>${alert.text}</span>

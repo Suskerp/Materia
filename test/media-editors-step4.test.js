@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 globalThis.window ??= globalThis;
-for (const name of ["art-scope", "doorbell", "media-header", "panel-host"]) await import(`../src/cards/${name}/editor.js`);
+for (const name of ["art-scope", "doorbell", "media-header", "panel-host", "volume"]) await import(`../src/cards/${name}/editor.js`);
 for (const name of ["media", "media-progress", "media-source", "volume-ring"]) await import(`../src/elements/${name}/editor.js`);
 const { openedBy } = await import("../src/cards/panel-host/openers.js");
 
@@ -39,7 +39,8 @@ test("a field shows only while the card uses its option", () => {
     ["media", player, { ...player, show_art: false }, ["image", "fallback_image", "art_fit", "live_logo", "off_animation"]],
     ["media", { art_size: "fill" }, { art_size: 300 }, ["art_max"]],
     ["media", {}, { art_size: "auto" }, ["art_size"]],
-    ["media-header", {}, { variant: "kiosk" }, ["show_source", "show_volume", "zone_name", "device_name"]],
+    ["media-header", {}, { variant: "kiosk" }, ["show_source", "show_volume", "device_name"]],
+    ["media-header", { power_menu: { items: ["media_player.a", "media_player.b"] } }, { power_menu: { items: ["media_player.a", "switch.b"] } }, ["zone_name"]],
     ["media-header", { source_menu: true }, { source_menu: true, show_source: false }, ["source_menu"]],
     ["media-header", { stations: [{ name: "A" }] }, {}, ["stations_label", "logo_fill"]],
     ["media-header", {}, { show_power: false }, ["power_menu"]],
@@ -100,4 +101,42 @@ test("the second line of a panel names its buttons", () => {
   assert.equal(openedBy(config, "b", hass), "No button opens this panel");
   // A volume or stations button opens these without an action.
   for (const id of ["volume", "stations"]) assert.equal(openedBy(config, id, hass), "");
+});
+
+test("the zone name shows when the name of the player ends with it", () => {
+  const own = { ...hass, states: { "media_player.a": { attributes: { friendly_name: "Receiver Kitchen" } } } };
+  const shows = (config) => {
+    const editor = open("media-header", { entity: "media_player.a", ...config });
+    editor.hass = own;
+    return names(editor).includes("zone_name");
+  };
+  assert.ok(shows({ zone_name: "kitchen" }));
+  assert.ok(!shows({ zone_name: "Hall" }));
+  assert.ok(!shows({ zone_name: "Kitchen", device_name: "Receiver" }));
+});
+
+test("the player can stay empty inside an art scope only", () => {
+  for (const name of ["media-header", "media", "media-progress", "media-source", "volume-ring", "volume-card"]) {
+    const player = (parentNode) => {
+      const editor = open(name);
+      Object.defineProperty(editor, "parentNode", { value: parentNode });
+      const { top, sections } = editor._sectionsMemo;
+      return [...top, ...sections.flatMap((section) => section.fields)].find((field) => field.name === "entity");
+    };
+    assert.equal(player(null).required, true, name);
+    const inside = player({ localName: "div", host: { localName: "materia-art-scope-editor" } });
+    assert.ok(!inside.required && inside.helper, name);
+  }
+});
+
+test("the name of the volume is for a screen reader, except in the narrow column", () => {
+  const label = (config) => {
+    const { top, sections } = open("volume-card", config)._sectionsMemo;
+    return [...top, ...sections.flatMap((section) => section.fields)].find((field) => field.name === "name").label;
+  };
+  const reader = label({});
+  assert.match(reader, /screen reader/);
+  assert.equal(label({ style: "arc", column: true }), reader);
+  assert.equal(label({ style: "tap", column: true, show_name: false }), reader);
+  assert.notEqual(label({ style: "tap", column: true }), reader);
 });

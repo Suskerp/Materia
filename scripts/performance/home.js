@@ -63,9 +63,20 @@ add("input_datetime.wake", "2026-01-01 07:30:00", { has_time: true, has_date: tr
 add("input_datetime.start", "07:30:00", { has_time: true, has_date: false });
 add("schedule.heating", "on");
 add("number.level", 40, { min: 0, max: 100, step: 1 });
-add("sensor.warnings", 1, { warnings: [{ title: "Wind", level: "yellow", start: new Date(START).toISOString(), end: new Date(START + DAY).toISOString() }] });
+add("sensor.warnings", 1, { warnings: [{ friendly_name: "Wind", level: 1, starts_at: new Date(START).toISOString(), ends_at: new Date(START + DAY).toISOString() }] });
 add("camera.door", "idle", { entity_picture: "" });
 add("event.bell", new Date(START - DAY).toISOString(), { event_types: ["ring"], device_class: "doorbell" });
+
+// Values that make an option visible.
+add("sensor.heat_pump", 2400, { unit_of_measurement: "W", device_class: "power", state_class: "measurement" });
+add("sensor.heat_meter", 0.4, { unit_of_measurement: "kWh", device_class: "energy", state_class: "total_increasing" });
+add("input_text.days", "Mon,Wed");
+add("input_datetime.later", "2099-01-01 07:30:00", { has_time: true, has_date: true });
+add("media_player.radio", "playing", { media_title: "Station", media_artist: "Song", live: true, app_name: "Radio app", entity_picture: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", volume_level: 0.4, supported_features: 4127295 });
+add("sensor.more_warnings", 3, {
+  warnings: [1, 2, 3].map((level, day) => ({ friendly_name: `Wind ${level}`, level, starts_at: new Date(START + day * DAY).toISOString(), ends_at: new Date(START + (day + 1) * DAY).toISOString() })),
+});
+add("vacuum.docked", "docked", { battery_level: 100, fan_speed: "balanced", fan_speed_list: ["quiet", "balanced", "max"], supported_features: 16383 });
 
 /** No card uses this entity. It is the last one, so the picker examples do not find it. */
 export const UNUSED = "sensor.not_used";

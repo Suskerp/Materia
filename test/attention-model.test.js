@@ -121,3 +121,8 @@ test("the settings of a vacuum reach its reading, and the rest of the card does 
     { entity: "vacuum.r", brand: "generic", idle_states: ["resting"], error_entity: "sensor.fault" });
   assert.deepEqual(vacuumConfig({ entity: "vacuum.r" }), { entity: "vacuum.r", brand: "roborock" });
 });
+
+test("a rule without conditions shows while its entity is on", () => {
+  const home = { states: { "switch.a": { state: "on" }, "switch.b": { state: "off" } } };
+  assert.deepEqual(activeItems([{ entity: "switch.a" }, { entity: "switch.b" }], home).map((item) => item.entity), ["switch.a"]);
+});

@@ -54,8 +54,8 @@ class MateriaVacuumHeroEditor extends SmartEditorBase {
           { name: "color", label: "e_background", color: true, selector: text },
           { name: "color_on", label: "e_text_color", color: true, selector: text },
           { heading: "ed_vh_while_working" },
-          { name: "working_color", label: "e_background", color: true, selector: text },
-          { name: "working_color_on", label: "e_text_color", color: true, selector: text },
+          { name: "working_color", label: "ed_vh_work_background", color: true, selector: text },
+          { name: "working_color_on", label: "ed_vh_work_text", color: true, selector: text },
         ],
       },
       {

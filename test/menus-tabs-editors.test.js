@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { tabNames } from "../src/cards/tabs/model.js";
 
 globalThis.window ??= globalThis;
 const CARDS = ["confirm", "tabs", "stack", "tile-grid", "switcher", "expander", "carousel"];
@@ -62,8 +63,8 @@ test("a field shows only while the option it belongs to is on", () => {
     ["menu", {}, { substate: "Text" }, ["substate_entity"]],
     ["confirm", { entity }, {}, ["require_gesture", "active_state", "active_label", "active_color", "deactivate_action", "pending_timeout_ms:s", "busy_label"]],
     ["confirm", { entity }, { entity, require_gesture: "both" }, ["active_icon", "active_color", "deactivate_hint"]],
-    ["confirm", { gesture: "slide" }, {}, ["threshold", "gesture_icon", "handle_color_on"]],
-    ["confirm", {}, { gesture: "slide" }, ["hold_ms"]],
+    ["confirm", { gesture: "slide" }, {}, ["threshold:%", "gesture_icon", "handle_color_on"]],
+    ["confirm", {}, { gesture: "slide" }, ["hold_ms:s"]],
     ["confirm", { caption: "Warning" }, {}, ["caption_warn"]],
     ["tabs", { entity: "select.a" }, {}, ["attribute"]],
     ["tabs", {}, { entity: "select.a" }, ["selected"]],
@@ -107,11 +108,8 @@ test("a new tab has no empty value, and an old empty value goes away", () => {
   assert.deepEqual(items.fromForm({ label: "A" }, { value: "a" }), { label: "A", value: "a" });
 });
 
-test("the card uses the label of a tab with an empty value", async () => {
-  await import("../src/cards/tabs/index.js");
-  const Tabs = customElements.get("materia-tabs");
-  const values = Tabs.prototype._items.call({ config: { items: [{ label: "A", value: "" }, { label: "B", value: "" }, "C", { label: "D", value: 0 }] } }).map((item) => String(item.value ?? item.label));
-  assert.deepEqual(values, ["A", "B", "C", "0"]);
+test("the card uses the label of a tab with an empty value", () => {
+  assert.deepEqual(tabNames([{ label: "A", value: "" }, { label: "B", value: "" }, "C", { label: "D", value: 0 }]), ["A", "B", "C", "0"]);
 });
 
 test("a tab shows its value with an entity, or when it has one", () => {
@@ -129,7 +127,7 @@ test("the tabs have a name for a screen reader, with the title as its default", 
 test("the menu restores its rows when the user changes the kind back", () => {
   const editor = open("menu", { entity: "select.a", mode: "list", items: ["switch.a"], name: "Menu" });
   editor._setMode("select");
-  assert.deepEqual(saved(editor), { entity: "select.a", name: "Menu" });
+  assert.deepEqual(saved(editor), { entity: "select.a", name: "Menu", mode: "select" });
   editor._setMode("list");
   assert.deepEqual(saved(editor), { entity: "select.a", name: "Menu", mode: "list", items: ["switch.a"] });
   const fresh = open("menu", { entity: "select.a" });
@@ -169,4 +167,63 @@ test("the number of the card that fills the height starts at 1", () => {
   assert.equal(editor._formData().grow, 1);
   editor._setField("grow", 2);
   assert.equal(saved(editor).grow, 1);
+});
+
+test("a tile that is only a text has a name and a page", () => {
+  const tiles = list(open("carousel", { items: ["Day"] }), "items");
+  assert.equal(tiles.itemLabel("Day", 0), "Day");
+  assert.deepEqual(tiles.toForm?.("Day"), { label: "Day", value: "Day" });
+  assert.deepEqual(tiles.fromForm("Day", { label: "Day", value: "Day", icon: "mdi:home" }), { label: "Day", value: "Day", icon: "mdi:home" });
+});
+
+test("the colors of a menu can be a map", () => {
+  const editor = open("menu", { entity: "select.a", state_colors: { Day: "red", Night: { color: "blue" } } });
+  const lists = [];
+  const walk = (part) => {
+    if (Array.isArray(part)) part.forEach(walk);
+    else if (part?.strings) {
+      lists.push(...part.values.filter((value) => Array.isArray(value) && value[0]?.state));
+      part.values.forEach(walk);
+    }
+  };
+  walk(editor._renderExtra());
+  assert.deepEqual(lists[0], [{ state: "Day", color: "red" }, { state: "Night", color: "blue" }]);
+});
+
+test("an item that is only a text keeps its text after a change", () => {
+  const change = (name) => {
+    const { toForm, fromForm, itemLabel } = list(open(name, { items: ["Rooms", "Map"] }), "items");
+    assert.equal(itemLabel("Rooms", 0), "Rooms", name);
+    return fromForm("Rooms", { ...toForm("Rooms"), icon: "mdi:sofa" });
+  };
+  for (const name of ["tabs"]) assert.deepEqual(change(name), { label: "Rooms", icon: "mdi:sofa" }, name);
+});
+
+test("the maximum height of a tab keeps its form in the config", () => {
+  const { toForm, fromForm } = list(open("tabs", { items: [{ label: "A" }] }), "items");
+  for (const max_height of [810, ["72vh", 810]]) {
+    const tab = { label: "A", max_height };
+    assert.deepEqual(fromForm(tab, { ...toForm(tab), label: "B" }), { label: "B", max_height });
+  }
+});
+
+test("a new name of the tab that opens first goes into selected", () => {
+  const editor = open("tabs", { selected: "A", items: [{ label: "A" }, { label: "B" }] });
+  editor._setField("items", [{ label: "All" }, { label: "B" }]);
+  assert.equal(saved(editor).selected, "All");
+});
+
+test("a button of the tab bar uses the conditions of a card", () => {
+  const editor = open("tabs", { vertical: false, items: ["A"], buttons: [{ icon: "mdi:map" }] });
+  const { itemBody } = list(editor, "buttons");
+  const page = itemBody(editor._config.buttons[0], () => {});
+  const fields = page.values.find((value) => typeof value === "function")();
+  assert.equal(fields.find((field) => field.name === "disabled_when").conditions, true);
+});
+
+test("the last tile of a tile grid can go", () => {
+  const editor = open("tile-grid", { items: [{ name: "Radio One" }] });
+  const change = editor._renderExtra().values.at(-1);
+  change({ stopPropagation() {}, detail: { value: [] } });
+  assert.deepEqual(saved(editor), { items: [] });
 });

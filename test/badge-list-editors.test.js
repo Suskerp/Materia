@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { TONES, lookOf, variantFor } from "../src/elements/badge/look.js";
+import { changedLook, lookOf, shownLook, tonesFor, variantFor } from "../src/elements/badge/look.js";
 import { isTextRow, listRows, withRows } from "../src/cards/list/rows.js";
 
 const card = readFileSync(new URL("../src/elements/badge/index.js", import.meta.url), "utf8");
@@ -19,7 +19,7 @@ test("the editor knows when the badge shows the color of each variant", () => {
 });
 
 test("a choice in the editor saves a variant with the same look", () => {
-  for (const tone of TONES.filter((name) => name !== "battery")) {
+  for (const tone of tonesFor("sensor.a").filter((name) => name !== "battery")) {
     for (const when of ["always", "active"]) {
       assert.deepEqual(lookOf(variantFor({ tone, when, soft: false })), { tone, when, soft: false });
     }
@@ -28,6 +28,23 @@ test("a choice in the editor saves a variant with the same look", () => {
   assert.equal(variantFor({ tone: "tertiary", when: "always" }), "tertiary");
   assert.equal(variantFor({ tone: "battery", when: "always" }), "battery");
   assert.deepEqual(lookOf(undefined), lookOf("secondary"));
+});
+
+test("a tone without a choice keeps the choice for the next tone", () => {
+  const entity = "sensor.a";
+  const battery = { ...changedLook({ entity, variant: "error-container" }, { tone: "battery" }) };
+  assert.equal(variantFor(battery), "battery");
+  const back = changedLook({ entity, variant: "battery" }, { tone: "error" }, battery);
+  assert.equal(variantFor(back), "error-container");
+});
+
+test("a badge without an entity has no color until the user chooses one", () => {
+  assert.equal(shownLook({}).tone, "none");
+  assert.equal(shownLook({ variant: "battery" }).tone, "none");
+  assert.equal(shownLook({ variant: "tertiary" }).tone, "tertiary");
+  assert.ok(!tonesFor("").includes("battery") && !tonesFor("sensor.a").includes("none"));
+  assert.equal(variantFor(changedLook({}, { tone: "error" })), "error");
+  assert.equal(variantFor(changedLook({ variant: "error" }, { tone: "none" })), undefined);
 });
 
 test("one list shows the rows, also those of the older option", () => {

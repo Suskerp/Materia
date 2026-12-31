@@ -104,10 +104,10 @@ const styles = css`
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-height: 40px;
+    min-height: 48px;
     padding: 0 12px;
     border: 0;
-    border-radius: 20px;
+    border-radius: 24px;
     background: none;
     color: var(--primary-color);
     font: inherit;

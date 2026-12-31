@@ -6,6 +6,7 @@ import { OptimismBus } from "../../utils/optimism-bus.js";
 import { settledLockState, isLockBusy } from "../../utils/lock-state.js";
 import { t } from "../../utils/i18n.js";
 import { DOMAIN_ACTIVE } from "./active.js";
+import { formatNumber } from "../../utils/locale.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { updateCards } from "../../utils/child-cards.js";
 import { EditedCard } from "../../utils/edited-card.js";
@@ -155,6 +156,15 @@ class MateriaHero extends HeroShellMixin(RulesMixin(ActionMixin(LitElement))) {
     return list.some((a) => String(a) === st.state);
   }
 
+  /** The numeric state as the user reads it in Home Assistant, without its unit.
+   *  A long number has no decimals, so that it fits. */
+  _reading(st, n) {
+    const unit = st.attributes?.unit_of_measurement ?? "";
+    const text = this.hass.formatEntityState?.(st) ?? "";
+    const number = text.endsWith(unit) ? text.slice(0, text.length - unit.length).trim() : "";
+    return number && number.length <= 7 ? number : formatNumber(n, this.hass, { maximumFractionDigits: 0 });
+  }
+
   _num(v) {
     if (v == null || v === "" || v === "unknown" || v === "unavailable") return null;
     const n = Number(v);
@@ -218,11 +228,15 @@ class MateriaHero extends HeroShellMixin(RulesMixin(ActionMixin(LitElement))) {
     // Value defaults to the entity's own numeric state; a non-numeric state
     // simply leaves the big numeral out rather than printing a word at 108px.
     let value = this._field("value", "_resolvedValue");
+    // Without these options, the title and the number are both the state: show the number only.
+    const plain = !this.config.title && !this.config.value;
+    let once = false;
     const valuePending = this._templatePending("value", "_resolvedValue");
     if (valuePending) value = BLANK;
     else if (value == null && st) {
       const n = this._num(st.state);
-      if (n != null) value = String(Math.round(n));
+      once = plain && n != null;
+      if (n != null) value = once ? this._reading(st, n) : String(Math.round(n));
     }
     const unit = valuePending || this._templatePending("unit", "_resolvedUnit") ? null : this._field("unit", "_resolvedUnit") ?? (value != null ? st?.attributes?.unit_of_measurement : null);
     const caption = this._field("caption", "_resolvedCaption");
@@ -277,7 +291,7 @@ class MateriaHero extends HeroShellMixin(RulesMixin(ActionMixin(LitElement))) {
               ${icon ? html`<ha-icon .icon=${icon}></ha-icon>` : nothing}
               <span>${name}</span>
             </div>
-            <div class="title">${unavailable ? t("unavailable", this.hass) : title}</div>
+            ${once ? nothing : html`<div class="title">${unavailable ? t("unavailable", this.hass) : title}</div>`}
             ${value != null
               ? html`<div class="figure">
                   <span class="value">${value}</span>

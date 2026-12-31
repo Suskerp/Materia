@@ -5,11 +5,7 @@ import { NO_PROGRESS, profileFor } from "./profiles.js";
 export const BRAND_FIELD = {
   name: "brand",
   label: "e_brand_profil",
-  selector: { select: { mode: "dropdown", options: [
-    { value: "roborock", label: "Roborock" },
-    { value: "ecovacs", label: "Ecovacs" },
-    { value: "generic", label: "e_generi_other" },
-  ] } },
+  choices: [["roborock", "Roborock"], ["ecovacs", "Ecovacs"], ["generic", "e_generi_other"]],
 };
 
 /** For the other cards: use the options of the vacuum card of the same vacuum. */

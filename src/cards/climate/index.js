@@ -39,6 +39,10 @@ class MateriaClimate extends ActionMixin(LitElement) {
     this.config = { ...config, step: Number(config.step) > 0 ? Number(config.step) : 0.5 };
   }
 
+  getGridOptions() {
+    return { columns: 12, min_columns: 10 };
+  }
+
   getCardSize() {
     return 3;
   }
@@ -168,6 +172,13 @@ class MateriaClimate extends ActionMixin(LitElement) {
       this._optimisticTemp = null;
       this._optimisticRange = null;
     }, 10000);
+  }
+
+  /** Home Assistant refused the action: show the real target again. */
+  _onRefused() {
+    clearTimeout(this._optimisticTimer);
+    this._optimisticTemp = null;
+    this._optimisticRange = null;
   }
 
   updated(changedProps) {

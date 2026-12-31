@@ -19,6 +19,9 @@ export function polar(r, deg) {
   return [150 + r * Math.cos(a), 150 + r * Math.sin(a)];
 }
 
+/** Arc style: the radius of the arc, between the knob (96) and the ticks (158). */
+export const DIAL_ARC = 130;
+
 /** Arc style: 31 ticks over the 270° sweep, every fifth a major one. */
 export const DIAL_TICKS = Array.from({ length: 31 }, (_, i) => {
   const major = i % 5 === 0;

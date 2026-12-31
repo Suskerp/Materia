@@ -1011,6 +1011,33 @@ export const styles = [
       min-width: 0;
     }
 
+    /* The touch area is 48 px high. It does not change the layout. */
+    .fact.interactive {
+      position: relative;
+      cursor: pointer;
+    }
+    .fact.interactive::before {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 8px;
+      background: currentColor;
+      opacity: 0;
+      transition: opacity var(--md-sys-motion-fast-effects);
+    }
+    .fact.interactive:hover::before {
+      opacity: 0.08;
+    }
+    .fact.interactive:active::before,
+    .fact.interactive[data-pressed]::before {
+      opacity: 0.1;
+    }
+    .fact.interactive:focus-visible {
+      border-radius: 4px;
+      outline: 3px solid var(--md-sys-color-secondary, currentColor);
+      outline-offset: 4px;
+    }
+
     /* Limits stand under the ends they belong to: the last one, the top of the
        range, ends where the bar ends. In a column of its own it stood halfway,
        under the end of the fill, and seemed to name that. */
@@ -1055,7 +1082,8 @@ export const styles = [
     @media (prefers-reduced-motion: reduce) {
       .zones b,
       .hours b,
-      .hours button {
+      .hours button,
+      .fact.interactive::before {
         transition: none;
       }
     }

@@ -4,6 +4,7 @@ import { activeStates } from "../../elements/button/fields.js";
 import { DOMAIN_ACTIVE } from "./active.js";
 import { alertColorField, alertList, alertsField, burstField, sizeField } from "./editor-fields.js";
 import "../../utils/card-list-editor.js";
+import { stateSelector } from "../../utils/editor-helpers.js";
 import { rulesField } from "../../utils/rules-editor.js";
 
 const text = { text: {} };
@@ -41,7 +42,7 @@ class MateriaHeroEditor extends SmartEditorBase {
               icon: "mdi:toggle-switch-outline",
               fields: [
                 { name: "active_state", render: () => activeStates(this, DOMAIN_ACTIVE) },
-                ...(entity.startsWith("lock.") ? [{ name: "locked_state", label: "e_hero_locked_state", placeholder: "locked", selector: text }] : []),
+                ...(entity.startsWith("lock.") ? [{ name: "locked_state", label: "e_hero_locked_state", placeholder: "locked", selector: stateSelector(entity) }] : []),
                 { name: "active_color", label: "e_background", color: true, template: true, selector: text },
                 { name: "active_color_on", label: "e_text_color", color: true, template: true, selector: text },
               ],

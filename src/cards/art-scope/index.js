@@ -103,6 +103,7 @@ class MateriaArtScope extends PanelHostMixin(LitElement) {
     if (!config.entity) throw new Error("entity is required");
     if (!Array.isArray(config.cards)) throw new Error("cards is required");
     this.config = { layout: "stack", gap: 16, background: true, panel_timeout: 10, ...config };
+    this._panels = inheritScopeEntity(config.panels, config.entity) ?? {};
     const sig = JSON.stringify([config.entity, config.cards]);
     if (this.__cardsSig !== sig) {
       this.__cardsSig = sig;
@@ -120,7 +121,7 @@ class MateriaArtScope extends PanelHostMixin(LitElement) {
   }
 
   _panelRegistry() {
-    return this.config?.panels ?? {};
+    return this._panels ?? {};
   }
 
   _panelTimeout() {
@@ -348,7 +349,7 @@ class MateriaArtScope extends PanelHostMixin(LitElement) {
   }
 
   getGridOptions() {
-    return { columns: "full", rows: "auto" };
+    return { columns: "full", rows: "auto", min_columns: 9 };
   }
 
   getCardSize() {

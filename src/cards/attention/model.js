@@ -1,4 +1,5 @@
 import { conditionsMet } from "../../utils/conditions.js";
+import { writeWhen } from "./when.js";
 
 /** Most urgent first. */
 export const LEVELS = ["urgent", "warning", "info"];
@@ -10,6 +11,9 @@ const rank = (level) => {
   const i = LEVELS.indexOf(level);
   return i < 0 ? LEVELS.indexOf("warning") : i;
 };
+
+/** The conditions of a rule. Without its own, a rule shows while its entity is on, as the editor says. */
+export const ruleConditions = (item) => (item.conditions?.length ? item.conditions : writeWhen(item.entity, "on"));
 
 /**
  * What needs attention right now, most urgent first (config order within a
@@ -71,9 +75,10 @@ export function activeItems(items, hass, vacuumAlerts = () => [], now = Date.now
       })));
       return;
     }
-    if (!conditionsMet(item.conditions, hass)) return;
+    const conditions = ruleConditions(item);
+    if (!conditionsMet(conditions, hass)) return;
     if (heldFor(item, hass, now) === false) return;
-    out.push({ ...item, key: `r${index}`, index, level: LEVELS.includes(item.level) ? item.level : "warning" });
+    out.push({ ...item, conditions, key: `r${index}`, index, level: LEVELS.includes(item.level) ? item.level : "warning" });
   });
   return out
     .map((x, order) => ({ x, order }))

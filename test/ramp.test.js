@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { rampStep, sortRamp } from "../src/utils/ramp.js";
+import { rampStep, rampToSave, sortRamp } from "../src/utils/ramp.js";
 
 const ramp = [{ below: 30, color: "blue" }, { below: 60, color: "yellow" }, { color: "orange" }];
 
@@ -18,4 +18,12 @@ test("past the last limit the last colour stays, and no ramp is no colour", () =
 
 test("steps are kept in the order they are read", () => {
   assert.deepEqual(sortRamp([ramp[2], ramp[1], ramp[0]]), ramp);
+});
+
+test("only a first color that the user adds becomes a complete list", () => {
+  const added = { below: 10, color: "blue" };
+  assert.equal(rampToSave([added], added, ramp), ramp);
+  // Undo gives the last color back.
+  assert.deepEqual(rampToSave([{ ...added }], undefined, ramp), [added]);
+  assert.deepEqual(rampToSave([], undefined, ramp), []);
 });

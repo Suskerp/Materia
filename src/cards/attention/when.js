@@ -6,7 +6,7 @@
  *
  *   on / off / unavailable       state is that word
  *   is / is_not                  state is / is not `value`
- *   below / above                numeric_state below / above `value`
+ *   below / above                numeric_state below / above `value`, a number
  */
 export const WHEN = ["on", "off", "below", "above", "is", "is_not", "unavailable", "custom"];
 
@@ -22,6 +22,8 @@ export function readWhen(item) {
   const entity = x.entity ?? x.entity_id;
   if (!x || entity !== item.entity || x.attribute) return { when: "custom" };
   if ((x.condition ?? "state") === "numeric_state") {
+    // The limit can be another entity. The number field cannot show that.
+    if (!Number.isFinite(Number(x.below ?? x.above))) return { when: "custom" };
     if (x.below != null && x.above == null) return { when: "below", value: x.below };
     if (x.above != null && x.below == null) return { when: "above", value: x.above };
     return { when: "custom" };

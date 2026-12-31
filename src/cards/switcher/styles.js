@@ -19,14 +19,13 @@ export const styles = [
 
     .slot {
       flex: 1;
-      min-height: 0;
       display: flex;
       flex-direction: column;
     }
 
     .slot > * {
       flex: 1;
-      min-height: 0;
+      min-height: auto;
     }
 
     .ztabs {

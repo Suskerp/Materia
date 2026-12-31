@@ -273,7 +273,7 @@ class MateriaLevel extends OptimisticMixin(DisabledMixin(RulesMixin(ActionMixin(
 
   _controlTap() {
     if (this.config.control_action) {
-      this._handleAction(this.config.control_action);
+      this._handleAction({ entity: this.config.control_entity, ...this.config.control_action });
       return;
     }
     const entityId = this.config.control_entity;

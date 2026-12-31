@@ -32,6 +32,13 @@ export const OptimisticMixin = (Base) =>
       }, 10000);
     }
 
+    /** Home Assistant refused the action: show the real value again. */
+    _onRefused() {
+      super._onRefused?.();
+      clearTimeout(this._optimisticTimer);
+      this._optimisticValue = null;
+    }
+
     /** The value the UI should show: the pin while it holds, reality after. */
     get _optimistic() {
       return this._optimisticValue ?? this._optimisticActual();

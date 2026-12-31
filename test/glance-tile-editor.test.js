@@ -2,8 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { configuredMetrics } from "../src/cards/glance-tile/model.js";
-import { LOOKS, automaticRange, looksFor, lookPicture, textOption } from "../src/cards/glance-tile/looks.js";
+import { LOOKS, automaticRange, looksFor, lookPicture, textOption, usesAccent, usesNumberOption } from "../src/cards/glance-tile/looks.js";
 import { EDITOR_STRINGS } from "../src/utils/i18n-editor.js";
+
+globalThis.window ??= globalThis;
+await import("../src/cards/glance-tile/editor.js");
 
 const entity = (entity_id, state, attributes = {}) => ({ entity_id, state, attributes });
 const all = LOOKS.flatMap((group) => group.looks);
@@ -45,6 +48,17 @@ test("the text field edits the option that the card shows", () => {
   assert.equal(textOption("spark", { label: "a" }), "label");
   assert.equal(textOption("percent", { caption: "b" }), "label");
   assert.equal(textOption("detail", { label: "a" }), null);
+  assert.equal(textOption("vacuum", { label: "a" }), null);
+});
+
+test("the editor offers a field only when the look uses it", () => {
+  const percent = (device_class) => usesAccent("percent", entity("sensor.a", "5", { device_class }));
+  assert.deepEqual(all.filter((look) => !usesAccent(look)).sort(), ["battery", "plain", "scale", "temperature"]);
+  assert.deepEqual([percent("humidity"), percent("power_factor")], [false, true]);
+  assert.equal(usesNumberOption("precision", { variant: "bar" }), true);
+  assert.equal(usesNumberOption("precision", { variant: "events", caption: "{unit}" }), false);
+  assert.equal(usesNumberOption("precision", { variant: "events", caption: "{summary_delta}" }), true);
+  assert.equal(usesNumberOption("unit", { variant: "progress_summary", footer: "{max} {unit}" }), true);
 });
 
 test("extra values come from the list or from the older options", () => {
@@ -52,3 +66,21 @@ test("extra values come from the list or from the older options", () => {
   assert.deepEqual(configuredMetrics({ metric_2_entity: "sensor.b", metric_2_label: "B" }).map(({ entity: id, label }) => [id, label]), [["sensor.b", "B"]]);
   assert.deepEqual(configuredMetrics({}), []);
 });
+
+for (const [variant, state, config, hidden, shown] of [
+  ["vacuum", entity("vacuum.a", "docked"), {}, ["label"], ["accent"]],
+  ["battery", entity("sensor.a", "76", { device_class: "battery" }), {}, ["accent"], ["label", "icon"]],
+  ["percent", entity("sensor.a", "58", { device_class: "humidity" }), {}, ["accent"], ["label"]],
+  ["events", entity("sensor.a", "5"), {}, ["icon", "show_icon", "unit", "precision"], ["accent", "size"]],
+  ["events", entity("sensor.a", "5"), { caption: "{value} {unit}" }, ["icon"], ["unit", "precision"]],
+]) {
+  test(`the editor of the look "${variant}"${config.caption ? " with a caption" : ""} hides ${hidden.join(", ")}`, () => {
+    const editor = new (customElements.get("materia-glance-tile-editor"))();
+    editor.hass = { language: "en", states: { [state.entity_id]: state } };
+    editor.setConfig({ variant, entity: state.entity_id, ...config });
+    const { top, sections } = editor._sectionsMemo;
+    const names = [...top, ...sections.flatMap((section) => section.fields)].flatMap((field) => field.pair ?? [field]).map((field) => field.name);
+    assert.deepEqual(hidden.filter((name) => names.includes(name)), []);
+    assert.deepEqual(shown.filter((name) => !names.includes(name)), []);
+  });
+}

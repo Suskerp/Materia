@@ -1,4 +1,5 @@
 import { mediaAttributesSection } from "../../utils/media-attributes-editor.js";
+import { playerField } from "../../utils/player-field.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 
 class MateriaVolumeRingEditor extends SmartEditorBase {
@@ -7,14 +8,7 @@ class MateriaVolumeRingEditor extends SmartEditorBase {
       {
         title: "e_content",
         icon: "mdi:card-text-outline",
-        fields: [
-          {
-            name: "entity",
-            label: "ed_power_player",
-            helper: "e_player_help",
-            selector: { entity: { domain: "media_player" } },
-          },
-        ],
+        fields: [playerField(this)],
       },
       mediaAttributesSection(this),
     ];

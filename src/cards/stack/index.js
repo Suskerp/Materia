@@ -43,7 +43,8 @@ class MateriaStack extends LitElement {
     }
     .stack.column > .grow {
       flex: 1 1 auto;
-      min-height: 0;
+      /* Never smaller than its content: the space around the stack scrolls. */
+      min-height: auto;
     }
   `;
 

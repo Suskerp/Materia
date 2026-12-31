@@ -180,9 +180,15 @@ class MateriaConfirm extends DisabledMixin(ActionMixin(LitElement)) {
       OptimismBus.publish(eid, next ? "on" : "off", this._stateObj?.state);
     }
 
+    // The action was refused: show the real state again at once, also on other cards.
+    const settle = (result) => {
+      if (!eid || result?.ok !== false) return;
+      OptimismBus.withdraw(eid, next ? "on" : "off");
+      if (this._pending === next) this._pending = null;
+    };
     const explicit = next ? this.config.action : this.config.deactivate_action;
     if (explicit) {
-      this._handleAction(explicit);
+      Promise.resolve(this._handleAction(explicit)).then(settle);
       return;
     }
     if (!eid) return; // nothing configured and nothing to toggle
@@ -190,7 +196,7 @@ class MateriaConfirm extends DisabledMixin(ActionMixin(LitElement)) {
     // homeassistant.turn_on/off rather than a domain table, so an
     // input_boolean, a switch or a script-backed helper all work.
     this._fireHaptic("success");
-    this._callService("homeassistant", next ? "turn_on" : "turn_off", { entity_id: eid });
+    this._callService("homeassistant", next ? "turn_on" : "turn_off", { entity_id: eid }).then(settle);
   }
 
   render() {

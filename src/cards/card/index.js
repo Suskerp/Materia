@@ -22,6 +22,7 @@ import { autoUnit } from "../../utils/units.js";
 import { warmArt } from "../../utils/art-palette.js";
 import { evalCustomStyles, applyCustomStyles } from "../../utils/custom-styles.js";
 import { formatNumber, timeAgo } from "../../utils/locale.js";
+import { DOMAIN_ACTIVE } from "./active.js";
 
 /* ------------------------------------------------------------------ */
 /*  Domain configuration map                                          */
@@ -29,7 +30,6 @@ import { formatNumber, timeAgo } from "../../utils/locale.js";
 const DOMAIN_CONFIG = {
   light: {
     showSlider: true,
-    activeState: "on",
     colorActive: "var(--md-sys-cust-color-light-container)",
     colorOn: "var(--md-sys-cust-color-on-light)",
     sliderColor: "var(--md-sys-cust-color-light)",
@@ -37,52 +37,42 @@ const DOMAIN_CONFIG = {
   cover: {
     showSlider: true,
     showSubButtons: true,
-    activeState: "open",
     colorActive: "var(--md-sys-cust-color-device-container)",
     colorOn: "var(--md-sys-cust-color-on-device)",
     sliderColor: "var(--md-sys-cust-color-device)",
   },
   switch: {
-    activeState: "on",
     colorActive: "var(--md-sys-cust-color-device)",
     colorOn: "var(--md-sys-cust-color-on-device)",
   },
   fan: {
-    activeState: "on",
     colorActive: "var(--md-sys-cust-color-device)",
     colorOn: "var(--md-sys-cust-color-on-device)",
   },
   lock: {
-    activeState: ["locked", "locking"],
     colorActive: "var(--md-sys-cust-color-device)",
     colorOn: "var(--md-sys-cust-color-on-device)",
   },
   vacuum: {
-    activeState: "cleaning",
     colorActive: "var(--md-sys-cust-color-device)",
     colorOn: "var(--md-sys-cust-color-on-device)",
   },
   climate: {
-    activeState: "heat",
     colorActive: "var(--md-sys-cust-color-climate-heat-container)",
     colorOn: "var(--md-sys-cust-color-on-climate-heat)",
   },
   media_player: {
-    activeState: "playing",
     colorActive: "var(--md-sys-cust-color-device)",
     colorOn: "var(--md-sys-cust-color-on-device)",
   },
   scene: {
     variant: "tonal",
-    activeState: "__never__",
   },
   input_boolean: {
-    activeState: "on",
     colorActive: "var(--md-sys-cust-color-device)",
     colorOn: "var(--md-sys-cust-color-on-device)",
   },
   alarm_control_panel: {
-    activeState: "armed_away",
     colorActive: "var(--md-sys-color-error-container)",
     colorOn: "var(--md-sys-color-on-error-container)",
   },
@@ -92,7 +82,6 @@ const DOMAIN_CONFIG = {
 /*  Default fallback config for unknown domains                       */
 /* ------------------------------------------------------------------ */
 const DEFAULT_DOMAIN = {
-  activeState: "on",
   colorActive: "var(--md-sys-cust-color-device)",
   colorOn: "var(--md-sys-cust-color-on-device)",
 };
@@ -164,15 +153,14 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
     // the editor ("charging, error" for a charger's state sensor).
     const configured = this.config.active_state;
     if (configured != null && configured !== "") return isActiveState(this._stateObj, configured);
-    const activeState = this._domainConfig.activeState;
-    if (activeState === "__never__") return false;
+    if (this._domain === "scene") return false;
     // A vacuum is active whenever the robot-vacuum hero says it is working, so
     // returning, emptying and washing light the row up too, not only "cleaning".
     if (this._domain === "vacuum") {
       const reading = vacuumReading(this.hass, this.config, this);
       if (reading) return reading.working;
     }
-    return isActiveState(this._stateObj, activeState);
+    return isActiveState(this._stateObj, DOMAIN_ACTIVE[this._domain] ?? "on");
   }
 
   get _variant() {

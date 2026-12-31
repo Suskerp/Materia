@@ -237,6 +237,8 @@ export const ActionMixin = (superClass) =>
           const ev = new Event("hass-notification", { bubbles: true, composed: true });
           ev.detail = { message: err?.message || `Failed: ${domain}.${service}` };
           this.dispatchEvent(ev);
+          // A card that shows the new state before the answer has this method.
+          this._onRefused?.();
           // Resolve to an explicit result rather than swallowing the failure as
           // indistinguishable `undefined`. Existing fire-and-forget controls can
           // continue to ignore the promise, while transactional flows (schedule
@@ -410,7 +412,7 @@ export const ActionMixin = (superClass) =>
 
     disconnectedCallback() {
       super.disconnectedCallback?.();
-      if (this.__actionSheet?.open) this.__actionSheet.close();
+      if (this.__actionSheet?.open && !this.__actionSheet.replaced?.(this)) this.__actionSheet.close();
       this.__actionSheet = null;
       this._unsubscribeTemplates();
       clearTimeout(this._haTimer);

@@ -1,8 +1,10 @@
 // The checks. Each one finds a cause of slow cards that Materia had before.
-import { ALLOWED, HOSTS, PREVIEWS, cases } from "./cases.js";
-import { FAULTS } from "./faults.js";
+import { ALLOWED, HOSTS, OPENED, OPTION_CASES, PREVIEWS, cases } from "./cases.js";
+import { TESTS } from "./browser-tests.js";
+import { OTHER_STATES, brokenValues, look, otherValues } from "./patterns.js";
 import { UNUSED, change, connection, newHass, states } from "./home.js";
 
+window.started = true;
 const send = (path, body) => fetch(path, { method: "POST", body });
 
 const CHECKS = {
@@ -21,10 +23,15 @@ const CHECKS = {
   editor: "the visual editor opens without an error, a missing text or a change of the config",
   lists: "the menu of a list in the editor copies, moves and removes a row, and undoes the removal",
   nested: "a change of a card inside another card stays, also when the editor updates at the same time",
-  preview: "the preview scrolls to the card that is open in the editor, and stays there after a change",
+  preview: "the preview scrolls to the card that is open in the editor, and stays there after a change. What the user opens stays open",
   "new-config": "a card that gets a new config looks the same as a new card",
   "grid-size": "the card asks for the same size in the grid before and after its data arrives",
-  faults: "a repaired fault does not occur again",
+  "broken-values": "the card shows no broken value when an entity has no value",
+  refused: "the card shows the real state after a refused action",
+  "options-work": "each option in the editor changes the card, and the card accepts it",
+  "keeps-config": "another choice in the editor and back again loses nothing",
+  fits: "nothing sticks out of the card at a small width",
+  browser: "the unit tests that need a browser pass",
   example: "the card accepts its own picker example",
   errors: "no error during the checks",
 };
@@ -576,13 +583,13 @@ async function checkEditor(name, config) {
 }
 
 /** The content of a card as text, without the numbers that differ for each element. */
-function drawn(node) {
+function drawn(node, nodesOf = (node) => (node.shadowRoot ?? node).childNodes) {
   let text = "";
-  for (const child of (node.shadowRoot ?? node).childNodes) {
+  for (const child of nodesOf(node)) {
     if (child.nodeType === Node.TEXT_NODE) text += child.data.trim();
     if (child.nodeType !== Node.ELEMENT_NODE || child.localName === "style") continue;
-    const names = [...child.attributes].map(({ name, value }) => `${name}=${value.replace(/\s+/g, " ").trim()}`).filter((name) => !/^(id|aria-labelledby|aria-controls|aria-describedby|for|clip-path|mask|fill)=.*\d/.test(name));
-    text += `<${child.localName} ${names.sort().join(" ")}>${drawn(child)}`;
+    const names = [...child.attributes].map(({ name, value }) => `${name}=${value.replace(/\s+/g, " ").trim()}`).map((name) => name.replace(/--mm-auto-size: [\d.]+px;?/, "")).filter((name) => !/^(id|aria-labelledby|aria-controls|aria-describedby|for|clip-path|mask|fill)=.*\d/.test(name));
+    text += `<${child.localName} ${names.sort().join(" ")}>${drawn(child, nodesOf)}`;
   }
   return text;
 }
@@ -593,6 +600,7 @@ async function checkNewConfig(name, config) {
   const first = { ...(await customElements.get(type).getStubConfig?.(newHass(), Object.keys(states), [])), type: config.type };
   const size = (card) => JSON.stringify(card.getGridOptions?.());
   let asked;
+  freeze(true); // the position in a song must not move between the two cards
   const cards = [first, config].map((start) => {
     const card = document.createElement(type);
     card.setConfig(structuredClone(start));
@@ -607,11 +615,199 @@ async function checkNewConfig(name, config) {
   for (const card of cards) await push(card);
   await settle(400);
   report("grid-size", asked !== size(cards[1]) && `${asked} became ${size(cards[1])}`);
-  const [used, fresh] = cards.map(drawn);
+  const [used, fresh] = cards.map(shown);
+  freeze(false);
   let at = 0;
   while (used[at] === fresh[at] && at < used.length) at++;
   report("new-config", used !== fresh && `"${used.slice(at - 60, at + 60)}" and not "${fresh.slice(at - 60, at + 60)}"`);
   for (const card of cards) card.remove();
+}
+
+/** New cards on the page at the same time and in the same place. So one wait is enough for all of them.
+ *  `variants`: [{ config, change }]. A card that does not accept its config gives { error }. */
+async function showAll(variants) {
+  root.style.cssText = "display:grid;align-items:start";
+  const cards = variants.map(({ config, change = (hass) => hass }) => {
+    try {
+      const card = document.createElement(config.type.replace("custom:", ""));
+      card.setConfig(structuredClone(config));
+      card.style.gridArea = "1 / 1";
+      card.hass = change(newHass());
+      return card;
+    } catch (error) {
+      return { error };
+    }
+  });
+  root.append(...cards.filter((card) => !card.error));
+  await settle(80);
+  return cards;
+}
+function clearRoot() {
+  root.replaceChildren();
+  root.style.cssText = "";
+}
+
+/** The cards that a check removed must not leave an animation loop. */
+async function checkLoops(check) {
+  clearRoot();
+  await frame();
+  await frame();
+  frames = 0;
+  for (let i = 0; i < 5; i++) await frame();
+  report("clean-up", frames > 5 && `an animation loop remains after the check "${check}"`);
+}
+async function checkBrokenValues(name, config) {
+  current = name;
+  const variants = [{ config, text: "each entity has a value" }].concat([...entitiesOf(config)].slice(0, 8).flatMap((id) => ["unavailable", "unknown", undefined].map((state) => ({
+    config,
+    text: `${id} ${state ?? "missing"}`,
+    change: (hass) => {
+      const { [id]: old, ...others } = hass.states;
+      return { ...hass, states: state ? { ...others, [id]: { ...old, state, attributes: { friendly_name: old.attributes.friendly_name } } } : others };
+    },
+  }))));
+  const cards = await showAll(variants);
+  const faults = cards.map((card, at) => [variants[at].text, card.error?.message ?? brokenValues(card, elementsIn)]).filter(([, found]) => found);
+  report("broken-values", faults.slice(0, 4).map((fault) => fault.join(": ")).join(" / "));
+  clearRoot();
+}
+
+const firstDifference = (before, after) => {
+  let at = 0;
+  while (before[at] === after[at]) at++;
+  return `"${before.slice(Math.max(0, at - 15), at + 15)}" became "${after.slice(Math.max(0, at - 15), at + 15)}"`;
+};
+/** The widths of a card on a phone: 6, 9 and 12 columns of the grid. A card does not have to fit in less than its smallest number of columns. */
+async function checkFits(name, config) {
+  current = name;
+  const faults = new Set();
+  for (const [columns, width] of [[6, 172], [9, 262], [12, 352]]) {
+    const [card] = await showAll([{ config }]);
+    if (columns < (card.getGridOptions?.().min_columns ?? 0)) {
+      clearRoot();
+      continue;
+    }
+    card.style.width = `${width}px`;
+    await settle(60);
+    const start = root.getBoundingClientRect().left;
+    for (const element of elementsIn(card)) {
+      if (!element.matches("button, [role=button], input, ha-icon, ha-state-icon") || !element.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+      const { left, right, width: size } = element.getBoundingClientRect();
+      if (size && (right > start + width + 1 || left < start - 1) && !scrolls(element, card)) faults.add(`${width} px: ${element.getAttribute("aria-label") || element.className || element.localName} ends at ${Math.round(right - start)}`);
+    }
+    clearRoot();
+  }
+  report("fits", [...faults].slice(0, 4).join(", "));
+}
+/** Whether the user can scroll to this element, sideways. */
+function scrolls(element, card) {
+  for (let node = element; node && node !== card; node = node.assignedSlot ?? node.parentElement ?? node.getRootNode().host) if (/auto|scroll/.test(getComputedStyle(node).overflowX)) return true;
+  return false;
+}
+
+/** Runs each action of the card. Home Assistant refuses them all. */
+async function checkRefused(name, config) {
+  current = name;
+  const targets = (card) => [...elementsIn(card)].filter((element) => element.checkVisibility() && element.matches("button, [role=button], [role=switch], [role=option], [role=radio], [role=slider], .interactive"));
+  const words = (card) => [...visibleTexts(card)].sort().join("|") + targets(card).map((element) => ["aria-pressed", "aria-checked", "aria-valuenow"].map((attribute) => element.getAttribute(attribute))).join();
+  const [sample] = await showAll([{ config }]);
+  const count = Math.min(12, targets(sample).length);
+  clearRoot();
+  const refused = Array(count).fill(0);
+  const cards = await showAll(refused.map((_, at) => ({ config, change: (hass) => ({ ...hass, callService: async () => { refused[at]++; throw new Error("refused"); } }) })));
+  freeze(true);
+  const before = cards.map(words);
+  const names = cards.map((card, at) => {
+    const target = targets(card)[at];
+    if (!target) return "";
+    target.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
+    const key = target.matches("[role=slider]") ? "ArrowRight" : "Enter";
+    if (!refused[at]) for (const type of ["keydown", "keyup"]) target.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, composed: true }));
+    return target.getAttribute("aria-label") || target.innerText.trim() || target.className;
+  });
+  if (count) await settle(600);
+  const faults = names.map((name, at) => refused[at] && words(cards[at]) !== before[at] && `${name}: ${firstDifference(before[at], words(cards[at]))}`).filter(Boolean);
+  freeze(false);
+  report("refused", [...new Set(faults)].slice(0, 4).join(", "));
+  clearRoot();
+}
+
+/** Each field of an editor, with for each case if it changed the card. */
+const fields = {};
+/** Changes each field of the editor, one at a time, and looks at the card. */
+async function checkOptions(name, config) {
+  const type = customElements.get(config.type.replace("custom:", ""));
+  if (!type.getConfigElement) return;
+  current = name;
+  const editor = await type.getConfigElement();
+  let saved = config;
+  editor.addEventListener("config-changed", (event) => editor.setConfig((saved = event.detail.config)));
+  const reset = async () => {
+    editor.setConfig((saved = structuredClone(config)));
+    await microtasks();
+  };
+  editor.hass = newHass();
+  await reset();
+  root.append(editor);
+  await settle(20);
+  const lost = [];
+  const variants = [{ config }];
+  /** Tries the other values of a field. `set` gives it one. */
+  const attempt = async (field, value, others, set, isChoice) => {
+    for (const other of others) {
+      await reset();
+      set(other);
+      await microtasks();
+      variants.push({ config: saved, field, other });
+      if (!isChoice) continue;
+      set(value);
+      await microtasks();
+      const gone = Object.keys(config).filter((key) => JSON.stringify(saved[key]) !== JSON.stringify(config[key]));
+      if (gone.length) lost.push(`${field} ${JSON.stringify(other)}: ${gone.join(" + ")}`);
+    }
+    await reset();
+  };
+  const { top = [], sections = [] } = editor._sectionsMemo ?? {};
+  for (const field of [...top, ...sections.flatMap((section) => section.fields)].flatMap((field) => field.pair ?? [field])) {
+    if (!field.selector) continue;
+    const value = editor._formData()[field.name];
+    await attempt(field.name, value, otherValues(field, value), (next) => editor._fieldChanged(field.name, { stopPropagation() {}, detail: { value: next } }), !!field.selector.select);
+  }
+  const choices = () => [...elementsIn(editor)].filter((element) => element.localName === "materia-choice-field" && !element.multiple);
+  for (const [at, { label, options = [], value }] of choices().entries()) {
+    if (value === undefined) continue;
+    const others = options.map((option) => option.value).filter((other) => other !== value);
+    await attempt(label || `choice ${at + 1}`, value, others, (next) => {
+      const now = label ? choices().find((element) => element.label === label) : choices()[at];
+      now?.dispatchEvent(new CustomEvent("value-changed", { detail: { value: next }, bubbles: true, composed: true }));
+    }, true);
+  }
+  editor.remove();
+  freeze(true);
+  const works = {};
+  const errors = [];
+  const domain = config.entity?.split(".")[0];
+  for (const state of [undefined, ...(OTHER_STATES[domain] ?? [])]) {
+    const change = (hass) => (state ? { ...hass, states: { ...hass.states, [config.entity]: { ...hass.states[config.entity], state } } } : hass);
+    // A field that already changed the card needs no other state.
+    const left = variants.slice(1).filter(({ field }) => !works[field]);
+    for (let at = 0; at < left.length; at += 40) {
+      const group = left.slice(at, at + 40);
+      // The first config is in each group, to compare with a card that got the same wait.
+      const [sample, ...cards] = await showAll([variants[0], ...group].map((variant) => ({ ...variant, change })));
+      const first = look(sample, elementsIn);
+      group.forEach(({ field, other }, index) => {
+        const card = cards[index];
+        if (card.error && !state) errors.push(`${field} ${JSON.stringify(other)}: ${card.error.message}`);
+        works[field] ||= !!card.error || look(card, elementsIn) !== first;
+      });
+      clearRoot();
+    }
+  }
+  freeze(false);
+  for (const field in works) (fields[`${config.type.replace("custom:", "")}: ${field}`] ??= []).push(works[field]);
+  report("options-work", errors.join(" / "));
+  report("keeps-config", lost.join(" / "));
 }
 
 /** The preview must show the open card, also after a change. The test builds the dialog of
@@ -678,6 +874,53 @@ async function checkPreview(name, { config: shared, open }) {
   dialog.remove();
 }
 
+/** Also what is inside ha-card. Without the paths, because a wave moves all the time. */
+const shown = (card) => drawn(card, (node) => [...(node.shadowRoot?.childNodes ?? []), ...node.childNodes].filter((child) => child.localName !== "path"));
+
+/** What the user opens in the preview must stay open. Home Assistant makes a new element after each change. */
+async function checkOpened(name, { config, tap: [selector, at = 0], more }) {
+  current = name;
+  const dialog = () => {
+    const around = document.createElement("div");
+    root.append(around);
+    const build = async (config) => {
+      const card = document.createElement(config.type.replace("custom:", ""));
+      card.preview = true;
+      card.setConfig(structuredClone(config));
+      card.hass = newHass();
+      around.replaceChildren(card);
+      await settle(400);
+      return card;
+    };
+    return { build, around };
+  };
+  const tap = async (card) => {
+    [...elementsIn(card)].filter((element) => element.matches(selector))[at].click();
+    await settle(500);
+    return shown(card);
+  };
+  sessionStorage.clear();
+  const faults = [];
+  const { build, around } = dialog();
+  const card = await build(config);
+  const closed = shown(card);
+  const opened = await tap(card);
+  if (opened === closed) faults.push("the tap opens nothing");
+  sessionStorage.clear(); // tabs also keep their choice there
+  for (let i = 0; i < 2; i++) if (shown(await build(config)) !== opened) faults.push("closes what the user opened");
+  const other = dialog();
+  if (shown(await other.build(config)) !== closed) faults.push("also opens in another dialog");
+  if (more) {
+    const grown = shown(await other.build(more));
+    const third = dialog();
+    if (grown !== (await tap(await third.build(more)))) faults.push("stays closed when the editor adds a card");
+    third.around.remove();
+  }
+  report("preview", [...new Set(faults)].join(", "));
+  around.remove();
+  other.around.remove();
+}
+
 // --- All cards ---
 
 const query = new URLSearchParams(location.search);
@@ -704,11 +947,27 @@ for (const [index, [name, config]] of chosen.entries()) {
     await checkEditor(name, config);
     await checkNested(name, config);
     await checkNewConfig(name, config);
+    await checkBrokenValues(name, config);
+    await checkLoops("broken-values");
+    await checkFits(name, config);
+    await checkRefused(name, config);
+    await checkLoops("refused");
+    await checkOptions(name, config);
+    await checkLoops("options-work");
   } catch (error) {
     current = name;
     report("errors", error.stack);
   }
   root.replaceChildren();
+}
+for (const [index, [name, config]] of Object.entries(OPTION_CASES).filter(([name]) => name.includes(filter)).entries()) {
+  if (index % parts !== part) continue;
+  try {
+    await checkOptions(name, config);
+  } catch (error) {
+    report("errors", error.stack);
+  }
+  clearRoot();
 }
 for (const [index, [name, preview]] of Object.entries(PREVIEWS).filter(([name]) => name.includes(filter)).entries()) {
   if (index % parts !== part) continue;
@@ -718,9 +977,17 @@ for (const [index, [name, preview]] of Object.entries(PREVIEWS).filter(([name]) 
     report("preview", error.stack);
   }
 }
+for (const [index, [name, opened]] of Object.entries(OPENED).filter(([name]) => name.includes(filter)).entries()) {
+  if (index % parts !== part) continue;
+  try {
+    await checkOpened(name, opened);
+  } catch (error) {
+    report("preview", error.stack);
+  }
+}
 
-/** Runs the script of a repaired fault. See faults.js. */
-async function checkFault(name, run) {
+/** Runs one test of browser-tests.js. */
+async function runTest(name, run) {
   current = name;
   const before = { ...states };
   const calls = [];
@@ -763,20 +1030,21 @@ async function checkFault(name, run) {
       return page;
     },
   });
-  report("faults", fault);
+  report("browser", fault);
   for (const id of Object.keys(states)) delete states[id];
   Object.assign(states, before);
   root.replaceChildren();
 }
-for (const [index, [name, run]] of Object.entries(FAULTS).filter(([name]) => name.includes(filter)).entries()) {
+for (const [index, [name, run]] of Object.entries(TESTS).filter(([name]) => name.includes(filter)).entries()) {
   if (index % parts !== part) continue;
   try {
-    await checkFault(name, run);
+    await runTest(name, run);
   } catch (error) {
-    report("faults", error.stack);
+    report("browser", error.stack);
   }
 }
 await send("/result", JSON.stringify({
   problems,
+  fields,
   checks: Object.fromEntries(Object.entries(CHECKS).map(([check, text]) => [check, { text, cards: tested[check].size }])),
 }));

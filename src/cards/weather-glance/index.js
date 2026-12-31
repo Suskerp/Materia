@@ -7,6 +7,7 @@ import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
 import { clockOptions } from "../../utils/locale.js";
+import { sensorWithValue } from "../../utils/sensor-state.js";
 import { DEFAULT_PRIORITY, VALUE_ICONS } from "./defaults.js";
 
 function compass(deg, hass) {
@@ -210,8 +211,8 @@ class MateriaWeatherGlance extends ActionMixin(LitElement) {
         const list = entry.entities || this.config.pollen_entities || [];
         let worst = null;
         for (const eid of list) {
-          const st = this.hass.states[eid];
-          if (!st || this._isUnavailable(st)) continue;
+          const st = sensorWithValue(this.hass, eid);
+          if (!st) continue;
           const v = LEVELS[String(st.state).toLowerCase()] ?? this._num(st.state) ?? 0;
           if (!worst || v > worst.v) {
             const fn = st.attributes.friendly_name || eid;
@@ -239,8 +240,8 @@ class MateriaWeatherGlance extends ActionMixin(LitElement) {
       }
       case "aqi": {
         const eid = entry.entity ?? this.config.aqi_entity;
-        const st = eid ? this.hass.states[eid] : null;
-        if (!st || this._isUnavailable(st)) return null;
+        const st = sensorWithValue(this.hass, eid);
+        if (!st) return null;
         const n = this._num(st.state);
         if (n == null) return null;
         text = `AQI ${n}`;
@@ -248,8 +249,8 @@ class MateriaWeatherGlance extends ActionMixin(LitElement) {
         break;
       }
       case "sensor": {
-        const st = entry.entity ? this.hass.states[entry.entity] : null;
-        if (!st || this._isUnavailable(st)) return null;
+        const st = sensorWithValue(this.hass, entry.entity);
+        if (!st) return null;
         const unit = entry.unit ?? st.attributes.unit_of_measurement ?? "";
         text = `${entry.label ? `${entry.label} ` : ""}${st.state}${unit ? ` ${unit}` : ""}`;
         break;
@@ -291,11 +292,7 @@ class MateriaWeatherGlance extends ActionMixin(LitElement) {
     const unavailable = this._isUnavailable(stateObj);
     const condition = stateObj?.state ?? "";
 
-    let temp = stateObj?.attributes?.temperature;
-    if (this.config.temperature_entity) {
-      const t = this.hass.states[this.config.temperature_entity];
-      if (t && !this._isUnavailable(t)) temp = t.state;
-    }
+    const temp = sensorWithValue(this.hass, this.config.temperature_entity)?.state ?? stateObj?.attributes?.temperature;
     const tempNum = this._num(temp);
 
     // A weather warning (alerts_entity) leads line 2 as a coloured pill: an

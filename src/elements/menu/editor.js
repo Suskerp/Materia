@@ -1,6 +1,7 @@
 import { html } from "lit";
 import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
 import { choiceField } from "../../utils/choice-field.js";
+import { stateSelector } from "../../utils/editor-helpers.js";
 import { itemListField } from "../../utils/item-list.js";
 import { t } from "../../utils/i18n.js";
 import { menuItemsField } from "../../utils/media-editors.js";
@@ -17,15 +18,16 @@ class MateriaMenuEditor extends SmartEditorBase {
 
   _formData() {
     const c = this._config ?? {};
-    return this._isList ? { variant: "default", ...c, mode: "list" } : { position: "auto", menu_variant: "surface", ...c, mode: "select" };
+    // "error" is a short name for the error color of the theme.
+    return this._isList ? { variant: "default", ...c, ...(c.color === "error" && { color: "var(--md-sys-color-error)" }), mode: "list" } : { position: "auto", menu_variant: "surface", ...c, mode: "select" };
   }
 
-  /** The two kinds share their other options. "select" is the default and is not in the config. */
+  /** The two kinds share their other options. */
   _setMode(mode) {
     const { mode: _mode, items, ...rest } = this._config;
     // The rows return when the user changes the kind back.
     if (items) this._items = items;
-    this._commit(mode === "list" ? { ...rest, mode, items: this._items ?? (rest.entity ? [rest.entity] : []) } : rest);
+    this._commit(mode === "list" ? { ...rest, mode, items: this._items ?? (rest.entity ? [rest.entity] : []) } : { ...rest, mode });
   }
 
   _choice(name, label, options, more) {
@@ -48,13 +50,16 @@ class MateriaMenuEditor extends SmartEditorBase {
 
   get _listSections() {
     return [
-      { title: "e_content", fields: [this._modeField, { name: "icon", selector: { icon: {} } }] },
+      { title: "e_content", fields: [
+        this._modeField,
+        // Without rows, the menu switches this entity.
+        ...(this._config.items?.length ? [] : [{ name: "entity", selector: { entity: {} } }]),
+        { name: "icon", selector: { icon: {} } },
+      ] },
       {
         title: "e_appearance",
         fields: [
-          { name: "color", label: "ed_mn_icon_color", selector: { select: { mode: "dropdown", custom_value: true, options: [
-            { value: "error", label: "ed_menu_color_error" },
-          ] } } },
+          { name: "color", label: "ed_mn_icon_color", template: true, color: true, selector: text },
           this._choice("variant", "f_size", [["default", "ed_mn_48"], ["kiosk", "ed_mn_44"]]),
         ],
       },
@@ -115,7 +120,7 @@ class MateriaMenuEditor extends SmartEditorBase {
   get _optionSchema() {
     return [
       { name: "label", label: "e_text", selector: text },
-      { name: "value", required: true, selector: text },
+      { name: "value", required: true, selector: stateSelector(this._config.entity) },
       { name: "secondary", label: "e_second_text_templa", selector: { template: {} } },
       { name: "icon", selector: { icon: {} } },
     ];

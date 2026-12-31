@@ -94,7 +94,7 @@ export const styles = [
       flex: none;
     }
 
-    .icon-cell ha-icon {
+    .icon-cell :is(ha-icon, ha-state-icon) {
       --mdc-icon-size: 22px;
       width: 22px;
       height: 22px;
@@ -194,7 +194,7 @@ export const styles = [
       max-width: none;
     }
 
-    .badge.action:not(.has-state) .icon-cell ha-icon {
+    .badge.action:not(.has-state) .icon-cell :is(ha-icon, ha-state-icon) {
       --mdc-icon-size: 24px;
       width: 24px;
       height: 24px;

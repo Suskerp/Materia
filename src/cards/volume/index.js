@@ -26,6 +26,7 @@ import {
 import {
   volumeStyle,
   polar,
+  DIAL_ARC,
   DIAL_TICKS,
   DIAL_KNURL,
   clampVolume,
@@ -140,6 +141,12 @@ class MateriaVolume extends ActionMixin(LitElement) {
         volume_level: +(v / this._max).toFixed(4),
       });
     }
+  }
+
+  /** Home Assistant refused the volume: show the real one again. */
+  _onRefused() {
+    this._local = null;
+    this._renderDial();
   }
 
   _toggleMute() {
@@ -378,8 +385,8 @@ class MateriaVolume extends ActionMixin(LitElement) {
       $(".actual").style.strokeDasharray = `${reportedArc(volumeSteps(s, this._attrs), limit, off)} ${MAX_STEPS + 1}`;
       return;
     }
-    $(".trk").setAttribute("d", dialArc(0, this._dial(limit)));
-    $(".lvl").setAttribute("d", off ? "" : dialArc(0, Math.max(this._dial(v), 0.01)));
+    $(".trk").setAttribute("d", dialArc(0, this._dial(limit), DIAL_ARC));
+    $(".lvl").setAttribute("d", off ? "" : dialArc(0, Math.max(this._dial(v), 0.01), DIAL_ARC));
     const [cx, cy] = polar(74, START + (SWEEP * v) / this._max);
     const dot = $(".dot");
     dot.setAttribute("cx", cx.toFixed(2));
@@ -504,7 +511,6 @@ class MateriaVolume extends ActionMixin(LitElement) {
         <button class="round ${muted ? "on" : ""}" aria-label=${t("media_mute", this.hass)} aria-pressed=${muted ? "true" : "false"} @click=${this._toggleMute}>
           <ha-icon icon=${muted ? "mdi:volume-off" : "mdi:volume-high"}></ha-icon>
         </button>
-        <div class="info"></div>
         <div class="pm">
           <button aria-label=${t("media_volume_down", this.hass)} @click=${() => this._setVolume(this._volValue() - 1, true)}>
             <ha-icon icon="mdi:minus"></ha-icon>

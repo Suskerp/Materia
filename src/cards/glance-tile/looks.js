@@ -57,11 +57,31 @@ export function automaticRange(variant, stateObj, unit = stateObj?.attributes?.u
 
 /** The option with the text below the value. Null: this look has no such text. */
 export function textOption(variant, config) {
-  if (["scale", "zones", "detail", "forecast"].includes(variant)) return null;
+  if (["scale", "zones", "detail", "forecast", "vacuum"].includes(variant)) return null;
   if (variant === "progress_summary") return "caption";
   if (["fill", "bar", "ladder", "ring", "power"].includes(variant)) return config?.label ? "label" : "caption";
   if (["spark", "sparkline", "weekbars", "events"].includes(variant)) return !config?.caption && config?.label ? "label" : "caption";
   return "label";
+}
+
+/** True when the look draws something in the color `accent`. */
+export function usesAccent(variant, stateObj) {
+  if (variant === "percent") return !["battery", "humidity", "moisture"].includes(stateObj?.attributes?.device_class);
+  return !["battery", "temperature", "plain", "scale"].includes(variant);
+}
+
+/** The looks that show a number or a unit only in the texts of the user. */
+const ONLY_IN_TEXT = {
+  events: { texts: ["caption"], precision: ["value", "min", "max", "summary_delta", "summary_delta_signed", "summary_delta_pct"] },
+  progress_summary: { texts: ["headline", "caption", "footer"], precision: ["value", "min", "max"] },
+};
+
+/** True when the look uses `precision` or `unit`. */
+export function usesNumberOption(option, config) {
+  const look = ONLY_IN_TEXT[config?.variant];
+  if (!look) return true;
+  const names = option === "unit" ? ["unit"] : look.precision;
+  return look.texts.some((text) => names.some((name) => String(config[text] ?? "").includes(`{${name}}`)));
 }
 
 /* ---- the small pictures ---- */

@@ -43,6 +43,15 @@ export const styles = [
       box-sizing: border-box;
     }
 
+    .note {
+      padding: 16px;
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 600;
+      opacity: 0.7;
+      text-align: center;
+    }
+
     button {
       /* Content-sized, then grows to share leftover width — and never shrinks.
          A zero flex-basis divided the row equally regardless of label length,
@@ -217,7 +226,7 @@ export const styles = [
        explicitly clears buttonSizeChange; selection is expressed by shape
        and colour, both using the fast spatial/effects motion tokens above. */
 
-    .button-surface ha-icon {
+    .button-surface :is(ha-icon, ha-state-icon) {
       --mdc-icon-size: 18px;
       flex-shrink: 0;
     }

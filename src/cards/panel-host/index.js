@@ -43,8 +43,15 @@ class MateriaPanelHost extends PanelHostMixin(LitElement) {
       .cards[hidden] {
         display: none !important;
       }
+      /* The panel scrolls below its title. In a very low host there is no space
+         for that, and the panel scrolls together with its title. */
       .inline {
-        overflow: hidden;
+        overflow: auto;
+        overscroll-behavior: contain;
+      }
+      .inline .m-panel-body {
+        min-height: 96px;
+        overscroll-behavior: auto;
       }
     `,
   ];
@@ -87,7 +94,7 @@ class MateriaPanelHost extends PanelHostMixin(LitElement) {
     });
   }
 
-  _edited = new EditedCard(this, () => [...(this._cards ?? []).map((el, i) => [el, ["cards", i]]), ...this._editedPanel()]);
+  _edited = new EditedCard(this, () => [...(this._cards ?? []).map((el, i) => [el, ["cards", i]]), ...this._editedPanel()], "_openedPanel", "_inlineH");
 
   _panelRegistry() {
     return this.config?.panels ?? {};

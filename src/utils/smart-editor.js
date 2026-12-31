@@ -1,12 +1,13 @@
-import { LitElement, html, css } from "lit";
+import { LitElement, html, css, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { arrangeSections } from "./editor-sections.js";
 import { effectiveEditorValue, isImplicitDefaultEvent } from "./editor-defaults.js";
 import { computeLabel } from "./editor-helpers.js";
-import { localize, resolveLanguage, t } from "./i18n.js";
+import { localize, resolveLanguage, t, tr } from "./i18n.js";
 import "./i18n-editor.js";
 import { offersPanel } from "./action-model.js";
 import "./action-editor.js";
+import "./choice-field.js";
 import { editorPages } from "./item-list.js";
 import { COLOR_GROUPS, findColor, withColor } from "./palette.js";
 
@@ -18,6 +19,7 @@ export function isTemplate(val) {
 /** Stable selector object for template-mode fields (avoids re-render churn). */
 const TEMPLATE_SELECTOR = { template: {} };
 const CUSTOM_COLOR = { text: {} };
+const OBJECT = { object: {} };
 
 /* ------------------------------------------------------------------ */
 /*  Material You color picker                                          */
@@ -54,6 +56,7 @@ export class MateriaColorPicker extends LitElement {
       gap: 10px;
       width: 100%;
       box-sizing: border-box;
+      min-height: 48px;
       padding: 11px 12px;
       border: none;
       border-bottom: 1px solid var(--mdc-text-field-idle-line-color, rgba(0, 0, 0, 0.42));
@@ -97,6 +100,7 @@ export class MateriaColorPicker extends LitElement {
       gap: 12px;
       width: 100%;
       box-sizing: border-box;
+      min-height: 48px;
       padding: 9px 12px;
       border: none;
       background: none;
@@ -108,6 +112,8 @@ export class MateriaColorPicker extends LitElement {
     }
     .opt:hover { background: var(--secondary-background-color, rgba(0, 0, 0, 0.06)); }
     .opt.sel { background: rgba(var(--rgb-primary-color, 98, 0, 238), 0.14); font-weight: 600; }
+    .trigger:focus-visible,
+    .opt:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
     .opt-label { flex: 1; min-width: 0; }
 
     .swatch {
@@ -174,38 +180,48 @@ export class MateriaColorPicker extends LitElement {
     const current = findColor(this.value);
     const check = html`<ha-icon class="check" icon="mdi:check"></ha-icon>`;
     return html`
-      ${this.label ? html`<div class="label">${this.label}</div>` : ""}
-      <button type="button" class="trigger ${this._open ? "open" : ""}" @click=${this._toggle}>
+      ${this.label ? html`<div class="label" id="label">${this.label}</div>` : ""}
+      <button
+        type="button"
+        class="trigger ${this._open ? "open" : ""}"
+        aria-haspopup="listbox"
+        aria-expanded=${this._open ? "true" : "false"}
+        aria-labelledby="label value"
+        @click=${this._toggle}
+        @keydown=${this._keys}
+      >
         ${current
           ? this._swatch(current)
           : html`<span class="swatch ${this.value ? "" : "none"}" style=${this.value ? `background:${this.value}` : ""}></span>`}
-        <span class="value">${this._currentLabel}</span>
+        <span class="value" id="value">${this._currentLabel}</span>
         <ha-icon class="chev" icon=${this._open ? "mdi:menu-up" : "mdi:menu-down"}></ha-icon>
       </button>
 
       ${this._open
         ? html`
-            <div class="panel">
-              <button type="button" class="opt ${!this.value ? "sel" : ""}" @click=${() => this._pick("")}>
+            <div class="panel" role="listbox" aria-label=${this.label || nothing} @keydown=${this._keys}>
+              <button type="button" role="option" tabindex="-1" aria-selected=${!this.value} class="opt ${!this.value ? "sel" : ""}" @click=${() => this._pick("")}>
                 <span class="swatch none"></span>
                 <span class="opt-label">${t("e_default_auto", this.hass)}</span>
                 ${!this.value ? check : ""}
               </button>
               ${this._groups.map(
                 (g) => html`
-                  <div class="grp">${t(g.title, this.hass)}</div>
-                  ${g.options.map(
-                    (o) => html`
-                      <button type="button" class="opt ${current === o ? "sel" : ""}" @click=${() => this._pick(o.value)}>
-                        ${this._swatch(o)}
-                        <span class="opt-label">${t(o.label, this.hass)}</span>
-                        ${current === o ? check : ""}
-                      </button>
-                    `
-                  )}
+                  <div role="group" aria-label=${t(g.title, this.hass)}>
+                    <div class="grp" aria-hidden="true">${t(g.title, this.hass)}</div>
+                    ${g.options.map(
+                      (o) => html`
+                        <button type="button" role="option" tabindex="-1" aria-selected=${current === o} class="opt ${current === o ? "sel" : ""}" @click=${() => this._pick(o.value)}>
+                          ${this._swatch(o)}
+                          <span class="opt-label">${t(o.label, this.hass)}</span>
+                          ${current === o ? check : ""}
+                        </button>
+                      `
+                    )}
+                  </div>
                 `
               )}
-              <button type="button" class="opt ${this._isCustom ? "sel" : ""}" @click=${this._chooseCustom}>
+              <button type="button" role="option" tabindex="-1" aria-selected=${this._isCustom} class="opt ${this._isCustom ? "sel" : ""}" @click=${this._chooseCustom}>
                 <ha-icon class="cust-ic" icon="mdi:eyedropper-variant"></ha-icon>
                 <span class="opt-label">${t("e_custom_more", this.hass)}</span>
                 ${this._isCustom ? check : ""}
@@ -241,9 +257,42 @@ export class MateriaColorPicker extends LitElement {
         }
       };
       document.addEventListener("click", this._outside, true);
+      this._focusChosen();
     } else {
       this._removeOutside();
     }
+  }
+
+  async _focusChosen() {
+    await this.updateComplete;
+    this.renderRoot.querySelector(".opt.sel")?.focus();
+  }
+
+  /** The list is one tab stop: the arrow keys go from color to color. */
+  _keys(e) {
+    if (!this._open) return;
+    const options = [...this.renderRoot.querySelectorAll(".opt")];
+    const at = options.indexOf(this.renderRoot.activeElement);
+    const next = { ArrowDown: at + 1, ArrowUp: at < 0 ? -1 : at - 1, Home: 0, End: -1 }[e.key];
+    if (e.key === "Escape") {
+      // Escape closes the list only, not the dialog around it.
+      e.stopPropagation();
+      e.preventDefault();
+      this._close();
+    } else if (e.key === "Tab") {
+      // Tab then continues from the button.
+      this._close();
+    } else if (next !== undefined) {
+      e.preventDefault();
+      options.at(next % options.length).focus();
+    }
+  }
+
+  /** Closes the list and goes back to the button. */
+  _close() {
+    this._open = false;
+    this._removeOutside();
+    this.renderRoot.querySelector(".trigger")?.focus();
   }
 
   _removeOutside() {
@@ -254,16 +303,16 @@ export class MateriaColorPicker extends LitElement {
   }
 
   _pick(value) {
-    this._open = false;
     this._customOpen = false;
-    this._removeOutside();
+    this._close();
     this._emit(value);
   }
 
-  _chooseCustom() {
-    this._open = false;
+  async _chooseCustom() {
     this._customOpen = true;
-    this._removeOutside();
+    this._close();
+    await this.updateComplete;
+    this.renderRoot.querySelector(".custom")?.focus();
   }
 
   _onCustomInput(ev) {
@@ -353,7 +402,7 @@ class MateriaConditionsField extends LitElement {
       return html`
         <ha-selector
           .hass=${this.hass}
-          .selector=${{ object: {} }}
+          .selector=${OBJECT}
           .value=${this.value}
           .label=${this.label}
           .helper=${this.helper}
@@ -386,7 +435,7 @@ class MateriaConditionsField extends LitElement {
 }
 customElements.define("materia-conditions-field", MateriaConditionsField);
 
-/** The standard "Disabled when" field — spread into any editor's section.
+/** The standard "Does nothing while" field, for a section of an editor.
  *  NB: the key is disabled_when — `disabled` belongs to hui-card, which
  *  hides any card carrying it truthy (see utils/conditions.js). */
 export const DISABLED_FIELD = {
@@ -411,6 +460,7 @@ export const DISABLED_TEMPLATE_FIELD = { ...DISABLED_FIELD, template: true };
 /*      template?: true,     // adds a </> toggle → {{ template }}      */
 /*      render?: (value, data) => template  // a custom control        */
 /*      color?: true,        // friendly mode uses materia-color-picker */
+/*      choices?: [[value, label]],  // all options visible, no selector */
 /*      sub?: true,          // belongs to the field above it          */
 /*      context? }                                                     */
 /*                                                                     */
@@ -677,6 +727,16 @@ export class SmartEditorBase extends LitElement {
           .ink=${field.name.endsWith("_on")}
         ></materia-color-picker>
       `;
+    } else if (field.choices) {
+      control = html`
+        <materia-choice-field
+          class="field-control"
+          .label=${label}
+          .options=${field.choices.map(([option, text]) => ({ value: option, label: tr(text, this.hass) }))}
+          .value=${value}
+          wrap
+        ></materia-choice-field>
+      `;
     } else if (offersPanel(field)) {
       control = html`
         <materia-action-field
@@ -684,6 +744,7 @@ export class SmartEditorBase extends LitElement {
           .hass=${this.hass}
           .lovelace=${this.lovelace}
           .selector=${field.selector}
+          .label=${label}
           .value=${value}
         ></materia-action-field>
       `;
@@ -705,7 +766,7 @@ export class SmartEditorBase extends LitElement {
     }
 
     return html`
-      ${field.selector?.ui_action ? html`<div class="field-caption">${label}</div>` : ""}
+      ${field.selector?.ui_action && !offersPanel(field) ? html`<div class="field-caption">${label}</div>` : ""}
       <div class="field ${field.sub ? "sub" : ""}" @value-changed=${(e) => this._fieldChanged(field.name, e)}>
         ${control}
         ${templatable

@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.24 — 2026-12-31
+## 0.104.0-beta.25 — 2026-12-31
 
 ### Breaking changes
 
@@ -34,6 +34,59 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Changed in beta 25
+
+Editors:
+
+- The labels are clearer, without "(optional)". Each thing has one name, in English and in Dutch.
+- You choose a state from a list of the states of the entity.
+- Times are in seconds. The distance of a slide is in percent.
+- A default value that you choose stays in the config.
+- The color picker works with the keyboard and has a name for screen readers.
+- `materia-glance-tile`: the editor shows only the fields that the look uses.
+- `materia-weather-metric`: another metric removes `unit`, `min` and `max`.
+- What you open in the preview stays open after a change. A room or an expander opens when you add, duplicate or remove a card in it.
+
+Cards:
+
+- `materia-button`, `materia-split-button`, `materia-button-group` and `materia-badge`: with only an entity, they show the icon of the entity.
+- `materia-button-group`: a group without buttons shows what to do. An option of a select or a water heater selects its value.
+- `materia-hero`: a state that is a number shows once, with the decimals of Home Assistant.
+- `materia-glance-tile`: a tap on an extra value of the look `forecast` opens the entity of that value.
+- `materia-attention`: a rule with an entity and without conditions shows while that entity is on.
+- `materia-media`: a tap works on the whole player, except on its buttons.
+- `materia-climate`, `materia-weekly-scheduler` and `materia-art-scope` ask for the width that they need.
+
+### Fixed in beta 25
+
+Actions:
+
+- A row, tile, alert or rule with its own entity used the entity of the card for "Toggle" and "More info". For example, an alert of `materia-vacuum-hero` could start the vacuum.
+- After a refused action, many cards showed the new state for some seconds. They now show the real state at once.
+- A pop-up that opened from another pop-up closed by itself. In `materia-panel-host` with `mode: sheet`, a button in a panel did not open another panel.
+
+Editors:
+
+- `materia-tabs`, `materia-cards` and `materia-chips`: a change of an item that is only a text broke that item.
+- `materia-menu`: the editor lost `state_colors` in the form of a map.
+- `materia-schedule`, `materia-attention` and `materia-badge`: another choice removed options, and the first choice did not bring them back.
+- `materia-tile-grid`: you could not remove the last tile.
+- `materia-tabs`: "Does nothing while" of a button in the tab bar had no effect.
+
+Cards:
+
+- `materia-tabs`: two tabs without a text, or with the same text, were both open. After you renamed or removed the first tab to show, no tab was open.
+- `materia-volume`: the look "arc" did not show its arc. In a narrow card, the buttons did not fit.
+- `materia-panel-host`: a high panel hid its last card. It now scrolls.
+- `materia-art-scope`: a media card without an entity did not work in `materia-tabs` and `materia-switcher`.
+- `materia-media-progress`: a tap moved the position of a live stream, or of a player that cannot do this.
+- `materia-weather-metric`: the card ignored the unit of your own sensor. The scale of the pressure was wrong for most units.
+- Weather cards: a sensor without a value showed "unavailable". They now show the value of the weather entity.
+- `materia-bar-select`: the card did not find the options of `fan_mode` and `preset_mode`.
+- `materia-button` and `materia-split-button`: a screen reader did not read `aria_label` when there was a label.
+- A `size` with a decimal gave a wrong size.
+- An animation could continue after its card was removed.
 
 ### Changed in beta 24
 

@@ -1,3 +1,4 @@
+import { playerField } from "../../utils/player-field.js";
 import { html } from "lit";
 import { ref } from "lit/directives/ref.js";
 import "../button/editor.js";
@@ -6,6 +7,7 @@ import { groupSize, nameField, option } from "../button/fields.js";
 import { SmartEditorBase, DISABLED_FIELD, isTemplate } from "../../utils/smart-editor.js";
 import { choiceField } from "../../utils/choice-field.js";
 import { toneField } from "../../utils/tone-field.js";
+import { stateSelector } from "../../utils/editor-helpers.js";
 import { itemListField } from "../../utils/item-list.js";
 import { t } from "../../utils/i18n.js";
 import { colorInUse, isMediaGroup, toGroup, toKind, withPreset } from "./convert.js";
@@ -178,11 +180,14 @@ export class MateriaButtonGroupEditor extends SmartEditorBase {
     this._commit(withPreset(this._config, preset, this._ownColors));
   }
 
-  get _optionSchema() {
+  _optionSchema(option) {
+    const { entity, attribute, multi_select: several } = this._config;
+    // With more than one choice, the state is a list of values.
+    const value = option?.entity ? stateSelector(option.entity) : several ? text : stateSelector(entity, { attribute });
     return [
       { name: "label", label: "ed_btn_text", selector: text },
       { name: "icon", selector: { icon: {} } },
-      { name: "value", label: "ed_btn_active_value", selector: text },
+      { name: "value", label: "ed_btn_active_value", selector: value },
       { name: "entity", label: "ed_bg_own_entity", helper: "ed_bg_own_entity_help", selector: { entity: {} } },
       { name: "tap_action", label: "ed_btn_tap", selector: { ui_action: {} } },
       { name: "active", label: "ed_bg_active_template", selector: { template: {} } },
@@ -193,7 +198,7 @@ export class MateriaButtonGroupEditor extends SmartEditorBase {
 
   _optionList(options) {
     return html`${itemListField(this, "options", options, {
-      schema: this._optionSchema,
+      schema: (option) => this._optionSchema(option),
       itemLabel: (opt, i) => [opt.label, opt.aria_label, opt.value].find(readable) || t("e_option_n", this.hass, { n: i + 1 }),
       itemText: (opt) => opt.entity || (opt.label ? opt.value : ""),
       newItem: () => ({}),
@@ -209,7 +214,7 @@ export class MateriaButtonGroupEditor extends SmartEditorBase {
   /* ---- media groups in an existing config ---- */
 
   get _mediaSections() {
-    const entity = { name: "entity", label: "ed_power_player", helper: "e_player_help", selector: { entity: { domain: "media_player" } } };
+    const entity = playerField(this);
     if (this._group === "transport") {
       return [
         { title: "e_content", fields: [entity] },

@@ -14,7 +14,7 @@ import { PressController } from "../../utils/press.js";
  *
  * The read side mirrors materia-button-group: either an entity's state
  * (select / input_select) or an `attribute`, whose choices come from HA's
- * `<attribute>_list` convention (a vacuum's fan_speed_list, say). The write
+ * `<attribute>_list` or `<attribute>s` (fan_speed_list, fan_modes). The write
  * side is inferred from the same pair — select_option for selects,
  * vacuum.set_fan_speed for a vacuum's fan speed — and `service` /
  * `service_key` override it for anything unusual.
@@ -96,14 +96,14 @@ class MateriaBarSelect extends OptimisticMixin(DisabledMixin(ActionMixin(LitElem
     return this._optimistic;
   }
 
-  /** Choices: explicit config, else the attribute's `_list`, else the
+  /** Choices: explicit config, else the list of the attribute, else the
    *  entity's own `options` (the select domain's convention). */
   get _options() {
     if (this.config.options?.length) return this.config.options.map(String);
     const st = this._stateObj;
     if (!st) return [];
     if (this.config.attribute) {
-      const list = st.attributes?.[`${this.config.attribute}_list`];
+      const list = st.attributes?.[`${this.config.attribute}_list`] ?? st.attributes?.[`${this.config.attribute}s`];
       if (Array.isArray(list)) return list.map(String);
       return [];
     }
@@ -192,9 +192,10 @@ class MateriaBarSelect extends OptimisticMixin(DisabledMixin(ActionMixin(LitElem
   render() {
     if (!this.hass || !this.config) return html``;
     const st = this._stateObj;
+    const label = this.config.label ?? st?.attributes?.friendly_name ?? this.config.entity;
     if (!st || this._isUnavailable(st)) {
       return html`<ha-card><div class="tile unavailable">
-        <div class="meta"><span class="label">${this.config.label ?? this.config.entity}</span>
+        <div class="meta"><span class="label">${label}</span>
         <span class="value">—</span></div>
       </div></ha-card>`;
     }
@@ -227,8 +228,6 @@ class MateriaBarSelect extends OptimisticMixin(DisabledMixin(ActionMixin(LitElem
       if (dir < 0) return i > idx && i <= prev ? (prev - i) * STAGGER : 0;
       return 0;
     };
-
-    const label = this.config.label ?? st.attributes?.friendly_name ?? this.config.entity;
 
     return html`
       <ha-card style="--bs-accent:${accent};--bs-accent-on:${accentOn};">

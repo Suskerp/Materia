@@ -77,7 +77,8 @@ class MateriaRoom extends MateriaCard {
     }
     if (changedProps.has("_expanded")) {
       this._stopFollow?.();
-      this._stopFollow = this._expanded ? followFold(this) : null;
+      // A room that starts open in the preview does not scroll it.
+      this._stopFollow = this._expanded && !changedProps.has("config") ? followFold(this) : null;
     }
   }
 
@@ -90,7 +91,12 @@ class MateriaRoom extends MateriaCard {
     });
   }
 
-  _edited = new EditedCard(this, () => (this._childCards ?? []).map((el, i) => [el, ["cards", i]]));
+  _edited = new EditedCard(this, () => (this._childCards ?? []).map((el, i) => [el, ["cards", i]]), "_expanded");
+
+  /** For EditedCard: the number of cards changed in the editor. */
+  _showCards() {
+    this._expanded = true;
+  }
 
   /** A closed room opens when a card inside is open in the editor. */
   willUpdate(changed) {

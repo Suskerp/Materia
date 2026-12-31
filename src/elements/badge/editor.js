@@ -2,14 +2,16 @@ import { html } from "lit";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { activeStateOptions, chosenStates } from "../../utils/active-state-options.js";
 import { choiceField } from "../../utils/choice-field.js";
+import { stable, stateSelector } from "../../utils/editor-helpers.js";
 import { t } from "../../utils/i18n.js";
 import "../../utils/tone-field.js";
-import { TONES, lookOf, variantFor } from "./look.js";
+import { changedLook, shownLook, tonesFor, variantFor } from "./look.js";
 import { VARIANT_COLORS } from "./styles.js";
 
 const text = { text: {} };
 
 const TONE_NAMES = {
+  none: "ed_none",
   primary: "e_primary",
   secondary: "e_secondary",
   tertiary: "e_tertiary",
@@ -30,7 +32,7 @@ class MateriaBadgeEditor extends SmartEditorBase {
   }
 
   _formData() {
-    const { tone, when, soft } = lookOf(this._config?.variant);
+    const { tone, when, soft } = shownLook(this._config ?? {});
     return {
       show_state: false,
       ...this._config,
@@ -49,8 +51,8 @@ class MateriaBadgeEditor extends SmartEditorBase {
         icon: "mdi:card-text-outline",
         fields: [
           { name: "entity", selector: { entity: {} } },
-          { name: "name", required: true, template: true, selector: text },
-          { name: "icon", required: true, template: true, selector: { icon: {} }, context: { icon_entity: "entity" } },
+          { name: "name", required: !entity, template: true, selector: text },
+          { name: "icon", required: !entity, template: true, selector: { icon: {} }, context: { icon_entity: "entity" } },
           { name: "secondary", label: "e_cp_substate", template: true, selector: text },
           ...(entity ? [{ name: "show_state", label: "ed_bd_show_state", selector: { boolean: {} } }] : []),
           ...(entity && showState ? [{ name: "state_display", label: "ed_bd_own_state", sub: true, template: true, selector: text }] : []),
@@ -87,9 +89,9 @@ class MateriaBadgeEditor extends SmartEditorBase {
   }
 
   get _appearance() {
-    const { tone, when } = lookOf(this._config?.variant);
+    const { tone, when } = shownLook(this._config ?? {});
     // Without an entity the badge is never on: only "Always" shows a color.
-    const chooseWhen = tone !== "battery" && (this._config?.entity || when === "active");
+    const chooseWhen = tone !== "battery" && this._config?.entity;
     return [
       { name: "tone", render: (value) => this._tones(value) },
       ...(chooseWhen
@@ -130,15 +132,16 @@ class MateriaBadgeEditor extends SmartEditorBase {
 
   /** `variant` holds the color, when it shows and how strong it is. */
   _setLook(change) {
-    const look = { ...lookOf(this._config.variant), ...change };
-    if (!this._config.entity) look.when = "always";
+    const look = changedLook(this._config, change, this._kept);
+    // The user gets these choices back after a tone that does not have them.
+    this._kept = { when: look.when, soft: look.soft };
     this._setField("variant", variantFor(look));
   }
 
   _tones(value) {
     return html`<materia-tone-field
       .label=${t("e_color", this.hass)}
-      .options=${TONES.map((tone) => ({ value: tone, label: t(TONE_NAMES[tone], this.hass), color: VARIANT_COLORS[tone]?.[0], icon: "mdi:battery-outline" }))}
+      .options=${tonesFor(this._config.entity).map((tone) => ({ value: tone, label: t(TONE_NAMES[tone], this.hass), color: VARIANT_COLORS[tone]?.[0], icon: tone === "none" ? "mdi:circle-off-outline" : "mdi:battery-outline" }))}
       .value=${value}
       @value-changed=${(e) => {
         e.stopPropagation();
@@ -170,7 +173,7 @@ class MateriaBadgeEditor extends SmartEditorBase {
         ></materia-choice-field>`
       : html`<ha-selector
           .hass=${this.hass}
-          .selector=${{ state: { entity_id: entity, multiple: true } }}
+          .selector=${stable(stateSelector(entity, { multiple: true }))}
           .label=${label}
           .value=${chosen}
           .required=${false}

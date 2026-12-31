@@ -110,7 +110,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
   updated(changedProps) {
     if (changedProps.has("hass") && this._extraEls) {
       // Only the OPEN section's nested cards need live updates.
-      const idx = this._openSection ?? this._firstFold;
+      const idx = this._openFold;
       this._extraEls[idx]?.forEach((el) => { el.hass = this.hass; });
     }
     this._reserveHeight();
@@ -372,6 +372,11 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
     return this._sectionConfigs.findIndex((s) => s.style === "section");
   }
 
+  /** The open section. The editor can remove the one that was open. */
+  get _openFold() {
+    return this._sectionConfigs[this._openSection]?.style === "section" ? this._openSection : this._firstFold;
+  }
+
   get _links() {
     return this.config.section_mode === "link";
   }
@@ -476,7 +481,8 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
   }
 
   _edited = new EditedCard(this, () =>
-    (this._extraEls ?? []).flatMap((els, i) => els.map((el, n) => [el, ["sections", i, ...(this.config.sections[i]?.cards ? ["cards", n] : [])]]))
+    (this._extraEls ?? []).flatMap((els, i) => els.map((el, n) => [el, ["sections", i, ...(this.config.sections[i]?.cards ? ["cards", n] : [])]])),
+    "_openSection"
   );
 
   /** The row that is open in the editor is also open in the preview. */
@@ -528,7 +534,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
   }
 
   _openAcc(i) {
-    if (this._openSection === i) return; // wallet invariant: one always large
+    if (this._openFold === i) return; // wallet invariant: one always large
     this._openSection = i;
     this._fireHaptic("light");
     // Catch-up hass for section children that were dormant.
@@ -559,7 +565,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
     if (!this.hass || !this.config) return html``;
     if (!this._entity) return html`<ha-card class="panel">${t("entity_not_found_with_id", this.hass, { entity: this.config.entity })}</ha-card>`;
     const secs = this._accordionSections();
-    const open = this._openSection ?? this._firstFold;
+    const open = this._openFold;
     // Mode sync via inherited CSS vars: every nested materia-switch picks up
     // the active mode's pair (strong accent track, light container thumb) —
     // no per-row templates needed. Mode off → unset → the spec primary pair.

@@ -6,6 +6,7 @@ import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
 import { clockOptions } from "../../utils/locale.js";
+import { EditedCard } from "../../utils/edited-card.js";
 
 /**
  * materia-alerts — weather warnings, read from an entity's `warnings`
@@ -22,6 +23,8 @@ import { clockOptions } from "../../utils/locale.js";
  *   expanded: show every warning's text without a tap
  */
 class MateriaAlerts extends ActionMixin(LitElement) {
+  /** Keeps what is open in the preview. */
+  _edited = new EditedCard(this, () => [], "_open");
   /** Holds the pressed shape on touch (see utils/press.js). */
   _pressController = new PressController(this, ".alert");
   static properties = {

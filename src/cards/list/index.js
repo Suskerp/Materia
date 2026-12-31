@@ -1,6 +1,7 @@
 import { LitElement, html, nothing } from "lit";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { styles } from "./styles.js";
+import { isTextRow } from "./rows.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
 
@@ -76,7 +77,7 @@ class MateriaList extends ActionMixin(LitElement) {
       : (this.config?.entities || []);
     return src.map((e, i) => {
       const r = typeof e === "string" ? { entity: e } : { ...e };
-      return { ...r, i, isText: r.text != null && r.text !== "" };
+      return { ...r, i, isText: isTextRow(r) };
     });
   }
 
@@ -170,7 +171,7 @@ class MateriaList extends ActionMixin(LitElement) {
     return html`
       <div
         class="row ${stateObj && this._isUnavailable(stateObj) ? "unavailable" : ""}"
-        @click=${() => this._handleAction(r.tap_action || { action: "more-info", entity: r.entity })}
+        @click=${() => this._handleAction({ entity: r.entity, ...(r.tap_action || { action: "more-info" }) })}
       >
         ${icon ? html`<ha-icon class="row-icon" icon=${icon}></ha-icon>` : ""}
         <span class="name">${name}</span>
@@ -184,13 +185,13 @@ class MateriaList extends ActionMixin(LitElement) {
        tap_action and no entity it is prose, so it takes no pointer, no hover
        and no tab stop — a line that looks pressable and does nothing is worse
        than a line that plainly does not. */
-    const action = r.tap_action || (r.entity ? { action: "more-info", entity: r.entity } : null);
+    const action = r.tap_action || (r.entity ? { action: "more-info" } : null);
     const live = !!action && action.action !== "none";
     const icon = this._rowField(r, "icon");
     return html`
       <div
         class="row text ${live ? "live" : ""}"
-        @click=${live ? () => this._handleAction(action) : undefined}
+        @click=${live ? () => this._handleAction({ entity: r.entity, ...action }) : undefined}
       >
         ${icon ? html`<ha-icon class="row-icon" icon=${icon}></ha-icon>` : ""}
         <span class="line">${this._text(r)}</span>

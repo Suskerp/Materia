@@ -223,8 +223,12 @@ export const styles = [
       flex: 1;
       min-height: 0;
     }
+    /* Not a display rule on the card: that would replace its own layout. */
+    .scaled {
+      display: flex;
+      flex-direction: column;
+    }
     .scaled > * {
-      display: block;
       height: 100%;
     }
     /* A fixed cell: the held card keeps the cell's full height and is scaled

@@ -1,6 +1,7 @@
 import { html } from "lit";
 import { activeStateOptions, chosenStates } from "../../utils/active-state-options.js";
 import { choiceField } from "../../utils/choice-field.js";
+import { stable, stateSelector } from "../../utils/editor-helpers.js";
 import { t } from "../../utils/i18n.js";
 import { DOMAIN_ACTIVE } from "./active.js";
 
@@ -46,13 +47,18 @@ export const activeFields = (editor) => [
   { name: "morph_on_active", label: "ed_btn_morph", selector: { boolean: {} } },
 ];
 
-/** The states in which the card is on. `defaults`: the states for each type of entity. */
-export function activeStates(editor, defaults = DOMAIN_ACTIVE) {
-  const { entity, active_state: own } = editor._config;
-  const state = editor.hass.states?.[entity];
+/** The states to choose from, and those that count as on. `defaults`: the states for each type of entity. */
+export function activeChoice({ entity, active_state: own }, state, defaults = DOMAIN_ACTIVE) {
   const set = own != null && own !== "";
   const options = activeStateOptions(state, own);
-  const chosen = chosenStates(state, set ? own : defaults[entity.split(".")[0]] ?? "on", options);
+  return { set, options, chosen: chosenStates(state, set ? own : defaults[entity.split(".")[0]] ?? "on", options) };
+}
+
+/** The field for the states in which the card is on. */
+export function activeStates(editor, defaults) {
+  const { entity } = editor._config;
+  const state = editor.hass.states?.[entity];
+  const { set, options, chosen } = activeChoice(editor._config, state, defaults);
   const save = (e) => {
     e.stopPropagation();
     const states = e.detail.value ?? [];
@@ -69,7 +75,7 @@ export function activeStates(editor, defaults = DOMAIN_ACTIVE) {
       ></materia-choice-field>`
     : html`<ha-selector
         .hass=${editor.hass}
-        .selector=${{ state: { entity_id: entity, multiple: true } }}
+        .selector=${stable(stateSelector(entity, { multiple: true }))}
         .label=${label}
         .value=${set ? chosen : []}
         .required=${false}

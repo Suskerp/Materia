@@ -7,6 +7,7 @@ import { MOTION, springSamples } from "../../utils/motion.js";
 import { styles } from "./styles.js";
 import { DOMAIN_ACTIVE } from "./active.js";
 import { loadEditors } from "../../utils/load-editors.js";
+import { entityIcon } from "../../utils/entity-icon.js";
 import { PressController } from "../../utils/press.js";
 import { cycleOptions, cycleDelay, cycleCurrentIndex, cycleNextIndex, cycleReadable } from "../../utils/cycle.js";
 
@@ -43,8 +44,8 @@ class MateriaButton extends ActionMixin(LitElement) {
   }
 
   setConfig(config) {
-    if (!config.icon && !config.label && !cycleOptions(config).length) {
-      throw new Error("icon or label is required");
+    if (!config.icon && !config.label && !config.entity && !cycleOptions(config).length) {
+      throw new Error(t("button_empty", document.querySelector("home-assistant")?.hass));
     }
     this.config = { variant: "filled", size: "m", shape: "round", ...config };
     this.toggleAttribute("wide", !!config.wide);
@@ -446,6 +447,8 @@ class MateriaButton extends ActionMixin(LitElement) {
       icon = option.icon || icon;
       label = option.label || label;
     }
+    // Without its own icon and text, the button shows the icon of its entity.
+    const ownContent = this.config.icon || this.config.label || icon || label || subtitle;
     const stacked = this.config.layout === "stacked";
     const iconOnly = !label && !subtitle;
     const confirm = this._confirmMode;
@@ -460,7 +463,7 @@ class MateriaButton extends ActionMixin(LitElement) {
         style=${sizeStyle}${confirm ? `--mb-p:${g.p};` : ""}
         ?disabled=${disabled || unavailable}
         aria-disabled=${disabled || unavailable ? "true" : "false"}
-        aria-label=${iconOnly ? accessibleName : nothing}
+        aria-label=${iconOnly || this.config.aria_label ? accessibleName : nothing}
         aria-pressed=${(this.config.entity || this.config.active != null) && !option ? (active ? "true" : "false") : nothing}
         @click=${this._handleTap}
         @pointerdown=${confirm ? this._onConfirmDown : undefined}
@@ -468,7 +471,7 @@ class MateriaButton extends ActionMixin(LitElement) {
       >
         <span class="btn variant-${variant} ${role ? `role-${role}` : ""} shape-${shape} ${active ? "active" : "inactive"} ${this.config.connected ? `connected-${this.config.connected}` : ""} ${iconOnly ? "icon-only" : ""} ${stacked ? "stacked" : ""} ${disabled ? "disabled" : ""} ${unavailable ? "unavailable" : ""} ${confirm ? "confirming" : ""} ${g?.armed ? "armed" : ""} ${g && g.settling && !g.armed ? "settling" : ""}">
           ${confirm ? html`<span class="commit-fill" aria-hidden="true"></span>` : nothing}
-          ${icon ? html`<ha-icon .icon=${icon}></ha-icon>` : nothing}
+          ${icon ? html`<ha-icon .icon=${icon}></ha-icon>` : !ownContent && this.config.entity ? entityIcon(this.hass, stateObj) : nothing}
           ${label || subtitle
             ? html`<span class="text">
                 ${label ? html`<span class="label">${label}</span>` : nothing}

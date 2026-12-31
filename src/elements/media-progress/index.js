@@ -334,6 +334,12 @@ class MateriaMediaProgress extends ActionMixin(LitElement) {
     this._tickPlayer();
   }
 
+  /** Home Assistant refused the new position: show the real position again. */
+  _onRefused() {
+    this._pendingSeek = null;
+    this.requestUpdate();
+  }
+
   _dragEnd() {
     if (this._dragPos == null) return;
     const seek = Math.round(this._dragPos);
@@ -403,9 +409,8 @@ class MateriaMediaProgress extends ActionMixin(LitElement) {
   }
 
   _seek(ev) {
-    if (this.config.seekable === false) return;
-    const { dur } = this._position();
-    if (!dur) return;
+    const { dur, live } = this._position();
+    if (!this._canSeek || live || !dur) return;
     const rect = ev.currentTarget.getBoundingClientRect();
     const frac = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
     this._callService("media_player", "media_seek", {
@@ -428,7 +433,7 @@ class MateriaMediaProgress extends ActionMixin(LitElement) {
 
     return html`
       <ha-card>
-        <div class="wrap ${unavailable ? "unavailable" : ""}" style=${color ? `--mp-color:${color};` : ""}>
+        <div class="wrap ${unavailable ? "unavailable" : ""} ${this._canSeek && !live ? "seekable" : ""}" style=${color ? `--mp-color:${color};` : ""}>
           <div class="bar" @pointerdown=${this._seek}>
             <svg width="100%" height=${H}>
               <defs>

@@ -14,7 +14,7 @@ const MODE_NAMES = { home: "al_mode_home", away: "al_mode_away", night: "al_mode
 const ZONE_CHOICES = [["auto", "e_pal_auto"], ["yes", "ed_al_yes"], ["no", "ed_al_no"]];
 
 /** The options in ms that the editor shows in seconds, with the values of the card. */
-const TIMES = { hint_ms: 2000, pending_timeout_ms: 20000, zone_pending_timeout_ms: 10000, zone_settle_ms: 8000, zone_flap_window_ms: 60000, arming_duration_ms: undefined, pending_duration_ms: undefined };
+const TIMES = { hold_ms: 800, hint_ms: 2000, pending_timeout_ms: 20000, zone_pending_timeout_ms: 10000, zone_settle_ms: 8000, zone_flap_window_ms: 60000, arming_duration_ms: undefined, pending_duration_ms: undefined };
 
 const toggle = { boolean: {} };
 const text = { text: {} };
@@ -77,7 +77,6 @@ class MateriaAlarmEditor extends SmartEditorBase {
       direct_switch: false,
       zones_start_expanded: false,
       show_unavailable: true,
-      hold_ms: 800,
       zone_flap_detect: true,
       zone_flap_count: 6,
       allow_safety_bypass: false,
@@ -98,7 +97,7 @@ class MateriaAlarmEditor extends SmartEditorBase {
   }
 
   get _sections() {
-    const { hero, zone_flap_detect: flap, bypass_action: bypass, unbypass_action: unbypass, bypass_from_can_bypass: inferred, allow_safety_bypass: safety } = this._formData();
+    const { hero, zone_flap_detect: flap, bypass_action: bypass, unbypass_action: unbypass, bypass_from_can_bypass: inferred } = this._formData();
     const list = !!this._config?.zones?.length;
     return [
       {
@@ -123,7 +122,7 @@ class MateriaAlarmEditor extends SmartEditorBase {
           },
           { name: "modes", render: () => this._modeList() },
           { name: "direct_switch", label: "ed_al_switch", selector: toggle },
-          { name: "hold_ms", label: "ed_al_hold", helper: "e_keep_above_500ms", selector: number(300, 5000, 50, "ms") },
+          secondsField("hold_ms", "ed_al_hold", 0.3, 5, { step: 0.05, helper: "e_keep_above_500ms" }),
         ],
       },
       {
@@ -133,9 +132,8 @@ class MateriaAlarmEditor extends SmartEditorBase {
           { name: "zones", render: () => this._zoneList() },
           // A list of zones replaces the search.
           ...(list ? [] : [{ name: "zone_filter", label: "ed_al_find", helper: "ed_al_find_help", selector: text }]),
-          ...(list && !bypass && !this._config?.zone_pattern
-            ? []
-            : [{ name: "zone_pattern", label: "ed_al_number", helper: "e_how_read_panel", placeholder: ZONE_PATTERN, selector: text }]),
+          // The number also gives the order of the zones.
+          { name: "zone_pattern", label: "ed_al_number", helper: "e_how_read_panel", placeholder: ZONE_PATTERN, selector: text },
           { name: "zones_start_expanded", label: "ed_al_ready", selector: toggle },
           { name: "show_unavailable", label: "ed_al_unavailable", selector: toggle },
           { name: "zone_flap_detect", label: "ed_al_flap", selector: toggle },
@@ -156,7 +154,7 @@ class MateriaAlarmEditor extends SmartEditorBase {
           // The card uses can_bypass only with an action to undo a bypass.
           ...(unbypass ? [{ name: "bypass_from_can_bypass", label: "ed_al_can_bypass", helper: "e_on_by_defaul", sub: true, selector: toggle }] : []),
           ...(unbypass && inferred ? [{ name: "bypass_from_can_bypass_when_not_ready", label: "e_off_by_defaul2", sub: true, selector: toggle }] : []),
-          ...(bypass ? [{ name: "allow_safety_bypass", label: "e_allow_bypass_smoke", helper: safety ? "e_off_by_defaul3" : undefined, selector: toggle }] : []),
+          ...(bypass ? [{ name: "allow_safety_bypass", label: "e_allow_bypass_smoke", helper: "e_off_by_defaul3", selector: toggle }] : []),
         ],
       },
       {

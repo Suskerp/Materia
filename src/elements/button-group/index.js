@@ -17,7 +17,9 @@ import {
 } from "./media-groups.js";
 import "../button/index.js";
 import "../split-button/index.js";
+import { selectCall } from "../../utils/entity-options.js";
 import { loadEditors } from "../../utils/load-editors.js";
+import { entityIcon } from "../../utils/entity-icon.js";
 
 /**
  * M3 button group. The spec describes ONE component with two configurations,
@@ -47,6 +49,7 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
   static properties = {
     hass: { attribute: false },
     config: { state: true },
+    preview: { type: Boolean },
     /** UNCONTROLLED mode. With no `entity` in config the group has nothing to
      *  read, so it keeps its own selection and reports it as `option-selected`
      *  instead. That is what lets a card compose a real M3 button group for
@@ -191,6 +194,7 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
   _renderStandard() {
     const { bar, align, gap = bar ? 4 : 8, padding = 4 } = this.config;
     const size = this.config.size || "m";
+    if (!this.config.buttons?.length) return this._renderNote("bg_no_buttons");
 
     return html`
       <ha-card>
@@ -205,6 +209,11 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
         </div>
       </ha-card>
     `;
+  }
+
+  /** In place of a group without content, which is not visible. */
+  _renderNote(key) {
+    return html`<ha-card><div class="note">${t(key, this.hass)}</div></ha-card>`;
   }
 
   render() {
@@ -223,7 +232,10 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
     const colors = this._getActiveColors();
     const options = this._resolvedOptions;
     const variant = this.config.variant || "tonal";
-    if (!options.length) return html``;
+    if (!options.length) {
+      const fromEntity = /^(input_)?select\./.test(this.config.entity ?? "");
+      return this.preview && !fromEntity ? this._renderNote("bg_no_options") : html``;
+    }
 
     const multiSelect = this.config.multi_select;
     const columns = this.config.columns || 0;
@@ -236,6 +248,9 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
           style="--visual-height:${height}px;${!multiSelect ? `height: max(48px, ${height}px);` : `--btn-height:max(48px, ${height}px);`} ${columns ? `--btn-columns: ${columns};` : ''}">
           ${options.map((opt, i) => {
             const isActive = this._isOptionActive(opt, i);
+            // Without its own icon and text, the button shows the icon of its entity.
+            const entityOnly = opt.entity && !opt.icon && !opt.label;
+            const state = entityOnly ? this.hass.states[opt.entity] : null;
             const isFirst = i === 0;
             const isLast = i === options.length - 1;
 
@@ -274,7 +289,7 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
                 type="button"
                 style="--pressed-radius: ${multiSelect ? `${pressedCorner}px` : options.length === 1 ? `${outerR}px` : isFirst ? `${outerR}px ${sizeKey === 's' ? 4 : pressedCorner}px ${sizeKey === 's' ? 4 : pressedCorner}px ${outerR}px` : isLast ? `${sizeKey === 's' ? 4 : pressedCorner}px ${outerR}px ${outerR}px ${sizeKey === 's' ? 4 : pressedCorner}px` : `${sizeKey === 's' ? 4 : pressedCorner}px`};"
                 aria-pressed=${isActive ? "true" : "false"}
-                aria-label=${opt.aria_label || opt.label || String(opt.value ?? `Option ${i + 1}`)}
+                aria-label=${opt.aria_label || opt.label || state?.attributes.friendly_name || String(opt.value ?? `Option ${i + 1}`)}
                 ?disabled=${unavailable || opt.disabled === true}
                 @click=${(event) => this._handleOptionTap(opt, event)}
               >
@@ -282,7 +297,7 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
                   class="button-surface ${isActive ? "active" : "inactive"} ${variant}"
                   style="border-radius: ${radius};${isActive ? ` background: ${bg}; color: ${fg};` : ""}"
                 >
-                  ${opt.icon ? html`<ha-icon .icon=${opt.icon}></ha-icon>` : ""}
+                  ${opt.icon ? html`<ha-icon .icon=${opt.icon}></ha-icon>` : entityOnly ? entityIcon(this.hass, state) : ""}
                   ${opt.label ? html`<span>${opt.label}</span>` : ""}
                 </span>
               </button>
@@ -396,8 +411,20 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
     } else if (opt.entity) {
       this._fireMoreInfo(opt.entity);
     } else if (this.config.entity) {
-      this._fireMoreInfo(this.config.entity);
+      // An option of a select or a water heater without its own action selects its value.
+      const call = !this.config.attribute && opt.value != null && opt.value !== "" && selectCall(this.config.entity, String(opt.value));
+      if (call) this._callService(...call);
+      else this._fireMoreInfo(this.config.entity);
     }
+  }
+
+  /** Home Assistant refused the action: show the real state again. */
+  _onRefused() {
+    clearTimeout(this._optimisticTimer);
+    this._optimisticValue = null;
+    this._optimisticEntities = null;
+    this._optimisticActive = null;
+    this._pendingMode = null;
   }
 
   disconnectedCallback() {

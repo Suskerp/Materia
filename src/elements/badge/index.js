@@ -4,6 +4,7 @@ import { unavailableStyles } from "../../styles/card-styles.js";
 import { t } from "../../utils/i18n.js";
 import { styles, VARIANT_COLORS } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
+import { entityIcon } from "../../utils/entity-icon.js";
 
 /** Default "active" state(s) per entity domain. Mirrors materia-card DOMAIN_CONFIG. */
 const DOMAIN_ACTIVE_STATE = {
@@ -48,8 +49,10 @@ class MateriaBadge extends ActionMixin(LitElement) {
   static styles = [unavailableStyles, styles];
 
   setConfig(config) {
-    if (!config.icon) throw new Error("icon is required");
-    if (!config.name) throw new Error("name is required");
+    // An entity has its own icon and name.
+    if (!config.entity && !(config.icon && config.name)) {
+      throw new Error(t("badge_empty", document.querySelector("home-assistant")?.hass));
+    }
     // No tap_action default here: the role rule ("shape follows the job")
     // must see only what the user actually configured. _handleTap still
     // falls back to toggle for badges that never set one.
@@ -265,8 +268,8 @@ class MateriaBadge extends ActionMixin(LitElement) {
       : this.config.secondary;
 
     const shape = action ? (this.config.shape === "leaf-flip" ? "leaf-flip" : "leaf") : "";
-    const icon = html`<ha-icon .icon=${this._isTemplate(this.config.icon) ? this._resolvedIcon : this.config.icon} style="color: ${textColor};"></ha-icon>`;
-    const name = this._isTemplate(this.config.name) ? this._resolvedName : this.config.name;
+    const icon = !this.config.icon ? entityIcon(this.hass, stateObj) : html`<ha-icon .icon=${this._isTemplate(this.config.icon) ? this._resolvedIcon : this.config.icon} style="color: ${textColor};"></ha-icon>`;
+    const name = this._isTemplate(this.config.name) ? this._resolvedName : this.config.name || stateObj?.attributes.friendly_name || entity;
     // State has one location only: the top-right value slot. The subtitle is
     // reserved for actual supporting copy or the temporary hold hint.
     const sub = this._holdHint

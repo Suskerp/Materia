@@ -39,7 +39,8 @@ test("to open an editor saves nothing", () => {
 test("a field shows only while the option it belongs to is on", () => {
   const cases = [
     ["bar-select", { off_option: "off" }, {}, ["off_icon"]],
-    ["bars", { status: "Text" }, {}, ["status_icon", "status_color"]],
+    ["bars", { status: "Text" }, {}, ["status_icon"]],
+    ["bars", { status: "Text", status_icon: "mdi:check" }, { status: "Text" }, ["status_color"]],
     ["checkbox", { checked_entity: "sensor.a" }, {}, ["checked_values"]],
     ["chips", { entity: "select.a" }, {}, ["attribute", "multi_select"]],
     ["clock", {}, { show_seconds: false }, ["second_dot", "smooth", "second_color"]],
@@ -114,4 +115,23 @@ test("weather-metric has a size for each value, and a unit where the card uses i
     assert.ok(list.includes("size"), metric);
     assert.equal(list.includes("unit"), ["wind", "precipitation", "visibility", "pressure"].includes(metric), metric);
   }
+});
+
+test("a new chip has no name yet", () => {
+  const editor = open("chips", { chips: [{}] });
+  const nameOf = shown(editor).find((field) => field.name === "chips").render([{}]).values.filter((value) => typeof value === "function")[0];
+  assert.equal(nameOf({ label: "Day" }), "Day");
+  assert.equal(nameOf("Day"), "Day");
+  assert.equal(nameOf({}), "");
+});
+
+test("the clock editor shows the old name of the cookie face", () => {
+  assert.equal(open("clock", { squiggle: true })._formData().cookie, true);
+  assert.equal(open("clock", { squiggle: true, cookie: false })._formData().cookie, false);
+});
+
+test("another weather metric removes the unit and the scale", () => {
+  const editor = open("weather-metric", { metric: "pressure", entity: "weather.a", unit: "kn", min: 900, max: 1050, name: "Air" });
+  editor._setField("metric", "pollen");
+  assert.deepEqual(editor.saved.at(-1), { metric: "pollen", entity: "weather.a", name: "Air" });
 });

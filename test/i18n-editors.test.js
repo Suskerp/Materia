@@ -8,20 +8,11 @@ import { EDITOR_STRINGS } from "../src/utils/i18n-editor.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
-/** Every visual editor, plus the shared editor modules. */
-function editorFiles() {
-  const files = [];
-  for (const dir of ["src/cards", "src/elements"]) {
-    for (const name of readdirSync(join(root, dir))) {
-      const file = join(root, dir, name, "editor.js");
-      if (existsSync(file)) files.push(file);
-    }
-  }
-  for (const name of ["media-editors.js", "smart-editor.js", "editor-helpers.js", "card-list-editor.js", "panels-editor.js", "action-editor.js", "item-list.js", "action-map-editor.js"]) {
-    files.push(join(root, "src/utils", name));
-  }
-  return files;
-}
+/** Every file of a visual editor: its name has "editor" or "field". */
+const editorFiles = () =>
+  readdirSync(join(root, "src"), { recursive: true })
+    .filter((name) => /(editor|field)[^/]*\.js$/.test(name) && !name.endsWith("i18n-editor.js"))
+    .map((name) => join(root, "src", name));
 
 /** Literal text that is the same in every language: units, sizes, brands. */
 const LANGUAGE_NEUTRAL = /^(XS|S|M|L|XL)\b.*\d|^\d+ ?px$|^(km\/h|mph|Beaufort|Roborock|Ecovacs)$/;

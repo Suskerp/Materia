@@ -16,6 +16,22 @@ export function computeLabel(schema, hass) {
   return name.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 }
 
+const kept = new Map();
+
+/**
+ * The same object for the same content. A new selector or schema object makes
+ * Home Assistant build the control again, which closes an open list.
+ */
+export function stable(value) {
+  const key = JSON.stringify(value);
+  if (!kept.has(key)) kept.set(key, value);
+  return kept.get(key);
+}
+
+/** The selector for a state: a list with the states of the entity, or text without an entity. */
+export const stateSelector = (entity, { attribute, ...more } = {}) =>
+  entity ? { state: { entity_id: entity, ...(attribute && { attribute }), ...more } } : { text: {} };
+
 /** Help text of a field in an ha-form. The schema is already translated. */
 export const computeHelper = (schema) => schema.helper;
 

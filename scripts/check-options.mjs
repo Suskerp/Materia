@@ -16,7 +16,7 @@
 // ITEM_FACTS holds the facts that a card adds to an item itself.
 // KNOWN holds the faults from before this check. Do not add to it: add the field.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -58,6 +58,9 @@ const ITEM_FACTS = {
   "vacuum-hero": ["s", "t", "reset", "lu", "lc", "last_updated", "last_changed", "state"],
 };
 
+/** Names of fields that the editor changes to another option, and fields for another card. */
+const NOT_AN_OPTION = new Set(["climate-panel source", "vacuum-hero use_vacuum_card"]);
+
 const KNOWN = {};
 
 const read = (file) =>
@@ -98,11 +101,11 @@ for (const group of ["src/cards", "src/elements"]) {
       report("no-field", "(no editor)");
       continue;
     }
-    const cardFiles = [...withImports(index)].filter((file) => !/editor|i18n/.test(file));
+    const cardFiles = [...withImports(index)].filter((file) => !/editor|i18n/.test(relative(root, file)));
     // Without the imports: "./row.js" is not an option.
     const own = source(cardFiles.filter((file) => file.startsWith(join(root, group, name)))).replace(/from "[^"]+"/g, "");
     const all = source(cardFiles);
-    const editorOwn = read(editor);
+    const editorOwn = source([...withImports(editor)].filter((file) => file.startsWith(join(root, group, name)) && /editor|field/.test(relative(root, file))));
     const editorAll = source([...withImports(editor)].filter((file) => !/i18n/.test(file)));
 
     const resolved = matches(own, /_resolveField\("([a-z]\w*)"/g);
@@ -133,7 +136,7 @@ for (const group of ["src/cards", "src/elements"]) {
       const own = fields.filter((field) => field[1] === option);
       // An editor that uses the name in other places too converts the value to another option.
       const converted = [...editorOwn.matchAll(new RegExp(`\\b${option}\\b`, "g"))].length > own.length;
-      if (!converted && !new RegExp(`\\b${option}\\b`).test(all) && !computed.some((pattern) => pattern.test(option))) report("no-effect", option);
+      if (!converted && !NOT_AN_OPTION.has(`${name} ${option}`) && !new RegExp(`\\b${option}\\b`).test(all) && !computed.some((pattern) => pattern.test(option))) report("no-effect", option);
       if (resolved.has(option) && !own.some((field) => /template: true/.test(field[2]))) report("template", option);
     }
   }

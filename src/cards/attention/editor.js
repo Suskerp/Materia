@@ -125,10 +125,25 @@ const testOf = (item, page) => {
   if (!page?.chosenTest || page.chosenTest === saved.when) return saved;
   return { when: page.chosenTest };
 };
-/** What only one kind uses: switching kind must not leave the other's behind. */
+/** What only one kind uses. An item keeps only the options of its own kind. */
 const RULE_ONLY = ["conditions", "name", "secondary", "action", "action_label", "action2", "action2_label"];
 const VACUUM_ONLY = ["use_vacuum_card", "brand", "errors_only", ...VACUUM_ALERT_FIELDS.map((field) => field.name)];
+const BATTERY_ONLY = ["all", "below", "entities", "exclude", "custom"];
+/** What stays the same when the user changes the kind. */
+const SHARED = ["level", "for_minutes", "icon", "later", "later_hours"];
+const without = (item, keys) => Object.fromEntries(Object.entries(item).filter(([key]) => !keys.includes(key)));
+
+/** The page keeps the item of each kind, so it returns when the user changes the kind back. */
+function keptItem(item, type, page) {
+  if (!page || kindOf(item) === type) return null;
+  page.kept = { ...page.kept, [kindOf(item)]: item };
+  const kept = page.kept[type];
+  return kept ? { ...without(kept, SHARED), ...Object.fromEntries(Object.entries(item).filter(([key]) => SHARED.includes(key))) } : null;
+}
+
 const fromForm = (item, value, follows, page) => {
+  const kept = keptItem(item, value.type, page);
+  if (kept) return kept;
   const { when, value: v, ...rest } = value;
   if (page) page.chosenTest = when;
   const next = { ...item, ...rest };
@@ -144,9 +159,11 @@ const fromForm = (item, value, follows, page) => {
     }
     for (const k of ["entities", "exclude", "custom"]) if (!next[k]?.length) delete next[k];
     if (Number(next.below) === 20) delete next.below;
-  } else if (next.type !== "vacuum") {
+  } else if (next.type === "vacuum") {
+    for (const k of [...RULE_ONLY, ...BATTERY_ONLY]) delete next[k];
+  } else {
     delete next.type;
-    for (const k of VACUUM_ONLY) delete next[k];
+    for (const k of [...VACUUM_ONLY, ...BATTERY_ONLY]) delete next[k];
     // A simple test is written as the conditions the card reads; "custom" keeps them as built.
     if (when && when !== "custom") {
       const conditions = writeWhen(next.entity, when, v);

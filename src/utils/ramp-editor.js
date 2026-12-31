@@ -1,7 +1,7 @@
 import { html, nothing } from "lit";
 import { t } from "./i18n.js";
 import { itemListField } from "./item-list.js";
-import { sortRamp } from "./ramp.js";
+import { rampToSave, sortRamp } from "./ramp.js";
 import { findColor } from "./palette.js";
 import { colorControl, colorName } from "./rules-editor.js";
 
@@ -30,9 +30,10 @@ const hasLimit = (step) => step.below != null && step.below !== "";
  */
 export function rampField(editor, { ramp, commit, byValue = false, title, extra = nothing }) {
   const steps = Array.isArray(ramp) ? ramp : [];
+  let added;
   const list = {
     hass: editor.hass,
-    _setField: (_, next = []) => commit(steps.length ? next : START),
+    _setField: (_, next = []) => commit(rampToSave(next, added, START)),
   };
   return html`
     ${steps.length ? extra : nothing}
@@ -45,7 +46,7 @@ export function rampField(editor, { ramp, commit, byValue = false, title, extra 
         if (!hasLimit(next)) delete next.below;
         return next;
       },
-      newItem: () => ({ below: 10, color: steps[0]?.color ?? START[0].color }),
+      newItem: () => (added = { below: 10, color: steps[0]?.color ?? START[0].color }),
       itemLabel: (step) => (hasLimit(step) ? `${t("e_ramp_to", editor.hass)} ${step.below}${byValue ? "" : " %"}` : t("e_ramp_rest", editor.hass)),
       itemText: (step) => colorName(step.color, editor.hass),
       itemColor: (step) => step.color,

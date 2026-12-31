@@ -22,6 +22,13 @@ export const OptimismBus = {
     subs.forEach((fn) => fn(entity));
   },
 
+  /** Drop the prediction `state` for `entity`: Home Assistant refused the action. */
+  withdraw(entity, state) {
+    if (predictions.get(entity)?.state !== String(state)) return;
+    predictions.delete(entity);
+    subs.forEach((fn) => fn(entity));
+  },
+
   /** The predicted state for `entity`, or null once reality moved or the
    *  prediction expired. Callers pass the entity's CURRENT state. */
   peek(entity, currentState) {

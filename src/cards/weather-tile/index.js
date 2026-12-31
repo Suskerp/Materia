@@ -4,6 +4,7 @@ import { coloredWeatherIcon, moonPhaseFrac } from "./icons.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
+import { sensorWithValue } from "../../utils/sensor-state.js";
 
 class MateriaWeatherTile extends ActionMixin(LitElement) {
   /** Holds the pressed shape on touch (see utils/press.js). */
@@ -130,21 +131,12 @@ class MateriaWeatherTile extends ActionMixin(LitElement) {
     const condition = stateObj?.state ?? "";
 
     // Current temperature — sensor override, else the weather entity.
-    let temp = stateObj?.attributes?.temperature;
-    if (this.config.temperature_entity) {
-      const t = this.hass.states[this.config.temperature_entity];
-      if (t) temp = t.state;
-    }
+    const temp = sensorWithValue(this.hass, this.config.temperature_entity)?.state ?? stateObj?.attributes?.temperature;
     // Just the degree symbol — no unit letter (28° not 28°C).
     const tempStr = this._num(temp) != null ? `${this._num(temp)}°` : "—";
 
-    // Optional min/max — explicit sensors override today's forecast, but an
-    // UNAVAILABLE sensor must fall through (its state is the string
-    // "unavailable", not null, which used to block the forecast fallback).
-    const readSensor = (id) => {
-      const s = id ? this.hass.states[id] : null;
-      return s && !this._isUnavailable(s) ? s.state : null;
-    };
+    // The sensors for the minimum and maximum replace the forecast of today.
+    const readSensor = (id) => sensorWithValue(this.hass, id)?.state;
     let low = readSensor(this.config.low_entity);
     let high = readSensor(this.config.high_entity);
     // Today's forecast: subscribed daily forecast first, legacy attribute next.
@@ -175,7 +167,7 @@ class MateriaWeatherTile extends ActionMixin(LitElement) {
     // Global size 1–10 caps the tile width (10 = fill the cell). Everything
     // else is in container-query units, so the whole tile scales with it.
     const sizes = ["120px", "150px", "185px", "225px", "270px", "320px", "380px", "460px", "560px", "none"];
-    const size = Math.min(10, Math.max(1, this.config.size ?? 10));
+    const size = Math.round(Math.min(10, Math.max(1, this.config.size ?? 10)));
     const style =
       `--wt-size:${sizes[size - 1]};` +
       `--wt-tilt:${tiltDeg}deg;--wt-icon-size:${iconSize}cqi;--wt-temp-size:${textSize}cqi;` +

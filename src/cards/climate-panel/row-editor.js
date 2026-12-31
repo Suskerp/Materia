@@ -2,6 +2,7 @@ import { html } from "lit";
 import { MAX_BUTTONS, entityOptions } from "../../utils/entity-options.js";
 import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
 import { choiceField } from "../../utils/choice-field.js";
+import { stateSelector } from "../../utils/editor-helpers.js";
 import { itemListField } from "../../utils/item-list.js";
 import { t } from "../../utils/i18n.js";
 import { stateColorsField } from "../../elements/menu/state-colors-field.js";
@@ -211,7 +212,7 @@ class MateriaClimateRowEditor extends SmartEditorBase {
           addText: "e_add_option",
           schema: [
             { name: "label", label: "e_name", selector: text },
-            { name: "value", label: "ed_cp_option_state", required: true, selector: text },
+            { name: "value", label: "ed_cp_option_state", required: true, selector: stateSelector(this._config.entity) },
             { name: "icon", label: "e_icon", selector: { icon: {} } },
             { name: "secondary", label: "e_extra_text", selector: { template: {} } },
           ],

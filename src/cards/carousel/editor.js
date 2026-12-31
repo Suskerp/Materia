@@ -1,7 +1,8 @@
 import { html } from "lit";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import { choiceField } from "../../utils/choice-field.js";
-import { itemListField } from "../../utils/item-list.js";
+import { stateSelector } from "../../utils/editor-helpers.js";
+import { itemListField, textItem } from "../../utils/item-list.js";
 import { t } from "../../utils/i18n.js";
 
 const text = { text: {} };
@@ -61,16 +62,17 @@ class MateriaCarouselEditor extends SmartEditorBase {
     { name: "label", label: "ed_btn_text", selector: text },
     { name: "icon", selector: { icon: {} } },
     { name: "secondary", label: "e_second_text_templa", selector: text },
-    ...(item?.entity ? [] : [{ name: "value", label: "ed_ca_value", helper: "ed_ca_value_help", selector: text }]),
+    ...(item?.entity ? [] : [{ name: "value", label: "ed_ca_value", helper: "ed_ca_value_help", selector: stateSelector(this._config.entity) }]),
     { name: "entity", label: "ed_bg_own_entity", helper: "ed_ca_own_entity_help", selector: { entity: {} } },
-    ...(item?.entity ? [{ name: "match", label: "ed_ca_match", helper: "ed_ca_match_help", selector: text }] : []),
+    ...(item?.entity ? [{ name: "match", label: "ed_ca_match", helper: "ed_ca_match_help", selector: stateSelector(item.entity) }] : []),
     { name: "tap_action", label: "ed_own_action", helper: "ed_ca_action_help", selector: { ui_action: { default_action: "none" } } },
   ];
 
   _renderExtra() {
     return itemListField(this, "items", this._config?.items, {
       schema: this._itemSchema,
-      itemLabel: (item, i) => item.label || item.value || t("e_item_n", this.hass, { n: i + 1 }),
+      ...textItem,
+      itemLabel: (item, i) => (typeof item === "string" ? item : item.label) || item.value || t("e_item_n", this.hass, { n: i + 1 }),
       newItem: () => ({ label: "" }),
       min: 1,
       addLabel: "ed_ca_tiles",

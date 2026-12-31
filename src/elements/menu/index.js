@@ -3,6 +3,7 @@ import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { entityOptions, selectCall } from "../../utils/entity-options.js";
 import { motionTiming } from "../../utils/motion.js";
 import { styles } from "./styles.js";
+import { stateColorList } from "./state-colors.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import "../menu-list/index.js";
 
@@ -163,13 +164,7 @@ class MateriaMenu extends ActionMixin(LitElement) {
 
   /** Find the state_colors entry matching the current state (string or list). */
   _matchStateColor(state) {
-    const sc = this.config.state_colors;
-    const list = Array.isArray(sc)
-      ? sc
-      : Object.entries(sc).map(([s, v]) =>
-          typeof v === "string" ? { state: s, color: v } : { state: s, ...v }
-        );
-    return list.find((e) =>
+    return stateColorList(this.config.state_colors).find((e) =>
       Array.isArray(e.state)
         ? e.state.map(String).includes(String(state))
         : String(e.state) === String(state)

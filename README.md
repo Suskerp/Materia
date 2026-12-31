@@ -511,7 +511,7 @@ humidity_entity: sensor.outdoor_humidity
 | `name` | string | temperature | Display name. *Templatable* |
 | `icon` | string | condition icon | Another icon. *Templatable* |
 | `show_temperature` | boolean | `true` | Show the temperature on the state line |
-| `temperature_entity` | string | | Temperature sensor (overrides the weather entity's temperature attribute) |
+| `temperature_entity` | string | | Temperature sensor. Without a value from this sensor, the card shows the temperature of the weather entity |
 | `humidity_entity` | string | | Humidity sensor. Default: the humidity of the weather entity |
 | `tap_action` | object | `{ action: "more-info" }` | Tap action |
 
@@ -647,7 +647,7 @@ buttons:
 | `group` | `connected` \| `standard` | `connected` | Joined buttons, or separate buttons |
 | `size` | `xs`…`xl` | `m` | Sizes the whole group (`standard` uses `materia-button`'s scale, `connected` its own) |
 | `variant` | `filled` \| `tonal` | `tonal` | Surface style |
-| `options` | array | | **connected**: `{label, value, icon, entity, active, tap_action, aria_label, disabled}`. `aria_label` is the text for screen readers. `disabled: true` turns the button off |
+| `options` | array | | **connected**: `{label, value, icon, entity, active, tap_action, aria_label, disabled}`. `aria_label` is the text for screen readers. `disabled: true` turns the button off. Without a `tap_action`, a tap selects the `value` of a `select`, `input_select` or `water_heater` entity |
 | `buttons` | array | | **standard**: the options of `materia-button` per button. With `type: split` or `options`, those of `materia-split-button` |
 | `gap` / `padding` | number | 8 / 4 | **standard**: space between the buttons, and above and below them, in px |
 | `align` | `start` \| `center` | `center` | **standard**, **toolbar**: the place of the buttons in the row |
@@ -1210,15 +1210,17 @@ battery_entity: sensor.roborock_qrevo_battery
 | `entity` | string | **required** | Any entity |
 | `variant` | string | **required** | Current value: `percent`, `battery`, `temperature`, `power`, `energy`, `binary`, `plain`, `vacuum`; gauge: `fill`, `bar`, `ladder`, `ring`, `scale`; `zones`; history: `spark`, `sparkline`, `weekbars`, `events`; the coming hours: `forecast`; summary: `detail`, `progress_summary` |
 | `name` | string | friendly name | Name of the tile |
-| `label` | string (templatable) | | Subtitle: text or a Jinja template |
-| `show_icon` | boolean | `true` | Show the icon beside the tile heading |
+| `label` | string (templatable) | | Subtitle: text or a Jinja template. Not for `vacuum`, `scale`, `zones`, `forecast`, `detail` and `progress_summary` |
+| `show_icon` | boolean | `true` | Show the icon beside the tile heading. Not for `events`, which has no icon |
 | `size` | number | 200 px | Largest width, from `1` to `10`. `10` fills the column |
 | `active_state` / `active_states` | string / list | usual active states | `binary`: the state, or states, that count as active. `active_state` is *templatable* |
 | `surface` | `wave` \| `still` | by device class | `percent`: show the top of the fill as moving water, or still. By default, humidity and moisture move |
-| `precision` | number | at most 1 | Number of decimals |
+| `icon` | string | per variant | Another icon. Not for `events` |
+| `precision` | number | at most 1 | Number of decimals. `events` and `progress_summary` use it only in your own texts, for example in `{value}`. Not for `percent`, `battery`, `temperature`, `energy`, `binary`, `plain` and `vacuum` |
+| `unit` | string | from the entity | Another text for the unit. `events` and `progress_summary` use it only in your own texts, as `{unit}`. Not for `percent`, `battery`, `power`, `binary` and `vacuum` |
 | `auto_unit` | boolean | `false` | Show W or kW, and Wh or kWh, whichever fits the value |
 | `show_value` | boolean | `true` | `zones`, `spark` and `sparkline`: show the value |
-| `min` / `max` | number | per variant | Scale (temperature/power) |
+| `min` / `max` | number | per variant | Ends of the scale, for a variant with a scale. `temperature` ignores them when `max` is not above `min` |
 | `critical_dry` / `dry_below` / `soggy_above` | number | 10/20/60 | `percent` + `device_class: moisture` limits of the ideal range |
 | `dry_label` / `soon_label` / `optimal_label` / `wet_label` | string | translated | `percent` + `device_class: moisture`: the text for each level |
 | `ramp` | array | | Colors by value, `{ below, color }`, with `below` in percent of the scale. For a gauge |
@@ -1229,7 +1231,7 @@ battery_entity: sensor.roborock_qrevo_battery
 | `battery_entity` | string | | `plain` / `vacuum`: a battery sensor, shown as a vertical bar |
 | `status_entity` | string | | `vacuum` only: a more detailed status sensor for the state in the center. Default: the entity's own state |
 | `room_entity` | string | | `vacuum` only: the sensor for the current room, shown at the bottom while cleaning |
-| `metrics` | array | | `detail` and `forecast`: up to three extra values, `{ entity, label, value, unit, tap_action }`. By default, a tap on a value with an entity opens that entity's more-info dialog |
+| `metrics` | array | | `detail` and `forecast`: up to three extra values, `{ entity, label, value, unit, tap_action }`. `unit` is for `detail`. By default, a tap on a value with an entity opens the more-info dialog of that entity. `tap_action` also acts on that entity |
 | `hours` | number | `24` | `spark` / `sparkline`: hours of history to show |
 | `points` | number | `48` | `spark` / `sparkline`: number of points in the line |
 | `history_refresh` | number | `5` | Minutes between two readings of the history |
@@ -1242,7 +1244,8 @@ battery_entity: sensor.roborock_qrevo_battery
 | `days` / `aggregate` | number / string | 7 / `delta` | `detail`: the number of bars from the recorded history, and how each day is calculated |
 | `headline` / `caption` / `footer` | string (templatable) | | Your own text for `progress_summary`. Supports `{value}`, `{min}`, `{max}`, `{unit}`, `{percent}` |
 | `footer_icon` | string | `m3of:trending-up` | `progress_summary` footer icon |
-| `accent` / `color` / `color_on` | string | | Colors. *Color picker / templatable* |
+| `accent` | string | | Color of the drawing, such as the bars, the ring or the line. Not for `battery`, `temperature`, `plain` and `scale`. Also not for `percent` with a battery, humidity or moisture sensor: there the value sets the color. *Color picker / templatable* |
+| `color` / `color_on` | string | | Background and text color. *Color picker / templatable* |
 | `tap_action` | object | more-info | Tap |
 
 ---
@@ -1363,8 +1366,8 @@ entity: weather.home
 | `sensor` | string | | Your own sensor for the value, in place of the weather entity |
 | `name` / `icon` | string | per metric | Title of the tile, and its icon |
 | `size` | number | 200 px | Largest width, from `1` to `10`. `10` fills the column |
-| `unit` | string | from the entity | `wind`: converts to `km/h`, `m/s`, `mph`, `kn`, `ft/s` or `bft`. `visibility`, `pressure` and `precipitation`: the unit to show, without conversion |
-| `min` / `max` | number | 950 / 1050 | `pressure`: the scale, in hPa. `pollen`: `max` is the highest level of a sensor with numbers, by default 4 |
+| `unit` | string | from `sensor`, else from `entity` | `wind`: converts to `km/h`, `m/s`, `mph`, `kn`, `ft/s` or `bft`. `visibility`, `pressure` and `precipitation`: the unit to show, without conversion |
+| `min` / `max` | number | 950 / 1050 hPa | `pressure`: the scale, in the unit of the value. The default scale follows that unit. `pollen`: `max` is the highest level of a sensor with numbers, by default 4 |
 | `bearing_entity` | string | weather entity | `wind`: your own sensor for the direction, in degrees |
 | `from_label` | string | `From` | `wind`: text before the direction |
 | `dew_entity` / `dew_label` | string | weather entity / `Dew point` | `humidity`: your own sensor for the dew point, and its text |
@@ -1377,7 +1380,7 @@ entity: weather.home
 | `hide_inactive` | boolean | `false` | `pollen`: hide a kind of pollen without a value |
 | `color` / `color_on` | string | | Background and text color. *Templatable* |
 | `shape_color` | string | | Color of the shape |
-| `tap_action` | object | more-info | Tap |
+| `tap_action` | object | more-info | Tap. It acts on `sensor`, else on `entity` |
 
 
 #### `materia-weather-glance`
@@ -1617,7 +1620,7 @@ rows:
 | `meta` | string | | Text at the top right. *Templatable* |
 | `status` | string | | Line with a status. *Templatable* |
 | `status_icon` | string | | Icon of that line. *Templatable* |
-| `status_color` | string | `tertiary` | Color of that line. *Templatable* |
+| `status_color` | string | `tertiary` | Color of `status_icon`. *Templatable* |
 | `footnote` | string | | Text below the bars. *Templatable* |
 | `background` / `background_on` | string | card background / `on-surface` | Background and text color |
 | `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
@@ -1658,7 +1661,7 @@ alerts:
 | `entity` | string | **required** | The entity to show |
 | `name` | string | name of the entity | Small text at the top |
 | `icon` | string | icon of the entity | Icon before the name |
-| `title` | string | state | The large text. *Templatable* |
+| `title` | string | state | The large text. When the state is a number, and the card has no `title` and `value`, only the large number shows. *Templatable* |
 | `value` | string | state, when it is a number | The large number. *Templatable* |
 | `unit` | string | unit of the entity | Unit after the number. *Templatable* |
 | `caption` | string | | Text beside the number. *Templatable* |
@@ -1807,11 +1810,11 @@ off_option: "off"
 |---|---|---|---|
 | `entity` | string | **required** | The entity to control |
 | `label` | string | name of the entity | Text of the card |
-| `attribute` | string | | Attribute with the value, such as `fan_mode`. The options then come from `<attribute>_list` |
+| `attribute` | string | | Attribute with the value, such as `fan_mode`. The options then come from `<attribute>_list` or `<attribute>s`, such as `fan_modes` |
 | `options` | array | from the entity | The options, from low to high |
 | `off_option` | string | | The option that means off. It gets its own round button |
 | `off_icon` | string | `mdi:water-off` | Icon of that button |
-| `accent` / `accent_on` | string | `device`, or `primary` / `on-primary` | Color of the bars that are on, and of the text on them. *Templatable* |
+| `accent` / `accent_on` | string | `device`, or `primary` / `on-primary` | Color of the bars that are on, and of the icon on the round button while that option is on. *Templatable* |
 | `service` | string | `select_option`, or `set_<attribute>` | Action that sets the option |
 | `service_key` | string | `attribute`, or `option` | Name of the option in the data of `service` |
 | `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
@@ -1964,7 +1967,7 @@ items:
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `conditions` | array | | Conditions, as for the visibility of a card |
+| `conditions` | array | `entity` is `on` | Conditions, as for the visibility of a card |
 | `entity` | string | | The entity for the name, the icon and the tap |
 | `name` | string | name of the entity | The message. *Templatable* |
 | `secondary` | string | value of the entity in `conditions` | Line below the message. *Templatable* |
@@ -2094,9 +2097,9 @@ stations:
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `entity` | string | **required** | The media player |
+| `entity` | string | **required** | The media player. Inside a [`materia-art-scope`](#materia-art-scope), the default is its player |
 | `variant` | `default` \| `kiosk` | `default` | `kiosk`: for the kiosk layout of `materia-art-scope` |
-| `zone_name` | string | name of the player | Name of the zone. Not for `kiosk` |
+| `zone_name` | string | name of the player | Name of the zone. It shows when `power_menu` has two or more players, and one is on while another is off. While the player is off, the title is the name of the player without the zone. Not for `kiosk` |
 | `device_name` | string | | Title while the player is off. Not for `kiosk` |
 | `show_source` | boolean | `true` | Show the source button. Not for `kiosk` |
 | `source_menu` | boolean | `false` | `true`: the source button opens a list. `false`: it selects the next source. Not for `kiosk` |
@@ -2122,7 +2125,7 @@ mode: menu
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `entity` | string | player of the art scope | The media player |
+| `entity` | string | **required** | The media player. Inside a [`materia-art-scope`](#materia-art-scope), the default is its player |
 | `mode` | `cycle` \| `menu` | `cycle` | `cycle`: a tap selects the next source. `menu`: a tap opens a list |
 
 ---
@@ -2139,9 +2142,9 @@ style: arc
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `entity` | string | player of the art scope | The media player |
+| `entity` | string | **required** | The media player. Inside a [`materia-art-scope`](#materia-art-scope), the default is its player |
 | `style` | `knob` \| `arc` \| `tap` | `knob` | A knob that turns, a dial, or a bar with large buttons |
-| `name` | string | `Volume` | Text of the card. With `column`, the default is the name of the player |
+| `name` | string | `Volume` | Name for a screen reader. With `column`, the card also shows it, and the default is the name of the player |
 | `column` | boolean | `false` | `tap`: a narrow column |
 | `show_name` | boolean | `true` | `column`: show the name |
 | `attributes` | object | | Names of the attributes of the player, as in [`materia-art-scope`](#materia-art-scope) |
@@ -2159,7 +2162,7 @@ entity: media_player.living_room
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `entity` | string | **required** | The media player |
+| `entity` | string | **required** | The media player. Inside a [`materia-art-scope`](#materia-art-scope), the default is its player |
 | `attributes` | object | | Names of the attributes of the player, as in [`materia-art-scope`](#materia-art-scope) |
 
 ---
@@ -2447,7 +2450,7 @@ items:
 | `vertical` | boolean | `true` | Put the tabs below each other |
 | `fill` | boolean | `false` | The tabs use the full width |
 | `preset` | `secondary` \| `primary` | `secondary` | Color of the selected tab |
-| `selected` | string | first tab | The tab that is open first. The card reads a template once, when the page opens. *Templatable* |
+| `selected` | string | first tab | The `value` of the tab that is open first. The card reads a template once, when the page opens. *Templatable* |
 | `entity` | string | | `input_select`, `select` or `input_text` entity that holds the selected tab |
 | `attribute` | string | | Attribute with the selected tab, in place of the state |
 | `buttons` | array | | Buttons beside horizontal tabs, with the options of [`materia-button`](#materia-button). Each button needs an `icon`. `name` is for a screen reader |
@@ -2460,7 +2463,7 @@ items:
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `label` | string | | Text of the tab |
-| `value` | string | `label` | Value of the tab, for `selected` and `entity` |
+| `value` | string | `label` | Value of the tab, for `selected` and `entity`. For `selected`, some tabs have `#` and their place as the value, such as `#2`. These are tabs without a `value` and `label`, and tabs with the same one as an earlier tab |
 | `icon` | string | | Icon of the tab |
 | `count` | number \| string | | Number on the tab. `0` is hidden. *Templatable* |
 | `cards` / `card` | array / object | | The content of the tab |
@@ -2532,7 +2535,7 @@ cards:
 |---|---|---|---|
 | `cards` | array | **required** | The cards that always show |
 | `panels` | object | | The panels by ID. A panel is one card, or an object with the options below |
-| `mode` | `inline` \| `sheet` | `inline` | In the card, or in a bottom sheet |
+| `mode` | `inline` \| `sheet` | `inline` | In the card, or in a bottom sheet. In the card, the height stays the same, and a higher panel scrolls |
 | `timeout` | number | `30` | Seconds without a touch until the panel closes. `0` is never |
 | `gap` | number | `16` | Space between the cards, in px |
 
@@ -2592,8 +2595,8 @@ show_state: true
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `name` | string | **required** | Badge label. *Templatable* |
-| `icon` | string | **required** | Icon to show. *Templatable* |
+| `name` | string | name of the entity | Badge label. **Required** without an `entity`. *Templatable* |
+| `icon` | string | icon of the entity | Icon to show. **Required** without an `entity`. *Templatable* |
 | `entity` | string | | Entity ID, for the state and the active color |
 | `variant` | string | `secondary` | See variants below |
 | `show_state` | boolean | `false` | Show the entity state |
@@ -2723,11 +2726,11 @@ tap_action_map:
     target: { entity_id: media_player.living_room }
 ```
 
-The button needs an `icon`, a `label` or both.
+The button needs an `icon`, a `label` or an `entity`. With only an `entity`, it shows the icon of the entity.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `icon` | string | | Icon. *Templatable*, for an icon that follows the state |
+| `icon` | string | icon of the entity, without a `label` | Icon. *Templatable*, for an icon that follows the state |
 | `label` | string | | Text label, with or instead of an icon. *Templatable* |
 | `subtitle` | string | | Second line below the label. *Templatable* |
 | `name` / `aria_label` | string | label | Text for screen readers. `aria_label` has priority over the label. The button uses `name` when it has no other text |
@@ -2835,7 +2838,7 @@ options:
 |--------|------|---------|-------------|
 | `label` | string | | Label of the first button. *Templatable* |
 | `subtitle` | string | | Second line below the label. *Templatable* |
-| `icon` | string | | Icon of the first button. *Templatable* |
+| `icon` | string | icon of the entity, without a `label` | Icon of the first button. *Templatable* |
 | `entity` | string | | Entity of the first button and, without `preset_entity`, of the menu |
 | `tap_action` | object | `{ action: "more-info" }` | Action of the first button |
 | `options` | array | | Menu options `{ icon, label, value, tap_action }`. `icon` is *templatable* |
@@ -2877,7 +2880,7 @@ art_size: 220
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `entity` | string | **required** | Media player |
+| `entity` | string | **required** | The media player. Inside a [`materia-art-scope`](#materia-art-scope), the default is its player |
 | `variant` | `default` \| `player` | `default` | `player` is larger, and shows the name of the app |
 | `name` | string | `media_title` | Title. *Templatable* |
 | `subtitle` | string | artist / album | Secondary line. *Templatable* |
@@ -2891,7 +2894,7 @@ art_size: 220
 | `scroll_title` | boolean | `true` | `player`: move a title that is too long. `false` cuts it |
 | `show_app` | boolean | `true` | `player`: show the name of the app |
 | `off_animation` | boolean | `true` | `player`: show a moving shape in place of the cover art while the player is off |
-| `tap_action` | object | `{ action: "more-info" }` | Tap action. With `variant: player` the default is `none` |
+| `tap_action` | object | `{ action: "more-info" }` | Tap on the card. With `variant: player` the default is `none` |
 
 ---
 
@@ -2911,11 +2914,11 @@ entity: media_player.living_room
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `entity` | string | **required** | Media player |
+| `entity` | string | **required** | The media player. Inside a [`materia-art-scope`](#materia-art-scope), the default is its player |
 | `variant` | `default` \| `player` | `default` | `player`: drag the bar to go to another position |
 | `live` | boolean | detected | Always show a stream without an end, such as a radio station |
 | `show_times` | boolean | `true` | Show the played time and the total time |
-| `seekable` | boolean | `true` | Tap to go to another position. With `variant: player` and `false`, the bar shows only for a live stream |
+| `seekable` | boolean | `true` | Tap to go to another position, when the player supports it. Not for a live stream. With `variant: player` and `false`, the bar shows only for a live stream |
 | `color` | string | primary | Wave color. *Templatable* |
 
 ---
@@ -3008,6 +3011,8 @@ Every card you can tap supports these actions for `tap_action` and `double_tap_a
 - `more-info`: opens the more-info dialog of the entity
 - `fire-dom-event`: sends an `ll-custom` DOM event with the configuration, for example for browser_mod pop-ups
 - `none`: does nothing
+
+`toggle` and `more-info` use the entity of the row, tile, alert or rule that has the action. Without one, they use the entity of the card.
 
 ## Example Dashboard
 

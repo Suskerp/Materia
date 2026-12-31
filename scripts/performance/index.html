@@ -3,4 +3,8 @@
 <title>Materia performance checks</title>
 <style>body { margin: 0; } #root { width: 480px; }</style>
 <div id="root"></div>
+<script>
+  // A script that does not load must not wait for the time limit.
+  addEventListener("error", (event) => !window.started && fetch("/result", { method: "POST", body: JSON.stringify({ crash: event.message }) }));
+</script>
 <script type="module" src="/page.js"></script>

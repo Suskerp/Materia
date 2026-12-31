@@ -429,22 +429,29 @@ class MateriaLock extends ActionMixin(LitElement) {
 
     const eid = this.config.entity;
     const domain = eid.split(".")[0];
+    const said = next ? "locking" : "unlocking";
+    // The lock refused: show the real state again at once, also on other cards.
+    const settle = ({ ok }) => {
+      if (ok) return;
+      OptimismBus.withdraw(eid, said);
+      if (this._pending === next) this._pending = null;
+    };
     if (domain === "lock") {
       // Tell sibling cards on this entity what is happening BEFORE the
       // round-trip — the hero above must say "Unlocking" when our track does.
-      OptimismBus.publish(eid, next ? "locking" : "unlocking", this._stateObj?.state);
+      OptimismBus.publish(eid, said, this._stateObj?.state);
       // Some locks (electric strikes, videophone relays) don't have a
       // meaningful "unlocked and staying that way" state — the door should
       // swing on `lock.open` rather than sit unlatched. Locking is always
       // `lock.lock`; only the unlatch service is configurable.
       const unlockService = this.config.unlock_service === "open" ? "open" : "unlock";
-      this._callService("lock", next ? "lock" : unlockService, { entity_id: eid });
+      this._callService("lock", next ? "lock" : unlockService, { entity_id: eid }).then(settle);
     } else {
       // Which switch position is "locked" is configurable, so derive the
       // service from that rather than assuming on/off means anything.
       const lockedIsOff = this._lockedState === "off";
       const on = next ? !lockedIsOff : lockedIsOff;
-      this._callService(domain, on ? "turn_on" : "turn_off", { entity_id: eid });
+      this._callService(domain, on ? "turn_on" : "turn_off", { entity_id: eid }).then(settle);
     }
   }
 
@@ -468,7 +475,11 @@ class MateriaLock extends ActionMixin(LitElement) {
       OptimismBus.publish(this.config.entity, "open", this._stateObj?.state);
     }
 
-    this._handleAction(this.config.open_action);
+    Promise.resolve(this._handleAction(this.config.open_action)).then((result) => {
+      if (result?.ok !== false || this._selfContained) return;
+      OptimismBus.withdraw(this.config.entity, "open");
+      this._openPending = false;
+    });
   }
 
   render() {

@@ -191,7 +191,7 @@ class MateriaClock extends HassGateMixin(LitElement) {
     const hw = this.config.hand_width;
     // size 1–10 → max-width (10 = fill the card)
     const widths = ["98px", "136px", "174px", "212px", "250px", "300px", "360px", "440px", "560px", "100%"];
-    const size = Math.min(10, Math.max(1, this.config.size ?? 10));
+    const size = Math.round(Math.min(10, Math.max(1, this.config.size ?? 10)));
     const vars =
       `--clock-size:${widths[size - 1]};` +
       `${this.config.face_color ? `--clock-face:${this.config.face_color};` : ""}` +

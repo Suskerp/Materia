@@ -3,7 +3,6 @@ import "./item-list.js";
 import { t } from "./i18n.js";
 import "./i18n-editor.js";
 import {
-  DEFAULT_TOOLBAR,
   toolbarList,
   toolbarType,
   toggleToolbarBuiltin,
@@ -52,7 +51,7 @@ const shared = css`
 
 const STATION_SCHEMA = [
   { name: "name", label: "e_name", selector: { text: {} } },
-  { name: "image", label: "e_logo_url", selector: { text: {} } },
+  { name: "image", label: "e_logo_url", helper: "ed_logo_help", selector: { text: {} } },
   { name: "tap_action", label: "sched_action", selector: { ui_action: { default_action: "perform-action" } } },
 ];
 
@@ -91,7 +90,8 @@ export function stationsField(editor, value, key = "stations", tiles = false) {
     addText=${key === "stations" ? "ed_add_station" : "ed_add_item"}
     @value-changed=${(e) => {
       e.stopPropagation();
-      editor._setField(key, e.detail.value?.length ? e.detail.value : undefined);
+      // A tile grid needs its list, also when the list is empty.
+      editor._setField(key, tiles || e.detail.value?.length ? e.detail.value ?? [] : undefined);
     }}
   ></materia-item-list-editor>`;
 }
@@ -204,9 +204,8 @@ class MateriaToolbarButtonsEditor extends LitElement {
     `,
   ];
 
-  /** The default list is written as no `buttons` key at all. */
   _emit(list) {
-    fire(this, JSON.stringify(list) === JSON.stringify(DEFAULT_TOOLBAR) ? undefined : list);
+    fire(this, list);
   }
 
   render() {

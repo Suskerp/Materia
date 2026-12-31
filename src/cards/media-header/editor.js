@@ -2,7 +2,9 @@ import { html } from "lit";
 import { mediaAttributesSection } from "../../utils/media-attributes-editor.js";
 import { choiceField } from "../../utils/choice-field.js";
 import { t } from "../../utils/i18n.js";
+import { playerField } from "../../utils/player-field.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { powerPlayers, withoutZone } from "./model.js";
 import { stationsField, menuItemsField } from "../../utils/media-editors.js";
 
 const bool = { boolean: {} };
@@ -24,7 +26,7 @@ class MateriaMediaHeaderEditor extends SmartEditorBase {
       {
         title: "e_content",
         fields: [
-          { name: "entity", label: "ed_power_player", helper: "e_player_help", selector: { entity: { domain: "media_player" } } },
+          playerField(this),
           choiceField(this, {
             name: "variant",
             top: true,
@@ -38,7 +40,7 @@ class MateriaMediaHeaderEditor extends SmartEditorBase {
                 { name: "show_source", label: "e_source_button", selector: bool },
                 ...(source ? [{ name: "source_menu", label: "e_source_menu", sub: true, selector: bool }] : []),
                 { name: "show_volume", label: "e_volume_ring", selector: bool },
-                { name: "zone_name", label: "e_zone_name_defaul", helper: "ed_mh_zone_help", selector: text },
+                ...(this._usesZone ? [{ name: "zone_name", label: "e_zone_name_defaul", helper: "ed_mh_zone_help", selector: text }] : []),
                 { name: "device_name", label: "e_mh_device_name", selector: text },
               ]),
         ],
@@ -66,6 +68,14 @@ class MateriaMediaHeaderEditor extends SmartEditorBase {
       },
       mediaAttributesSection(this),
     ];
+  }
+
+  /** True while the card uses `zone_name`: with more than one player in the
+   *  power menu, or when the name of the player ends with it. */
+  get _usesZone() {
+    const { entity, zone_name: zone, device_name: device } = this._config;
+    const name = this.hass?.states?.[entity]?.attributes?.friendly_name ?? "";
+    return powerPlayers(this._config).length > 1 || (!device && withoutZone(name, zone) !== name);
   }
 
   _powerRows(menu) {

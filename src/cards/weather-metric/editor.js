@@ -65,6 +65,11 @@ class MateriaWeatherMetricEditor extends SmartEditorBase {
   }
 
   _setField(name, value) {
+    if (name === "metric") {
+      // These options mean something else for another metric.
+      const { unit, min, max, ...rest } = this._config;
+      return this._commit({ ...rest, metric: value });
+    }
     if (name !== "entities") return super._setField(name, value);
     const next = { ...this._config };
     for (const kind of OLD_POLLEN) {

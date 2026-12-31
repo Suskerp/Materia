@@ -1,9 +1,15 @@
 import { html } from "lit";
+import { stateSelector } from "./editor-helpers.js";
 import { t } from "./i18n.js";
 import "./item-list.js";
 
-const SCHEMA = [
-  { name: "state", required: true, helper: "e_use_defaul_for", selector: { text: {} } },
+const schema = (entity, hass) => [
+  {
+    name: "state",
+    required: true,
+    helper: "e_use_defaul_for",
+    selector: stateSelector(entity, { extra_options: [{ value: "default", label: t("ed_state_other", hass) }] }),
+  },
   { name: "tap_action", label: "sched_action", selector: { ui_action: {} } },
 ];
 
@@ -27,8 +33,8 @@ export const ActionMapMixin = (Base) =>
       return html`<materia-item-list-editor
         .hass=${this.hass}
         .items=${this._actionRows}
-        .schema=${SCHEMA}
-        .itemLabel=${(row, i) => row.state || t("e_mapping_n", this.hass, { n: i + 1 })}
+        .schema=${schema(this._config.entity, this.hass)}
+        .itemLabel=${(row, i) => (row.state === "default" ? t("ed_state_other", this.hass) : row.state) || t("e_mapping_n", this.hass, { n: i + 1 })}
         .newItem=${() => ({ state: "" })}
         addLabel="e_action_mappings"
         addText="e_mapping_add"

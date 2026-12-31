@@ -126,7 +126,7 @@ class MateriaWeeklyScheduler extends LitElement {
   }
 
   getCardSize() { return this._overview ? 2 + (this.config?.rooms.length || 1) * 2 : 10; }
-  getGridOptions() { return { columns: 12, min_columns: 4 }; }
+  getGridOptions() { return { columns: 12, min_columns: 7 }; }
 
   _label(key, vars) { return t(`ws_${key}`, this.hass, vars); }
   get _unit() { return this.hass?.config?.unit_system?.temperature || "°C"; }

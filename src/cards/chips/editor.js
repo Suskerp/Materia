@@ -1,9 +1,10 @@
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
-import { itemListField } from "../../utils/item-list.js";
+import { stateSelector } from "../../utils/editor-helpers.js";
+import { itemListField, textItem } from "../../utils/item-list.js";
 
-const CHIP_SCHEMA = [
+const chipSchema = ({ entity, attribute, multi_select: several } = {}) => [
   { name: "label", label: "e_label", selector: { text: {} } },
-  { name: "value", label: "e_value", selector: { text: {} } },
+  { name: "value", label: "e_value", selector: several ? { text: {} } : stateSelector(entity, { attribute }) },
   { name: "icon", label: "e_icon", selector: { icon: {} } },
   { name: "tap_action", selector: { ui_action: { default_action: "none" } } },
 ];
@@ -27,7 +28,7 @@ class MateriaChipsEditor extends SmartEditorBase {
           { name: "entity", label: "e_entity_holdin_select2", selector: { entity: {} } },
           ...(this._config?.entity
             ? [
-                { name: "attribute", label: "e_attrib_instea_state", top: true, sub: true, selector: { text: {} } },
+                { name: "attribute", label: "e_attrib_instea_state", top: true, sub: true, selector: { attribute: { entity_id: this._config.entity } } },
                 { name: "multi_select", label: "e_multi_select_state", top: true, sub: true, selector: { boolean: {} } },
               ]
             : []),
@@ -41,10 +42,9 @@ class MateriaChipsEditor extends SmartEditorBase {
             name: "chips",
             render: (value) =>
               itemListField(this, "chips", value, {
-                schema: CHIP_SCHEMA,
-                itemLabel: (c) => String(c?.label ?? c?.value ?? c ?? ""),
-                toForm: (c) => (typeof c === "string" ? { label: c, value: c } : c),
-                fromForm: (old, form) => ({ ...(typeof old === "string" ? {} : old), ...form }),
+                schema: chipSchema(this._config),
+                itemLabel: (chip) => (typeof chip === "string" ? chip : chip?.label || chip?.value || ""),
+                ...textItem,
                 min: 1,
                 addLabel: "e_chips", addText: "ed_add_chip",
               }),

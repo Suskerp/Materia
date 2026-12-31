@@ -289,7 +289,7 @@ class MateriaCards extends DisabledMixin(ActionMixin(LitElement)) {
     if (this.__drag?.didDrag()) return;
     this._fireHaptic?.("selection");
     if (item.tap_action) {
-      this._handleAction(item.tap_action);
+      this._handleAction({ entity: item.entity, ...item.tap_action });
       return;
     }
     if (item.entity && !item.tap_action) {

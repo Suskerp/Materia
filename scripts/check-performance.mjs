@@ -20,6 +20,7 @@ import { createServer } from "node:http";
 import { availableParallelism, tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { NO_VISIBLE_EFFECT } from "./performance/no-visible-effect.js";
 
 const TIMEOUT_MS = 120_000;
 const PARTS = Math.min(8, Math.max(4, Math.floor(availableParallelism() / 2))); // browsers at the same time
@@ -108,6 +109,13 @@ if (crash) {
   process.exit(1);
 }
 const problems = results.flatMap((result) => result.problems);
+// A field works when it changes the card in one of the cases of that card.
+const fields = {};
+for (const result of results) for (const [field, works] of Object.entries(result.fields ?? {})) (fields[field] ??= []).push(...works);
+for (const [field, works] of Object.entries(fields)) {
+  const name = field.slice(field.indexOf(": ") + 2);
+  if (!works.includes(true) && !NO_VISIBLE_EFFECT[field] && !NO_VISIBLE_EFFECT[name]) problems.push({ check: "options-work", name: field, detail: "this field does not change the card" });
+}
 for (const { check, name, detail } of problems) console.error(`✖ ${check}: ${name}: ${detail}`);
 for (const [check, { text }] of Object.entries(results[0].checks)) {
   const cards = results.reduce((sum, result) => sum + result.checks[check].cards, 0);

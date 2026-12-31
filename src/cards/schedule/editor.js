@@ -162,7 +162,9 @@ class MateriaScheduleEditor extends SmartEditorBase {
     ev.stopPropagation();
     const value = ev.detail?.value;
     if (!value || value === schedulePurpose(this._config)) return;
-    this._commit(withPurpose(this._config, value, () => `materia_moment_${randomId()}`));
+    const { targets, manage_schedules } = this._config;
+    if (targets) this._devices = { targets, ...(manage_schedules != null && { manage_schedules }) };
+    this._commit(withPurpose(this._config, value, () => `materia_moment_${randomId()}`, this._devices));
   }
 
   _list(key, render) {
@@ -212,9 +214,13 @@ class MateriaScheduleEditor extends SmartEditorBase {
     }));
   }
 
+  /** The editor keeps this field, so `render` reads `hass`. */
   get _targetsField() {
-    const h = this.hass;
-    return this._list("targets", (value, write) => listEditor(h, {
+    return this._list("targets", (value, write) => this._targetList(this.hass, value, write));
+  }
+
+  _targetList(h, value, write) {
+    return listEditor(h, {
       items: value,
       schema: TARGET_SCHEMA,
       itemLabel: (target) => {
@@ -243,12 +249,11 @@ class MateriaScheduleEditor extends SmartEditorBase {
         },
       }),
       write,
-    }));
+    });
   }
 
   get _plansField() {
-    const h = this.hass;
-    return this._list("plans", (value, write) => listEditor(h, {
+    return this._list("plans", (value, write) => listEditor(this.hass, {
       items: value,
       schema: PLAN_SCHEMA,
       itemLabel: (plan) => plan?.name || plan?.label,

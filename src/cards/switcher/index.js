@@ -108,10 +108,10 @@ class MateriaSwitcher extends ActionMixin(LitElement) {
   /** The index of the card on the screen. In the preview, the item that is open in the editor has priority. */
   get _shown() {
     const [list, i] = this._edited.path;
-    return list === "items" && this._items[i] ? i : this._sel;
+    return list === "items" && this._items[i] ? i : clampIndex(this._sel, this._items.length);
   }
 
-  _edited = new EditedCard(this, () => [[this._card, ["items", this._shown, "card"]]]);
+  _edited = new EditedCard(this, () => [[this._card, ["items", this._shown, "card"]]], "_sel");
 
   willUpdate(changed) {
     super.willUpdate?.(changed);

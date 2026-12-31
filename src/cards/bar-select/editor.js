@@ -26,7 +26,10 @@ class MateriaBarSelectEditor extends SmartEditorBase {
         icon: "mdi:palette-outline",
         fields: [
           { name: "accent", label: "e_lit_bar_color", color: true, template: true, selector: { text: {} } },
-          { name: "accent_on", label: "e_glyph_color_on", color: true, template: true, selector: { text: {} } },
+          // Only the round button has something on this color.
+          ...(this._config?.off_option != null
+            ? [{ name: "accent_on", label: "e_glyph_color_on", color: true, template: true, selector: { text: {} } }]
+            : []),
         ],
       },
       {

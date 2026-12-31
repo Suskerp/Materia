@@ -1,4 +1,4 @@
-import { LitElement, html, css } from "lit";
+import { LitElement, html, css, nothing } from "lit";
 import { motionTokens } from "./motion.js";
 import { t, tr } from "./i18n.js";
 import "./i18n-editor.js";
@@ -16,6 +16,8 @@ import "./i18n-editor.js";
 class MateriaChoiceField extends LitElement {
   static properties = {
     label: {},
+    /** The name for a screen reader, for a field without a label. */
+    name: {},
     options: { attribute: false },
     value: { attribute: false },
     multiple: { type: Boolean },
@@ -123,8 +125,8 @@ class MateriaChoiceField extends LitElement {
 
   render() {
     return html`
-      ${this.label ? html`<div class="label" id="label">${this.label}</div>` : ""}
-      <div class="group ${this.multiple ? "multiple" : ""} ${this.wrap ? "wrap" : ""}" role="group" aria-labelledby="label">
+      ${this.label ? html`<div class="label">${this.label}</div>` : ""}
+      <div class="group ${this.multiple ? "multiple" : ""} ${this.wrap ? "wrap" : ""}" role="group" aria-label=${this.label || this.name || nothing}>
         ${(this.options ?? []).map(({ value, label }) => {
           const on = this._isOn(value);
           return html`<button type="button" aria-pressed=${on} @click=${() => this._choose(value)}>
@@ -138,12 +140,14 @@ class MateriaChoiceField extends LitElement {
 
 customElements.define("materia-choice-field", MateriaChoiceField);
 
-/** A field with a few options. `options`: [[value, label]]. `write` saves the choice. */
-export const choiceField = (editor, { name, label, options, write, wrap, ...field }) => ({
+/** A field with a few options. `options`: [[value, label]]. `write` saves the choice.
+ *  `groupName`: the name for a screen reader, for a field without a label. */
+export const choiceField = (editor, { name, label, groupName, options, write, wrap, ...field }) => ({
   name,
   ...field,
   render: (value) => html`<materia-choice-field
     .label=${label ? t(label, editor.hass) : ""}
+    .name=${groupName ? t(groupName, editor.hass) : ""}
     .options=${options.map(([option, text]) => ({ value: option, label: tr(text, editor.hass) }))}
     .wrap=${!!wrap}
     .value=${value}

@@ -114,7 +114,7 @@ const SPARK_DEFAULT_DAYS = 3;
  */
 class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
   /** Holds the pressed shape on touch (see utils/press.js). */
-  _pressController = new PressController(this, ".detail-metric.interactive");
+  _pressController = new PressController(this, ".interactive");
   static properties = {
     hass: { attribute: false },
     config: { state: true },
@@ -274,7 +274,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     // read the same size, not stretch to fill a wide section. Set size: 10
     // explicitly to opt back into filling the column.
     const sizes = ["120px", "150px", "185px", "225px", "270px", "320px", "380px", "460px", "560px", "none"];
-    const size = this.config.size != null ? Math.min(10, Math.max(1, this.config.size)) : null;
+    const size = this.config.size != null ? Math.round(Math.min(10, Math.max(1, this.config.size))) : null;
     const sizeVar = size != null ? sizes[size - 1] : "200px";
     // The status ROW has no business being capped at the square tile's 200px,
     // so it reads a separate var that is only set when a size was asked for.
@@ -384,8 +384,10 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const v = this._num(this._stateObj.state);
     if (v == null) return this._plain();
     const unit = this._unit || "°C";
-    const min = this.config.min ?? (unit === "°F" ? 50 : 10);
-    const max = this.config.max ?? (unit === "°F" ? 86 : 30);
+    const [low, high] = unit === "°F" ? [50, 86] : [10, 30];
+    let min = this._num(this.config.min) ?? low;
+    let max = this._num(this.config.max) ?? high;
+    if (!(max > min)) [min, max] = [low, high];
     const frac = Math.min(1, Math.max(0, (v - min) / (max - min)));
     const color = this._tempColor(v, unit);
     return html`
@@ -1010,10 +1012,12 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
                 const label = this._isTemplate(m.label) ? this._tplResults?.[`metric_label_${i}`] : m.label;
                 const value = this._isTemplate(m.value) ? this._tplResults?.[`metric_value_${i}`] : m.value;
                 const time = s?.attributes?.device_class === "timestamp" ? Date.parse(s.state) : NaN;
-                return html`<div class="fact">
-                  <span>${label || s?.attributes?.friendly_name || ""}</span>
-                  <strong>${value || (Number.isFinite(time) ? clock(time) : s ? this.hass.formatEntityState?.(s) ?? s.state : "-")}</strong>
-                </div>`;
+                return this._extraValue(
+                  "fact",
+                  m,
+                  label || s?.attributes?.friendly_name || "",
+                  value || (Number.isFinite(time) ? clock(time) : s ? this.hass.formatEntityState?.(s) ?? s.state : "-")
+                );
               })}
             </div>`
           : nothing}
@@ -1473,6 +1477,28 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     return { label, value };
   }
 
+  /** One extra value of `detail` or `forecast`. A tap acts on the entity of the value, not on the entity of the tile. */
+  _extraValue(className, metric, label, value) {
+    const { entity, tap_action: own } = metric;
+    const action = own?.action === "none" ? null : own ? { ...own, entity: own.entity ?? entity } : entity ? { action: "more-info", entity } : null;
+    const run = (ev) => {
+      ev.stopPropagation();
+      this._handleAction(action);
+    };
+    const press = (ev) => {
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      ev.preventDefault();
+      run(ev);
+    };
+    return html`<div
+      class="${className} ${action ? "interactive" : ""}"
+      role=${action ? "button" : nothing}
+      tabindex=${action ? "0" : nothing}
+      @click=${action ? run : nothing}
+      @keydown=${action ? press : nothing}
+    ><span>${label}</span><strong>${value}</strong></div>`;
+  }
+
   get _detailHistoryVars() {
     const changed = lastDistinctChange(this._histSeries);
     if (changed == null) return { history_changed: "", history_date: "", history_time: "" };
@@ -1558,26 +1584,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
           ? html`<div class="detail-metrics">
               ${metrics.map((metric, i) => {
                 const m = this._detailMetric(metric, i);
-                const action = metric.tap_action?.action === "none"
-                  ? null
-                  : metric.tap_action || (metric.entity
-                    ? { action: "more-info", entity: metric.entity }
-                    : null);
-                return html`<div
-                  class="detail-metric ${action ? "interactive" : ""}"
-                  role=${action ? "button" : nothing}
-                  tabindex=${action ? "0" : nothing}
-                  @click=${action ? (ev) => {
-                    ev.stopPropagation();
-                    this._handleAction(action);
-                  } : nothing}
-                  @keydown=${action ? (ev) => {
-                    if (ev.key !== "Enter" && ev.key !== " ") return;
-                    ev.preventDefault();
-                    ev.stopPropagation();
-                    this._handleAction(action);
-                  } : nothing}
-                ><span>${m.label}</span><strong>${m.value}</strong></div>`;
+                return this._extraValue("detail-metric", metric, m.label, m.value);
               })}
             </div>`
           : nothing}

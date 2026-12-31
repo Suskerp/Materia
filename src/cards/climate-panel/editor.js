@@ -37,7 +37,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
     const lists = Object.fromEntries(["temperature_entity", "humidity_entity"]
       .filter((key) => this._config?.[key] != null)
       .map((key) => [key, sensorIds(this._config[key])]));
-    return { steppers: "side", dial_size: "default", section_mode: "fold", wave: "auto", show_modes: true, show_current: true, mode_size: "m", hold_default: "next", hold_choices: true, ...this._config, ...lists };
+    return { steppers: "side", dial_size: "default", section_mode: "fold", wave: "auto", show_modes: true, show_current: true, mode_size: "m", hold_choices: true, ...this._config, hold_default: String(this._config?.hold_default ?? "next"), ...lists };
   }
 
   get _sections() {
@@ -88,7 +88,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
                     e.stopPropagation();
                     const chosen = e.detail.value;
                     // The card shows all modes when the list is empty, so the last mode stays.
-                    if (chosen.length) this._setField("hvac_modes", chosen.length === options.length ? undefined : chosen);
+                    if (chosen.length) this._setField("hvac_modes", chosen);
                     else this.requestUpdate();
                   }}
                 ></materia-choice-field>`;
@@ -178,12 +178,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
       title: "ed_cp_hold",
       icon: "mdi:hand-back-right-outline",
       fields: [
-        { name: "hold_default", label: "ed_cp_hold_default", selector: { select: { mode: "list", options: [
-          { value: "next", label: "ed_cp_hold_next" },
-          { value: "1", label: "ed_cp_hold_1" },
-          { value: "2", label: "ed_cp_hold_2" },
-          { value: "4", label: "ed_cp_hold_4" },
-        ] } } },
+        { name: "hold_default", label: "ed_cp_hold_default", choices: [["next", "ed_cp_hold_next"], ["1", "ed_cp_hold_1"], ["2", "ed_cp_hold_2"], ["4", "ed_cp_hold_4"]] },
         { name: "hold_choices", label: "ed_cp_hold_choices", selector: toggle },
       ],
     };

@@ -21,3 +21,6 @@ export const sortRamp = (ramp) => {
   const at = (s) => (s?.below == null || s.below === "" ? Infinity : Number(s.below));
   return [...ramp].sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b)));
 };
+
+/** The colors to save. The first color that the user adds becomes the complete list `start`. */
+export const rampToSave = (steps, added, start) => (steps.length === 1 && steps[0] === added ? start : steps);
