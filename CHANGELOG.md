@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.18 — 2026-12-31
+## 0.104.0-beta.19 — 2026-12-31
 
 ### Breaking changes
 
@@ -34,6 +34,36 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Added in beta 19
+
+- `materia-weather-glance`: the editor can add a sensor of your own to the values. The editor also has fields for:
+  - the icon
+  - the text before the value
+  - the unit
+  - the level
+- `materia-glance-tile`: the editor has fields for the width of the tile (`size`) and for the unit of an extra value.
+
+### Changed in beta 19
+
+- The editors of `materia-glance-tile` and `materia-weather-glance` have new sections and names. The options in the config stay the same.
+- `materia-glance-tile`:
+  - "How it looks" replaces "Category". It opens a page with a picture of each look. The page shows the looks that fit the entity. A switch shows the other looks.
+  - An empty field for the scale shows the number that the card uses.
+  - "Extra values, at most 3" is one list. A change of this list replaces the older options, such as `metric_1_entity`, by `metrics`.
+  - "Counts as on" shows the states of the entity as buttons.
+- New sections in the editor of `materia-glance-tile` replace the section "Options". The editor shows only the sections that the look uses.
+  - "Scale"
+  - "History"
+  - "Water"
+  - "Forecast"
+- `materia-weather-glance`:
+  - One list has the values and their order. It replaces the list "Tie-break priority".
+  - The sensors for pollen and air quality are on the page of that value.
+
+### Fixed in beta 19
+
+- `materia-glance-tile`: the editor shows and changes the extra values of a tile that has them in `metrics`. Before, its fields were empty and had no effect.
 
 ### Changed in beta 18
 

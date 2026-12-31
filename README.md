@@ -1148,7 +1148,7 @@ battery_entity: sensor.roborock_qrevo_battery
 | `battery_entity` | string | | `plain` / `vacuum`: a battery sensor, shown as a vertical bar |
 | `status_entity` | string | | `vacuum` only: a more detailed status sensor for the state in the center. Default: the entity's own state |
 | `room_entity` | string | | `vacuum` only: the sensor for the current room, shown at the bottom while cleaning |
-| `metrics` | array | | `detail`: up to three extra values, `{ entity, label, value, unit, tap_action }`. By default, a tap on a value with an entity opens that entity's more-info dialog |
+| `metrics` | array | | `detail` and `forecast`: up to three extra values, `{ entity, label, value, unit, tap_action }`. By default, a tap on a value with an entity opens that entity's more-info dialog |
 | `days` / `aggregate` | number / string | 7 / `delta` | `detail`: the number of bars from the recorded history, and how each day is calculated |
 | `headline` / `caption` / `footer` | string (templatable) | | Your own text for `progress_summary`. Supports `{value}`, `{min}`, `{max}`, `{unit}`, `{percent}` |
 | `footer_icon` | string | `m3of:trending-up` | `progress_summary` footer icon |

@@ -467,7 +467,7 @@ async function checkLists(editor, texts, depth = 0) {
     }
     const count = list.items?.length ?? 0;
     if (!count) continue;
-    if (!list.fixed && !list.flat) {
+    if (!list.fixed && !list.flat && !list.noCopy) {
       const before = now();
       await choose(0, "mdi:content-copy");
       if (list.items.length !== count + 1) faults.push("Duplicate");

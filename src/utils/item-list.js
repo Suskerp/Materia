@@ -177,10 +177,14 @@ class MateriaItemListEditor extends LitElement {
     fixed: { type: Boolean },
     /** the list around it adds the items */
     noAdd: { type: Boolean },
+    /** no copy: each item can be in the list one time */
+    noCopy: { type: Boolean },
     /** rows without a page */
     flat: { type: Boolean },
     /** the card needs at least this many items */
     min: { type: Number },
+    /** the card shows at most this many items */
+    max: { type: Number },
     _open: { state: true },
     _menu: { state: true },
     _removed: { state: true },
@@ -367,6 +371,10 @@ class MateriaItemListEditor extends LitElement {
     return this._items.length > (this.min ?? 0);
   }
 
+  get _atMax() {
+    return this._items.length >= (this.max ?? Infinity);
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback();
     if (this._open != null) this.close();
@@ -541,7 +549,7 @@ class MateriaItemListEditor extends LitElement {
       ${i == null
         ? nothing
         : html`
-            ${this.fixed || this.flat ? nothing : entry("mdi:content-copy", "ed_duplicate", () => this._copy(i))}
+            ${this.fixed || this.flat || this.noCopy ? nothing : entry("mdi:content-copy", "ed_duplicate", () => this._copy(i), this._atMax)}
             ${entry("mdi:arrow-up", "ed_move_up", () => this._move(i, i - 1), i === 0)}
             ${entry("mdi:arrow-down", "ed_move_down", () => this._move(i, i + 1), i === last)}
             ${this.fixed ? nothing : entry("mdi:delete", "ed_remove", () => this._remove(i), !this._full)}
@@ -606,7 +614,7 @@ class MateriaItemListEditor extends LitElement {
               <button @click=${this._undo}>${t("ed_undo", this.hass)}</button>
             </div>`
           : nothing}
-        ${this.fixed || this.noAdd
+        ${this.fixed || this.noAdd || this._atMax
           ? nothing
           : html`<div class="adds">
               ${add(this.addText || "e_add", "mdi:plus")}
@@ -642,7 +650,9 @@ export const itemListField = (editor, name, items, { keepEmpty, addLabel, addTex
     .moreAdds=${options.moreAdds}
     .flat=${!!options.flat}
     .noAdd=${!!options.noAdd}
+    .noCopy=${!!options.noCopy}
     .min=${options.min}
+    .max=${options.max}
     .addLabel=${addLabel}
     .addText=${addText}
     @item-expanded=${(e) => onOpen?.(e.detail.index)}

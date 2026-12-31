@@ -5,7 +5,7 @@ import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { RulesMixin } from "../../utils/rules.js";
 import { roundedPolygonPath } from "../../utils/shapes.js";
 import { fetchNumericHistory, resample, segments, bucketDays, fillDays, delta, withLiveSample, lastDistinctChange } from "../../utils/history.js";
-import { layoutZones, findForecast, forecastBars, unitFactor, valueAxis } from "./model.js";
+import { layoutZones, findForecast, forecastBars, unitFactor, valueAxis, ACTIVE_STATES, configuredMetrics } from "./model.js";
 import { autoUnit } from "../../utils/units.js";
 import { rampStep } from "../../utils/ramp.js";
 import { styles } from "./styles.js";
@@ -22,7 +22,6 @@ const SCALE = {
   red: "var(--md-sys-cust-color-scale-red, #C94D42)",
 };
 
-const ACTIVE_STATES = ["on", "open", "running", "playing", "heat", "heating", "home", "true", "active"];
 
 // hass.formatEntityState() renders through the user's PROFILE language, not
 // HA's system language Materia otherwise follows — a Dutch-system/English-
@@ -1489,16 +1488,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
   }
 
   _configuredMetrics() {
-    if (Array.isArray(this.config.metrics)) return this.config.metrics;
-    return [1, 2, 3]
-      .map((i) => ({
-        entity: this.config[`metric_${i}_entity`],
-        label: this.config[`metric_${i}_label`],
-        value: this.config[`metric_${i}_value`],
-        unit: this.config[`metric_${i}_unit`],
-        tap_action: this.config[`metric_${i}_tap_action`],
-      }))
-      .filter((m) => m.entity || m.label || m.value);
+    return configuredMetrics(this.config);
   }
 
   _detail() {

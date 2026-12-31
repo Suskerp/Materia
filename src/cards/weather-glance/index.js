@@ -7,6 +7,7 @@ import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
 import { clockOptions } from "../../utils/locale.js";
+import { DEFAULT_PRIORITY, VALUE_ICONS } from "./defaults.js";
 
 function compass(deg, hass) {
   const nl = hass?.locale?.language?.toLowerCase().startsWith("nl");
@@ -136,17 +137,6 @@ class MateriaWeatherGlance extends ActionMixin(LitElement) {
   _metricData(entry, stateObj) {
     const a = stateObj?.attributes || {};
     const fc = this._forecast?.[0] || a.forecast?.[0];
-    const DEFAULT_ICONS = {
-      minmax: "mdi:thermometer",
-      wind: "mdi:weather-windy",
-      humidity: "mdi:water-percent",
-      uv: "mdi:white-balance-sunny",
-      precipitation: "m3o:rainy",
-      pressure: "mdi:gauge",
-      pollen: "m3of:allergy",
-      aqi: "mdi:waves",
-      sensor: "mdi:information-outline",
-    };
     let text = null;
     let sev = 0;
     /** Says only that there's nothing (no pollen, no rain, UV 0): left out under hide_quiet. */
@@ -269,7 +259,7 @@ class MateriaWeatherGlance extends ActionMixin(LitElement) {
     }
     if (entry.severity != null) sev = Number(entry.severity) || 0;
     const icon = entry.icon
-      ?? (this.config.show_metric_icons ? DEFAULT_ICONS[entry.type] : null);
+      ?? (this.config.show_metric_icons ? VALUE_ICONS[entry.type] : null);
     return { text, sev, icon, type: entry.type, quiet };
   }
 
@@ -277,7 +267,7 @@ class MateriaWeatherGlance extends ActionMixin(LitElement) {
    *  owns the title line), severity-sorted with the configurable `priority`
    *  tie-break (e.g. [precipitation, pollen, aqi]). */
   _metricItems(stateObj) {
-    const order = this.config.priority ?? ["precipitation", "pollen", "aqi"];
+    const order = this.config.priority ?? DEFAULT_PRIORITY;
     const weight = (t) => {
       const i = order.indexOf(t);
       return i === -1 ? 0 : (order.length - i) / (order.length + 1);

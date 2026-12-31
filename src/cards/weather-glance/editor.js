@@ -1,43 +1,64 @@
 import { html } from "lit";
-import { computeHelper, computeLabel } from "../../utils/editor-helpers.js";
-import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { choiceField } from "../../utils/choice-field.js";
 import { itemListField } from "../../utils/item-list.js";
-import { localize, t, tr } from "../../utils/i18n.js";
+import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { t, tr } from "../../utils/i18n.js";
+import { VALUE_ICONS } from "./defaults.js";
+import { freeTypes, listValues, typeOf, valueForm, valueFromForm, withValues } from "./values.js";
 
-const METRIC_OPTIONS = [
-  { value: "minmax", label: "e_high_low" },
-  { value: "wind", label: "wm_wind" },
-  { value: "humidity", label: "wm_humidity" },
-  { value: "uv", label: "wm_uv_index" },
-  { value: "precipitation", label: "wm_precipitation" },
-  { value: "pressure", label: "wm_pressure" },
-  { value: "pollen", label: "e_pollen_worst_specie" },
-  { value: "aqi", label: "wm_air_quality" },
-];
+const NAMES = {
+  minmax: "ed_wg_high_low",
+  precipitation: "wg_rain",
+  wind: "wm_wind",
+  uv: "wm_uv_index",
+  humidity: "wm_humidity",
+  pressure: "wm_pressure",
+  pollen: "wm_pollen",
+  aqi: "wm_air_quality",
+  sensor: "ed_wg_sensor",
+};
+
+/** The values with a text before the value. */
+const WITH_LABEL = ["precipitation", "pollen", "sensor"];
 
 class MateriaWeatherGlanceEditor extends SmartEditorBase {
   _formData() {
-    return { metrics: ["minmax"], hide_quiet: true, show_chevron: this._config?.tap_action?.action === "navigate", ...this._config };
+    return { hide_quiet: true, sort_by_severity: false, show_chevron: this._config?.tap_action?.action === "navigate", ...this._config };
   }
 
   get _sections() {
+    const order = choiceField(this, {
+      name: "sort_by_severity",
+      label: "ed_wg_order",
+      options: [[false, "ed_wg_as_list"], [true, "ed_wg_worst"]],
+      write: (value) => this._commit(withValues(this._config, listValues(this._config), value)),
+    });
     return [
       {
         title: "e_content",
         icon: "mdi:card-text-outline",
         fields: [
-          { name: "entity", required: true, selector: { entity: { domain: "weather" } } },
+          { name: "entity", label: "e_weathe_entity", required: true, selector: { entity: { domain: "weather" } } },
+          { name: "metrics", render: () => this._valueList() },
+          {
+            ...order,
+            render: (value) => html`${order.render(!!value)}
+              ${value ? html`<div class="field-helper" style="margin-top:6px">${t("ed_wg_same_level", this.hass)}</div>` : ""}`,
+          },
+          { name: "max_metrics", label: "ed_wg_max", selector: { number: { min: 1, max: 8, step: 1, mode: "box" } } },
+          { name: "hide_quiet", label: "ed_wg_hide_quiet", selector: { boolean: {} } },
+          { name: "show_metric_icons", label: "ed_wg_icons", selector: { boolean: {} } },
+          { heading: "ed_wg_warnings" },
+          { name: "alerts_entity", label: "ed_wg_alerts_entity", selector: { entity: { domain: ["binary_sensor", "sensor"] } } },
+          { name: "alert", label: "ed_wg_alert", template: true, selector: { text: {} } },
+        ],
+      },
+      {
+        title: "ed_wg_sensors",
+        icon: "mdi:access-point",
+        fields: [
+          { name: "temperature_entity", label: "ed_wg_temperature", helper: "ed_wg_temperature_help", selector: { entity: { domain: "sensor", device_class: "temperature" } } },
           { name: "moon_entity", label: "e_moon_phase_sensor", selector: { entity: { domain: "sensor" } } },
-          { name: "temperature_entity", label: "e_real_temper_sensor", selector: { entity: { domain: "sensor", device_class: "temperature" } } },
-          { name: "metrics", label: "e_subtit_metric_condit", selector: { select: { multiple: true, mode: "list", options: METRIC_OPTIONS } } },
-          { name: "sort_by_severity", label: "e_sort_metric_worst", selector: { boolean: {} } },
-          { name: "max_metrics", label: "e_max_metric_on", selector: { number: { min: 1, max: 8, step: 1, mode: "box" } } },
-          { name: "show_metric_icons", label: "e_show_metric_icons", selector: { boolean: {} } },
-          { name: "pollen_entities", label: "e_pollen_sensor_for", selector: { entity: { domain: "sensor", multiple: true } } },
-          { name: "aqi_entity", label: "e_aqi_sensor_for", selector: { entity: { domain: "sensor" } } },
-          { name: "hide_quiet", label: "ed_glance_hide_quiet", selector: { boolean: {} } },
-          { name: "alerts_entity", label: "ed_glance_alerts_entity", selector: { entity: { domain: ["binary_sensor", "sensor"] } } },
-          { name: "alert", label: "e_alert_text_templa", template: true, selector: { text: {} } },
         ],
       },
       {
@@ -53,43 +74,74 @@ class MateriaWeatherGlanceEditor extends SmartEditorBase {
         icon: "mdi:gesture-tap",
         fields: [
           { name: "tap_action", selector: { ui_action: { default_action: "more-info" } } },
-          { name: "show_chevron", label: "e_wg_chevron", selector: { boolean: {} } },
+          { name: "show_chevron", label: "ed_wg_chevron", selector: { boolean: {} } },
         ],
       },
     ];
   }
 
-  /* ---- Tie-break priority: drag-to-sort list ---------------------------- */
+  /* ---- the values below the weather ---- */
 
-  get _priority() {
-    return this._config?.priority ?? ["precipitation", "pollen", "aqi"];
+  /** An item of the list: { entry, icon, set }. See valueFromForm for `set`. */
+  _valueList() {
+    const entries = listValues(this._config);
+    const item = (entry, set) => ({ entry, icon: entry?.icon || VALUE_ICONS[typeOf(entry)], set });
+    const writer = {
+      hass: this.hass,
+      _commit: ({ metrics }) => {
+        const config = withValues(this._config, metrics.map((value) => value.entry));
+        for (const [option, value] of metrics.flatMap((entry) => Object.entries(entry.set ?? {}))) {
+          if (value === undefined) delete config[option];
+          else config[option] = value;
+        }
+        this._commit(config);
+      },
+    };
+    return itemListField(writer, "metrics", entries.map((entry) => item(entry)), {
+      addLabel: "ed_wg_values",
+      addText: "ed_wg_add",
+      keepEmpty: true,
+      noCopy: true,
+      itemLabel: ({ entry }) => this._valueName(entry),
+      itemText: ({ entry }) => this._sensorNames(entry),
+      newItem: () => item(freeTypes(listValues(this._config))[0]),
+      schema: ({ entry }) => this._valueSchema(typeOf(entry), entry),
+      toForm: ({ entry }) => valueForm(entry, this._config),
+      fromForm: (old, form) => {
+        const { entry, set } = valueFromForm(old.entry, form, this._config);
+        return item(entry, set);
+      },
+    });
   }
 
-  _renderExtra() {
-    const prio = this._priority;
-    const remaining = METRIC_OPTIONS.filter((o) => !prio.includes(o.value));
-    return html`
-      ${itemListField(this, "priority", prio, {
-        itemLabel: (value) => tr(METRIC_OPTIONS.find((o) => o.value === value)?.label, this.hass) ?? value,
-        flat: true,
-        noAdd: true,
-        keepEmpty: true,
-        addLabel: "e_tiebreak",
-      })}
-      ${remaining.length
-        ? html`<ha-form
-            .hass=${this.hass}
-            .data=${{}}
-            .schema=${localize([{ name: "add", label: "e_add_metric_priori", selector: { select: { mode: "dropdown", options: remaining } } }], this.hass)}
-            .computeLabel=${computeLabel}
-            .computeHelper=${computeHelper}
-            @value-changed=${(e) => {
-              const v = e.detail.value?.add;
-              if (v) this._commit({ ...this._config, priority: [...prio, v] });
-            }}
-          ></ha-form>`
-        : ""}
-    `;
+  _valueSchema(type, entry) {
+    const options = freeTypes(listValues(this._config), type).map((value) => ({ value, label: NAMES[value] ?? value }));
+    const fields = [{ name: "type", label: "ed_wg_value", required: true, selector: { select: { mode: "dropdown", options } } }];
+    if (type === "pollen") fields.push({ name: "entities", label: "e_pollen_sensor", selector: { entity: { domain: "sensor", multiple: true } } });
+    if (type === "aqi") fields.push({ name: "entity", label: "ed_wg_aqi_sensor", selector: { entity: { domain: "sensor" } } });
+    if (type === "sensor") fields.push({ name: "entity", label: "ed_wg_sensor", required: true, selector: { entity: {} } });
+    if (WITH_LABEL.includes(type)) fields.push({ name: "label", label: "ed_wg_label", selector: { text: {} } });
+    if (type === "sensor") fields.push({ name: "unit", label: "f_unit", helper: "e_unit_help", selector: { text: {} } });
+    fields.push({ name: "icon", label: "e_icon", selector: { icon: { placeholder: VALUE_ICONS[type] } } });
+    if (type === "sensor" || entry?.severity != null) {
+      fields.push({ name: "severity", label: "ed_wg_level", helper: "ed_wg_level_help", selector: { number: { min: 0, max: 4, step: 1, mode: "box" } } });
+    }
+    return fields;
+  }
+
+  _entityName(id) {
+    return this.hass.states[id]?.attributes.friendly_name || id;
+  }
+
+  _valueName(entry) {
+    const type = typeOf(entry);
+    if (type === "sensor") return entry.label || (entry.entity && this._entityName(entry.entity)) || t("ed_wg_sensor", this.hass);
+    return tr(NAMES[type], this.hass) ?? type;
+  }
+
+  _sensorNames(entry) {
+    const { entities, entity } = valueForm(entry, this._config);
+    return [entities ?? entity ?? []].flat().map((id) => this._entityName(id)).join(", ");
   }
 }
 

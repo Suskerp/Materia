@@ -188,3 +188,20 @@ export function unitFactor(from, to) {
   const kilo = (u) => (u.startsWith("k") ? 1000 : 1);
   return kilo(from) / kilo(to);
 }
+
+/** The states that count as on when the config names none. */
+export const ACTIVE_STATES = ["on", "open", "running", "playing", "heat", "heating", "home", "true", "active"];
+
+/** The extra values of the tile: `metrics`, or the older options `metric_1_entity` and so on. */
+export function configuredMetrics(config) {
+  if (Array.isArray(config?.metrics)) return config.metrics;
+  return [1, 2, 3]
+    .map((i) => ({
+      entity: config?.[`metric_${i}_entity`],
+      label: config?.[`metric_${i}_label`],
+      value: config?.[`metric_${i}_value`],
+      unit: config?.[`metric_${i}_unit`],
+      tap_action: config?.[`metric_${i}_tap_action`],
+    }))
+    .filter((m) => m.entity || m.label || m.value);
+}

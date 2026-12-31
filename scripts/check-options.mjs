@@ -33,7 +33,6 @@ const NO_FIELD = {
   "schedule schedule_kind": "set by the card for its own panel",
   "button disabled": "old name of disabled_when",
   "schedule schedule_modes": "old name of schedule_types",
-  "glance-tile metrics": "the editor writes the same facts as metric_1_entity and so on",
 };
 
 /** Names of the variable for one item of a list. */

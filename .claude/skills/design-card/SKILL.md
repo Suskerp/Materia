@@ -268,6 +268,8 @@ An option without an editor field does not exist. Nobody should need YAML.
   fields there are.
 - `{ heading }` stands above a group of fields. `sub: true` marks a field that
   belongs to the field above it. Show it only when it has an effect.
+  `{ pair: [field, field] }` puts two short fields on one row.
+- `placeholder` shows the value that the card calculates when the field is empty.
 - Two to four options, or a set of states: `choiceField` or
   `materia-choice-field` (`src/utils/choice-field.js`), so that all options are
   in sight.

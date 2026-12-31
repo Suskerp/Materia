@@ -415,6 +415,7 @@ export const DISABLED_TEMPLATE_FIELD = { ...DISABLED_FIELD, template: true };
 /*      context? }                                                     */
 /*                                                                     */
 /*    or { heading } above a group of fields                           */
+/*    or { pair: [field, field] } for two short fields on one row      */
 /*                                                                     */
 /*  Optional hooks:                                                    */
 /*    _formData()       → values used for display (apply defaults)     */
@@ -484,6 +485,13 @@ export class SmartEditorBase extends LitElement {
       margin: 8px 0 -4px;
       font-size: 14px;
       font-weight: 500;
+    }
+
+    .pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
     }
 
     /* A field that belongs to the field above it. */
@@ -617,6 +625,7 @@ export class SmartEditorBase extends LitElement {
 
   _renderField(field, data) {
     if (field.heading) return html`<h3 class="field-heading">${field.heading}</h3>`;
+    if (field.pair) return html`<div class="pair">${field.pair.map((f) => html`<div>${this._renderField(f, data)}</div>`)}</div>`;
     // A field with its own control (a list editor, the volume block, …):
     // render(value) returns the template; the control writes through
     // _setField / _commit itself.
@@ -687,6 +696,7 @@ export class SmartEditorBase extends LitElement {
           .value=${value}
           .label=${label}
           .helper=${field.helper}
+          .placeholder=${field.placeholder}
           .context=${context}
           .required=${!!field.required}
         ></ha-selector>
