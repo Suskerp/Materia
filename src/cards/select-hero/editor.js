@@ -2,7 +2,10 @@ import { html } from "lit";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import { itemListField } from "../../utils/item-list.js";
 import { t } from "../../utils/i18n.js";
-import { alertsField } from "../../utils/media-editors.js";
+import { itemFields, noteField } from "../../utils/item-fields.js";
+import { alertColorField, alertList, alertsField, burstField, sizeField } from "../hero/editor-fields.js";
+
+const text = { text: {} };
 
 class MateriaSelectHeroEditor extends SmartEditorBase {
   /* Mirror the card's own defaults so the form shows what it is ACTUALLY
@@ -14,90 +17,59 @@ class MateriaSelectHeroEditor extends SmartEditorBase {
     return { variant: "hero", burst: true, alert_tints_hero: true, ...this._config };
   }
 
-  _sectionsSignature() {
-    // The burst toggle exists only on the hero tier — rebuild when it flips.
-    return this._config?.variant || "";
-  }
-
   get _sections() {
     return [
       {
-        title: "e_setup",
-        icon: "mdi:tune",
+        title: "e_content",
         fields: [
           { name: "entity", required: true, selector: { entity: { domain: ["select", "input_select"] } } },
-          { name: "name", label: "e_eyebro_above_option", selector: { text: {} } },
+          { name: "name", selector: text },
+          { name: "options", render: (value) => this._optionList(value) },
         ],
       },
       {
         title: "e_appearance",
-        icon: "mdi:palette-outline",
         fields: [
-          {
-            name: "variant",
-            label: "e_emphasis",
-            helper: "e_hero_filled_statem",
-            selector: { select: { mode: "dropdown", options: [
-              { value: "hero", label: "e_hero_filled_owns" },
-              { value: "sidekick", label: "e_sideki_quiet_peer2" },
-            ] } },
-          },
-          // The shell hides the burst on sidekicks unconditionally — the
-          // decoration is the hero's statement mark — so on a sidekick this
-          // toggle is a no-op and offering it just breaks trust in the form.
-          ...(this._config?.variant === "sidekick"
-            ? []
-            : [{ name: "burst", label: "e_show_decora_shape", selector: { boolean: {} } }]),
-          { name: "color", label: "e_block_backgr", color: true, selector: { text: {} } },
-          { name: "color_on", label: "e_block_text", color: true, selector: { text: {} } },
+          sizeField(this),
+          ...burstField(this),
+          { name: "color", label: "e_background", color: true, selector: text },
+          { name: "color_on", label: "e_text_color", color: true, selector: text },
         ],
       },
       {
-        // Inherited from the hero shell, so a mode card can carry the same
-        // connected strip as its hero — e.g. "Mop pad still drying".
         title: "e_alerts",
         icon: "mdi:alert-circle-outline",
-        fields: [
-          { name: "alerts", render: (value) => alertsField(this, value ?? this._config?.alert) },
-          { name: "alert_tints_hero", label: "e_alert_recolo_whole", selector: { boolean: {} } },
-        ],
+        fields: [alertsField(this), ...(alertList(this._config).length ? [alertColorField] : [])],
       },
-      {
-        title: "e_disabled",
-        icon: "mdi:cancel",
-        fields: [DISABLED_FIELD],
-      },
+      { title: "e_disabled", fields: [DISABLED_FIELD] },
     ];
   }
 
-  /* Icons in the form, on purpose. The design's route `glyph` (an SVG path on
-     a 48x34 grid) stays a YAML-only power feature: a path string in a form
-     field is authoring, not configuring. An option that has one keeps it —
-     the form leaves unknown keys alone and the header shows a small note so
-     nobody wonders where the drawing comes from. */
-  get _optionSchema() {
+  /* `glyph`, a drawing for the option, has no field: it is a path on a grid of
+     48 by 34. The editor keeps it, and the row says that the option has one. */
+  _optionFields(form) {
+    const options = this.hass.states?.[this._config.entity]?.attributes?.options ?? [];
     return [
-      { name: "label", label: "e_name_big_title", selector: { text: {} } },
-      { name: "short", label: "e_pill_label_defaul", selector: { text: {} } },
-      { name: "value", label: "e_select_option_value", selector: { text: {} } },
-      { name: "secondary", label: "e_one_line_conseq", selector: { text: {} } },
-      { name: "icon", label: "e_icon_shown_when", selector: { icon: {} } },
-      { name: "tap_action", label: "e_action_overri_select", selector: { ui_action: {} } },
+      { name: "label", label: "e_name", required: true, selector: text },
+      { name: "short", label: "ed_sh_short", helper: "ed_sh_short_help", ...(form.label && { placeholder: form.label }), selector: text },
+      { name: "value", label: "ed_sh_option", helper: "ed_sh_option_help", selector: { select: { mode: "dropdown", custom_value: true, options } } },
+      { name: "secondary", label: "e_extra_text", selector: text },
+      ...(form.glyph ? [] : [{ name: "icon", selector: { icon: {} } }]),
+      { name: "tap_action", label: "e_overri_servic_domain", helper: "ed_sh_action_help", selector: { ui_action: { default_action: "none" } } },
     ];
   }
 
-  _renderExtra() {
-    return itemListField(this, "options", this._config.options, {
-      schema: this._optionSchema,
+  _optionList(options) {
+    return html`${itemListField(this, "options", options, {
       itemLabel: (opt, i) => opt.label || opt.value || t("e_option_n", this.hass, { n: i + 1 }),
       itemText: (opt) => (opt.glyph ? t("e_route_glyph_yaml", this.hass) : opt.secondary),
-      newItem: () => ({ label: "", value: "" }),
-      keepEmpty: true,
+      itemBody: itemFields(this, { fields: (form) => this._optionFields(form) }),
+      newItem: () => ({ label: "" }),
       addLabel: "e_options",
       addText: "e_add_option",
-    });
+    })}
+    ${options?.length ? "" : noteField(this, "e_options_help").render()}`;
   }
-
 }
 
 customElements.define("materia-select-hero-editor", MateriaSelectHeroEditor);

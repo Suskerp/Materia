@@ -1,5 +1,6 @@
 import { html } from "lit";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { choiceField } from "../../utils/choice-field.js";
 import { t } from "../../utils/i18n.js";
 import "../../utils/card-list-editor.js";
 
@@ -11,34 +12,27 @@ class MateriaStackEditor extends SmartEditorBase {
     return c;
   }
 
-  _sectionsSignature() {
-    return `${this._config?.direction === "row"}|${this.hass?.locale?.language ?? ""}`;
-  }
-
   _setField(name, value) {
     if (name === "grow" && typeof value === "number") value = Math.max(0, Math.round(value) - 1);
     super._setField(name, value);
   }
 
   get _sections() {
-    const h = this.hass;
     return [
       {
-        title: t("ed_layout", h),
+        title: "ed_layout",
         icon: "mdi:view-split-horizontal",
         fields: [
-          {
+          choiceField(this, {
             name: "direction",
-            label: t("ed_stack_direction", h),
-            selector: { select: { mode: "dropdown", options: [
-              { value: "column", label: t("ed_stack_column", h) },
-              { value: "row", label: t("ed_stack_row", h) },
-            ] } },
-          },
-          { name: "gap", label: t("ed_gap", h), selector: { number: { min: 0, max: 64, mode: "box" } } },
+            label: "ed_ly_cards",
+            options: [["column", "ed_ly_below"], ["row", "ed_ly_beside"]],
+            write: (value) => this._setField("direction", value),
+          }),
+          { name: "gap", label: "ed_ph_gap", selector: { number: { min: 0, max: 64, mode: "box", unit_of_measurement: "px" } } },
           ...(this._config?.direction === "row"
             ? []
-            : [{ name: "grow", label: t("ed_stack_grow", h), selector: { number: { min: 1, max: 20, mode: "box" } } }]),
+            : [{ name: "grow", label: "ed_ly_grow", helper: "ed_ly_grow_help", selector: { number: { min: 1, max: 20, mode: "box" } } }]),
         ],
       },
     ];

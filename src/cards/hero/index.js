@@ -5,23 +5,9 @@ import { HeroShellMixin, SHELL_PAIR, heroShellStyles } from "./shell.js";
 import { OptimismBus } from "../../utils/optimism-bus.js";
 import { settledLockState, isLockBusy } from "../../utils/lock-state.js";
 import { t } from "../../utils/i18n.js";
+import { DOMAIN_ACTIVE } from "./active.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { createCardsNow, loadCardHelpers } from "../../styles/shared.js";
-
-/** Default "active" state per domain — the state that flips the hero to its
- *  accent pair and starts the burst turning. */
-const DOMAIN_ACTIVE = {
-  vacuum: "cleaning",
-  light: "on",
-  switch: "on",
-  fan: "on",
-  input_boolean: "on",
-  lock: ["locked", "locking"],
-  cover: "open",
-  climate: "heat",
-  media_player: "playing",
-  binary_sensor: "on",
-};
 
 /**
  * Expressive headline hero (materia-hero): an eyebrow row, a big state title,

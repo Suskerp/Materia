@@ -1,9 +1,13 @@
 import { html } from "lit";
-import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
+import { choiceField } from "../../utils/choice-field.js";
 import { itemListField } from "../../utils/item-list.js";
 import { t } from "../../utils/i18n.js";
 import { menuItemsField } from "../../utils/media-editors.js";
 import { stateColorsField } from "./state-colors-field.js";
+
+const text = { text: {} };
+const readable = (value) => typeof value === "string" && value && !isTemplate(value);
 
 class MateriaMenuEditor extends SmartEditorBase {
   /** List mode: `mode: list`, or `items` without a mode (same rule as the card). */
@@ -12,109 +16,97 @@ class MateriaMenuEditor extends SmartEditorBase {
   }
 
   _formData() {
-    return { position: "auto", menu_variant: "surface", ...this._config, mode: this._isList ? "list" : "select" };
+    const c = this._config ?? {};
+    return this._isList ? { variant: "default", ...c, mode: "list" } : { position: "auto", menu_variant: "surface", ...c, mode: "select" };
   }
 
-  _sectionsSignature() {
-    return this._isList ? "list" : "select";
+  /** The two kinds share their other options. "select" is the default and is not in the config. */
+  _setMode(mode) {
+    const { mode: _mode, items, ...rest } = this._config;
+    // The rows return when the user changes the kind back.
+    if (items) this._items = items;
+    this._commit(mode === "list" ? { ...rest, mode, items: this._items ?? (rest.entity ? [rest.entity] : []) } : rest);
   }
 
-  /** Switching mode keeps the shared keys; "select" is the default and isn't written. */
-  _setField(name, value) {
-    if (name !== "mode") return super._setField(name, value);
-    const next = { ...this._config };
-    if (value === "list") {
-      next.mode = "list";
-      next.items ??= next.entity ? [next.entity] : [];
-    } else {
-      delete next.mode;
-      delete next.items;
-    }
-    this._commit(next);
+  _choice(name, label, options, more) {
+    return choiceField(this, { name, label, options, write: (value) => this._setField(name, value), ...more });
   }
 
   get _modeField() {
-    return {
+    return choiceField(this, {
       name: "mode",
       top: true,
-      label: "ed_menu_mode",
-      selector: { select: { mode: "dropdown", options: [
-        { value: "select", label: "ed_menu_mode_select" },
-        { value: "list", label: "ed_menu_mode_list" },
-      ] } },
-    };
+      label: "ed_mn_kind",
+      options: [["select", "ed_mn_pick"], ["list", "ed_mn_switches"]],
+      write: (mode) => this._setMode(mode),
+    });
   }
 
   get _sections() {
-    if (this._isList)
-      return [
-        {
-          title: "e_content",
-          icon: "mdi:card-text-outline",
-          fields: [
-            this._modeField,
-            { name: "icon", selector: { icon: {} } },
-            { name: "name", label: "ed_menu_button_label", selector: { text: {} } },
-            { name: "color", label: "ed_menu_icon_color", selector: { select: { mode: "dropdown", custom_value: true, options: [
-              { value: "error", label: "ed_menu_color_error" },
-            ] } } },
-            { name: "variant", selector: { select: { mode: "dropdown", options: [
-              { value: "default", label: "e_defaul_48_px" },
-              { value: "kiosk", label: "e_kiosk_44_px" },
-            ] } } },
-          ],
-        },
-      ];
+    return this._isList ? this._listSections : this._selectSections;
+  }
+
+  get _listSections() {
+    return [
+      { title: "e_content", fields: [this._modeField, { name: "icon", selector: { icon: {} } }] },
+      {
+        title: "e_appearance",
+        fields: [
+          { name: "color", label: "ed_mn_icon_color", selector: { select: { mode: "dropdown", custom_value: true, options: [
+            { value: "error", label: "ed_menu_color_error" },
+          ] } } },
+          this._choice("variant", "f_size", [["default", "ed_mn_48"], ["kiosk", "ed_mn_44"]]),
+        ],
+      },
+      { title: "e_advanced", fields: [{ name: "name", top: false, label: "ed_btn_reader", selector: text }] },
+    ];
+  }
+
+  get _selectSections() {
+    const { substate, substate_entity: source, menu_variant: look } = this._config ?? {};
     return [
       {
         title: "e_content",
-        icon: "mdi:card-text-outline",
         fields: [
           this._modeField,
           { name: "entity", selector: { entity: {} } },
-          { name: "name", template: true, selector: { text: {} } },
-          {
-            name: "icon",
-            template: true,
-            selector: { icon: {} },
-            context: { icon_entity: "entity" },
-          },
-          {
-            name: "position",
-            selector: { select: { mode: "dropdown", options: [
-              { value: "auto", label: "e_auto_flips_fit" },
-              { value: "below", label: "e_below" },
-              { value: "above", label: "e_above" },
-            ] } },
-          },
+          { name: "name", template: true, selector: text },
+          { name: "icon", template: true, selector: { icon: {} }, context: { icon_entity: "entity" } },
         ],
       },
       {
-        title: "e_substate",
+        title: "e_extra_text",
         icon: "mdi:format-text-variant-outline",
         fields: [
-          { name: "substate", label: "e_substa_text_templa", template: true, selector: { text: {} } },
-          { name: "substate_entity", label: "e_from_entity", selector: { entity: {} } },
-          { name: "substate_attribute", label: "e_entity_attrib_option", selector: { text: {} } },
-          { name: "substate_separator", label: "e_separator", selector: { select: { mode: "dropdown", custom_value: true, options: [
-            { value: "•", label: "e_dot" },
-            { value: "–", label: "e_dash" },
-            { value: "/", label: "e_slash" },
-          ] } } },
+          { name: "substate", label: "e_text", helper: "ed_mn_extra_help", template: true, selector: text },
+          ...(substate
+            ? []
+            : [
+                { name: "substate_entity", label: "ed_mn_extra_entity", selector: { entity: {} } },
+                ...(source ? [{ name: "substate_attribute", label: "f_attribute", helper: "ed_btn_attribute_help", sub: true, selector: { attribute: { entity_id: source } } }] : []),
+              ]),
+          ...(substate || source
+            ? [{ name: "substate_separator", label: "ed_mn_separator", helper: "ed_mn_separator_help", selector: { select: { mode: "dropdown", custom_value: true, options: [
+                { value: "•", label: "e_dot" },
+                { value: "–", label: "e_dash" },
+                { value: "/", label: "e_slash" },
+              ] } } }]
+            : []),
         ],
       },
       {
         title: "e_appearance",
-        icon: "mdi:palette-outline",
         fields: [
-          { name: "color", label: "e_background", color: true, template: true, selector: { text: {} } },
-          { name: "color_on", label: "e_text_icon", color: true, template: true, selector: { text: {} } },
-          { name: "menu_variant", label: "e_menu_style", selector: { select: { mode: "dropdown", options: [
-            { value: "surface", label: "e_surfac_classi" },
-            { value: "expressive", label: "e_expres_contai_tone" },
-          ] } } },
-          { name: "menu_color", label: "e_menu_panel_color", color: true, selector: { text: {} } },
-          { name: "menu_color_on", label: "e_menu_text_color", color: true, selector: { text: {} } },
+          { name: "color", label: "e_background", color: true, template: true, selector: text },
+          { name: "color_on", label: "e_text_icon_color", color: true, template: true, selector: text },
+          this._choice("position", "ed_mn_place", [["auto", "e_pal_auto"], ["below", "ed_mn_below"], ["above", "ed_mn_above"]]),
+          this._choice("menu_variant", "ed_mn_style", [["surface", "ed_cp_normal"], ["expressive", "ed_mn_expressive"]]),
+          ...(look === "expressive"
+            ? [
+                { name: "menu_color", label: "ed_mn_menu_color", sub: true, color: true, selector: text },
+                { name: "menu_color_on", label: "ed_mn_menu_text", sub: true, color: true, selector: text },
+              ]
+            : []),
         ],
       },
     ];
@@ -122,8 +114,8 @@ class MateriaMenuEditor extends SmartEditorBase {
 
   get _optionSchema() {
     return [
-      { name: "label", selector: { text: {} } },
-      { name: "value", required: true, selector: { text: {} } },
+      { name: "label", label: "e_text", selector: text },
+      { name: "value", required: true, selector: text },
       { name: "secondary", label: "e_second_text_templa", selector: { template: {} } },
       { name: "icon", selector: { icon: {} } },
     ];
@@ -131,15 +123,19 @@ class MateriaMenuEditor extends SmartEditorBase {
 
   _renderExtra() {
     if (this._isList) return menuItemsField(this, this._config.items, (items) => this._commit({ ...this._config, items: items ?? [] }));
-    return html`${itemListField(this, "options", this._config.options, {
+    const { entity, options } = this._config;
+    return html`${itemListField(this, "options", options, {
       schema: this._optionSchema,
       itemLabel: (opt, i) => opt.label || opt.value || t("e_option_n", this.hass, { n: i + 1 }),
-      itemText: (opt) => opt.secondary,
-      newItem: () => ({ label: "", value: "", icon: "" }),
+      itemText: (opt) => (readable(opt.secondary) ? opt.secondary : ""),
+      newItem: () => ({ label: "", value: "" }),
       keepEmpty: true,
       addLabel: "e_options",
       addText: "e_add_option",
     })}
+      ${/^((input_)?select|water_heater)\./.test(entity ?? "") && !options?.length
+        ? html`<div class="field-helper" style="margin-top:0">${t("e_options_help", this.hass)}</div>`
+        : ""}
       ${stateColorsField(this)}
     `;
   }

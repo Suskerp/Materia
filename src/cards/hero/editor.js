@@ -1,9 +1,12 @@
 import { html } from "lit";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
-import { alertsField } from "../../utils/media-editors.js";
-import { t } from "../../utils/i18n.js";
+import { activeStates } from "../../elements/button/fields.js";
+import { DOMAIN_ACTIVE } from "./active.js";
+import { alertColorField, alertList, alertsField, burstField, sizeField } from "./editor-fields.js";
 import "../../utils/card-list-editor.js";
 import { rulesField } from "../../utils/rules-editor.js";
+
+const text = { text: {} };
 
 class MateriaHeroEditor extends SmartEditorBase {
   /* Switches must be seeded with the card's own defaults. An option that
@@ -15,67 +18,54 @@ class MateriaHeroEditor extends SmartEditorBase {
     return { burst: true, variant: "hero", alert_tints_hero: true, ...this._config };
   }
 
-  _sectionsSignature() {
-    // The burst toggle exists only on the hero tier — rebuild when it flips.
-    return `${this._config?.variant || ""}|${this._config?.entity?.split(".")[0] || ""}`;
-  }
-
   get _sections() {
+    const entity = this._config?.entity ?? "";
     return [
       {
         title: "e_content",
-        icon: "mdi:card-text-outline",
         fields: [
           { name: "entity", required: true, selector: { entity: {} } },
-          { name: "name", label: "e_eyebro_text", selector: { text: {} } },
-          { name: "icon", label: "e_eyebro_icon", selector: { icon: {} }, context: { icon_entity: "entity" } },
-          { name: "title", label: "e_big_title_defaul", template: true, selector: { text: {} } },
-          { name: "value", label: "e_headli_number_defaul", template: true, selector: { text: {} } },
-          { name: "unit", label: "e_unit_after_number", template: true, selector: { text: {} } },
-          { name: "caption", label: "e_captio_beside_number", template: true, selector: { text: {} } },
-          { name: "secondary", label: "e_sub_line", template: true, selector: { text: {} } },
+          { name: "name", selector: text },
+          { name: "icon", selector: { icon: {} }, context: { icon_entity: "entity" } },
+          { name: "title", helper: "ed_he_title_help", template: true, selector: text },
+          { name: "value", label: "ed_he_number", helper: "ed_he_number_help", template: true, selector: text },
+          { name: "unit", helper: "ed_he_unit_help", template: true, selector: text },
+          { name: "caption", label: "ed_he_beside_number", template: true, selector: text },
+          { name: "secondary", label: "e_extra_text", template: true, selector: text },
         ],
       },
+      ...(entity
+        ? [
+            {
+              title: "e_when_on",
+              icon: "mdi:toggle-switch-outline",
+              fields: [
+                { name: "active_state", render: () => activeStates(this, DOMAIN_ACTIVE) },
+                ...(entity.startsWith("lock.") ? [{ name: "locked_state", label: "e_hero_locked_state", placeholder: "locked", selector: text }] : []),
+                { name: "active_color", label: "e_background", color: true, template: true, selector: text },
+                { name: "active_color_on", label: "e_text_color", color: true, template: true, selector: text },
+              ],
+            },
+          ]
+        : []),
       {
         title: "e_appearance",
-        icon: "mdi:palette-outline",
         fields: [
-          {
-            name: "variant",
-            label: "e_emphasis",
-            helper: "e_hero_owns_panel",
-            selector: { select: { mode: "dropdown", options: [
-              { value: "hero", label: "e_hero_filled_owns" },
-              { value: "sidekick", label: "e_sideki_quiet_peer" },
-            ] } },
-          },
-          { name: "active_state", label: "e_state_s_count", selector: { text: {} } },
-          ...(this._config?.entity?.startsWith("lock.") ? [{ name: "locked_state", label: "e_hero_locked_state", selector: { text: {} } }] : []),
-          // The shell hides the burst on sidekicks unconditionally — the
-          // decoration is the hero's statement mark — so on a sidekick this
-          // toggle is a no-op and offering it just breaks trust in the form.
-          ...(this._config?.variant === "sidekick"
-            ? []
-            : [{ name: "burst", label: "e_show_turnin_burst", selector: { boolean: {} } }]),
-          { name: "active_color", label: "e_backgr_while_active", color: true, template: true, selector: { text: {} } },
-          { name: "active_color_on", label: "e_text_while_active", color: true, template: true, selector: { text: {} } },
-          { name: "color", label: "e_backgr_at_rest", color: true, template: true, selector: { text: {} } },
-          { name: "color_on", label: "e_text_at_rest", color: true, template: true, selector: { text: {} } },
+          sizeField(this),
+          ...burstField(this),
+          { name: "color", label: "e_background", color: true, template: true, selector: text },
+          { name: "color_on", label: "e_text_color", color: true, template: true, selector: text },
           rulesField(this),
         ],
       },
       {
         title: "e_actions",
-        icon: "mdi:gesture-tap",
         fields: [{ name: "tap_action", selector: { ui_action: { default_action: "more-info" } } }],
       },
       {
-        title: t("ed_alerts_title", this.hass),
+        title: "e_alerts",
         icon: "mdi:alert-circle-outline",
-        fields: [
-          { name: "alerts", render: (value) => alertsField(this, value ?? this._config?.alert) },
-          { name: "alert_tints_hero", label: t("ed_alert_tints", this.hass), selector: { boolean: {} } },
-        ],
+        fields: [alertsField(this), ...(alertList(this._config).length ? [alertColorField] : [])],
       },
     ];
   }

@@ -15,8 +15,6 @@ import {
   menuItemFromForm,
   tileItemForm,
   tileItemFromForm,
-  alertForm,
-  alertFromForm,
 } from "./media-editor-model.js";
 
 /**
@@ -68,6 +66,7 @@ const tileItemSchema = (hass) => (tileSchemas[hass?.locale?.language ?? ""] ??= 
   {
     name: "match",
     label: t("ed_tile_match", hass),
+    helper: t("ed_tile_match_help", hass),
     selector: { select: { multiple: true, custom_value: true, options: [] } },
   },
   STATION_SCHEMA[2],
@@ -147,46 +146,6 @@ const menuItemSchema = (hass, type) =>
           { name: "in_all", label: t("ed_menu_in_all", hass), selector: { boolean: {} } },
         ]
       : []),
-  ]);
-
-/** A hero's `alerts` list (first match wins) for a SmartEditor `render` field.
- *  `severity`: the card also has a severity for each alert. */
-export function alertsField(editor, value, severity = false) {
-  const h = editor.hass;
-  return html`<materia-item-list-editor
-    .hass=${h}
-    .items=${Array.isArray(value) ? value : value ? [value] : []}
-    .schema=${alertSchema(h, severity)}
-    .itemLabel=${(a) => a?.text || a?.entity}
-    .toForm=${alertForm}
-    .fromForm=${alertFromForm}
-    .newItem=${() => ({ text: "" })}
-    addLabel=${t("ed_alerts", h)}
-    addText="ed_add_alert"
-    @value-changed=${(e) => {
-      e.stopPropagation();
-      const next = { ...editor._config };
-      delete next.alert;
-      if (e.detail.value?.length) next.alerts = e.detail.value;
-      else delete next.alerts;
-      editor._commit(next);
-    }}
-  ></materia-item-list-editor>`;
-}
-
-const alertSchemas = {};
-const alertSchema = (hass, severity) =>
-  (alertSchemas[`${hass?.locale?.language ?? ""}|${severity}`] ??= [
-    { name: "entity", label: t("ed_alert_entity", hass), selector: { entity: {} } },
-    { name: "state", label: t("ed_alert_state", hass), selector: { select: { multiple: true, custom_value: true, options: [] } } },
-    { name: "text", label: t("ed_alert_text", hass), selector: { text: {} } },
-    { name: "icon", selector: { icon: {} } },
-    ...(severity
-      ? [{ name: "severity", label: t("ed_alert_severity", hass), selector: { select: { mode: "dropdown", options: ["error", "warning", "info"].map((value) => ({ value, label: t(`ed_alert_${value}`, hass) })) } } }]
-      : []),
-    { name: "color", label: t("ed_alert_color", hass), selector: { text: {} } },
-    { name: "color_on", label: t("ed_alert_color_on", hass), selector: { text: {} } },
-    { name: "tap_action", label: t("ed_alert_action", hass), selector: { ui_action: {} } },
   ]);
 
 /** Stable per language, so ha-form keeps its controls across renders. */

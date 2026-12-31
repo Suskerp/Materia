@@ -1,5 +1,6 @@
 import { html } from "lit";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { groupSize, option } from "../../elements/button/fields.js";
 import { t } from "../../utils/i18n.js";
 import "../../utils/media-editors.js";
 import "../../utils/card-list-editor.js";
@@ -11,49 +12,34 @@ const itemFromForm = (old, value) => {
   return next;
 };
 
-const schemas = {};
-const itemSchema = (hass) =>
-  (schemas[hass?.locale?.language ?? ""] ??= [
-    { name: "name", label: t("ed_item_name", hass), selector: { text: {} } },
-    { name: "value", label: t("ed_item_value", hass), selector: { text: {} } },
-  ]);
+/** The connected bar does not show the value. */
+const NAME = { name: "name", helper: "ed_sw_template_help", selector: { text: {} } };
+const SCHEMA = [NAME, { name: "value", label: "ed_sw_value", helper: "ed_sw_template_help", selector: { text: {} } }];
+const CONNECTED_SCHEMA = [NAME];
 
 class MateriaSwitcherEditor extends SmartEditorBase {
   _formData() {
-    return { bar: "tabs", ...this._config };
-  }
-
-  _sectionsSignature() {
-    return `${this._config?.bar === "connected"}|${this.hass?.locale?.language ?? ""}`;
+    return { bar: "tabs", size: "s", ...this._config };
   }
 
   get _sections() {
-    const h = this.hass;
+    const { bar, remember } = this._config ?? {};
     return [
       {
-        title: "e_switcher",
-        icon: "mdi:tab",
+        title: "e_content",
         fields: [
-          {
-            name: "bar",
-            label: t("ed_switcher_bar", h),
-            selector: { select: { mode: "dropdown", options: [
-              { value: "tabs", label: t("ed_switcher_tabs", h) },
-              { value: "connected", label: t("ed_switcher_connected", h) },
-            ] } },
-          },
-          ...(this._config?.bar === "connected"
-            ? [{
-                name: "size",
-                label: t("ed_switcher_size", h),
-                selector: { select: { mode: "dropdown", options: ["xs", "s", "m", "l", "xl"] } },
-              }]
-            : []),
-          { name: "name", label: "e_accessible_name", helper: "e_accessible_name_help", selector: { text: {} } },
-          { name: "remember", label: "e_remember_sel", selector: { boolean: {} } },
-          { name: "key", label: "e_storage_key", selector: { text: {} } },
+          { name: "remember", label: "ed_sw_remember", selector: { boolean: {} } },
+          ...(remember ? [{ name: "key", label: "ed_sw_key", helper: "ed_sw_key_help", required: true, sub: true, selector: { text: {} } }] : []),
         ],
       },
+      {
+        title: "e_appearance",
+        fields: [
+          option(this, "bar", "ed_switcher_bar", [["tabs", "ed_switcher_tabs"], ["connected", "ed_sw_buttons"]]),
+          ...(bar === "connected" ? [{ ...groupSize(this), sub: true }] : []),
+        ],
+      },
+      { title: "e_advanced", fields: [{ name: "name", label: "ed_btn_reader", selector: { text: {} } }] },
     ];
   }
 
@@ -63,7 +49,7 @@ class MateriaSwitcherEditor extends SmartEditorBase {
       min="1"
       .hass=${h}
       .items=${Array.isArray(this._config.items) ? this._config.items : []}
-      .schema=${itemSchema(h)}
+      .schema=${this._config.bar === "connected" ? CONNECTED_SCHEMA : SCHEMA}
       .itemLabel=${(item) => item?.name}
       .fromForm=${itemFromForm}
       .newItem=${() => ({ name: "" })}

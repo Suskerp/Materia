@@ -1,6 +1,7 @@
 import { isPanelAction } from "../../utils/action-model.js";
 import { hasPanelContent } from "../../primitives/panel-protocol.js";
 import { panelList } from "../../utils/panels-model.js";
+import { t } from "../../utils/i18n.js";
 
 /** The buttons that open a panel of the host, for the visual editor (no Lit, no DOM). */
 
@@ -69,4 +70,18 @@ export function openersOf(config, id) {
   walk(config?.cards, null);
   for (const { entry } of panelList(config?.panels)) walk(entry, null);
   return found;
+}
+
+/** Materia opens these panels from a volume or stations button, without an action in the config. */
+const BUILT_IN = ["volume", "stations"];
+
+const readable = (text) => typeof text === "string" && !!text.trim() && !/\{[{%]/.test(text);
+
+/** The buttons that open panel `id`, as text for the second line of its row. */
+export function openedBy(config, id, hass) {
+  const nameOf = (opener) =>
+    [opener.name, opener.label, opener.title, opener.heading].find(readable) || hass?.states?.[opener.entity]?.attributes.friendly_name || t("ed_ph_button", hass);
+  const names = openersOf(config, id).map(nameOf);
+  if (names.length) return t("ed_ph_opened_by", hass, { names: [...new Set(names)].join(", ") });
+  return BUILT_IN.includes(id) ? "" : t("ed_ph_not_opened", hass);
 }

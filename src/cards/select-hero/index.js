@@ -80,7 +80,9 @@ class MateriaSelectHero extends OptimisticMixin(DisabledMixin(HeroShellMixin(Act
   }
 
   get _options() {
-    if (this.config.options?.length) return this.config.options;
+    // An option without a value sends its name. With its own action, it has no value.
+    if (this.config.options?.length)
+      return this.config.options.map((opt) => ((opt.value == null || opt.value === "") && !opt.tap_action ? { ...opt, value: opt.label } : opt));
     const st = this._stateObj;
     return (st?.attributes?.options || []).map((o) => ({
       value: o,

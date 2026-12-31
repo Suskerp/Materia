@@ -10,7 +10,8 @@ class MateriaVolumeRingEditor extends SmartEditorBase {
         fields: [
           {
             name: "entity",
-            label: "e_player_in_art",
+            label: "ed_power_player",
+            helper: "e_player_help",
             selector: { entity: { domain: "media_player" } },
           },
         ],

@@ -1,3 +1,4 @@
+import { choiceField } from "../../utils/choice-field.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 
 class MateriaMediaSourceEditor extends SmartEditorBase {
@@ -9,16 +10,14 @@ class MateriaMediaSourceEditor extends SmartEditorBase {
     return [
       {
         title: "e_content",
-        icon: "mdi:import",
         fields: [
-          { name: "entity", label: "e_player_in_art", selector: { entity: { domain: "media_player" } } },
-          {
+          { name: "entity", label: "ed_power_player", helper: "e_player_help", selector: { entity: { domain: "media_player" } } },
+          choiceField(this, {
             name: "mode",
-            selector: { select: { mode: "dropdown", options: [
-              { value: "cycle", label: "e_cycle_tap_next" },
-              { value: "menu", label: "e_menu_pick_from" },
-            ] } },
-          },
+            label: "ed_ms_tap",
+            options: [["cycle", "e_cycle_tap_next"], ["menu", "e_menu_pick_from"]],
+            write: (mode) => this._setField("mode", mode),
+          }),
         ],
       },
     ];

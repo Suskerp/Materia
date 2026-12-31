@@ -1,9 +1,14 @@
 import { html } from "lit";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
+import { toneField } from "../../utils/tone-field.js";
+import { option } from "../../elements/button/fields.js";
 import { itemListField } from "../../utils/item-list.js";
 import "../../utils/card-list-editor.js";
 import { t } from "../../utils/i18n.js";
 import { showEditedTab } from "./index.js";
+
+/** The value of a tab: the label when there is no value. */
+const tabValue = ({ value, label }) => String(value == null || value === "" ? label ?? "" : value);
 
 class MateriaTabsEditor extends SmartEditorBase {
   disconnectedCallback() {
@@ -12,55 +17,81 @@ class MateriaTabsEditor extends SmartEditorBase {
   }
 
   _formData() {
-    return { vertical: true, ...this._config };
+    return { variant: "connected", vertical: true, fill: false, preset: "secondary", ...this._config };
+  }
+
+  /** The buttons and `fill` are only for a horizontal bar. */
+  get _isHorizontal() {
+    return this._config?.vertical === false || this._config?.variant === "secondary";
   }
 
   get _sections() {
+    const { entity, items, buttons, variant, title } = this._config ?? {};
+    const secondary = variant === "secondary";
+    const tabs = (Array.isArray(items) ? items : []).map((item) => (typeof item === "string" ? { label: item } : item ?? {}));
     return [
       {
-        title: "e_tabs",
-        icon: "mdi:tab",
+        title: "e_content",
         fields: [
-          {
-            name: "entity",
-            label: "e_entity_holdin_select3",
-            helper: "e_leave_empty_for",
-            selector: { entity: { domain: ["input_select", "select", "input_text"] } },
-          },
-          { name: "attribute", label: "e_attrib_instea_state", selector: { text: {} } },
-          { name: "vertical", label: "e_vertic_rail_off", selector: { boolean: {} } },
-          { name: "variant", label: "e_tabs_variant", selector: { select: { mode: "dropdown", options: [{ value: "connected", label: "e_tabs_connected" }, { value: "secondary", label: "e_tabs_secondary" }] } } },
-          { name: "fill", label: "e_tabs_fill", selector: { boolean: {} } },
-          { name: "selected", label: "e_tabs_selected", helper: "e_tabs_selected_help", template: true, selector: { text: {} } },
-          { name: "preset", label: "e_tabs_preset", selector: { select: { mode: "dropdown", options: [{ value: "secondary", label: "e_tabs_preset_secondary" }, { value: "primary", label: "e_tabs_preset_primary" }] } } },
+          { name: "entity", label: "ed_tb_entity", helper: "ed_tb_entity_help", selector: { entity: { domain: ["input_select", "select", "input_text"] } } },
+          entity
+            ? { name: "attribute", top: true, sub: true, helper: "ed_btn_attribute_help", selector: { attribute: { entity_id: entity } } }
+            : {
+                name: "selected",
+                label: "ed_tb_first",
+                helper: "ed_tb_first_help",
+                template: true,
+                selector: { select: { mode: "dropdown", custom_value: true, options: tabs.map((tab) => tabValue(tab)).filter(Boolean).map((value) => ({ value, label: tabs.find((tab) => tabValue(tab) === value).label || value })) } },
+              },
         ],
       },
       {
-        title: "e_disabled",
-        icon: "mdi:cancel",
-        fields: [DISABLED_FIELD],
+        title: "e_appearance",
+        fields: [
+          option(this, "variant", "f_style", [["connected", "ed_sw_buttons"], ["secondary", "ed_tb_line"]]),
+          ...(secondary
+            ? []
+            : [
+                { name: "vertical", label: "ed_tb_vertical", selector: { boolean: {} } },
+                ...(this._isHorizontal && buttons?.length ? [{ name: "fill", label: "ed_tb_fill", selector: { boolean: {} } }] : []),
+                toneField(this, {
+                  name: "preset",
+                  label: "ed_tb_color",
+                  options: [
+                    ["secondary", "e_secondary", "var(--md-sys-color-secondary-container)"],
+                    ["primary", "e_primary", "var(--md-sys-color-primary)"],
+                  ],
+                  write: (value) => this._setField("preset", value),
+                }),
+              ]),
+        ],
+      },
+      {
+        title: "e_advanced",
+        fields: [{ name: "aria_label", label: "ed_btn_reader", ...(title ? { placeholder: String(title) } : {}), selector: { text: {} } }, DISABLED_FIELD],
       },
     ];
   }
 
-  get _itemSchema() {
-    return [
-      { name: "label", selector: { text: {} } },
-      { name: "value", label: "e_value_entity_state", selector: { text: {} } },
-      { name: "icon", selector: { icon: {} } },
-      { name: "count", label: "e_tabs_count", selector: { template: {} } },
-      { name: "max_height", label: "e_tab_max_height", helper: "e_tab_max_height_help", selector: { text: {} } },
-      { name: "tap_action", label: "e_action_overri_select2", selector: { ui_action: { default_action: "none" } } },
-    ];
-  }
+  /** The value is for the entity. Without an entity, it only shows when it is set. */
+  _itemSchema = (item) => [
+    { name: "label", label: "ed_btn_text", selector: { text: {} } },
+    { name: "icon", selector: { icon: {} } },
+    ...(this._config.entity || tabValue({ value: item?.value })
+      ? [{ name: "value", label: this._config.entity ? "ed_tb_state" : "f_value", helper: "ed_tb_state_help", selector: { text: {} } }]
+      : []),
+    { name: "count", label: "ed_tb_count", helper: "ed_tb_count_help", selector: { template: {} } },
+    { name: "max_height", label: "e_tab_max_height", helper: "e_tab_max_height_help", selector: { text: {} } },
+    { name: "tap_action", label: "ed_own_action", helper: "ed_tb_action_help", selector: { ui_action: { default_action: "none" } } },
+  ];
 
   get _buttonSchema() {
     return [
-      { name: "name", label: "e_name", selector: { text: {} } },
+      { name: "name", label: "ed_btn_reader", selector: { text: {} } },
       { name: "icon", selector: { icon: {} } },
-      { name: "active", label: "e_active_templa_overri", selector: { template: {} } },
-      { name: "disabled_when", label: "e_disabl_when", selector: { condition: {} } },
-      { name: "tap_action", label: "sched_action", selector: { ui_action: { default_action: "none" } } },
+      { name: "active", label: "ed_btn_on_template", selector: { template: {} } },
+      { name: "disabled_when", label: "ed_btn_off", helper: "ed_btn_off_help", selector: { condition: {} } },
+      { name: "tap_action", label: "ed_btn_tap", selector: { ui_action: { default_action: "none" } } },
     ];
   }
 
@@ -71,7 +102,6 @@ class MateriaTabsEditor extends SmartEditorBase {
 
   /** Buttons only exist on the horizontal bar, so their list only shows there. */
   _renderExtra() {
-    const horizontal = this._config.vertical === false || this._config.variant === "secondary";
     const name = (key) => (item, i) => item.label || item.name || item.value || t(key, this.hass, { n: i + 1 });
     return html`
       ${itemListField(this, "items", this._config.items, {
@@ -81,21 +111,23 @@ class MateriaTabsEditor extends SmartEditorBase {
         fromForm: (item, value) => {
           const next = { ...item, ...value };
           if (!next.max_height) delete next.max_height;
+          // An empty value has priority over the label in the config: leave it out.
+          if (!tabValue({ value: next.value })) delete next.value;
           return next;
         },
         itemExtra: (item, update) => this._renderCards(item, update),
-        newItem: () => ({ label: "", value: "", icon: "" }),
+        newItem: () => ({ label: "" }),
         min: 1,
         // The preview shows the tab that is open here.
         onOpen: showEditedTab,
         addLabel: "e_tabs",
         addText: "ed_add_tab",
       })}
-      ${horizontal
+      ${this._isHorizontal
         ? itemListField(this, "buttons", this._config.buttons, {
             schema: this._buttonSchema,
             itemLabel: name("e_button_n"),
-            newItem: () => ({ name: "", icon: "" }),
+            newItem: () => ({ name: "" }),
             keepEmpty: true,
             addLabel: "e_tabs_buttons",
             addText: "ed_add_button",
@@ -119,7 +151,6 @@ class MateriaTabsEditor extends SmartEditorBase {
       }}
     ></materia-card-list-editor>`;
   }
-
 }
 
 customElements.define("materia-tabs-editor", MateriaTabsEditor);

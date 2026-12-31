@@ -12,8 +12,7 @@ import { PressController } from "../../utils/press.js";
 
 /**
  * materia-volume-ring — a 48 px button showing the volume as a thin 270° arc
- * plus the number. Tap opens panel `volume` (or the player's volume control in a sheet); the
- * `volume:` block is that knob's config (zones, link_entity, style).
+ * plus the number. A tap opens the panel `volume`, or the volume control of the player in a pop-up.
  */
 class MateriaVolumeRing extends SheetOpenerMixin(ActionMixin(LitElement)) {
   /** Holds the pressed shape on touch (see utils/press.js). */

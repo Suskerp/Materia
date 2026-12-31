@@ -33,8 +33,8 @@ const ENTITIES = [
 ];
 
 const LIMITS = [
-  { name: "consumable_hours", label: "e_warn_when_consum", selector: { number: { min: 0, max: 200, mode: "box" } } },
-  { name: "consumable_percent", label: "e_warn_when_lifesp", selector: { number: { min: 0, max: 100, mode: "box" } } },
+  { name: "consumable_hours", label: "ed_vh_warn_hours", placeholder: "1", selector: { number: { min: 0, max: 200, mode: "box", unit_of_measurement: "h" } } },
+  { name: "consumable_percent", label: "ed_vh_warn_percent", placeholder: "5", selector: { number: { min: 0, max: 100, mode: "box", unit_of_measurement: "%" } } },
 ];
 
 const states = (options) => ({ select: { multiple: true, custom_value: true, options } });

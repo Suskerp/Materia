@@ -158,41 +158,39 @@ The color picker in every visual editor shows these colors with a sample, next t
 
 ### All cards
 
-The [example dashboard](docs/examples/dashboard.yaml) uses every card. Where to find the options:
+The [example dashboard](docs/examples/dashboard.yaml) uses every card. The name of a card links to its options below. Each option also has a field in the visual editor.
 
-- a linked name: in the table of that card below
-- a name without a link: in the visual editor of the card
-- the media cards: in the [card selection guide](docs/CARD_CATALOG.md#expressive-media-family)
+For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#expressive-media-family).
 
 | | Card | What it does |
 |---|---|---|
 | **Everyday** | [`materia-card`](#materia-card) | Universal entity, navigation and action card |
-|  | [`materia-room`](#materia-room) | Entity card that unfolds a grid of cards |
-|  | `materia-expander` | Switch row that unfolds to show its settings. `size: large` makes it as tall as a `materia-card`. `progress` draws a wavy progress ring around the icon |
+|  | [`materia-room`](#materia-room) | Entity card that opens a grid of cards |
+|  | [`materia-expander`](#materia-expander) | Switch row that opens to show its settings. `size: large` makes it as tall as a `materia-card`. `progress` draws a wavy progress ring around the icon |
 |  | [`materia-switch`](#materia-switch) | Toggle row with an M3 switch |
-|  | `materia-level` | Slider row for volumes, dimmers, number helpers |
+|  | [`materia-level`](#materia-level) | Slider row for volumes, dimmers, number helpers |
 |  | [`materia-list`](#materia-list) | Entity readings and lines of text |
 |  | [`materia-glance-tile`](#materia-glance-tile) | Sensor tile: gauges, history, summaries |
-|  | `materia-bars` | Readings as bars on one shared scale |
-|  | `materia-hero` | The state of one entity, in large text |
-|  | `materia-heading` | Section heading |
+|  | [`materia-bars`](#materia-bars) | Readings as bars on one shared scale |
+|  | [`materia-hero`](#materia-hero) | The state of one entity, in large text |
+|  | [`materia-heading`](#materia-heading) | Section heading |
 | **Choosing and confirming** | [`materia-button-group`](#materia-button-group) | Segmented control or a row of buttons |
 |  | [`materia-button`](#materia-button) | M3 button, with optional press and hold to confirm |
 |  | [`materia-split-button`](#materia-split-button) | Main action plus a menu of related ones |
 |  | [`materia-menu`](#materia-menu) | Pick a value, or a menu of switches |
-|  | `materia-chips` | Filter chips, single or multi-select |
-|  | `materia-cards` | Selectable tiles, as a grid or carousel |
-|  | `materia-carousel` | The old name of `materia-cards`, as a carousel |
+|  | [`materia-chips`](#materia-chips) | Filter chips, single or multi-select |
+|  | [`materia-cards`](#materia-cards--materia-carousel) | Selectable tiles, as a grid or carousel |
+|  | [`materia-carousel`](#materia-cards--materia-carousel) | The old name of `materia-cards`, as a carousel |
 |  | [`materia-checkbox`](#materia-checkbox) | Checkbox row with custom checked logic |
-|  | `materia-bar-select` | A select with ordered options, as bars of increasing height |
-|  | `materia-select-hero` | A select whose current option fills the card |
-|  | `materia-confirm` | Press and hold, or slide, to run an action |
-|  | `materia-time-input` | Time, date or date and time picker |
-| **Status** | `materia-attention` | Messages that show only while their rule is true, most urgent first |
+|  | [`materia-bar-select`](#materia-bar-select) | A select with ordered options, as bars of increasing height |
+|  | [`materia-select-hero`](#materia-select-hero) | A select whose current option fills the card |
+|  | [`materia-confirm`](#materia-confirm) | Press and hold, or slide, to run an action |
+|  | [`materia-time-input`](#materia-time-input) | Time, date or date and time picker |
+| **Status** | [`materia-attention`](#materia-attention) | Messages that show only while their rule is true, most urgent first |
 |  | [`materia-badge`](#materia-badge) | View badge with state and colors |
 |  | [`materia-pill`](#materia-pill) | Compact status pill with ranges |
 |  | [`materia-clock`](#materia-clock) | Analog clock |
-| **Climate and schedules** | [`materia-climate-panel`](#materia-climate-panel) | Thermostat or humidity dial with foldable sections |
+| **Climate and schedules** | [`materia-climate-panel`](#materia-climate-panel) | Thermostat or humidity dial with sections that open and close |
 |  | [`materia-climate`](#materia-climate) | Compact thermostat |
 |  | [`materia-humidifier`](#materia-humidifier) | Humidifier or dehumidifier control |
 |  | [`materia-weekly-scheduler`](#materia-weekly-scheduler) | A week of periods for any group of devices |
@@ -204,24 +202,24 @@ The [example dashboard](docs/examples/dashboard.yaml) uses every card. Where to 
 |  | [`materia-weather-metric`](#materia-weather-metric) | One metric: wind, UV, pollen, sun and more |
 |  | [`materia-weather-tile`](#materia-weather-tile) | Large tilted temperature tile |
 |  | [`materia-weather`](#materia-weather) | Compact condition card |
-|  | `materia-alerts` | Weather warnings, hidden when there are none |
-| **Media** | `materia-art-scope` | Gives the cards inside it the colors of the cover art. For a phone or a wall screen |
+|  | [`materia-alerts`](#materia-alerts) | Weather warnings, hidden when there are none |
+| **Media** | [`materia-art-scope`](#materia-art-scope) | Gives the cards inside it the colors of the cover art. For a phone or a wall screen |
 |  | [`materia-media`](#materia-media) | Now playing, compact or as a player |
 |  | [`materia-media-progress`](#materia-media-progress) | Wavy seek bar |
-|  | `materia-media-header` | Source, power, stations and volume |
-|  | `materia-media-source` | Source button |
-|  | `materia-volume` | Volume as a knob, arc or tap-first bar |
-|  | `materia-volume-ring` | Round button that opens the volume |
-|  | `materia-tile-grid` | Image tiles, such as radio stations |
-| **Security** | `materia-alarm` | Alarm panel: press and hold to arm, zones with bypass |
+|  | [`materia-media-header`](#materia-media-header) | Source, power, stations and volume |
+|  | [`materia-media-source`](#materia-media-source) | Source button |
+|  | [`materia-volume`](#materia-volume) | Volume as a knob, arc or tap-first bar |
+|  | [`materia-volume-ring`](#materia-volume-ring) | Round button that opens the volume |
+|  | [`materia-tile-grid`](#materia-tile-grid) | Image tiles, such as radio stations |
+| **Security** | [`materia-alarm`](#materia-alarm) | Alarm panel: press and hold to arm, zones with bypass |
 |  | [`materia-lock`](#materia-lock) | Slide, or press and hold, to lock and unlock |
-|  | `materia-doorbell` | Ring countdown, buzz and unlock |
-| **Vacuum** | `materia-vacuum-hero` | Robot status, progress and maintenance warnings |
-| **Layout** | `materia-stack` | Cards in a row or column |
-|  | `materia-tabs` | Tabs, each with its own cards |
-|  | `materia-switcher` | Segmented bar over one card slot |
-|  | `materia-panel-host` | Buttons that open named panels, in the card or in a bottom sheet |
-|  | `materia-toggle-chip` | On/off chip or switch with a label, also for panel headers |
+|  | [`materia-doorbell`](#materia-doorbell) | Ring countdown, buzz and unlock |
+| **Vacuum** | [`materia-vacuum-hero`](#materia-vacuum-hero) | Robot status, progress and maintenance warnings |
+| **Layout** | [`materia-stack`](#materia-stack) | Cards in a row or column |
+|  | [`materia-tabs`](#materia-tabs) | Tabs, each with its own cards |
+|  | [`materia-switcher`](#materia-switcher) | Segmented bar over one card slot |
+|  | [`materia-panel-host`](#materia-panel-host) | Buttons that open named panels, in the card or in a bottom sheet |
+|  | [`materia-toggle-chip`](#materia-toggle-chip) | On/off chip or switch with a label, also for panel headers |
 |  | [`materia-spacer`](#materia-spacer) | Empty space of an exact height |
 
 ### Gallery
@@ -831,28 +829,31 @@ targets:
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `presentation` | string | `inline` | See above |
-| `name` / `icon` | string | | Name and icon of the card |
-| `steps` | list | | `moment`: `{offset_minutes, action}`. A negative number is before the moment |
+| `name` | string | `Schedule`; `datetime`: the name of the helper; `moment`: none | Name of the card |
+| `icon` | string | `mdi:calendar-clock` | `moment` / `datetime`: icon of the card |
+| `steps` | list | | `moment`: `{offset_minutes, action, name}`. A negative number is before the moment |
 | `datetime_entity` | string | | `datetime`: the `input_datetime` helper to set |
-| `targets` | list | | `manager`: `{entity, name, icon, actions}`. `actions` (`{service, label, icon, service_data}`) is only needed for a device that cannot simply turn on and off, open and close, or lock and unlock |
+| `targets` | list | | `manager`: `{entity, name, icon, actions}`. Some devices cannot simply turn on and off, open and close, or lock and unlock. Only they need `actions`: `{service, label, icon, service_data}` |
 | `schedule_types` | list | `[window]` | `manager`: `window` (weekly start and stop), `once` and `plan` |
 | `plans` | list | | `manager`: `{key, name, icon, phases}`, needed for the type `plan` |
 | `editor_presentation` | `inline` \| `popup` | `inline` | `manager`: where a schedule is edited |
 | `manager_tag` | string | from `name` for `moment` | Scheduler tag for the entries of this card. Give every card its own tag |
-| `presets` | list | built in for the picker | Quick-pick chips: `{label, offset: 90m}` (`m`, `h`, `d`) or `{label, at: "18:00"}` with optional `days` (days from now) or `weekday` (1 is Monday) |
-| `confirm_action` | action | | `inline` / `sheet`: runs on confirm. Its data can use `$datetime`, `$date`, `$time`, `$duration`, `$weekdays`, `$repeat`, `$trigger` and `$label` |
+| `presets` | list | built in for the picker | Quick picks, not for `manager`: `{label, offset: 90m}` (`m`, `h`, `d`) or `{label, at: "18:00"}` with optional `days` (days from now) or `weekday` (1 is Monday). For `inline` / `sheet`, a quick pick can have its own `tap_action` |
+| `confirm_action` | action | | `inline` / `sheet`: runs on confirm. Its data can use `$datetime`, `$date`, `$time`, `$duration`, `$weekdays`, `$repeat`, `$trigger` and `$label`. With `schedule_entity` or `show_stop`, it can use `$start`, `$stop`, `$weekdays` and `$actions` |
 | `schedule_entity` | string | | `inline` / `sheet`: an existing `switch.schedule_*` entry to edit |
 | `schedule_entities` | list | | `manager`: more `switch.schedule_*` entries to show in the list |
 | `show_stop` | boolean | `false` | `inline` / `sheet`: also ask for an end time and the weekdays |
+| `actions` | list | | With `schedule_entity` or `show_stop`: the actions at the start time |
 | `end_actions` | list | opposite of `actions` | With `schedule_entity` or `show_stop`: the actions at the end time |
-| `show_time` / `show_triggers` | boolean | `true` | Show the tab with the time, and the tab with the triggers |
-| `default_mode` | `clock` \| `event` | `clock` | `inline` / `sheet`: the first tab, with the time or with the triggers |
-| `triggers` | list | built in for the picker | Triggers to choose in place of a time: `{label, secondary, icon, tap_action}` |
+| `show_time` / `show_triggers` | boolean | `true` | `inline` / `sheet`: show the tab with the time, and the tab with the triggers |
+| `default_mode` | `clock` \| `event` | `clock` | `inline` / `sheet`: the first tab, when both show |
+| `triggers` | list | four examples for the picker | `moment` / `inline` / `sheet`: triggers to choose in place of a time: `{label, secondary, icon, tap_action}` |
 | `trigger_action` | action | `confirm_action` | `inline` / `sheet`: runs on confirm of a trigger without its own `tap_action` |
-| `pending` | string | | `sheet`: text of what is scheduled now. Empty when nothing is scheduled. *Templatable* |
-| `clear_action` | action | | `sheet`: runs when you clear what `pending` shows |
+| `pending` | string | | `inline` / `sheet`: text of what is scheduled now. Empty when nothing is scheduled. *Templatable* |
+| `clear_action` | action | | `inline` / `sheet`: runs when you clear what `pending` shows |
 | `close_action` | action | closes a Browser Mod pop-up | `sheet`: how the card closes its pop-up |
-| `empty_label` / `empty_sub` | string | `Not scheduled` / `Tap to pick a time or a trigger` | Texts when nothing is scheduled |
+| `empty_label` | string | `Not scheduled`, or `Not set` for `datetime` | `moment` / `datetime` / `inline`: title when nothing is set |
+| `empty_sub` | string | `Pick a moment`, or `Tap to pick a time or a trigger` for `inline` | Text below that title. For `moment` and `datetime`, the name of the card takes its place |
 
 **How it works.** Scheduler runs the actions, not the card. So they also run when no dashboard is open. The entries appear as `switch.schedule_*`. Scheduler deletes a one-time entry after it runs, and the card is then empty again. Read more about [plans and one-time moments](docs/SCHEDULER_PLANS.md).
 
@@ -941,7 +942,7 @@ plans:
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `groups` | list | **required** | The schedule groups, see below |
-| `title` | string | translated | Title of the overview, shown with two or more groups |
+| `title` | string | `Schedules` | Title of the overview, shown with two or more groups |
 | `plans` | list | | `{name, groups: [{schedule, preset}]}`: per group, the name of the preset to copy. For a preset in a helper: `{schedule, source, source_day}` with `source` its helper |
 
 **Group**
@@ -950,7 +951,7 @@ plans:
 |--------|------|---------|-------------|
 | `schedule` | string | **required** | The schedule helper that stores this group. Must be made in the UI, not in YAML |
 | `members` | list | | The devices, see below. An entity can appear once per group |
-| `name` / `icon` | string | first device's icon | Group identity |
+| `name` / `icon` | string | first device's icon | Name and icon of the group |
 | `presets` | list | | Patterns to copy from, see below. Give each its own name within the group |
 | `run_by` | `scheduler` \| `other` | detected | Who carries out the schedule, see above |
 | `mode` | `heat` \| `cool` \| `auto` \| `light` \| `neutral` | from the first device | Color of the group |
@@ -963,7 +964,7 @@ plans:
 | `entity` | string | **required** | `climate`, `humidifier`, `light`, `switch`, `input_boolean`, `fan`, `number`, `input_number`, `select`, `input_select`, `button`, `input_button`, `scene` or `script` |
 | `name` / `icon` | string | entity | Device identity |
 | `defaults` | object | from the entity | What a new period starts with. Give a thermostat its mode as well: `{ hvac_mode: heat, temperature: 19 }`. RoomMind needs only `temperature` |
-| `quick` | list | `[16, 18, 20, 22]` | Thermostat: the temperatures to choose with one tap |
+| `quick` | list | `[16, 18, 20, 22]`, or `[61, 64, 68, 72]` in °F | Thermostat: the temperatures to choose with one tap |
 
 **Preset**
 
@@ -1484,6 +1485,1080 @@ The gesture is a separate part, `<materia-drag-confirm>`, so a card for a garage
 
 ---
 
+#### `materia-expander`
+
+A row with a switch. A tap on the row opens or closes the cards below it. A tap on the switch turns the entity on or off.
+
+```yaml
+type: custom:materia-expander
+entity: switch.coffee_machine
+progress: sensor.coffee_machine_progress
+cards:
+  - type: custom:materia-level
+    entity: number.coffee_machine_strength
+    variant: flat
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | | The entity of the row. The card needs `entity` or `name` |
+| `name` | string | name of the entity | Text of the row. *Templatable* |
+| `icon` | string | icon of the entity | Icon to show. *Templatable* |
+| `secondary` | string | state | Line below the name. *Templatable* |
+| `cards` | array | | The cards that open below the row |
+| `expanded` | boolean | `false` | Show the cards from the start |
+| `collapsible` | boolean | `true` | `false`: the cards always show |
+| `show_switch` | boolean | `true` | Show the switch. The switch needs an `entity` |
+| `tap_action` | object | toggle | Action of the switch |
+| `size` | string | | `large`: as tall as a `materia-card` |
+| `flat` | boolean | `false` | No background, for use inside another card |
+| `color` / `color_on` | string | | Background and text color of the row. *Templatable* |
+| `switch_color` / `switch_color_on` | string | | Colors of the track and the handle of the switch. *Templatable* |
+| `progress` | number \| string | | Percentage for the wavy ring around the icon: a number, an entity or a template. *Templatable* |
+| `progress_color` | string | | Color of that ring. *Templatable* |
+| `rules` | array | | Color and icon for a state. See below |
+| `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
+
+The card uses the first of the `rules` that fits. A rule has a `color`, an `icon` or both, and one of these tests:
+
+| Rule option | Fits when |
+|---|---|
+| `below` | the number is lower than this value |
+| `above` | the number is higher than this value |
+| `above` and `below` | the number is one of these values or between them |
+| `state` | the state is equal to this value |
+| `template` | the template gives `true` |
+
+---
+
+#### `materia-level`
+
+A row with a slider that sets a value, such as a volume.
+
+```yaml
+type: custom:materia-level
+entity: light.reading_lamp
+label: Brightness
+control_entity: light.reading_lamp
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | **required** | The entity that the slider controls |
+| `label` | string | name of the entity | Text above the slider. *Templatable* |
+| `icon` | string | | Icon before the label. *Templatable* |
+| `attribute` | string | see below | Attribute with the value, in place of the state |
+| `min` / `max` / `step` | number | from the entity, or `0` / `100` / `1` | Range and step of the slider |
+| `max_entity` | string | | Entity with the highest value. Used only without `max` |
+| `max_entity_factor` | number | `1` | The card multiplies the value of `max_entity` by this number |
+| `unit` | string | unit of the entity | Unit after the value |
+| `service` | string | from the kind of entity | Action that sets the value, such as `number.set_value` |
+| `service_key` | string | from the kind of entity | Name of the value in the data of that action |
+| `control_entity` | string | | Shows a round button beside the slider, for this entity |
+| `control_action` | object | toggle | Action of that button |
+| `control_icon` | string | `m3o:power-settings-new` | Icon of that button |
+| `control_label` | string | name of `control_entity` | Name of that button for a screen reader |
+| `variant` | `filled` \| `flat` | `filled` | `flat`: no background, for use inside another card |
+| `slider_size` | `xs` \| `s` \| `m` | `xs` | Height of the slider |
+| `hide_stops` | boolean | `false` | Hide the dots of the steps |
+| `color` / `color_on` | string | | Background and text color. *Templatable* |
+| `slider_color` | string | `color_on`, or `primary` | Color of the active part of the slider. *Templatable* |
+| `slider_track_color` | string | | Color of the rest of the slider. *Templatable* |
+| `rules` | array | | Color and icon for a state, as in [`materia-expander`](#materia-expander) |
+| `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
+
+Without `attribute`, the card uses these attributes:
+
+- `volume_level` for a media player
+- `brightness` for a light
+- `percentage` for a fan
+- `current_position` for a cover
+
+For other entities it uses the state.
+
+---
+
+#### `materia-bars`
+
+Readings as horizontal bars on one scale. A reading that is not known shows a hatched bar, not zero.
+
+```yaml
+type: custom:materia-bars
+eyebrow: Energy today
+ramp:
+  - below: 50
+    color: green
+  - color: orange
+rows:
+  - entity: sensor.washing_machine_energy
+    label: Washing machine
+  - entity: sensor.dishwasher_energy
+    label: Dishwasher
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `rows` | array | | The bars and the group headings |
+| `max` | number \| string | largest value | The value of a full bar. *Templatable* |
+| `ramp` | array | | Colors by value, `{ below, color }`. The card uses the first step with a `below` equal to or above the value. A step without `below` fits every value |
+| `ramp_unit` | `percent` \| `value` | `percent` | `below` is a percentage of the scale, or a reading |
+| `auto_unit` | boolean | `false` | Show Wh or kWh, and W or kW, by the size of the value |
+| `precision` | number | automatic | Number of decimals |
+| `eyebrow` | string | | Small text at the top. *Templatable* |
+| `meta` | string | | Text at the top right. *Templatable* |
+| `status` | string | | Line with a status. *Templatable* |
+| `status_icon` | string | | Icon of that line. *Templatable* |
+| `status_color` | string | `tertiary` | Color of that line. *Templatable* |
+| `footnote` | string | | Text below the bars. *Templatable* |
+| `background` / `background_on` | string | card background / `on-surface` | Background and text color |
+| `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
+
+**Row options:**
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | | The entity with the value |
+| `attribute` | string | | Attribute with the value, in place of the state |
+| `label` | string | name of the entity | Text of the row. *Templatable* |
+| `unit` | string | unit of the entity | Unit after the value |
+| `color` | string | from `ramp`, or a different color for each row | Color of the bar |
+| `heading` | string | | A row with only a `heading` is the title of a group. *Templatable* |
+
+---
+
+#### `materia-hero`
+
+The state of one entity in large text. The card can also show:
+
+- a number
+- an alert
+- cards
+
+```yaml
+type: custom:materia-hero
+entity: climate.living_room
+value: "{{ state_attr('climate.living_room', 'current_temperature') }}"
+unit: °C
+alerts:
+  - entity: binary_sensor.living_room_window
+    text: The window is open
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | **required** | The entity to show |
+| `name` | string | name of the entity | Small text at the top |
+| `icon` | string | icon of the entity | Icon before the name |
+| `title` | string | state | The large text. *Templatable* |
+| `value` | string | state, when it is a number | The large number. *Templatable* |
+| `unit` | string | unit of the entity | Unit after the number. *Templatable* |
+| `caption` | string | | Text beside the number. *Templatable* |
+| `secondary` | string | | Line below the title. *Templatable* |
+| `active_state` | string \| array | by domain | States in which the entity is active |
+| `locked_state` | string | `locked` | The state of a lock that is locked |
+| `variant` | `hero` \| `sidekick` | `hero` | `sidekick`: smaller and in neutral colors, beside a hero |
+| `burst` | boolean | `true` | Show the shape in the background. A `sidekick` never has it |
+| `color` / `color_on` | string | | Background and text color. *Templatable* |
+| `active_color` / `active_color_on` | string | | Background and text color while active. *Templatable* |
+| `cards` | array | | Cards inside the hero |
+| `alerts` | array | | Alerts. The card shows the first one that is active |
+| `alert` | object | | One alert, the older form of `alerts` |
+| `alert_tints_hero` | boolean | `true` | The whole card gets the color of the alert |
+| `tap_action` | object | more-info | Tap |
+| `rules` | array | | Color and icon for a state, as in [`materia-expander`](#materia-expander) |
+
+**Alert options:**
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | | The entity of the alert. Without it, the alert shows while `text` is not empty |
+| `state` | string \| array | any active state | States in which the alert shows |
+| `text` | string | state | Text of the alert. *Templatable* |
+| `icon` | string | `mdi:alert-circle-outline` | Icon of the alert |
+| `color` / `color_on` | string | `error-container` / `on-error-container` | Background and text color |
+| `tap_action` | object | more-info | Tap on the alert |
+
+---
+
+#### `materia-heading`
+
+A heading above a group of cards.
+
+```yaml
+type: custom:materia-heading
+heading: Lights
+icon: mdi:lightbulb
+secondary: "{{ states.light | selectattr('state', 'eq', 'on') | list | count }} on"
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `heading` | string | | The text |
+| `heading_style` | `title` \| `subtitle` | `title` | Size of the text |
+| `icon` | string | | Icon before the text |
+| `secondary` | string | | Text at the right. *Templatable* |
+| `tap_action` | object | | Tap |
+
+---
+
+#### `materia-icon-row`
+
+The old name of [`materia-button-group`](#materia-button-group) with `group: standard`. It has the same options. Use `materia-button-group` for new cards.
+
+---
+
+#### `materia-chips`
+
+Filter chips, to choose one or more values.
+
+```yaml
+type: custom:materia-chips
+entity: input_select.house_mode
+chips:
+  - Home
+  - Away
+  - label: At night
+    value: Night
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `chips` | array | **required** | The chips: a text, or an object with the options below |
+| `entity` | string | | The entity with the current value |
+| `attribute` | string | | Attribute with the current value, in place of the state |
+| `multi_select` | boolean | `false` | The value is a list, separated by commas. More than one chip can be on |
+| `show_check` | boolean | `true` | Show a check mark on a chip that is on |
+| `color` / `color_on` | string | `device` / `on-device` | Background and text color of a chip that is on. *Templatable* |
+| `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
+
+**Chip options:**
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `label` | string | | Text of the chip |
+| `value` | string | `label` | The value for which the chip is on |
+| `icon` | string | | Icon. Shows only with `show_check: false` |
+| `tap_action` | object | select the value | Tap. The default works for a `select` or `input_select` entity |
+
+---
+
+#### `materia-cards` / `materia-carousel`
+
+Tiles to choose from. `materia-cards` puts them in a grid. `materia-carousel` is the older name and puts them in one row that scrolls.
+
+```yaml
+type: custom:materia-cards
+entity: input_select.scene_mode
+items:
+  - label: Movie
+    icon: mdi:movie
+  - label: Reading
+    icon: mdi:book-open-variant
+    secondary: Bright light
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `items` | array | **required** | The tiles: a text, or an object with the options below |
+| `carousel` | boolean | `false`. `true` for `materia-carousel` | One row that scrolls, in place of a grid |
+| `entity` | string | | The entity with the current value |
+| `attribute` | string | | Attribute with the current value, in place of the state |
+| `multi_select` | boolean | `false` | The value is a list, separated by commas. More than one tile can be on |
+| `sort_by_history` | boolean | `false` | Put the tiles that you use most first |
+| `sort_history_days` | number | `30` | Number of days for that order |
+| `color` / `color_on` | string | `secondary-container` / `on-secondary-container` | Background and text color of a tile that is on. *Templatable* |
+| `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the tiles are dimmed and do not respond |
+
+**Item options:**
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `label` | string | | Text of the tile |
+| `value` | string | `label` | The value for which the tile is on |
+| `secondary` | string | | Line below the label |
+| `icon` | string | | Icon of the tile |
+| `entity` | string | | Entity of this tile. A tap turns it on or off |
+| `match` | string \| array | an active state, such as `on` or `home` | State of that entity for which the tile is on |
+| `tap_action` | object | select the value, or toggle | Tap |
+
+---
+
+#### `materia-bar-select`
+
+A select whose options have an order, such as low, medium and high. Each option is a bar that is taller than the one before.
+
+```yaml
+type: custom:materia-bar-select
+entity: select.humidifier_level
+label: Mist
+off_option: "off"
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | **required** | The entity to control |
+| `label` | string | name of the entity | Text of the card |
+| `attribute` | string | | Attribute with the value, such as `fan_mode`. The options then come from `<attribute>_list` |
+| `options` | array | from the entity | The options, from low to high |
+| `off_option` | string | | The option that means off. It gets its own round button |
+| `off_icon` | string | `mdi:water-off` | Icon of that button |
+| `accent` / `accent_on` | string | `device`, or `primary` / `on-primary` | Color of the bars that are on, and of the text on them. *Templatable* |
+| `service` | string | `select_option`, or `set_<attribute>` | Action that sets the option |
+| `service_key` | string | `attribute`, or `option` | Name of the option in the data of `service` |
+| `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
+
+---
+
+#### `materia-select-hero`
+
+A select as a large card. The current option fills the card, and each option has a button.
+
+```yaml
+type: custom:materia-select-hero
+entity: input_select.house_mode
+name: House
+options:
+  - value: Home
+    icon: mdi:home
+    secondary: Everything is on
+  - value: Away
+    icon: mdi:home-export-outline
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | **required** | The `select` or `input_select` entity |
+| `name` | string | | Small text at the top |
+| `options` | array | from the entity | The options, with the settings below |
+| `variant` | `hero` \| `sidekick` | `hero` | `sidekick`: smaller and in neutral colors, beside a hero |
+| `burst` | boolean | `true` | Show the shape in the background. A `sidekick` never has it |
+| `color` / `color_on` | string | | Background and text color |
+| `alerts` | array | | Alerts, as in [`materia-hero`](#materia-hero): `{ entity, state, text, icon, color, color_on, tap_action }` |
+| `alert_tints_hero` | boolean | `true` | The whole card gets the color of the alert |
+| `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
+
+**Settings of an option:**
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `value` | string | **required** | The option of the entity |
+| `label` | string | `value` | The large text |
+| `short` | string | `label` | Text on the button |
+| `secondary` | string | | Line below the large text |
+| `icon` | string | | Icon on the button |
+| `glyph` | string | | Your own drawing in place of `icon`: an SVG path of 48 by 34 |
+| `tap_action` | object | select the option | Tap on the button |
+
+---
+
+#### `materia-confirm`
+
+An action that starts only after you press and hold, or slide. After that, the card shows that it is active. A tap then stops it.
+
+```yaml
+type: custom:materia-confirm
+entity: switch.garden_pump
+label: Hold to start the pump
+active_label: The pump is on
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | | The entity to turn on and off |
+| `gesture` | `hold` \| `slide` | `hold` | The gesture that starts the action |
+| `require_gesture` | `activate` \| `both` | `activate` | `both`: to stop also needs the gesture |
+| `hold_ms` | number | `800` | Time to hold, in ms |
+| `threshold` | number | `0.55` | Part of the track to slide, from 0 to 1 |
+| `action` | object | turn on | Action after the gesture |
+| `deactivate_action` | object | turn off | Action that stops it |
+| `active_state` | string | a state such as `on`, `open` or `unlocked` | State in which the card is active |
+| `pending_timeout_ms` | number | `10000` | Time to wait for the new state, in ms |
+| `eyebrow` | string | | Small text at the top. *Templatable* |
+| `label` | string | `Hold to confirm` | Text on the track. *Templatable* |
+| `active_label` | string | `label` | That text while active. *Templatable* |
+| `caption` | string | | Text below the track. *Templatable* |
+| `active_caption` | string | `caption` | That text while active. *Templatable* |
+| `caption_warn` | boolean | `true` | Show the caption in a warning color while the card is not active |
+| `busy_label` | string | `Working…` | Text while the card waits for the new state |
+| `deactivate_hint` | string | `Tap to stop` | Second line while active |
+| `gesture_icon` | string | | Icon of the gesture |
+| `active_icon` | string | `m3o:check-circle` | Icon while active |
+| `track_color` / `track_color_on` | string | `surface-container-high` / `on-surface` | Background and text color of the track |
+| `handle_color` / `handle_color_on` | string | `primary` / `on-primary` | Colors of the handle |
+| `active_color` / `active_color_on` | string | `tertiary-container` / `on-tertiary-container` | Background and text color while active |
+| `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
+
+---
+
+#### `materia-time-input`
+
+A field for the time, the date or both of an `input_datetime` entity. The entity decides which of them the card shows.
+
+```yaml
+type: custom:materia-time-input
+entity: input_datetime.wake_up
+name: Wake up
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | **required** | The `input_datetime` entity |
+| `name` | string | name of the entity | Text of the card |
+| `step` | number | `60` | Step of the time, in seconds |
+| `short_date` | boolean | `false` | Show the date in a short form |
+| `clearable` | boolean | `true` | Show a button that clears the value. Only for an entity with a date and a time. The entity then gets the value 2000-01-01 00:00, which the card shows as not set |
+
+---
+
+#### `materia-attention`
+
+Messages that show only while their rule is true, with the most urgent first. Without a message, the card is hidden.
+
+```yaml
+type: custom:materia-attention
+items:
+  - name: The freezer is open
+    level: urgent
+    icon: mdi:fridge-alert
+    for_minutes: 5
+    conditions:
+      - condition: state
+        entity: binary_sensor.freezer_door
+        state: "on"
+  - type: battery
+    below: 15
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `items` | array | | The rules, with the options below |
+| `layout` | `horizontal` \| `vertical` \| `frame` | `horizontal` | Direction in which you swipe. `frame`: the messages take the place of `card` |
+| `card` | object | | `frame`: the card that shows when there is no message |
+| `return_seconds` | number | `10` | `frame`: after a swipe to the card, the time until the messages show again. `0` is never |
+| `heading` | string | | Title. `{n}` becomes the number of messages |
+| `id` | string | | A name for the rules of this card |
+| `rules_from` | string | | Use the rules of the card with this `id` |
+| `mode` | `later` | | Show only the messages that you put off |
+| `later_hours` | number | `24` | How long a message stays hidden after you put it off, in hours |
+
+**Options of each rule:**
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `type` | `vacuum` \| `battery` | | Without `type`, the rule is one of your own |
+| `level` | `urgent` \| `warning` \| `info` | `warning` | How urgent the message is. Not for `vacuum` |
+| `for_minutes` | number | | The state must last this long. Not for `vacuum` |
+| `later` | boolean | `false` | You can put the message off |
+| `later_hours` | number | `later_hours` of the card | How long it then stays hidden, in hours |
+
+**Rule of your own:**
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `conditions` | array | | Conditions, as for the visibility of a card |
+| `entity` | string | | The entity for the name, the icon and the tap |
+| `name` | string | name of the entity | The message. *Templatable* |
+| `secondary` | string | value of the entity in `conditions` | Line below the message. *Templatable* |
+| `icon` | string | icon of the entity, or `mdi:alert-circle-outline` | Icon of the message |
+| `action` / `action2` | object | | Actions of the buttons |
+| `action_label` / `action2_label` | string | `Do it` for `action` | Text of the buttons |
+| `tap_action` | object | more-info | Tap on the message |
+
+**`type: vacuum`**, the messages of a robot vacuum:
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | | The vacuum |
+| `errors_only` | boolean | `false` | Show errors only, and no worn parts or water tanks |
+| `use_vacuum_card` | boolean | `true`, unless the rule has such options itself | Use the options of the `materia-vacuum-hero` card of this vacuum |
+
+The rule also accepts the options of [`materia-vacuum-hero`](#materia-vacuum-hero) that find entities and set limits, such as `brand` and `consumable_hours`.
+
+**`type: battery`**, one message for each low battery:
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `all` | boolean | `true` | All batteries, except those of phones, tablets and wall screens |
+| `entities` | array | | The batteries, with `all: false` |
+| `exclude` | array | | Batteries to leave out |
+| `below` | number | `20` | A battery is low below this percentage |
+| `icon` | string | `mdi:battery-low` | Icon of the messages |
+| `custom` | array | | Your own text for a battery, `{ entity, name, secondary }`. In `secondary`, `{value}` becomes the percentage |
+
+---
+
+#### `materia-alerts`
+
+Weather warnings of an entity with the attribute `warnings`. Without a warning, the card is hidden.
+
+```yaml
+type: custom:materia-alerts
+entity: sensor.weather_warnings
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | **required** | The entity with the warnings |
+| `show` | `all` \| `active` | `all` | `active`: leave out warnings that start later |
+| `max` | number | no limit | The largest number of warnings |
+| `expanded` | boolean | `false` | Show the full text of the warnings from the start |
+
+Each warning is an object with these keys:
+
+- `slug`
+- `level`: 1 for yellow, 2 for orange and 3 for red
+- `friendly_name`
+- `text`
+- `starts_at`
+- `ends_at`
+
+---
+
+#### `materia-art-scope`
+
+Gives the cards inside it the colors of the cover art. The media cards inside it use its `entity`, so they do not need their own.
+
+```yaml
+type: custom:materia-art-scope
+entity: media_player.living_room
+cards:
+  - type: custom:materia-media-header
+    entity: media_player.living_room
+  - type: custom:materia-media
+  - type: custom:materia-volume
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | **required** | The media player |
+| `cards` | array | **required** | The cards inside it |
+| `layout` | `stack` \| `row` \| `grid` \| `kiosk` | `stack` | Layout of the cards. `kiosk` is for a wall screen: the first card is the cover art, the other cards are beside it |
+| `columns` | number \| string | `2` | `grid`: a number of columns, or CSS such as `1fr 2fr` |
+| `gap` | number | `16` | Space between the cards, in px |
+| `background` | boolean | `true` | Draw a background in the color of the cover art |
+| `padding` | number | `16`, or `0` without background | Space around the cards, in px |
+| `fill` | boolean | `true` | `kiosk`: use the full height of the screen |
+| `panels` | object | | `kiosk`: panels that a button can open, as in [`materia-panel-host`](#materia-panel-host) |
+| `panel_timeout` | number | `10` | `kiosk`: seconds until an open panel closes. `0` is never |
+| `live` | boolean \| string | from the player | The player plays a live stream, such as radio. *Templatable* |
+| `attributes` | object | | Names of the attributes of the player. See below |
+
+**`attributes`** is for a media player that uses other names. The media cards inside the card use the same names. Set a name to `false` to ignore the attribute.
+
+| Name | Default | Value in the attribute |
+|---|---|---|
+| `volume_steps` | `volume_steps` | Volume in steps |
+| `limit` | `limit` | Highest volume |
+| `controls` | `controls` | The controls that work now |
+| `live` | `live` | The player plays a live stream |
+| `transition` | `transition` | The player is turning on or off |
+| `input` | `input` | The input in use |
+| `steps` | `99` | Not an attribute: the number of volume steps. Use `100` for a player with percentages |
+
+---
+
+#### `materia-media-header`
+
+One row for a media player, with:
+
+- the name
+- the source
+- the power
+- the stations
+- the volume
+
+```yaml
+type: custom:materia-media-header
+entity: media_player.living_room
+stations:
+  - name: Radio One
+    image: /local/radio-one.png
+    tap_action:
+      action: perform-action
+      perform_action: media_player.play_media
+      target:
+        entity_id: media_player.living_room
+      data:
+        media_content_id: https://example.com/radio-one
+        media_content_type: music
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | **required** | The media player |
+| `variant` | `default` \| `kiosk` | `default` | `kiosk`: for the kiosk layout of `materia-art-scope` |
+| `zone_name` | string | name of the player | Name of the zone. Not for `kiosk` |
+| `device_name` | string | | Title while the player is off. Not for `kiosk` |
+| `show_source` | boolean | `true` | Show the source button. Not for `kiosk` |
+| `source_menu` | boolean | `false` | `true`: the source button opens a list. `false`: it selects the next source. Not for `kiosk` |
+| `show_volume` | boolean | `true` | Show the volume button. Not for `kiosk` |
+| `show_power` | boolean | `true` | Show the power button |
+| `power_menu` | object | | Options of [`materia-menu`](#materia-menu) for the menu of the power button, with the rows in `items` |
+| `stations` | array | | The stations, with the item options of [`materia-tile-grid`](#materia-tile-grid) |
+| `stations_label` | string | `Stations` | Text for the stations |
+| `logo_fill` | boolean | `false` | The pictures of the stations fill their tile |
+| `attributes` | object | | Names of the attributes of the player, as in [`materia-art-scope`](#materia-art-scope) |
+
+---
+
+#### `materia-media-source`
+
+A button for the source of a media player. The card hides itself when the player has no list of sources.
+
+```yaml
+type: custom:materia-media-source
+entity: media_player.living_room
+mode: menu
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | player of the art scope | The media player |
+| `mode` | `cycle` \| `menu` | `cycle` | `cycle`: a tap selects the next source. `menu`: a tap opens a list |
+
+---
+
+#### `materia-volume`
+
+The volume of a media player, with buttons for mute, lower and higher.
+
+```yaml
+type: custom:materia-volume
+entity: media_player.living_room
+style: arc
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | player of the art scope | The media player |
+| `style` | `knob` \| `arc` \| `tap` | `knob` | A knob that turns, a dial, or a bar with large buttons |
+| `name` | string | `Volume` | Text of the card. With `column`, the default is the name of the player |
+| `column` | boolean | `false` | `tap`: a narrow column |
+| `show_name` | boolean | `true` | `column`: show the name |
+| `attributes` | object | | Names of the attributes of the player, as in [`materia-art-scope`](#materia-art-scope) |
+
+---
+
+#### `materia-volume-ring`
+
+A round button that shows the volume. A tap opens the panel `volume` of the card around it, or the volume in a bottom sheet.
+
+```yaml
+type: custom:materia-volume-ring
+entity: media_player.living_room
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | **required** | The media player |
+| `attributes` | object | | Names of the attributes of the player, as in [`materia-art-scope`](#materia-art-scope) |
+
+---
+
+#### `materia-tile-grid`
+
+Square tiles with a picture and a name, such as radio stations. The active tile has a ring.
+
+```yaml
+type: custom:materia-tile-grid
+name: Radio
+entity: media_player.living_room
+items:
+  - name: Radio One
+    image: /local/radio-one.png
+    tap_action:
+      action: perform-action
+      perform_action: script.play_radio_one
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `items` | array | **required** | The tiles, with the options below |
+| `name` | string | | Title of the card |
+| `entity` | string | | The entity that decides which tile is active |
+| `active` | object | | `{ entity, attributes }`: another entity, and the attributes to compare. The default is the album, title and channel of a media player. `state` in `attributes` compares the state |
+| `columns` | number | automatic | Number of columns |
+| `tile` | `logo` \| `cover` | `logo` | `logo`: the whole picture shows. `cover`: the picture fills the tile |
+| `tile_background` | string | | Background color of the tiles |
+| `flat` | boolean | `false` | No card background, for use in a panel or pop-up |
+| `close_on_select` | boolean | `true` | Close the panel or pop-up after a tap |
+
+**Item options:**
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `name` | string | | Text of the tile |
+| `image` | string | | Address of the picture |
+| `icon` | string | | Icon for a tile without a picture |
+| `match` | string \| array | `name` | The tile is active when an attribute has this value |
+| `tap_action` | object | | Tap. The older form `action` with `data` also works |
+
+---
+
+#### `materia-alarm`
+
+An alarm panel. Press and hold a mode to arm or disarm. The card can also show the zones, and bypass them.
+
+The card has no field for a code. See [Alarm code migration](#alarm-code-migration).
+
+```yaml
+type: custom:materia-alarm
+entity: alarm_control_panel.home
+modes:
+  - home
+  - away
+zones:
+  - entity: binary_sensor.front_door
+  - entity: binary_sensor.hall_motion
+    transient: true
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | | The `alarm_control_panel` entity |
+| `hero` | boolean | `true` | Show the shape and the state |
+| `footnote` | boolean | `true` | Show the line with explanation |
+| `modes` | array | from the alarm | The modes, in this order: `home`, `away`, `night`, `vacation`, `custom` |
+| `label_<mode>` / `icon_<mode>` | string | | Text and icon of a mode, such as `label_night` |
+| `direct_switch` | boolean | `false` | Go from one mode to another without disarming |
+| `hold_ms` | number | `800` | Time to hold, in ms. At least 300 |
+| `arming_duration_ms` / `pending_duration_ms` | number | | Time to leave and time to enter, in ms, as set in your alarm. The card then shows the progress |
+| `pending_timeout_ms` | number | `20000` | Time to wait for the alarm, in ms |
+| `hint_ms` | number | `2000` | How long a refusal shows, in ms |
+| `tap_action` | object | more-info | Tap on the shape |
+| `armed_color` / `armed_color_on` | string | `primary` / `on-primary` | Background and text color while armed |
+| `background` / `background_on` | string | `surface-container-low` / `on-surface` | Background and text color of the card |
+| `disarmed_icon` | string | `m3o:shield` | Icon while disarmed |
+| `triggered_icon` | string | `m3of:crisis-alert` | Icon in an alarm |
+| `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
+
+**Zones:**
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `zones` | array | | The zones, with the options below |
+| `zone_filter` | string | | Find the zones by the start of the entity ID, such as `sensor.zone`. `zones` replaces this |
+| `zone_pattern` | string | `zone(\d+)state$` | Regular expression that finds the zone number in the entity ID. A bypass needs that number |
+| `zones_start_expanded` | boolean | `false` | Show the ready zones from the start |
+| `show_unavailable` | boolean | `true` | Show unavailable zones |
+| `zone_settle_ms` | number | `8000` | How long a closed zone stays in the list, in ms |
+| `zone_flap_detect` | boolean | `true` | See a zone that changes often as a movement detector |
+| `zone_flap_count` | number | `6` | The number of changes for that. At least 2 |
+| `zone_flap_window_ms` | number | `60000` | The time for those changes, in ms. At least 1000 |
+
+**Options of each zone:**
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | **required** | The entity of the zone |
+| `name` / `icon` | string | from the entity | Text and icon |
+| `safety` | boolean | automatic | A 24-hour zone, for smoke, heat, gas or water. It blocks arming while it is open |
+| `transient` | boolean | automatic | A movement detector. It never blocks arming |
+
+**Bypass:**
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `bypass_action` | object | | Action that bypasses a zone. `{zone}` becomes the zone number. Without it, there is no bypass button |
+| `unbypass_action` | object | | Action that ends a bypass. `{zone}` becomes the zone number |
+| `zone_pending_timeout_ms` | number | `10000` | Time to wait for a zone, in ms |
+| `bypass_from_can_bypass` | boolean | `true` | A ready zone with `can_bypass: false` counts as bypassed. Needs `unbypass_action` |
+| `bypass_from_can_bypass_when_not_ready` | boolean | `false` | The same for a zone that is not ready |
+| `allow_safety_bypass` | boolean | `false` | Allow a bypass of a 24-hour zone. The alarm then does not detect fire there |
+
+---
+
+#### `materia-doorbell`
+
+A card for a doorbell that rings. It has:
+
+- a countdown
+- a button for the street door
+- a gesture that unlocks the front door
+
+Use it in a pop-up that opens when the bell rings.
+
+```yaml
+type: custom:materia-doorbell
+entity: binary_sensor.doorbell
+buzz_action:
+  action: perform-action
+  perform_action: button.press
+  target:
+    entity_id: button.street_door
+lock: lock.front_door
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | **required** | The entity that is on while the bell rings |
+| `name` | string | `Doorbell` | Small text at the top |
+| `place` | string | `Front door` | Where the ring comes from |
+| `timeout` | number | `30` | Length of the countdown, in seconds |
+| `ring_seconds` | number | `timeout` | How long the bell rings, in seconds |
+| `buzz_action` | object | | Action that opens the street door. Without it, there is no button |
+| `buzz_entity` | string | | Entity that is on while the street door is open |
+| `buzz_title` / `buzz_sub` | string | `Buzz in` / `Street door only` | Texts of that button |
+| `lock` | string | | The lock of the front door |
+| `open_gesture` | `slide` \| `hold` | `slide` | Gesture that unlocks |
+| `open_action` | object | unlock | Action in place of unlocking. Locking always uses `lock` |
+| `open_title` / `open_sub` | string | `Open the front door` / `Unlocks the front door for your visitor.` | Texts of the lock |
+| `ignore_action` | object | | Action of the button **Ignore**. Without it, there is no button |
+| `replay_action` | object | | Action of the button **Replay ring**. Without it, there is no button |
+| `mute_entity` | string | | Entity that the button **Silence** turns on or off. Without it, there is no button |
+| `demo` | string | | Always show one step, to try the card: `ringing`, `buzzing`, `buzzed`, `opened` or `lapsed` |
+
+---
+
+#### `materia-vacuum-hero`
+
+A card for the status of a robot vacuum. It shows:
+
+- the status in large text
+- the progress
+- the battery
+- the most important alert
+
+The card finds the other entities of the vacuum itself.
+
+```yaml
+type: custom:materia-vacuum-hero
+entity: vacuum.robot
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | **required** | The vacuum |
+| `brand` | `roborock` \| `ecovacs` \| `generic` | `roborock` | Decides which states mean that the vacuum does not work |
+| `name` | string | name of the entity | Small text at the top |
+| `icon` | string | `mdi:robot-vacuum` | Icon before the name |
+| `docked_label` | string | `Docked` | Text at a full battery |
+| `drying_label` | string | `Drying the mop` | Line while the mop dries |
+| `consumable_hours` | number | `1` | Warn about a part when this many hours are left |
+| `consumable_percent` | number | `5` | Warn about a part when this percentage is left |
+| `idle_states` | array | from `brand` | States in which the vacuum does not work |
+| `no_progress_states` | array | see below | Parts of a state in which the card shows the battery in place of the progress |
+| `eta_min_progress` | number | `5` | Show the time left from this percentage of progress |
+| `alerts` | array | | Your own alerts, after those of the vacuum |
+| `alert_tints_hero` | boolean | `true` | The whole card gets the color of an error |
+| `variant` | `hero` \| `sidekick` | `hero` | `sidekick`: smaller and in neutral colors, beside a hero |
+| `burst` | boolean | `true` | Show the shape in the background. A `sidekick` never has it |
+| `color` / `color_on` | string | | Background and text color while the vacuum does not work |
+| `working_color` / `working_color_on` | string | | Background and text color while the vacuum works |
+| `tap_action` | object | more-info | Tap |
+
+The default of `no_progress_states` is:
+
+- `return`
+- `empty`
+- `wash`
+- `dry`
+- `charg`
+- `dock`
+- `locat`
+- `seek`
+- `idle`
+
+**Entities.** Set one only when the card does not find the correct entity:
+
+| Option | Value |
+|---|---|
+| `status_entity` | Status or work mode |
+| `progress_entity` | Progress of the cleaning |
+| `battery_entity` | Battery |
+| `room_entity` | Current room |
+| `cleaning_time_entity` / `cleaning_area_entity` | Time and area of the cleaning |
+| `error_entity` / `dock_error_entity` | Error of the vacuum and of the dock |
+| `water_shortage_entity` | Too little water |
+| `clean_water_entity` / `dirty_water_entity` | Water tanks of the dock |
+| `mop_drying_entity` | The mop dries |
+| `last_clean_entity` | End of the last cleaning |
+| `consumable_entities` | List of sensors for the parts that wear |
+
+**Alert options:**
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `text` | string | | Text of the alert. The alert shows while it is not empty. *Templatable* |
+| `severity` | `error` \| `warning` \| `info` | `error` | Decides the color of the alert |
+| `icon` | string | `mdi:alert-circle-outline` | Icon of the alert |
+| `color` / `color_on` | string | from `severity` | Background and text color |
+| `entity` | string | the vacuum | Entity for the tap |
+| `tap_action` | object | more-info | Tap on the alert |
+
+---
+
+#### `materia-stack`
+
+Cards in a column or a row, where one card of a column takes the space that is left.
+
+```yaml
+type: custom:materia-stack
+direction: row
+cards:
+  - type: custom:materia-card
+    entity: light.kitchen
+  - type: custom:materia-card
+    entity: light.hallway
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `cards` | array | **required** | The cards |
+| `direction` | `column` \| `row` | `column` | Below each other, or beside each other |
+| `gap` | number | `16` | Space between the cards, in px |
+| `grow` | number | last card | `column`: the card that takes the space that is left. The first card is `0` |
+
+---
+
+#### `materia-tabs`
+
+Tabs, each with its own cards. Without cards, the tabs can show and set the value of an entity.
+
+```yaml
+type: custom:materia-tabs
+vertical: false
+items:
+  - label: Lights
+    icon: mdi:lightbulb
+    cards:
+      - type: custom:materia-card
+        entity: light.kitchen
+  - label: Climate
+    icon: mdi:thermostat
+    cards:
+      - type: custom:materia-climate
+        entity: climate.living_room
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `items` | array | **required** | The tabs: a text, or an object with the options below |
+| `variant` | `connected` \| `secondary` | `connected` | Connected buttons, or tabs with a line below. `secondary` is always horizontal |
+| `vertical` | boolean | `true` | Put the tabs below each other |
+| `fill` | boolean | `false` | The tabs use the full width |
+| `preset` | `secondary` \| `primary` | `secondary` | Color of the selected tab |
+| `selected` | string | first tab | The tab that is open first. The card reads a template once, when the page opens. *Templatable* |
+| `entity` | string | | `input_select`, `select` or `input_text` entity that holds the selected tab |
+| `attribute` | string | | Attribute with the selected tab, in place of the state |
+| `buttons` | array | | Buttons beside horizontal tabs, with the options of [`materia-button`](#materia-button). Each button needs an `icon`. `name` is for a screen reader |
+| `aria_label` | string | `title`, or `Sections` | Name of the tabs for a screen reader |
+| `title` | string | | The same, when there is no `aria_label` |
+| `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
+
+**Item options:**
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `label` | string | | Text of the tab |
+| `value` | string | `label` | Value of the tab, for `selected` and `entity` |
+| `icon` | string | | Icon of the tab |
+| `count` | number \| string | | Number on the tab. `0` is hidden. *Templatable* |
+| `cards` / `card` | array / object | | The content of the tab |
+| `max_height` | number \| string \| array | | Largest height of the content, such as `810` or `72vh`. The card uses the lowest value of a list |
+| `tap_action` | object | | Tap on the tab |
+
+---
+
+#### `materia-switcher`
+
+A bar that selects which of the cards shows.
+
+```yaml
+type: custom:materia-switcher
+name: Period
+items:
+  - name: Day
+    value: day
+    card:
+      type: custom:materia-forecast-hourly
+      entity: weather.home
+  - name: Week
+    value: week
+    card:
+      type: custom:materia-forecast-daily
+      entity: weather.home
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `items` | array | **required** | The choices, with the options below |
+| `name` | string | | Name of the bar for a screen reader |
+| `bar` | string | | `connected`: connected buttons in place of the default bar |
+| `size` | string | `s` | `connected`: size of the buttons, as in [`materia-button-group`](#materia-button-group) |
+| `remember` | boolean | `false` | The browser keeps the last choice. Needs `key` |
+| `key` | string | | Name under which the browser keeps the choice |
+
+**Item options:**
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `name` | string | | Text of the choice. *Templatable* |
+| `value` | string | | Value of the choice. *Templatable* |
+| `card` | object | | The card that shows |
+
+---
+
+#### `materia-panel-host`
+
+Cards with buttons that open a panel. The panel takes the place of the cards, or opens in a bottom sheet.
+
+```yaml
+type: custom:materia-panel-host
+panels:
+  lights:
+    heading: Lights
+    cards:
+      - type: custom:materia-card
+        entity: light.kitchen
+cards:
+  - type: custom:materia-button
+    name: Lights
+    tap_action:
+      action: materia-panel
+      panel: lights
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `cards` | array | **required** | The cards that always show |
+| `panels` | object | | The panels by ID. A panel is one card, or an object with the options below |
+| `mode` | `inline` \| `sheet` | `inline` | In the card, or in a bottom sheet |
+| `timeout` | number | `30` | Seconds without a touch until the panel closes. `0` is never |
+| `gap` | number | `16` | Space between the cards, in px |
+
+**Panel options:**
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `cards` | array | | The content of the panel |
+| `heading` | string | | Title of the panel |
+| `actions` | array | | Cards beside the title, such as [`materia-toggle-chip`](#materia-toggle-chip) |
+| `head` | boolean | `true` | `false`: no row with the title |
+
+---
+
+#### `materia-toggle-chip`
+
+A chip or a switch with a label that turns an entity on or off.
+
+```yaml
+type: custom:materia-toggle-chip
+entity: input_boolean.guest_mode
+label_on: Guests
+label_off: No guests
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `entity` | string | **required** | The entity to turn on or off |
+| `variant` | `chip` \| `switch` | `chip` | A chip, or a switch with a label |
+| `name` | string | name of the entity | The label. *Templatable* |
+| `label_on` / `label_off` | string | `name` | `chip`: label while on and while off. *Templatable* |
+| `icon` | string | icon of the entity | Icon. For a `switch`, the default is a check mark |
+
+---
+
 ### Elements
 
 ---
@@ -1706,11 +2781,12 @@ options:
 |--------|------|---------|-------------|
 | `mode` | `select` \| `list` | `select` | `select` picks an option of `entity`. `list` opens a menu of `items` |
 | `entity` | string | | The entity that the menu shows and controls |
-| `name` | string | | Display name. *Templatable* |
-| `icon` | string | | Icon to show. *Templatable* |
+| `name` | string | friendly name | Name on the button. *Templatable*. `mode: list`: the name for a screen reader |
+| `icon` | string | from the entity | Icon to show. *Templatable*. `mode: list`: three dots by default |
+| `items` | array | | `mode: list`: the rows. A row is an entity, `{ entity, name, in_all }`, `{ type: divider }` for a line, or `{ type: all }` for "All off" and "All on" |
 | `position` | string | `auto` | Where the menu opens: `auto`, `below` or `above` |
-| `options` | array | | Menu options `{ label, value, icon, secondary }`. `secondary` is a line below the label. *Templatable* |
-| `color` / `color_on` | string | | Background and text color of the button. *Templatable* |
+| `options` | array | from the entity | Menu options `{ label, value, icon, secondary }`. `secondary` is a line below the label. *Templatable* |
+| `color` / `color_on` | string | | Background and text color of the button. *Templatable*. `mode: list`: `color` is the icon color, and `error` gives red |
 | `substate` | string | | Text after the state. *Templatable* |
 | `substate_entity` / `substate_attribute` | string | | The state or an attribute of this entity, in place of `substate` |
 | `substate_separator` | string | `•` | Sign between the state and that text |
@@ -1793,20 +2869,20 @@ art_size: 220
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Media player |
-| `variant` | `player` | | A larger card for the media that plays now, with the name of the app |
+| `variant` | `default` \| `player` | `default` | `player` is larger, and shows the name of the app |
 | `name` | string | `media_title` | Title. *Templatable* |
 | `subtitle` | string | artist / album | Secondary line. *Templatable* |
 | `image` | string | `entity_picture` | Address (URL) of the cover art. *Templatable* |
 | `fallback_image` | string | | Picture to show when there is no cover art |
 | `show_art` | boolean | `true` | Show the cover art |
 | `art_size` | number \| `auto` \| `fill` | `240` | Largest size of the cover art, in px. `auto` and `fill` follow the space in the card. With `variant: player` the default is `auto` |
-| `art_max` | number | `420` | `art_size: auto` and `fill`: largest size, in px |
+| `art_max` | number | `420` | `art_size: auto` and `fill`: largest size, in px. `fill` has no limit by default |
 | `live_logo` | boolean | `true` | `player`: show the complete logo of a radio station on a white background |
 | `show_titles` | boolean | `true` | `player`: show the title and the subtitle |
 | `scroll_title` | boolean | `true` | `player`: move a title that is too long. `false` cuts it |
 | `show_app` | boolean | `true` | `player`: show the name of the app |
 | `off_animation` | boolean | `true` | `player`: show a moving shape in place of the cover art while the player is off |
-| `tap_action` | object | `{ action: "more-info" }` | Tap action |
+| `tap_action` | object | `{ action: "more-info" }` | Tap action. With `variant: player` the default is `none` |
 
 ---
 
@@ -1827,10 +2903,10 @@ entity: media_player.living_room
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Media player |
-| `variant` | `player` | | The style of the media player: drag the bar to go to another position |
+| `variant` | `default` \| `player` | `default` | `player`: drag the bar to go to another position |
 | `live` | boolean | detected | Always show a stream without an end, such as a radio station |
 | `show_times` | boolean | `true` | Show the played time and the total time |
-| `seekable` | boolean | `true` | Tap to go to another position |
+| `seekable` | boolean | `true` | Tap to go to another position. With `variant: player` and `false`, the bar shows only for a live stream |
 | `color` | string | primary | Wave color. *Templatable* |
 
 ---

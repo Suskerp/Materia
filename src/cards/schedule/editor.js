@@ -1,7 +1,9 @@
 import { html } from "lit";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { resolveLanguage, t } from "../../utils/i18n.js";
-import "../../utils/media-editors.js";
+import { choiceField } from "../../utils/choice-field.js";
+import { itemFields, noteField } from "../../utils/item-fields.js";
+import "../../utils/item-list.js";
 import {
   actionItemForm,
   actionItemFromForm,
@@ -22,35 +24,33 @@ import {
 import { actionSummary, serviceLabel } from "./scheduler-model.js";
 
 /* Every list here is a materia-item-list-editor over HA selectors: no field
-   asks for YAML. Schemas are module constants (or memoised) so ha-form keeps
-   its controls, and open pickers, across renders. */
+   asks for YAML. Schemas are module constants, so ha-form keeps its controls,
+   and open pickers, across renders. */
+
+/** A choice on the page of an item. */
+const pick = (editor, page, name, label, options) => choiceField(editor, { name, label, options, wrap: true, write: (value) => page._setField(name, value) });
 
 const ACTION = { ui_action: { actions: ["perform-action"], default_action: "perform-action" } };
 
-const STEP_WHEN = { select: { mode: "dropdown", options: [
-  { value: "at", label: "e_step_at" },
-  { value: "before", label: "e_step_before" },
-  { value: "after", label: "e_step_after" },
-] } };
+const text = { text: {} };
 
-const STEP_SCHEMA_AT = [
+/** The page of a step: what runs, and when. */
+const stepFields = (editor) => (form, page) => [
   { name: "action", label: "sched_action", selector: ACTION },
-  { name: "when", label: "e_step_when", selector: STEP_WHEN },
-  { name: "name", label: "e_step_name", selector: { text: {} } },
-];
-const STEP_SCHEMA_OFFSET = [
-  STEP_SCHEMA_AT[0],
-  STEP_SCHEMA_AT[1],
-  { name: "offset", label: "e_step_offset", selector: { duration: {} } },
-  STEP_SCHEMA_AT[2],
+  pick(editor, page, "when", "e_step_when", [["at", "e_step_at"], ["before", "e_step_before"], ["after", "e_step_after"]]),
+  ...(form.when === "at" ? [] : [{ name: "offset", label: "e_step_offset", sub: true, selector: { duration: {} } }]),
+  { name: "name", selector: text },
 ];
 
+const TRIGGER_TAP = { name: "tap_action", label: "e_overri_servic_domain", selector: { ui_action: { default_action: "none" } } };
 const TRIGGER_SCHEMA = [
-  { name: "label", label: "e_label", selector: { text: {} } },
-  { name: "secondary", label: "e_trigger_sub", selector: { text: {} } },
+  { name: "label", label: "e_name", selector: { text: {} } },
+  { name: "secondary", label: "e_extra_text", selector: { text: {} } },
   { name: "icon", label: "e_icon", selector: { icon: {} } },
-  { name: "tap_action", label: "e_trigger_action", selector: { ui_action: {} } },
+  TRIGGER_TAP,
 ];
+/** The picker has an action for all triggers. */
+const PICKER_TRIGGER_SCHEMA = [...TRIGGER_SCHEMA.slice(0, -1), { ...TRIGGER_TAP, helper: "e_falls_back_confir" }];
 
 const TARGET_SCHEMA = [
   { name: "entity", label: "e_entity", selector: { entity: {} } },
@@ -60,7 +60,7 @@ const TARGET_SCHEMA = [
 
 const TARGET_ACTION_SCHEMA = [
   { name: "action", label: "sched_action", selector: ACTION },
-  { name: "label", label: "e_label", selector: { text: {} } },
+  { name: "label", label: "e_name", selector: { text: {} } },
   { name: "icon", label: "e_icon", selector: { icon: {} } },
 ];
 
@@ -71,37 +71,29 @@ const PLAN_SCHEMA = [
 
 const ACTION_ITEM_SCHEMA = [{ name: "action", label: "sched_action", selector: ACTION }];
 
-const presetSchemas = {};
-/** Per kind, language and (rare) "in N days" value; `own` adds the per-pick
- *  action that only the classic picker runs. */
-const presetSchema = (hass, item, own) => {
-  const form = presetForm(item);
-  const lang = resolveLanguage(hass);
-  const extraDay = /^d\d+$/.test(form.day || "") ? form.day : "";
-  const key = `${lang}|${form.kind}|${extraDay}|${own}`;
-  if (presetSchemas[key]) return presetSchemas[key];
+/** The page of a quick pick. `own`: the picker also runs an action for one pick. */
+const presetFields = (editor, own) => (form, page) => {
+  const lang = resolveLanguage(editor.hass);
   const weekday = new Intl.DateTimeFormat(lang, { weekday: "long" });
+  const extraDay = /^d\d+$/.test(form.day || "") ? form.day : "";
   const days = [
-    { value: "next", label: t("e_preset_next", hass) },
-    { value: "tomorrow", label: t("sched_preset_tomorrow", hass) },
+    { value: "next", label: "e_preset_next" },
+    { value: "tomorrow", label: "sched_preset_tomorrow" },
     // ISO 1 = Monday; 2024-01-01 was a Monday.
     ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ value: `w${n}`, label: weekday.format(new Date(2024, 0, n)) })),
-    ...(extraDay ? [{ value: extraDay, label: t("e_preset_in_days", hass, { n: extraDay.slice(1) }) }] : []),
+    ...(extraDay ? [{ value: extraDay, label: t("e_preset_in_days", editor.hass, { n: extraDay.slice(1) }) }] : []),
   ];
-  return (presetSchemas[key] = [
-    { name: "label", label: "e_label", selector: { text: {} } },
-    { name: "kind", label: "e_preset_kind", selector: { select: { mode: "dropdown", options: [
-      { value: "in", label: "e_preset_in" },
-      { value: "at", label: "e_preset_at" },
-    ] } } },
+  return [
+    { name: "label", label: "e_name", selector: text },
+    pick(editor, page, "kind", "e_preset_kind", [["in", "e_preset_in"], ["at", "e_preset_at"]]),
     ...(form.kind === "in"
-      ? [{ name: "in", label: "e_preset_in_value", selector: { duration: { enable_day: true } } }]
+      ? [{ name: "in", label: "e_preset_in_value", sub: true, selector: { duration: { enable_day: true } } }]
       : [
-          { name: "at", label: "e_preset_at_value", selector: { time: {} } },
-          { name: "day", label: "e_preset_day", selector: { select: { mode: "dropdown", options: days } } },
+          { name: "at", label: "e_preset_at_value", sub: true, selector: { time: {} } },
+          { name: "day", label: "e_preset_day", sub: true, selector: { select: { mode: "dropdown", options: days } } },
         ]),
-    ...(own ? [{ name: "tap_action", label: "e_preset_action", selector: { ui_action: {} } }] : []),
-  ]);
+    ...(own ? [{ name: "tap_action", label: "e_overri_servic_domain", helper: "e_falls_back_confir", selector: { ui_action: { default_action: "none" } } }] : []),
+  ];
 };
 
 const friendly = (hass, entity) => hass?.states?.[entity]?.attributes?.friendly_name || entity;
@@ -111,7 +103,7 @@ const actionLabel = (hass, action) => actionSummary(hass, action);
 
 /** A list control that stops its value-changed at its own boundary, so a list
  *  nested in a list item never reaches the outer list's handler. */
-const listEditor = (hass, { items, schema, itemLabel, toForm, fromForm, newItem, addLabel, addText = "e_add", itemExtra, write }) => html`
+const listEditor = (hass, { items, schema, itemLabel, toForm, fromForm, newItem, addLabel, addText = "e_add", itemExtra, itemBody, write }) => html`
   <materia-item-list-editor
     .hass=${hass}
     .items=${Array.isArray(items) ? items : []}
@@ -121,7 +113,8 @@ const listEditor = (hass, { items, schema, itemLabel, toForm, fromForm, newItem,
     .fromForm=${fromForm}
     .newItem=${newItem}
     .itemExtra=${itemExtra}
-    addLabel=${addLabel}
+    .itemBody=${itemBody}
+    .addLabel=${addLabel}
     addText=${addText}
     @value-changed=${(e) => {
       e.stopPropagation();
@@ -131,16 +124,19 @@ const listEditor = (hass, { items, schema, itemLabel, toForm, fromForm, newItem,
 `;
 
 /** Steps of a moment or a plan: what runs, and how long before or after. */
-const stepsEditor = (hass, items, write, addLabel) => listEditor(hass, {
+const stepsEditor = (editor, items, write, addLabel) => listEditor(editor.hass, {
   items,
-  schema: (item) => (stepForm(item).when === "at" ? STEP_SCHEMA_AT : STEP_SCHEMA_OFFSET),
-  itemLabel: (step) => stepLabel(step, hass),
-  toForm: stepForm,
-  // Choosing before/after with no duration yet starts at one hour, so the
-  // choice sticks instead of collapsing back to "at the moment".
-  fromForm: (old, form) => stepFromForm(old, form.when !== "at" && !form.offset ? { ...form, offset: { hours: 1 } } : form),
+  itemLabel: (step) => stepLabel(step, editor.hass),
+  itemBody: itemFields(editor, {
+    fields: stepFields(editor),
+    toForm: stepForm,
+    // A step before or after the moment starts at one hour. Without a duration,
+    // it would be a step at the moment again.
+    fromForm: (old, form) => stepFromForm(old, form.when !== "at" && !form.offset ? { ...form, offset: { hours: 1 } } : form),
+  }),
   newItem: () => ({ offset_minutes: 0 }),
   addLabel,
+  addText: "ed_sc_add_step",
   write,
 });
 
@@ -152,18 +148,13 @@ class MateriaScheduleEditor extends SmartEditorBase {
   _formData() {
     return {
       editor_presentation: "inline",
-      schedule_types: ["window"],
+      schedule_types: this._config?.schedule_modes ?? ["window"],
       show_time: true,
       show_triggers: true,
       default_mode: "clock",
       ...this._config,
       presentation: schedulePurpose(this._config),
     };
-  }
-
-  _sectionsSignature() {
-    const c = this._config || {};
-    return `${schedulePurpose(c)}|${[c.schedule_types ?? "window"].flat().includes("plan")}|${c.show_triggers !== false}`;
   }
 
   _fieldChanged(name, ev) {
@@ -182,12 +173,14 @@ class MateriaScheduleEditor extends SmartEditorBase {
     const own = !["moment", "datetime"].includes(schedulePurpose(this._config));
     return this._list("presets", (value, write) => listEditor(this.hass, {
       items: value,
-      schema: (item) => presetSchema(this.hass, item, own),
       itemLabel: (p) => p?.label,
-      toForm: presetForm,
-      fromForm: (old, form) => presetFromForm(old, form.kind === "in" && !form.in && !old.offset ? { ...form, in: { hours: 1 } } : form),
+      itemBody: itemFields(this, {
+        fields: presetFields(this, own),
+        toForm: presetForm,
+        fromForm: (old, form) => presetFromForm(old, form.kind === "in" && !form.in && !old.offset ? { ...form, in: { hours: 1 } } : form),
+      }),
       newItem: () => ({ offset: "1h" }),
-      addLabel: "e_presets",
+      addText: "ed_sc_add_pick",
       write,
     }));
   }
@@ -195,12 +188,12 @@ class MateriaScheduleEditor extends SmartEditorBase {
   get _triggersField() {
     return this._list("triggers", (value, write) => listEditor(this.hass, {
       items: value,
-      schema: TRIGGER_SCHEMA,
+      schema: schedulePurpose(this._config) === "moment" ? TRIGGER_SCHEMA : PICKER_TRIGGER_SCHEMA,
       itemLabel: (trigger) => trigger?.label || trigger?.name,
       toForm: triggerForm,
       fromForm: triggerFromForm,
       newItem: () => ({ key: `t_${randomId()}`, icon: "m3of:sensors" }),
-      addLabel: "e_non_clock_trigge",
+      addText: "ed_sc_add_trigger",
       write,
     }));
   }
@@ -214,6 +207,7 @@ class MateriaScheduleEditor extends SmartEditorBase {
       fromForm: actionItemFromForm,
       newItem: () => ({}),
       addLabel,
+      addText: "ed_sc_add_action",
       write,
     }));
   }
@@ -231,6 +225,7 @@ class MateriaScheduleEditor extends SmartEditorBase {
       fromForm: targetFromForm,
       newItem: () => ({}),
       addLabel: "e_device_friend_action",
+      addText: "ed_sc_add_device",
       itemExtra: (target, update) => listEditor(h, {
         items: targetForm(target).actions,
         schema: TARGET_ACTION_SCHEMA,
@@ -239,6 +234,7 @@ class MateriaScheduleEditor extends SmartEditorBase {
         fromForm: targetActionFromForm,
         newItem: () => ({}),
         addLabel: "e_target_actions",
+        addText: "ed_sc_add_action",
         write: (actions) => {
           const next = targetForm(target);
           if (actions) next.actions = actions;
@@ -258,13 +254,23 @@ class MateriaScheduleEditor extends SmartEditorBase {
       itemLabel: (plan) => plan?.name || plan?.label,
       newItem: () => ({ key: `plan_${randomId()}`, phases: [] }),
       addLabel: "e_multi_step_plans",
-      itemExtra: (plan, update) => stepsEditor(h, plan?.phases, (phases) => update({ ...plan, phases: phases || [] }), "e_plan_steps"),
+      addText: "ed_add_plan",
+      itemExtra: (plan, update) => stepsEditor(this, plan?.phases, (phases) => update({ ...plan, phases: phases || [] }), "e_plan_steps"),
       write,
     }));
   }
 
+  /** The texts of the closed card. The name takes the place of the second line. */
+  _emptyFields(title, line) {
+    return [
+      { name: "empty_label", label: "e_strip_title_when", placeholder: t(title, this.hass), selector: text },
+      ...(line ? [{ name: "empty_sub", label: "e_strip_sub_line", placeholder: t(line, this.hass), selector: text }] : []),
+    ];
+  }
+
   get _sections() {
-    const purpose = schedulePurpose(this._config);
+    const c = this._config;
+    const purpose = schedulePurpose(c);
     const purposeField = {
       name: "presentation", top: true,
       label: "e_card_purpose",
@@ -277,77 +283,71 @@ class MateriaScheduleEditor extends SmartEditorBase {
         { value: "sheet", label: "e_sheet_always_open" },
       ] } },
     };
-    const emptyLabels = [
-      { name: "empty_label", label: "e_strip_title_when", selector: { text: {} } },
-      { name: "empty_sub", label: "e_strip_sub_line", selector: { text: {} } },
-    ];
-    const triggersSection = (secondary, fields) => ({ title: "e_triggers", secondary, icon: "mdi:sensors", fields });
-
-    const titleFields = [
-      { name: "name", label: "e_title", helper: "e_moment_name_helper", selector: { text: {} } },
-      { name: "icon", label: "e_icon", selector: { icon: { placeholder: "mdi:calendar-clock" } } },
-    ];
+    const icon = { name: "icon", selector: { icon: { placeholder: "mdi:calendar-clock" } } };
+    const tag = { name: "manager_tag", label: "e_schedu_group", helper: "e_friend_intern_tag", selector: text };
+    const picks = (more) => ({ title: "e_quick_picks", ...more, icon: "mdi:clock-fast", fields: [this._presetsField] });
 
     if (purpose === "datetime") {
       return [
         {
-          title: "e_setup",
-          icon: "mdi:tune",
+          title: "e_content",
           fields: [
             purposeField,
             {
               name: "datetime_entity",
+              top: true,
               label: "e_datetime_entity",
               helper: "e_datetime_entity_helper",
+              required: true,
               selector: { entity: { domain: "input_datetime" } },
             },
-            ...titleFields,
+            { name: "name", label: "e_title", helper: "e_moment_name_helper", selector: text },
+            icon,
+            ...this._emptyFields("sched_not_set", !c.name && !c.datetime_entity && "sched_pick_moment"),
           ],
         },
-        { title: "e_labels", icon: "mdi:label-outline", fields: emptyLabels },
-        { title: "e_quick_picks", secondary: "e_optional", icon: "mdi:clock-fast", fields: [this._presetsField] },
+        picks(),
       ];
     }
 
     if (purpose === "moment") {
       return [
         {
-          title: "e_setup",
-          icon: "mdi:tune",
+          title: "e_content",
           fields: [
             purposeField,
-            ...titleFields,
-            this._list("steps", (value, write) => stepsEditor(this.hass, value, write, "e_moment_steps")),
+            { name: "name", label: "e_title", helper: "e_moment_name_helper", selector: text },
+            icon,
+            this._list("steps", (value, write) => stepsEditor(this, value, write, "e_moment_steps")),
+            ...this._emptyFields("sched_not_scheduled", !c.name && "sched_pick_moment"),
           ],
         },
-        { title: "e_labels", icon: "mdi:label-outline", fields: emptyLabels },
-        { title: "e_quick_picks", secondary: "e_optional", icon: "mdi:clock-fast", fields: [this._presetsField] },
-        triggersSection("e_optional", [this._triggersField]),
-        {
-          title: "e_advanced",
-          icon: "mdi:cog-outline",
-          fields: [{ name: "manager_tag", label: "e_schedu_group", helper: "e_friend_intern_tag", selector: { text: {} } }],
-        },
+        picks(),
+        { title: "e_triggers", icon: "mdi:sensors", fields: [this._triggersField] },
+        { title: "e_advanced", fields: [tag] },
       ];
     }
 
     if (purpose === "manager") {
-      const types = [this._config?.schedule_types ?? "window"].flat();
+      const types = [this._formData().schedule_types].flat();
       return [
         {
-          title: "e_setup",
-          icon: "mdi:tune",
+          title: "e_content",
           fields: [
             purposeField,
-            { name: "name", label: "e_title", selector: { text: {} } },
+            { name: "name", label: "e_title", placeholder: t("sched_name_default", this.hass), selector: text },
             {
               name: "schedule_types",
-              label: "e_schedu_people_may",
-              selector: { select: { multiple: true, options: [
-                { value: "window", label: "e_recurr_start_end" },
-                { value: "once", label: "e_one_time_action" },
-                { value: "plan", label: "e_multi_step_plan" },
-              ] } },
+              render: (value) => html`<materia-choice-field
+                multiple
+                .label=${t("e_schedu_people_may", this.hass)}
+                .options=${[["window", "e_recurr_start_end"], ["once", "e_one_time_action"], ["plan", "e_multi_step_plan"]].map(([type, label]) => ({ value: type, label: t(label, this.hass) }))}
+                .value=${[value].flat()}
+                @value-changed=${(e) => {
+                  e.stopPropagation();
+                  this._setField("schedule_types", e.detail.value.length ? e.detail.value : undefined);
+                }}
+              ></materia-choice-field>`,
             },
             this._targetsField,
             ...(types.includes("plan") ? [this._plansField] : []),
@@ -355,24 +355,21 @@ class MateriaScheduleEditor extends SmartEditorBase {
         },
         {
           title: "e_advanced",
-          icon: "mdi:cog-outline",
           fields: [
-            {
+            choiceField(this, {
               name: "editor_presentation",
               label: "e_open_schedu_editor",
-              helper: "e_popup_keeps_dashbo",
-              selector: { select: { mode: "dropdown", options: [
-                { value: "popup", label: "e_popup" },
-                { value: "inline", label: "e_expand_inline" },
-              ] } },
-            },
+              options: [["inline", "e_expand_inline"], ["popup", "e_popup"]],
+              write: (value) => this._setField("editor_presentation", value),
+            }),
+            ...(c.editor_presentation === "popup" ? [noteField(this, "e_popup_keeps_dashbo")] : []),
             {
               name: "schedule_entities",
               label: "e_additi_schedu_entiti",
               helper: "e_option_explic_switch",
               selector: { entity: { domain: "switch", multiple: true } },
             },
-            { name: "manager_tag", label: "e_schedu_group", helper: "e_friend_intern_tag", selector: { text: {} } },
+            tag,
           ],
         },
       ];
@@ -380,82 +377,62 @@ class MateriaScheduleEditor extends SmartEditorBase {
 
     // The classic picker (inline strip or always-open sheet): it hands the
     // chosen moment to an action of the dashboard's own.
+    const sheet = purpose === "sheet";
+    const period = !!c.schedule_entity || c.show_stop === true;
+    const time = c.show_time !== false;
+    const triggers = c.show_triggers !== false;
+    const none = { ui_action: { default_action: "none" } };
     return [
       {
-        title: "e_setup",
-        icon: "mdi:tune",
+        title: "e_content",
         fields: [
           purposeField,
-          { name: "name", label: "e_eyebro_above_chosen", helper: "e_what_being_schedu", selector: { text: {} } },
-          ...emptyLabels,
-          {
-            name: "confirm_action",
-            label: "e_on_confir",
-            helper: "e_use_dateti_date",
-            selector: { ui_action: { default_action: "none" } },
-          },
-          {
-            name: "pending",
-            label: "e_sched_pending",
-            helper: "e_sched_pending_help",
-            template: true,
-            selector: { text: {} },
-          },
-          { name: "clear_action", label: "e_sched_clear_action", selector: { ui_action: { default_action: "none" } } },
+          { name: "name", helper: "e_what_being_schedu", placeholder: t("sched_name_default", this.hass), selector: text },
+          { name: "confirm_action", label: "e_on_confir", helper: period ? "e_for_drivin_custom" : "e_use_dateti_date", selector: none },
+          { name: "pending", label: "e_sched_pending", helper: "e_sched_pending_help", template: true, selector: text },
+          ...(c.pending ? [{ name: "clear_action", label: "e_sched_clear_action", sub: true, selector: none }] : []),
+          ...(sheet ? [] : this._emptyFields("sched_not_scheduled", "sched_tap_to_pick")),
         ],
       },
-      { title: "e_quick_picks", secondary: "e_presets_builtin", icon: "mdi:clock-fast", fields: [this._presetsField] },
-      triggersSection("e_triggers_builtin", [
-        { name: "show_time", label: "e_sched_show_time", selector: { boolean: {} } },
-        { name: "show_triggers", label: "e_show_when_tab", helper: "e_disabl_for_straig", selector: { boolean: {} } },
-        ...(this._config?.show_triggers === false ? [] : [{
-          name: "default_mode",
-          label: "e_sched_first_tab",
-          selector: { select: { mode: "dropdown", options: [
-            { value: "clock", label: "sched_at_a_time" },
-            { value: "event", label: "sched_when_ellipsis" },
-          ] } },
-        }]),
-        {
-          name: "trigger_action",
-          label: "e_on_confir_trigge",
-          helper: "e_falls_back_confir",
-          selector: { ui_action: { default_action: "none" } },
-        },
-        this._triggersField,
-      ]),
       {
         title: "e_window",
         icon: "mdi:clock-start",
         fields: [
-          {
-            name: "schedule_entity",
-            label: "e_schedu_entity",
-            helper: "e_switch_schedu_entity",
-            selector: { entity: { domain: "switch" } },
-          },
-          {
-            name: "show_stop",
-            label: "e_start_stop_window",
-            helper: "e_for_drivin_custom",
-            selector: { boolean: {} },
-          },
-          this._actionsField("actions", "e_start_action"),
-          this._actionsField("end_actions", "e_end_action"),
+          ...(c.schedule_entity ? [] : [{ name: "show_stop", label: "e_start_stop_window", selector: { boolean: {} } }]),
+          { name: "schedule_entity", label: "e_schedu_entity", helper: "e_switch_schedu_entity", selector: { entity: { domain: "switch" } } },
+          ...(period ? [this._actionsField("actions", "e_start_action"), this._actionsField("end_actions", "e_end_action"), ...(c.end_actions?.length ? [] : [noteField(this, "e_end_action_help")])] : []),
         ],
       },
+      // A recurring period has no quick picks.
+      ...(period ? [] : [picks({ secondary: c.presets?.length ? "" : "e_presets_builtin" })]),
       {
-        title: "e_advanced",
-        icon: "mdi:cog-outline",
+        title: "e_triggers",
+        icon: "mdi:sensors",
         fields: [
-          {
-            name: "close_action",
-            label: "e_how_dismis_modal",
-            helper: "e_sheet_presen_only",
-            selector: { ui_action: { default_action: "none" } },
-          },
+          { name: "show_time", label: "e_sched_show_time", selector: { boolean: {} } },
+          { name: "show_triggers", label: "e_show_when_tab", selector: { boolean: {} } },
+          ...(time && triggers
+            ? [
+                choiceField(this, {
+                  name: "default_mode",
+                  label: "e_sched_first_tab",
+                  options: [["clock", "sched_at_a_time"], ["event", "sched_when_ellipsis"]],
+                  write: (value) => this._setField("default_mode", value),
+                }),
+              ]
+            : []),
+          ...(triggers
+            ? [
+                { name: "trigger_action", label: "e_on_confir_trigge", helper: "e_falls_back_confir", selector: none },
+                this._triggersField,
+                ...(c.triggers?.length ? [] : [noteField(this, "e_triggers_builtin")]),
+              ]
+            : []),
         ],
       },
+      ...(sheet
+        ? [{ title: "e_advanced", fields: [{ name: "close_action", label: "e_how_dismis_modal", helper: "e_sheet_presen_only", selector: none }] }]
+        : []),
     ];
   }
 }

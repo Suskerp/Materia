@@ -7,6 +7,7 @@
 // - no-field: the card reads an option that the editor does not have.
 // - no-effect: the editor has a field for an option that the card does not read.
 // - template: the card and the editor do not agree about templates in a field.
+// - no-section: the card has no section in README.md.
 // - no-readme: the section of the card in README.md does not name the option.
 // - no-card: the list of all cards in README.md does not name the card.
 //
@@ -45,15 +46,16 @@ const ITEM = ["item", "row", "opt", "option", "btn", "chip", "group", "zone", "m
 
 /** What a card adds to an item itself, so it is not an option. */
 const ITEM_FACTS = {
-  attention: ["later_key", "critical", "tap_action", "reset", "off"],
-  bars: ["unknown"],
+  attention: ["key", "index", "later_key", "critical", "tap_action", "reset", "off"],
+  bars: ["index", "st", "i", "unknown"],
   "button-group": ["on_select", "colors"],
   "forecast-daily": ["scrollLeft"],
   "glance-tile": ["status"],
   list: ["i"],
+  "media-header": ["length"],
   schedule: ["groupTag"],
   "weekly-scheduler": ["backend", "roommind_area"],
-  "vacuum-hero": ["reset", "lu", "lc", "last_updated", "last_changed", "state"],
+  "vacuum-hero": ["s", "t", "reset", "lu", "lc", "last_updated", "last_changed", "state"],
 };
 
 const KNOWN = {};
@@ -76,7 +78,7 @@ const matches = (text, ...patterns) => new Set(patterns.flatMap((pattern) => [..
 
 const readme = readFileSync(join(root, "README.md"), "utf8");
 
-/** The README section of a card. A card without a section is only in the list of all cards. */
+/** The README section of each card: a heading with the name of the card, below "Card Reference". */
 const chapter = readme.slice(readme.indexOf("\n## Card Reference"), readme.indexOf("\n## Features"));
 const described = new Map();
 for (const part of chapter.split(/^(?=#{2,4} )/m)) {
@@ -112,7 +114,8 @@ for (const group of ["src/cards", "src/elements"]) {
 
     if (!readme.includes(`custom:materia-${name}`) && !readme.includes(`\`materia-${name}\``)) report("no-card", "(the list of all cards)");
     const section = described.get(name);
-    const missing = (option) => section && !new RegExp(`\\b${option}\\b`).test(section);
+    if (!section) report("no-section", "(the options)");
+    const missing = (option) => !new RegExp(`\\b${option}\\b`).test(section ?? "");
     for (const option of options) {
       if (!HOME_ASSISTANT.has(option) && !NO_FIELD[`${name} ${option}`] && missing(option)) report("no-readme", option);
     }
@@ -138,7 +141,7 @@ for (const group of ["src/cards", "src/elements"]) {
 
 const found = [...new Set(faults)];
 const known = Object.entries(KNOWN).flatMap(([name, rules]) => Object.entries(rules).flatMap(([rule, options]) => options.map((option) => `${name} ${rule} ${option}`)));
-const TEXT = { "no-field": "has no field in the editor", "no-effect": "has a field, but the card does not read it", template: "takes a template in the card, but not in the editor", "no-readme": "has no description in README.md", "no-card": "is not in README.md" };
+const TEXT = { "no-field": "has no field in the editor", "no-effect": "has a field, but the card does not read it", template: "takes a template in the card, but not in the editor", "no-readme": "has no description in README.md", "no-section": "have no section in README.md", "no-card": "is not in README.md" };
 const fresh = found.filter((fault) => !known.includes(fault));
 const solved = known.filter((fault) => !found.includes(fault));
 for (const fault of fresh) {

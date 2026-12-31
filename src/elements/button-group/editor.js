@@ -209,7 +209,7 @@ export class MateriaButtonGroupEditor extends SmartEditorBase {
   /* ---- media groups in an existing config ---- */
 
   get _mediaSections() {
-    const entity = { name: "entity", label: "e_player_in_art", selector: { entity: { domain: "media_player" } } };
+    const entity = { name: "entity", label: "ed_power_player", helper: "e_player_help", selector: { entity: { domain: "media_player" } } };
     if (this._group === "transport") {
       return [
         { title: "e_content", fields: [entity] },

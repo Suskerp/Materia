@@ -32,9 +32,10 @@ docs, examples, code comments, tests and commit messages. Use generic names.
 2. **Update `README.md`. This step is required for each release, also for a
    beta.** Compare it with the changes since the last tag
    (`git diff v<last> -- src`): new, changed and removed cards, options and
-   defaults. `npm run check:options` fails when the README does not describe an
-   option. It cannot find a text that is out of date, so read the sections of
-   the changed cards.
+   defaults. `npm run check:options` fails when a card has no section
+   under "Card Reference", or when that section does not describe an option.
+   It cannot find a text that is out of date, so read the sections of the
+   changed cards.
 3. `npm run check`, and check that the new code is in `dist/`.
 4. Commit, tag `v<x.y.z>`, push both, and publish a GitHub release with that
    changelog section as its notes. Do not attach assets.

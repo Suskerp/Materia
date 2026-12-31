@@ -1,0 +1,172 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+globalThis.window ??= globalThis;
+const CARDS = ["confirm", "tabs", "stack", "tile-grid", "switcher", "expander", "carousel"];
+for (const name of CARDS) await import(`../src/cards/${name}/editor.js`);
+await import("../src/elements/menu/editor.js");
+
+const hass = { language: "en", states: {} };
+
+/** The editor of a card, with the list of the configs that it saves. */
+function open(name, config) {
+  const editor = new (customElements.get(`materia-${name}-editor`))();
+  editor.saved = [];
+  editor.dispatchEvent = (event) => editor.saved.push(event.detail.config);
+  editor.hass = hass;
+  editor.setConfig(Object.freeze({ type: `custom:materia-${name}`, ...config }));
+  return editor;
+}
+const shown = (editor) => {
+  const { top, sections } = editor._sectionsMemo;
+  return [...top, ...sections.flatMap((section) => section.fields)];
+};
+const names = (editor) => shown(editor).map((field) => field.name);
+const saved = (editor) => {
+  const { type, ...config } = editor.saved.at(-1);
+  return config;
+};
+/** The properties of the list `key` that the editor draws. */
+function list(editor, key) {
+  const lists = [];
+  const walk = (part) => {
+    if (Array.isArray(part)) part.forEach(walk);
+    else if (part?.strings) {
+      const props = {};
+      part.values.forEach((value, i) => {
+        const name = /[.@]?([\w-]+)=$/.exec(part.strings[i])?.[1];
+        if (name) props[name] = value;
+      });
+      if (props.items || props.newItem) lists.push(props);
+      part.values.forEach(walk);
+    }
+  };
+  walk(editor._renderExtra());
+  return lists.find((props) => props.items === (editor._config[key] ?? props.items));
+}
+
+test("to open an editor saves nothing", () => {
+  for (const name of [...CARDS, "menu"]) {
+    const editor = open(name, { entity: "select.a", items: [{ label: "A" }], cards: [] });
+    assert.ok(names(editor).length, name);
+    editor._formData();
+    assert.deepEqual(editor.saved, [], name);
+  }
+});
+
+test("a field shows only while the option it belongs to is on", () => {
+  const entity = "switch.a";
+  const cases = [
+    ["menu", { menu_variant: "expressive" }, {}, ["menu_color", "menu_color_on"]],
+    ["menu", { substate_entity: "sensor.a" }, {}, ["substate_attribute", "substate_separator"]],
+    ["menu", {}, { substate: "Text" }, ["substate_entity"]],
+    ["confirm", { entity }, {}, ["require_gesture", "active_state", "active_label", "active_color", "deactivate_action", "pending_timeout_ms:s", "busy_label"]],
+    ["confirm", { entity }, { entity, require_gesture: "both" }, ["active_icon", "active_color", "deactivate_hint"]],
+    ["confirm", { gesture: "slide" }, {}, ["threshold", "gesture_icon", "handle_color_on"]],
+    ["confirm", {}, { gesture: "slide" }, ["hold_ms"]],
+    ["confirm", { caption: "Warning" }, {}, ["caption_warn"]],
+    ["tabs", { entity: "select.a" }, {}, ["attribute"]],
+    ["tabs", {}, { entity: "select.a" }, ["selected"]],
+    ["tabs", {}, { variant: "secondary" }, ["vertical", "preset"]],
+    ["tabs", { vertical: false, buttons: [{}] }, { buttons: [{}] }, ["fill"]],
+    ["stack", {}, { direction: "row" }, ["grow"]],
+    ["switcher", { bar: "connected" }, {}, ["size"]],
+    ["switcher", { remember: true }, {}, ["key"]],
+    ["expander", { entity }, {}, ["show_switch", "tap_action", "switch_color", "switch_color_on"]],
+    ["expander", { entity }, { entity, show_switch: false }, ["tap_action", "switch_color"]],
+    ["expander", {}, { collapsible: false }, ["expanded"]],
+    ["expander", { progress: "sensor.a" }, {}, ["progress_color"]],
+    ["carousel", { entity: "select.a" }, {}, ["attribute", "multi_select"]],
+    ["carousel", { sort_by_history: true }, {}, ["sort_history_days"]],
+  ];
+  for (const [name, on, off, fields] of cases) {
+    const visible = names(open(name, on));
+    const hidden = names(open(name, off));
+    for (const field of fields) {
+      assert.ok(visible.includes(field), `${name} ${field} shows`);
+      assert.ok(!hidden.includes(field), `${name} ${field} is hidden`);
+    }
+  }
+});
+
+test("the default of the card shows, and is not saved", () => {
+  const data = (name, config = {}) => open(name, config)._formData();
+  assert.equal(data("switcher").size, "s");
+  assert.equal(data("tabs").variant, "connected");
+  assert.equal(data("tabs").preset, "secondary");
+  assert.equal(data("tile-grid").tile, "logo");
+  assert.equal(data("carousel").sort_history_days, 30);
+  assert.equal(data("confirm")["pending_timeout_ms:s"], 10);
+});
+
+test("a new tab has no empty value, and an old empty value goes away", () => {
+  const editor = open("tabs", { items: [{ label: "A", value: "", icon: "mdi:map" }] });
+  const items = list(editor, "items");
+  assert.deepEqual(items.newItem(), { label: "" });
+  assert.deepEqual(items.fromForm({ label: "A", value: "" }, { label: "B", value: "" }), { label: "B" });
+  assert.deepEqual(items.fromForm({ label: "A" }, { value: "a" }), { label: "A", value: "a" });
+});
+
+test("the card uses the label of a tab with an empty value", async () => {
+  await import("../src/cards/tabs/index.js");
+  const Tabs = customElements.get("materia-tabs");
+  const values = Tabs.prototype._items.call({ config: { items: [{ label: "A", value: "" }, { label: "B", value: "" }, "C", { label: "D", value: 0 }] } }).map((item) => String(item.value ?? item.label));
+  assert.deepEqual(values, ["A", "B", "C", "0"]);
+});
+
+test("a tab shows its value with an entity, or when it has one", () => {
+  const fields = (config, item) => open("tabs", config)._itemSchema(item).map((field) => field.name);
+  assert.ok(fields({ entity: "select.a" }, { label: "A" }).includes("value"));
+  assert.ok(fields({}, { label: "A", value: "a" }).includes("value"));
+  assert.ok(!fields({}, { label: "A", value: "" }).includes("value"));
+});
+
+test("the tabs have a name for a screen reader, with the title as its default", () => {
+  const field = shown(open("tabs", { title: "Rooms" })).find((entry) => entry.name === "aria_label");
+  assert.equal(field.placeholder, "Rooms");
+});
+
+test("the menu restores its rows when the user changes the kind back", () => {
+  const editor = open("menu", { entity: "select.a", mode: "list", items: ["switch.a"], name: "Menu" });
+  editor._setMode("select");
+  assert.deepEqual(saved(editor), { entity: "select.a", name: "Menu" });
+  editor._setMode("list");
+  assert.deepEqual(saved(editor), { entity: "select.a", name: "Menu", mode: "list", items: ["switch.a"] });
+  const fresh = open("menu", { entity: "select.a" });
+  fresh._setMode("list");
+  assert.deepEqual(saved(fresh).items, ["select.a"]);
+});
+
+test("the waiting time of the confirm card is in seconds, and the config has milliseconds", () => {
+  const editor = open("confirm", { entity: "switch.a", pending_timeout_ms: 2500 });
+  assert.equal(editor._formData()["pending_timeout_ms:s"], 2.5);
+  editor._setField("pending_timeout_ms:s", 20);
+  assert.equal(saved(editor).pending_timeout_ms, 20000);
+});
+
+test("grid or row follows the rule of the card, also with the old option", () => {
+  const scroll = (config) => open("carousel", config)._formData().carousel;
+  assert.equal(scroll({ type: "custom:materia-cards" }), false);
+  assert.equal(scroll({ type: "custom:materia-carousel" }), true);
+  assert.equal(scroll({ type: "custom:materia-carousel", wrap: true }), false);
+  assert.equal(scroll({ type: "custom:materia-carousel", wrap: true, carousel: true }), true);
+  const editor = open("carousel", { wrap: true });
+  editor._setCarousel(true);
+  assert.deepEqual(saved(editor), { carousel: true });
+});
+
+test("the entity of the tiles stays visible while it is set", () => {
+  const items = [{ label: "A", entity: "switch.a" }];
+  assert.ok(!names(open("carousel", { items })).includes("entity"));
+  assert.ok(names(open("carousel", { items, entity: "select.a" })).includes("entity"));
+  const fields = (item) => open("carousel", {})._itemSchema(item).map((field) => field.name);
+  assert.ok(fields({ entity: "switch.a" }).includes("match") && !fields({ entity: "switch.a" }).includes("value"));
+  assert.ok(fields({}).includes("value") && !fields({}).includes("match"));
+});
+
+test("the number of the card that fills the height starts at 1", () => {
+  const editor = open("stack", { grow: 0 });
+  assert.equal(editor._formData().grow, 1);
+  editor._setField("grow", 2);
+  assert.equal(saved(editor).grow, 1);
+});

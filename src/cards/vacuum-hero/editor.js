@@ -1,6 +1,9 @@
 import { SmartEditorBase } from "../../utils/smart-editor.js";
-import { alertsField } from "../../utils/media-editors.js";
+import { t } from "../../utils/i18n.js";
+import { alertColorField, alertsField, burstField, sizeField } from "../hero/editor-fields.js";
 import { BRAND_FIELD, VACUUM_LIMIT_FIELDS, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "./fields.js";
+
+const text = { text: {} };
 
 class MateriaVacuumHeroEditor extends SmartEditorBase {
   /* Switches must be seeded with the card's own defaults. An option that
@@ -22,65 +25,41 @@ class MateriaVacuumHeroEditor extends SmartEditorBase {
     super._setField(name, vacuumValue(name, value));
   }
 
-  _sectionsSignature() {
-    return `${this._config?.brand || ""}|${this._config?.variant || ""}`;
-  }
-
   get _sections() {
     return [
       {
-        title: "e_setup",
-        icon: "mdi:tune",
+        title: "e_content",
         fields: [
           { name: "entity", required: true, selector: { entity: { domain: "vacuum" } } },
+          { name: "name", selector: text },
           BRAND_FIELD,
-          { name: "name", label: "e_name", selector: { text: {} } },
           { name: "icon", selector: { icon: {} } },
+          { name: "docked_label", label: "ed_vh_full", placeholder: t("vh_docked", this.hass), selector: text },
+          { name: "drying_label", label: "ed_vh_drying", placeholder: t("vh_drying", this.hass), selector: text },
         ],
       },
-      // Discovery finds these on the vacuum's own device; pin one only when
-      // it guesses wrong or the entity lives on a different device.
+      // The card finds these on the device of the vacuum.
       vacuumEntitySection(),
       vacuumStateSection(),
       {
-        title: "e_behaviour",
-        icon: "mdi:cog-outline",
-        fields: [
-          ...VACUUM_LIMIT_FIELDS,
-          { name: "docked_label", label: "e_label_at_full", selector: { text: {} } },
-          { name: "drying_label", label: "e_drying_sub_line", selector: { text: {} } },
-          { name: "alert_tints_hero", label: "e_error_colour_whole", selector: { boolean: {} } },
-          { name: "alerts", render: (value) => alertsField(this, value, true) },
-          // The shell hides the burst on sidekicks unconditionally — the
-          // decoration is the hero's statement mark — so on a sidekick this
-          // toggle is a no-op and offering it just breaks trust in the form.
-          ...(this._config?.variant === "sidekick"
-            ? []
-            : [{ name: "burst", label: "e_show_decora_shape", selector: { boolean: {} } }]),
-        ],
+        title: "e_alerts",
+        icon: "mdi:alert-circle-outline",
+        fields: [...VACUUM_LIMIT_FIELDS, { ...alertColorField, label: "e_error_colour_whole" }, { heading: "ed_vh_own_alerts" }, alertsField(this, true)],
       },
       {
         title: "e_appearance",
-        icon: "mdi:palette-outline",
         fields: [
-          {
-            name: "variant",
-            label: "e_emphasis",
-            helper: "e_hero_owns_panel2",
-            selector: { select: { mode: "dropdown", options: [
-              { value: "hero", label: "e_hero_filled_owns" },
-              { value: "sidekick", label: "e_sideki_quiet_peer" },
-            ] } },
-          },
-          { name: "working_color", label: "e_backgr_while_workin", color: true, selector: { text: {} } },
-          { name: "working_color_on", label: "e_text_while_workin", color: true, selector: { text: {} } },
-          { name: "color", label: "e_backgr_at_rest", color: true, selector: { text: {} } },
-          { name: "color_on", label: "e_text_at_rest", color: true, selector: { text: {} } },
+          sizeField(this),
+          ...burstField(this),
+          { name: "color", label: "e_background", color: true, selector: text },
+          { name: "color_on", label: "e_text_color", color: true, selector: text },
+          { heading: "ed_vh_while_working" },
+          { name: "working_color", label: "e_background", color: true, selector: text },
+          { name: "working_color_on", label: "e_text_color", color: true, selector: text },
         ],
       },
       {
         title: "e_actions",
-        icon: "mdi:gesture-tap",
         fields: [{ name: "tap_action", selector: { ui_action: { default_action: "more-info" } } }],
       },
     ];

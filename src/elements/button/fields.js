@@ -46,12 +46,13 @@ export const activeFields = (editor) => [
   { name: "morph_on_active", label: "ed_btn_morph", selector: { boolean: {} } },
 ];
 
-function activeStates(editor) {
+/** The states in which the card is on. `defaults`: the states for each type of entity. */
+export function activeStates(editor, defaults = DOMAIN_ACTIVE) {
   const { entity, active_state: own } = editor._config;
   const state = editor.hass.states?.[entity];
   const set = own != null && own !== "";
   const options = activeStateOptions(state, own);
-  const chosen = chosenStates(state, set ? own : DOMAIN_ACTIVE[entity.split(".")[0]] ?? "on", options);
+  const chosen = chosenStates(state, set ? own : defaults[entity.split(".")[0]] ?? "on", options);
   const save = (e) => {
     e.stopPropagation();
     const states = e.detail.value ?? [];

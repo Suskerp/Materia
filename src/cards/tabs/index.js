@@ -1,7 +1,7 @@
 import { LitElement, html, nothing } from "lit";
 import { t } from "../../utils/i18n.js";
 import { ActionMixin } from "../../utils/action-handler.js";
-import { DisabledMixin } from "../../utils/conditions.js";
+import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
 import { loadCardHelpers } from "../../styles/shared.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -84,7 +84,7 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
     _panes: { state: true },
   };
 
-  static styles = styles;
+  static styles = [styles, disabledConditionStyles];
 
   constructor() {
     super();
@@ -144,7 +144,8 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
   }
 
   _items() {
-    return (this.config.items || []).map((i) => (typeof i === "string" ? { label: i, value: i } : i));
+    // An empty value from an older editor is no value: the label identifies the tab.
+    return (this.config.items || []).map((i) => (typeof i === "string" ? { label: i, value: i } : i.value === "" ? { ...i, value: undefined } : i));
   }
 
   /** Each tab's page is a LIST of cards (`cards:`, with `card:` accepted

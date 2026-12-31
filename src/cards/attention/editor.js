@@ -1,5 +1,9 @@
 import { html } from "lit";
-import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
+import { choiceField } from "../../utils/choice-field.js";
+import { itemFields } from "../../utils/item-fields.js";
+import { itemListField } from "../../utils/item-list.js";
+import { toneField } from "../../utils/tone-field.js";
 import { t } from "../../utils/i18n.js";
 import { WHEN, needsValue, readWhen, writeWhen } from "./when.js";
 import { RULES, PREVIEW_EVENT } from "./index.js";
@@ -7,90 +11,126 @@ import { followsVacuumCard } from "../../utils/vacuum-status.js";
 import { BRAND_FIELD, USE_CARD_FIELD, VACUUM_ALERT_FIELDS } from "../vacuum-hero/fields.js";
 import "../../utils/card-list-editor.js";
 
-/* One schema per (language, kind, test), so ha-form keeps its controls across renders.
-   A rule reads top to bottom as a sentence: watch this entity, show when it
-   is …, how urgent, what it says, what the button does. */
-const schemas = {};
 const BATTERY_FILTER = [{ domain: "sensor", device_class: "battery" }, { domain: "binary_sensor", device_class: "battery" }];
-const itemSchema = (hass, kind, when, entity = "", later = false, all = true, follows = false) =>
-  (schemas[`${hass?.locale?.language ?? ""}|${kind}|${when}|${needsValue(when) ? entity : ""}|${later}|${all}|${follows}`] ??= [
-    { name: "type", label: t("ed_att_kind", hass), selector: { select: { mode: "dropdown", options: [
-      { value: "rule", label: t("ed_att_kind_rule", hass) },
-      { value: "vacuum", label: t("ed_att_kind_vacuum", hass) },
-      { value: "battery", label: t("ed_att_kind_battery", hass) },
-    ] } } },
-    ...(kind === "battery"
-      ? [
-          { name: "all", label: t("ed_att_bat_all", hass), selector: { boolean: {} } },
-          all
-            ? { name: "exclude", label: t("ed_att_bat_exclude", hass), selector: { entity: { multiple: true, filter: BATTERY_FILTER } } }
-            : { name: "entities", label: t("ed_att_bat_entities", hass), selector: { entity: { multiple: true, filter: BATTERY_FILTER } } },
-          { name: "below", label: t("ed_att_bat_below", hass), selector: { number: { min: 1, max: 100, step: 1, mode: "box" } } },
-          { name: "for_minutes", label: t("ed_att_for", hass), selector: { number: { min: 1, max: 1440, step: 1, mode: "box" } } },
-          { name: "level", label: t("ed_att_level", hass), selector: { select: { mode: "dropdown", options: [
-            { value: "urgent", label: t("ed_att_level_urgent", hass) },
-            { value: "warning", label: t("ed_att_level_warning", hass) },
-            { value: "info", label: t("ed_att_level_info", hass) },
-          ] } } },
-          { name: "icon", selector: { icon: {} } },
-          { name: "later", label: t("ed_att_later", hass), selector: { boolean: {} } },
-          ...(later ? [{ name: "later_hours", label: t("ed_att_later_hours_item", hass), selector: { number: { min: 1, max: 168, step: 1, mode: "box" } } }] : []),
-          { name: "custom", label: t("ed_att_bat_custom", hass), selector: { object: { multiple: true, label_field: "name", description_field: "entity", fields: {
-            entity: { label: t("ed_att_bat_custom_entity", hass), required: true, selector: { entity: { filter: BATTERY_FILTER } } },
-            name: { label: t("ed_att_name", hass), selector: { text: {} } },
-            secondary: { label: t("ed_att_bat_custom_detail", hass), selector: { text: {} } },
-          } } } },
-        ]
-      : kind === "vacuum"
-      ? [
-          { name: "entity", label: t("ed_att_vacuum", hass), selector: { entity: { domain: "vacuum" } } },
-          USE_CARD_FIELD,
-          ...(follows ? [] : [{ ...BRAND_FIELD, label: t("ed_att_brand", hass) }]),
-          { name: "errors_only", label: t("ed_att_errors_only", hass), selector: { boolean: {} } },
-          { name: "later", label: t("ed_att_later", hass), selector: { boolean: {} } },
-          ...(later ? [{ name: "later_hours", label: t("ed_att_later_hours_item", hass), selector: { number: { min: 1, max: 168, step: 1, mode: "box" } } }] : []),
-          ...(follows ? [] : [{ type: "expandable", name: "", flatten: true, title: t("e_entity_overri", hass), icon: "mdi:link-variant", schema: VACUUM_ALERT_FIELDS }]),
-        ]
-      : [
-          { name: "entity", label: t("ed_att_entity", hass), selector: { entity: {} } },
-          { name: "when", label: t("ed_att_when", hass), selector: { select: { mode: "dropdown", options: WHEN.map((w) => ({ value: w, label: t(`ed_att_when_${w}`, hass) })) } } },
-          ...(needsValue(when)
-            ? [{ name: "value", label: t("ed_att_value", hass), selector: when === "below" || when === "above" ? { number: { mode: "box", step: "any" } } : { state: { entity_id: entity } } }]
-            : []),
-          ...(when !== "custom"
-            ? [{ name: "for_minutes", label: t("ed_att_for", hass), selector: { number: { min: 1, max: 1440, step: 1, mode: "box" } } }]
-            : []),
-          { name: "level", label: t("ed_att_level", hass), selector: { select: { mode: "dropdown", options: [
-            { value: "urgent", label: t("ed_att_level_urgent", hass) },
-            { value: "warning", label: t("ed_att_level_warning", hass) },
-            { value: "info", label: t("ed_att_level_info", hass) },
-          ] } } },
-          { name: "name", label: t("ed_att_name", hass), selector: { text: {} } },
-          { name: "secondary", label: t("ed_att_secondary", hass), selector: { template: {} } },
-          { name: "icon", selector: { icon: {} } },
-          { name: "action_label", label: t("ed_att_action_label", hass), selector: { text: {} } },
-          { name: "action", label: t("ed_att_action", hass), selector: { ui_action: { default_action: "none" } } },
-          { name: "action2_label", label: t("ed_att_action2_label", hass), selector: { text: {} } },
-          { name: "action2", label: t("ed_att_action2", hass), selector: { ui_action: { default_action: "none" } } },
-          { name: "later", label: t("ed_att_later", hass), selector: { boolean: {} } },
-          ...(later ? [{ name: "later_hours", label: t("ed_att_later_hours_item", hass), selector: { number: { min: 1, max: 168, step: 1, mode: "box" } } }] : []),
-        ]),
-  ]);
+const text = { text: {} };
+const number = (min, max, unit) => ({ number: { min, max, step: 1, mode: "box", unit_of_measurement: unit } });
+
+const KINDS = [["rule", "ed_att_kind_rule"], ["battery", "ed_att_kind_battery"], ["vacuum", "ed_att_kind_vacuum"]];
+const LEVELS = [
+  ["urgent", "ed_att_level_urgent", "var(--md-sys-color-error, #b3261e)"],
+  ["warning", "ed_att_level_warning", "var(--md-sys-cust-color-warning, #d9a000)"],
+  ["info", "ed_att_level_info", "var(--md-sys-color-surface-container-highest, #e6e0e9)"],
+];
+
+/** The page of an alert, with:
+ *  - what to watch
+ *  - when it shows
+ *  - its texts
+ *  - its buttons */
+function itemPage(editor, form, page) {
+  const kind = choiceField(editor, { name: "type", label: "ed_att_kind", wrap: true, options: KINDS, write: (value) => page._setField("type", value) });
+  const level = toneField(editor, { name: "level", label: "ed_att_level", options: LEVELS, write: (value) => page._setField("level", value) });
+  const forMinutes = { name: "for_minutes", label: "ed_att_for", helper: "ed_att_for_help", selector: number(1, 1440, "min") };
+  const later = [
+    { name: "later", label: "ed_att_later", helper: "ed_att_later_help", selector: { boolean: {} } },
+    ...(form.later ? [{ name: "later_hours", label: "ed_att_later_hours", sub: true, placeholder: `${editor._config.later_hours ?? 24}`, selector: number(1, 168, "h") }] : []),
+  ];
+
+  if (form.type === "battery") {
+    return [
+      kind,
+      { name: "all", label: "ed_att_bat_all", selector: { boolean: {} } },
+      form.all
+        ? { name: "exclude", label: "ed_att_bat_exclude", sub: true, selector: { entity: { multiple: true, filter: BATTERY_FILTER } } }
+        : { name: "entities", label: "ed_att_bat_entities", sub: true, selector: { entity: { multiple: true, filter: BATTERY_FILTER } } },
+      { name: "below", label: "ed_att_bat_below", selector: number(1, 100, "%") },
+      forMinutes,
+      level,
+      { name: "icon", selector: { icon: {} } },
+      ...later,
+      { name: "custom", render: (value) => ownBatteries(editor, page, value) },
+    ];
+  }
+
+  if (form.type === "vacuum") {
+    const follows = form.use_vacuum_card;
+    return [
+      kind,
+      { name: "entity", label: "ed_att_vacuum", required: true, selector: { entity: { domain: "vacuum" } } },
+      USE_CARD_FIELD,
+      ...(follows ? [] : [BRAND_FIELD]),
+      { name: "errors_only", label: "ed_att_errors_only", helper: "ed_att_errors_only_help", selector: { boolean: {} } },
+      ...later,
+      ...(follows ? [] : [{ heading: "e_entity_overri" }, ...VACUUM_ALERT_FIELDS]),
+    ];
+  }
+
+  const when = form.when;
+  const watched = editor.hass.states?.[form.entity]?.attributes?.friendly_name;
+  const none = { ui_action: { default_action: "none" } };
+  return [
+    kind,
+    { name: "entity", label: "ed_att_entity", helper: "ed_att_entity_help", required: true, selector: { entity: {} } },
+    { name: "when", label: "ed_att_when", selector: { select: { mode: "dropdown", options: WHEN.map((value) => ({ value, label: `ed_att_when_${value}` })) } } },
+    ...(needsValue(when)
+      ? [{ name: "value", label: "ed_att_value", sub: true, selector: when === "below" || when === "above" ? { number: { mode: "box", step: "any" } } : { state: { entity_id: form.entity } } }]
+      : []),
+    when === "custom"
+      ? { name: "conditions", label: "ed_att_conditions", helper: "ed_att_conditions_help", conditions: true, sub: true }
+      : forMinutes,
+    level,
+    { name: "name", label: "e_text", helper: "ed_att_name_help", template: true, ...(watched && { placeholder: watched }), selector: text },
+    { name: "secondary", label: "e_extra_text", helper: "ed_att_secondary_help", template: true, selector: text },
+    { name: "icon", selector: { icon: {} } },
+    { heading: "e_buttons" },
+    { name: "action", label: "ed_att_action", selector: none },
+    ...(form.action ? [{ name: "action_label", label: "ed_att_action_label", placeholder: t("attention_do", editor.hass), sub: true, selector: text }] : []),
+    ...(form.action || form.action2 ? [{ name: "action2", label: "ed_att_action2", selector: none }] : []),
+    ...(form.action2 ? [{ name: "action2_label", label: "ed_att_action_label", placeholder: t("attention_do", editor.hass), sub: true, selector: text }] : []),
+    ...later,
+  ];
+}
+
+/** Batteries with their own name or text. */
+const ownBatteries = (editor, page, value) => html`<materia-item-list-editor
+  .hass=${editor.hass}
+  .items=${Array.isArray(value) ? value : []}
+  .schema=${[
+    { name: "entity", label: "ed_att_bat_custom_entity", required: true, selector: { entity: { filter: BATTERY_FILTER } } },
+    { name: "name", label: "e_name", selector: text },
+    { name: "secondary", label: "e_extra_text", helper: "ed_att_bat_custom_detail", selector: text },
+  ]}
+  .itemLabel=${(item, i) => item.name || editor.hass.states?.[item.entity]?.attributes?.friendly_name || item.entity || t("ed_att_battery_n", editor.hass, { n: i + 1 })}
+  addLabel="ed_att_bat_custom"
+  addText="ed_att_add_battery"
+  @value-changed=${(e) => {
+    e.stopPropagation();
+    page._setField("custom", e.detail.value);
+  }}
+></materia-item-list-editor>`;
 
 const kindOf = (item) => (item?.type === "vacuum" || item?.type === "battery" ? item.type : "rule");
-const toForm = (item, follows) => ({
+/* `page` keeps the chosen test while its value is still missing, and the choice
+   of own conditions when these are also one simple test. */
+const toForm = (item, follows, page) => ({
   level: "warning",
   ...(kindOf(item) === "vacuum" ? { use_vacuum_card: follows, ...(follows ? {} : { brand: "roborock" }) } : {}),
   ...(kindOf(item) === "battery" ? { all: true, below: 20 } : {}),
   ...item,
   type: kindOf(item),
-  ...(kindOf(item) === "rule" ? readWhen(item) : {}),
+  ...(kindOf(item) === "rule" ? testOf(item, page) : {}),
 });
+const testOf = (item, page) => {
+  const saved = readWhen(item);
+  if (!page?.chosenTest || page.chosenTest === saved.when) return saved;
+  return { when: page.chosenTest };
+};
 /** What only one kind uses: switching kind must not leave the other's behind. */
 const RULE_ONLY = ["conditions", "name", "secondary", "action", "action_label", "action2", "action2_label"];
 const VACUUM_ONLY = ["use_vacuum_card", "brand", "errors_only", ...VACUUM_ALERT_FIELDS.map((field) => field.name)];
-const fromForm = (item, value, follows) => {
+const fromForm = (item, value, follows, page) => {
   const { when, value: v, ...rest } = value;
+  if (page) page.chosenTest = when;
   const next = { ...item, ...rest };
   if (next.type === "battery") {
     for (const k of [...RULE_ONLY, ...VACUUM_ONLY, "entity"]) delete next[k];
@@ -102,7 +142,6 @@ const fromForm = (item, value, follows) => {
       delete next.all;
       delete next.entities;
     }
-    next.custom = (next.custom ?? []).filter((c) => c?.entity);
     for (const k of ["entities", "exclude", "custom"]) if (!next[k]?.length) delete next[k];
     if (Number(next.below) === 20) delete next.below;
   } else if (next.type !== "vacuum") {
@@ -117,6 +156,8 @@ const fromForm = (item, value, follows) => {
   }
   // The form shows this choice for each vacuum. Store it only when the user changes it.
   if (item?.use_vacuum_card == null && next.use_vacuum_card === follows) delete next.use_vacuum_card;
+  // The values that the form shows but the config does not have.
+  for (const [k, shown] of [["level", "warning"], ["brand", "roborock"]]) if (item?.[k] == null && next[k] === shown) delete next[k];
   for (const k of Object.keys(next)) if (next[k] === "" || next[k] == null || (k === "consumable_entities" && !next[k].length)) delete next[k];
   if (next.action?.action === "none") delete next.action;
   if (next.action2?.action === "none") delete next.action2;
@@ -134,16 +175,15 @@ const showAs = (c) =>
 
 class MateriaAttentionEditor extends SmartEditorBase {
   _formData() {
-    return { ...(showAs(this._config) === "frame" ? { return_seconds: 10 } : {}), ...this._config, show_as: showAs(this._config) };
+    return { return_seconds: 10, later_hours: 24, ...this._config, show_as: showAs(this._config) };
   }
 
-  _setField(name, value) {
-    if (name !== "show_as") return super._setField(name, value);
+  _showAs(value) {
     const next = { ...this._config };
     delete next.mode;
     delete next.layout;
     if (value === "later") next.mode = "later";
-    else if (value && value !== "horizontal") next.layout = value;
+    else if (value !== "horizontal") next.layout = value;
     this._commit(next);
   }
 
@@ -151,21 +191,27 @@ class MateriaAttentionEditor extends SmartEditorBase {
     const as = showAs(this._config);
     const later = as === "later";
     const frame = as === "frame";
-    const borrowed = !!this._config?.rules_from;
+    const own = !later && !this._config?.rules_from;
     const others = [...RULES.keys()].filter((k) => k !== this._config?.id);
     return [
-      // 1. How it shows.
       {
-        title: "ed_att_sec_show",
-        icon: "mdi:view-carousel-outline",
+        title: "e_content",
         fields: [
-          { name: "show_as", top: true, label: "ed_att_show_as", selector: { select: { mode: "dropdown", options: [
-            { value: "horizontal", label: "ed_att_layout_horizontal" },
-            { value: "vertical", label: "ed_att_layout_vertical" },
-            { value: "frame", label: "ed_att_layout_frame" },
-            { value: "later", label: "ed_att_mode_later" },
-          ] } } },
-          { name: "heading", top: true, label: frame ? "ed_att_heading_frame" : "ed_att_heading", helper: frame ? undefined : "ed_att_heading_help", selector: { text: {} } },
+          { ...choiceField(this, {
+            name: "show_as",
+            label: "ed_att_show_as",
+            wrap: true,
+            options: [["horizontal", "ed_att_layout_horizontal"], ["vertical", "ed_att_layout_vertical"], ["frame", "ed_att_layout_frame"], ["later", "ed_att_mode_later"]],
+            write: (value) => this._showAs(value),
+          }), top: true },
+          {
+            name: "heading",
+            top: true,
+            label: frame ? "ed_att_heading_frame" : "e_title",
+            helper: frame ? undefined : "ed_att_heading_help",
+            ...(frame && { placeholder: t("attention_title", this.hass) }),
+            selector: text,
+          },
           ...(frame
             ? [
                 { name: "card", render: (value) => html`<materia-card-slot-editor
@@ -175,34 +221,28 @@ class MateriaAttentionEditor extends SmartEditorBase {
                     .label=${"ed_att_frame_help"}
                     @value-changed=${(e) => {
                       e.stopPropagation();
-                      super._setField("card", e.detail.value || undefined);
+                      this._setField("card", e.detail.value || undefined);
                     }}
                   ></materia-card-slot-editor>` },
-                { name: "return_seconds", label: "ed_att_return", selector: { number: { min: 0, max: 600, step: 1, mode: "box" } } },
+                { name: "return_seconds", label: "ed_att_return", helper: "ed_att_return_help", selector: number(0, 600, "s") },
               ]
             : []),
+          ...(own ? [{ name: "items", render: (value) => this._itemsField(value) }] : []),
+          {
+            name: "rules_from",
+            label: "ed_att_rules_from",
+            helper: later ? "ed_att_rules_from_help" : "ed_att_rules_from_now_help",
+            selector: { select: { mode: "dropdown", custom_value: true, options: others } },
+          },
         ],
       },
-      // 2. Which alerts.
       {
-        title: "ed_att_items",
-        icon: "mdi:format-list-checks",
+        title: "e_advanced",
         fields: [
-          { name: "rules_from", label: later ? "ed_att_rules_from" : "ed_att_rules_from_now", helper: later ? "ed_att_rules_from_help" : "ed_att_rules_from_now_help", selector: { select: { mode: "dropdown", custom_value: true, options: others } } },
-          ...(later || borrowed
-            ? []
-            : [
-                { name: "items", render: (value) => this._itemsField(value) },
-                { name: "id", label: "ed_att_id", helper: "ed_att_id_help", selector: { text: {} } },
-              ]),
+          ...(later ? [] : [{ name: "later_hours", label: "ed_att_later_hours", helper: "ed_att_later_help", selector: number(1, 168, "h") }]),
+          ...(own ? [{ name: "id", label: "ed_att_id", helper: "ed_att_id_help", selector: text }] : []),
         ],
       },
-      // 3. Later.
-      ...(later
-        ? []
-        : [{ title: "ed_att_sec_later", icon: "mdi:clock-outline", fields: [
-            { name: "later_hours", label: "ed_att_later_hours", selector: { number: { min: 1, max: 168, step: 1, mode: "box" } } },
-          ] }]),
     ];
   }
 
@@ -227,42 +267,24 @@ class MateriaAttentionEditor extends SmartEditorBase {
   _itemsField(value) {
     const h = this.hass;
     const follows = (item) => kindOf(item) === "vacuum" && !!followsVacuumCard(item, h, this);
-    return html`<materia-item-list-editor
-      .hass=${h}
-      .items=${Array.isArray(value) ? value : []}
-      .schema=${(item) => itemSchema(h, kindOf(item), kindOf(item) === "rule" ? readWhen(item).when : "", kindOf(item) === "rule" ? item?.entity : "", !!item?.later, item?.all !== false, follows(item))}
-      .itemLabel=${(item) =>
-        kindOf(item) === "battery"
-          ? t("ed_att_kind_battery", h)
-          : kindOf(item) === "vacuum"
-          ? h?.states?.[item.entity]?.attributes?.friendly_name || t("ed_att_kind_vacuum", h)
-          : item?.name || h?.states?.[item?.entity]?.attributes?.friendly_name || t("ed_att_kind_rule", h)}
-      .toForm=${(item) => toForm(item, follows(item))}
-      .fromForm=${(item, value) => fromForm(item, value, follows(item))}
-      .newItem=${() => ({ level: "warning" })}
-      .itemExtra=${(item, update) =>
-        kindOf(item) !== "rule" || readWhen(item).when !== "custom"
-          ? html``
-          : html`<materia-conditions-field
-              .hass=${h}
-              .value=${item.conditions}
-              .label=${t("ed_att_conditions", h)}
-              .helper=${t("ed_att_conditions_help", h)}
-              @value-changed=${(e) => {
-                e.stopPropagation();
-                const next = { ...item };
-                if (e.detail.value) next.conditions = e.detail.value;
-                else delete next.conditions;
-                update(next);
-              }}
-            ></materia-conditions-field>`}
-      @item-expanded=${(e) => this._previewItem(e.detail.index)}
-      addText="ed_add_alert"
-      @value-changed=${(e) => {
-        e.stopPropagation();
-        this._setField("items", e.detail.value?.length ? e.detail.value : []);
-      }}
-    ></materia-item-list-editor>`;
+    const name = (item) => h.states?.[item?.entity]?.attributes?.friendly_name;
+    return itemListField(this, "items", value, {
+      itemLabel: (item) => {
+        const kind = kindOf(item);
+        if (kind === "battery") return t("ed_att_kind_battery", h);
+        return (kind === "rule" && item.name && !isTemplate(item.name) && item.name) || name(item) || t(`ed_att_kind_${kind}`, h);
+      },
+      itemBody: itemFields(this, {
+        fields: (form, page) => itemPage(this, form, page),
+        toForm: (item, page) => toForm(item, follows(item), page),
+        fromForm: (item, form, page) => fromForm(item, form, follows(item), page),
+      }),
+      newItem: () => ({ level: "warning" }),
+      onOpen: (index) => this._previewItem(index),
+      keepEmpty: true,
+      addLabel: "ed_att_items",
+      addText: "ed_add_alert",
+    });
   }
 }
 

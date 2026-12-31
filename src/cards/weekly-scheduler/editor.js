@@ -1,5 +1,9 @@
 import { html } from "lit";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { choiceField } from "../../utils/choice-field.js";
+import { itemFields, noteField } from "../../utils/item-fields.js";
+import { toneField } from "../../utils/tone-field.js";
+import "../../utils/item-list.js";
 import { t } from "../../utils/i18n.js";
 import { DAYS } from "./model.js";
 import { hasScheduler } from "./runner.js";
@@ -19,55 +23,50 @@ const memo = new Map();
 /* One schema object per shape, so ha-form keeps its controls across renders. */
 const once = (key, make) => (memo.has(key) ? memo.get(key) : memo.set(key, make()).get(key));
 
-/* A group is a schedule helper and its devices, whatever they are. Who acts on
-   it is only a choice when the Scheduler component is there. */
-const groupSchema = (scheduler, roommind) => once(`g${scheduler}${roommind}`, () => [
-  { name: "name", label: "ed_ws_group_name", selector: { text: {} } },
-  { name: "entities", label: "ed_ws_entities", required: true, selector: { entity: { multiple: true, domain: ["climate", "humidifier", "light", "switch", "input_boolean", "fan", "number", "input_number", "select", "input_select", "button", "input_button", "scene", "script"] } } },
-  { name: "icon", label: "ed_ws_icon", selector: { icon: {} } },
-  { name: "schedule", label: "ed_ws_schedule", helper: "ed_ws_schedule_help", required: true, selector: { entity: { domain: "schedule" } } },
-  ...(scheduler ? [{ name: "run_by", label: "ed_ws_run_by", helper: "ed_ws_run_by_help", required: true, selector: { select: { mode: "dropdown", options: [
-    { value: "scheduler", label: "ed_ws_run_scheduler" },
-    { value: "other", label: "ed_ws_run_other" },
-  ] } } }] : []),
-  { name: "mode", label: "ed_ws_colour", helper: "ed_ws_colour_help", selector: { select: { mode: "dropdown", options: [
-    { value: "", label: "ed_ws_colour_auto" },
-    { value: "heat", label: "ed_ws_colour_heat" },
-    { value: "cool", label: "ed_ws_colour_cool" },
-    { value: "auto", label: "ed_ws_colour_green" },
-    { value: "light", label: "ed_ws_colour_light" },
-    { value: "neutral", label: "ed_ws_colour_neutral" },
-  ] } } },
-  ...(roommind ? [{ name: "eco_temperature", label: "ed_ws_eco", helper: "ed_ws_eco_help", selector: { number: { min: 5, max: 35, step: 0.5, mode: "box" } } }] : []),
-]);
+const text = { text: {} };
+const DOMAINS = ["climate", "humidifier", "light", "switch", "input_boolean", "fan", "number", "input_number", "select", "input_select", "button", "input_button", "scene", "script"];
+const COLORS = [
+  ["", "ed_ws_colour_auto", undefined, "mdi:auto-fix"],
+  ["heat", "ed_ws_colour_heat", "var(--md-sys-cust-color-climate-heat, #ffdbcb)"],
+  ["cool", "ed_ws_colour_cool", "var(--md-sys-cust-color-climate-cool, #d3e4ff)"],
+  ["auto", "ed_ws_colour_green", "var(--md-sys-cust-color-climate-auto, #d4ebdd)"],
+  ["light", "ed_ws_colour_light", "var(--md-sys-cust-color-light, #ffe08b)"],
+  ["neutral", "ed_ws_colour_neutral", "var(--md-sys-color-secondary-container)"],
+];
 
 const memberSchema = (climate, unit) => once(`m${climate}${unit}`, () => [
-  { name: "name", label: "ed_ws_member_name", selector: { text: {} } },
+  { name: "name", label: "e_name", selector: text },
   { name: "icon", label: "ed_ws_icon", selector: { icon: {} } },
   ...(climate
     ? [{ name: "default_temperature", label: "ed_ws_default_temp", helper: "ed_ws_default_temp_help", selector: { number: { min: 5, max: 35, step: 0.5, mode: "box", unit_of_measurement: unit } } },
-      { name: "quick", label: "ed_ws_quick", selector: { select: { multiple: true, custom_value: true, options: [] } } }]
+      { name: "quick", label: "ed_ws_quick", helper: "ed_ws_quick_help", selector: { select: { multiple: true, custom_value: true, options: [] } } }]
     : []),
 ]);
 
-const presetSchema = (helper) => once(`p${helper}`, () => [
-  { name: "name", label: "ed_ws_preset_name", selector: { text: {} } },
-  { name: "kind", label: "ed_ws_preset_kind", helper: "ed_ws_preset_kind_help", required: true, selector: { select: { mode: "dropdown", options: [
-    { value: "card", label: "ed_ws_preset_card" },
-    { value: "helper", label: "ed_ws_preset_helper" },
-  ] } } },
-  ...(helper ? [
-    { name: "schedule", label: "ed_ws_preset_schedule", helper: "ed_ws_preset_schedule_help", required: true, selector: { entity: { domain: "schedule" } } },
-    { name: "source_day", label: "ed_ws_source_day", helper: "ed_ws_source_day_help", selector: { select: { mode: "dropdown", options: [
-      { value: "", label: "ed_ws_source_day_auto" },
-      ...DAY_KEYS.map((value) => ({ value, label: `ed_ws_day_${value}` })),
-    ] } } },
-  ] : []),
-]);
+/** The field for the temperatures works with text. The config has numbers. */
+export const quickToForm = (quick) => (Array.isArray(quick) ? quick.map(String) : undefined);
+export const quickFromForm = (quick) => {
+  const list = (quick ?? []).map((value) => Number(String(value).replace(",", "."))).filter(Number.isFinite);
+  return list.length ? list : undefined;
+};
 
 const clean = (obj) => {
   const next = { ...obj };
   for (const k of Object.keys(next)) if (next[k] === "" || next[k] == null) delete next[k];
+  return next;
+};
+
+/** The group with the values of its page. */
+const groupFromForm = (g, { entities, ...v }) => {
+  // The card finds RoomMind from the device, so remove the old options.
+  const { backend, roommind_area, ...next } = clean({ ...g, ...v });
+  // Store the choice only when it differs from what the card picks itself.
+  if (next.run_by === runBy(g, groupMembers(g))) next.run_by = g.run_by;
+  else if (next.run_by === runBy({}, groupMembers(g))) delete next.run_by;
+  if (!next.run_by) delete next.run_by;
+  // An entity that stays keeps its own name, icon and defaults.
+  const members = pickMembers(groupMembers(g), entities);
+  if (members !== g.members) { next.members = members; delete next.climate; }
   return next;
 };
 
@@ -102,6 +101,32 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
 
   _name(entity) { return this.hass?.states?.[entity]?.attributes?.friendly_name || entity || ""; }
 
+  /** The page of a group, with:
+   *  - its devices
+   *  - its schedule helper
+   *  - who carries it out
+   *  - its presets */
+  _groupFields(form, page) {
+    const group = page._config;
+    const write = (next) => page._commit(next);
+    const roommind = groupMembers(group).some((m) => String(m?.entity || "").startsWith("climate.roommind_"));
+    return [
+      { name: "name", selector: text },
+      { name: "entities", label: "ed_ws_entities", required: true, selector: { entity: { multiple: true, domain: DOMAINS } } },
+      { name: "schedule", label: "ed_ws_schedule", helper: "ed_ws_schedule_help", required: true, selector: { entity: { domain: "schedule" } } },
+      { name: "icon", label: "ed_ws_icon", selector: { icon: {} } },
+      // Who carries it out is only a choice when the Scheduler component is there.
+      ...(hasScheduler(this.hass)
+        ? [choiceField(this, { name: "run_by", label: "ed_ws_run_by", options: [["scheduler", "ed_ws_run_scheduler"], ["other", "ed_ws_run_other"]], write: (value) => page._setField("run_by", value) })]
+        : []),
+      ...(form.run_by === "other" && hasScheduler(this.hass) ? [noteField(this, "ed_ws_run_by_help")] : []),
+      toneField(this, { name: "mode", label: "e_color", options: COLORS, write: (value) => page._setField("mode", value) }),
+      ...(roommind ? [{ name: "eco_temperature", label: "ed_ws_eco", helper: "ed_ws_eco_help", selector: { number: { min: 5, max: 35, step: 0.5, mode: "box", unit_of_measurement: this.hass?.config?.unit_system?.temperature || "°C" } } }] : []),
+      { name: "members", render: () => this._members(page._config, write) },
+      { name: "presets", render: () => this._presets(page._config, write) },
+    ];
+  }
+
   _members(group, update) {
     const unit = this.hass?.config?.unit_system?.temperature || "°C";
     const members = groupMembers(group);
@@ -111,10 +136,10 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
       .items=${members}
       .schema=${(m) => memberSchema(String(m?.entity || "").startsWith("climate."), unit)}
       .itemLabel=${(m) => m?.name || this._name(m?.entity) || t("ed_ws_entity", this.hass)}
-      .toForm=${(m) => ({ ...m, default_temperature: m?.defaults?.temperature })}
+      .toForm=${(m) => ({ ...m, default_temperature: m?.defaults?.temperature, quick: quickToForm(m?.quick) })}
       .fromForm=${(m, v) => {
         const { default_temperature, ...rest } = v;
-        const next = clean({ ...m, ...rest });
+        const next = clean({ ...m, ...rest, quick: quickFromForm(rest.quick) });
         const defaults = { ...(m?.defaults || {}) };
         if (default_temperature == null || default_temperature === "") delete defaults.temperature;
         else defaults.temperature = default_temperature;
@@ -136,19 +161,20 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
     return html`<materia-item-list-editor
       .hass=${this.hass}
       .items=${group.presets || []}
-      .schema=${(p) => presetSchema(!p?.periods)}
       .itemLabel=${(p) => p?.name || this._name(p?.schedule) || t("ed_ws_preset", this.hass)}
-      .toForm=${(p) => ({ source_day: "", ...p, kind: p?.periods ? "card" : "helper" })}
-      .fromForm=${(p, { kind, ...v }) => {
-        const next = clean({ ...p, ...v });
-        if (kind === "helper") { delete next.periods; return next; }
-        if (next.periods) return next;
-        if (!next.schedule) return { ...next, periods: [] };
-        const week = this._weeks?.[next.schedule];
-        return week ? presetFromWeek(next, week) : next;
-      }}
+      .itemBody=${itemFields(this, {
+        fields: (form, page) => this._presetFields(group, form, page),
+        toForm: (p) => ({ source_day: "", ...p, kind: p?.periods ? "card" : "helper" }),
+        fromForm: (p, { kind, ...v }) => {
+          const next = clean({ ...p, ...v });
+          if (kind === "helper") { delete next.periods; return next; }
+          if (next.periods) return next;
+          if (!next.schedule) return { ...next, periods: [] };
+          const week = this._weeks?.[next.schedule];
+          return week ? presetFromWeek(next, week) : next;
+        },
+      })}
       .newItem=${() => ({ name: "", periods: [] })}
-      .itemExtra=${(preset, write) => (preset?.periods ? this._periods(group, preset, write) : "")}
       addLabel="ed_ws_presets"
       addText="ed_add_preset"
       @value-changed=${(e) => {
@@ -161,10 +187,28 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
     ></materia-item-list-editor>`;
   }
 
+  _presetFields(group, form, page) {
+    const helper = form.kind === "helper";
+    return [
+      { name: "name", selector: text },
+      choiceField(this, { name: "kind", label: "ed_ws_preset_kind", options: [["card", "ed_ws_preset_card"], ["helper", "ed_ws_preset_helper"]], write: (value) => page._setField("kind", value) }),
+      ...(helper
+        ? [
+            noteField(this, "ed_ws_preset_kind_help"),
+            { name: "schedule", label: "ed_ws_preset_schedule", helper: "ed_ws_preset_schedule_help", required: true, sub: true, selector: { entity: { domain: "schedule" } } },
+            { name: "source_day", label: "ed_ws_source_day", helper: "ed_ws_source_day_help", sub: true, selector: { select: { mode: "dropdown", options: [
+              { value: "", label: "ed_ws_source_day_auto" },
+              ...DAY_KEYS.map((value) => ({ value, label: `ed_ws_day_${value}` })),
+            ] } } },
+          ]
+        : [{ name: "periods", render: () => this._periods(group, page._config, (next) => page._commit(next)) }]),
+    ];
+  }
+
   /** A preset's periods, on the card's own day bar: tap to add or edit, hold to drag. */
   _periods(group, preset, write) {
     return html`<materia-weekly-scheduler
-      style="display:block;margin-top:16px"
+      style="display:block"
       .hass=${this.hass}
       .pattern=${this._pattern(group, preset)}
       @periods-changed=${(e) => { e.stopPropagation(); write({ ...preset, periods: e.detail.periods }); }}
@@ -180,7 +224,7 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
   /** A plan picks, per group, which of that group's presets it applies. */
   _planSchema() {
     return [
-      { name: "name", label: "ed_ws_plan_name", selector: { text: {} } },
+      { name: "name", label: "e_name", selector: text },
       ...this._groups.map((group, i) => ({
         name: `g${i}`,
         label: group.name || this._name(group.schedule) || `${t("ed_ws_group", this.hass)} ${i + 1}`,
@@ -216,29 +260,17 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
     const groups = this._groups;
     const plans = this._config.plans || [];
     return html`
-      <div class="ws-block">
+      <div style="margin-top:16px">
         <materia-item-list-editor
           .hass=${this.hass}
           .items=${groups}
-          .schema=${(g) => groupSchema(hasScheduler(this.hass), groupMembers(g).some((m) => String(m?.entity || "").startsWith("climate.roommind_")))}
           .itemLabel=${(g) => g?.name || this._name(g?.schedule) || t("ed_ws_group", this.hass)}
-          .toForm=${(g) => ({ mode: "", ...g, entities: groupMembers(g).map(entityId).filter(Boolean), run_by: runBy(g, groupMembers(g)) })}
-          .fromForm=${(g, { entities, ...v }) => {
-            // RoomMind is recognised from the device now; the old switches go.
-            const { backend, roommind_area, ...next } = clean({ ...g, ...v });
-            // Store the choice only when it differs from what the card picks itself.
-            if (next.run_by === runBy(g, groupMembers(g))) next.run_by = g.run_by;
-            else if (next.run_by === runBy({}, groupMembers(g))) delete next.run_by;
-            if (!next.run_by) delete next.run_by;
-            // An entity that stays keeps its own name, icon and defaults.
-            const members = pickMembers(groupMembers(g), entities);
-            if (members !== g.members) { next.members = members; delete next.climate; }
-            return next;
-          }}
+          .itemBody=${itemFields(this, {
+            fields: (form, page) => this._groupFields(form, page),
+            toForm: (g) => ({ mode: "", ...g, entities: groupMembers(g).map(entityId).filter(Boolean), run_by: runBy(g, groupMembers(g)) }),
+            fromForm: groupFromForm,
+          })}
           .newItem=${() => ({ name: "", members: [] })}
-          .itemExtra=${(group, update) => html`
-            <div class="ws-nested">${this._members(group, update)}</div>
-            <div class="ws-nested">${this._presets(group, update)}</div>`}
           addLabel="ed_ws_groups"
           addText="ed_add_group"
           @value-changed=${(e) => {
@@ -247,7 +279,7 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
           }}
         ></materia-item-list-editor>
       </div>
-      <div class="ws-block">
+      <div style="margin-top:16px">
         <materia-item-list-editor
           .hass=${this.hass}
           .items=${plans}
@@ -266,13 +298,8 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
             this._commit(next);
           }}
         ></materia-item-list-editor>
-        <p class="ws-help">${t("ed_ws_plans_help", this.hass)}</p>
-      </div>
-      <style>
-        .ws-block { margin-top: 16px; }
-        .ws-nested { margin-top: 16px; padding-top: 8px; border-top: 1px solid var(--divider-color, rgba(0,0,0,.12)); }
-        .ws-help { margin: 8px 4px 0; font-size: 12px; line-height: 16px; color: var(--secondary-text-color); }
-      </style>`;
+        <div class="field-helper" style="margin-top:0">${t("ed_ws_plans_help", this.hass)}</div>
+      </div>`;
   }
 }
 

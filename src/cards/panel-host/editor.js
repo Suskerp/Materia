@@ -1,17 +1,12 @@
 import { html } from "lit";
 import { choiceField } from "../../utils/choice-field.js";
-import { isTemplate, SmartEditorBase } from "../../utils/smart-editor.js";
+import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { t } from "../../utils/i18n.js";
-import { openersOf, withPanels } from "./openers.js";
+import { openedBy, withPanels } from "./openers.js";
 import "../../utils/card-list-editor.js";
 import "../../utils/panels-editor.js";
 
 const DEFAULT_TIMEOUT = 30;
-
-/** Materia opens this panel from each volume button, without an action in the config. */
-const VOLUME = "volume";
-
-const readable = (text) => typeof text === "string" && !!text.trim() && !isTemplate(text);
 
 class MateriaPanelHostEditor extends SmartEditorBase {
   _formData() {
@@ -80,24 +75,12 @@ class MateriaPanelHostEditor extends SmartEditorBase {
       .hass=${this.hass}
       .lovelace=${this.lovelace}
       .panels=${this._config.panels}
-      .describe=${(id) => this._openedBy(id)}
+      .describe=${(id) => openedBy(this._config, id, this.hass)}
       @value-changed=${(e) => {
         e.stopPropagation();
         this._commit(withPanels(this._config, e.detail.value));
       }}
     ></materia-panels-editor>`;
-  }
-
-  /** The buttons that open the panel, for the second line of its row. */
-  _openedBy(id) {
-    const names = openersOf(this._config, id).map((opener) => this._nameOf(opener));
-    if (names.length) return t("ed_ph_opened_by", this.hass, { names: [...new Set(names)].join(", ") });
-    return id === VOLUME ? "" : t("ed_ph_not_opened", this.hass);
-  }
-
-  _nameOf(opener) {
-    const own = [opener.name, opener.label, opener.title, opener.heading].find(readable);
-    return own || this.hass.states[opener.entity]?.attributes.friendly_name || t("ed_ph_button", this.hass);
   }
 }
 

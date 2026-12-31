@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.21 — 2026-12-31
+## 0.104.0-beta.22 — 2026-12-31
 
 ### Breaking changes
 
@@ -34,6 +34,37 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Changed in beta 22
+
+- The last 20 editors have:
+  - new sections
+  - visible choices
+  - shorter texts
+- The options in the config stay the same.
+- These are the 20 editors:
+  - Menus: `materia-menu`, `materia-confirm`
+  - Layout: `materia-tabs`, `materia-stack`, `materia-tile-grid`, `materia-switcher`, `materia-expander`, `materia-carousel`
+  - Heroes: `materia-hero`, `materia-select-hero`, `materia-vacuum-hero`, `materia-attention`
+  - Schedules: `materia-schedule`, `materia-weekly-scheduler`
+  - Media: `materia-media`, `materia-media-source`, `materia-media-progress`, `materia-media-header`, `materia-art-scope`
+  - `materia-doorbell`
+- An editor hides a field that has no effect with the other options. The config keeps its value.
+- `materia-tabs`: "Tab that opens first" is a list of your tabs. "Name for a screen reader" is a new field.
+- `materia-attention`: the names of batteries are a list.
+- `materia-doorbell`: each door has its own section.
+
+### Fixed in beta 22
+
+- `materia-tabs`: you can now select each of two new tabs that have only a label. This also works for tabs that you made before.
+- `materia-tabs`: `disabled_when` works. Before, it had a field but no effect.
+- `materia-select-hero`: an option without a value sends its name to the entity. Before, it sent `undefined` or an empty value.
+- `materia-carousel`: the editor shows the layout that the card uses, also with the old option `wrap`.
+- `materia-confirm`: "Press and hold" has a field for the color of the filled part.
+- `materia-attention`: a rule with one simple test can change to your own conditions.
+- `materia-weekly-scheduler`: the editor no longer shows code at the bottom.
+- `materia-art-scope`: a new name for a panel also changes the buttons that open it.
+- `materia-art-scope` and `materia-panel-host`: the panels `volume` and `stations` no longer show "No button opens this panel". `materia-media-header` opens them.
 
 ### Added in beta 21
 

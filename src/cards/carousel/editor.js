@@ -1,113 +1,82 @@
 import { html } from "lit";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
+import { choiceField } from "../../utils/choice-field.js";
 import { itemListField } from "../../utils/item-list.js";
 import { t } from "../../utils/i18n.js";
 
+const text = { text: {} };
+
 class MateriaCarouselEditor extends SmartEditorBase {
+  /** The rule of the card: `carousel`, then the old `wrap`, then the name of the card. */
   _formData() {
-    return { ...this._config };
+    const c = this._config ?? {};
+    return { sort_history_days: 30, ...c, carousel: c.carousel != null ? !!c.carousel : c.wrap != null ? !c.wrap : c.type === "custom:materia-carousel" };
+  }
+
+  _setCarousel(value) {
+    const { wrap, ...rest } = this._config;
+    this._commit({ ...rest, carousel: value });
   }
 
   get _sections() {
-    const sortable = !!this._config?.sort_by_history;
-    // A tracked entity and per-item entities are two DIFFERENT ways of
-    // reading selection — mutually exclusive in practice, since an item's
-    // own entity already wins per-tile (see _tap/render). Showing the
-    // tracked-entity fields on a card that's fully per-item (a room of
-    // independent booleans) is just noise nobody needs to read past.
-    const hasItemEntities = (this._config?.items || []).some((i) => i.entity);
+    const { entity, items, sort_by_history: sorted } = this._config ?? {};
+    // A tile with its own entity does not use the entity of the card.
+    const ownEntities = Array.isArray(items) && items.some((item) => item?.entity);
     return [
       {
         title: "e_content",
-        icon: "mdi:card-text-outline",
         fields: [
-          ...(hasItemEntities
-            ? []
-            : [
-                {
-                  name: "entity",
-                  label: "e_entity_holdin_select",
-                  helper: "e_only_needed_when",
-                  selector: { entity: {} },
-                },
-                { name: "attribute", label: "e_attrib_instea_state", selector: { text: {} } },
-                { name: "multi_select", label: "e_multi_select_state", selector: { boolean: {} } },
-              ]),
-          {
-            name: "carousel",
-            label: "e_carous_horizo_scroll",
-            selector: { boolean: {} },
-          },
-        ],
-      },
-      {
-        title: "e_auto_sort",
-        icon: "mdi:sort-variant",
-        fields: [
-          {
-            name: "sort_by_history",
-            label: "e_sort_by_pick",
-            helper: "e_reads_tracke_entity",
-            selector: { boolean: {} },
-          },
-          ...(sortable
-            ? [{
-                name: "sort_history_days",
-                label: "e_histor_window_in",
-                default: 30,
-                selector: { number: { min: 1, max: 365, mode: "box" } },
-              }]
+          ...(entity || !ownEntities ? [{ name: "entity", label: "ed_ca_entity", helper: "ed_ca_entity_help", selector: { entity: {} } }] : []),
+          ...(entity
+            ? [
+                { name: "attribute", top: true, sub: true, helper: "ed_btn_attribute_help", selector: { attribute: { entity_id: entity } } },
+                { name: "multi_select", label: "e_multi_select_state", top: true, sub: true, selector: { boolean: {} } },
+              ]
+            : []),
+          { name: "sort_by_history", label: "ed_ca_sort", selector: { boolean: {} } },
+          ...(sorted
+            ? [{ name: "sort_history_days", label: "ed_ca_days", sub: true, selector: { number: { min: 1, max: 365, mode: "box", unit_of_measurement: t("ed_ca_days_unit", this.hass) } } }]
             : []),
         ],
       },
       {
         title: "e_appearance",
-        icon: "mdi:palette-outline",
         fields: [
-          { name: "color", label: "e_select_tile_color", color: true, template: true, selector: { text: {} } },
-          { name: "color_on", label: "e_select_tile_text", color: true, template: true, selector: { text: {} } },
+          choiceField(this, {
+            name: "carousel",
+            label: "ed_ca_tiles",
+            options: [[false, "ed_ca_grid"], [true, "ed_ca_scroll"]],
+            write: (value) => this._setCarousel(value),
+          }),
+          { name: "color", label: "ed_ca_color", color: true, template: true, selector: text },
+          { name: "color_on", label: "ed_ca_color_on", color: true, template: true, selector: text },
         ],
       },
-      {
-        title: "e_disabled",
-        icon: "mdi:cancel",
-        fields: [DISABLED_FIELD],
-      },
+      { title: "e_advanced", fields: [DISABLED_FIELD] },
     ];
   }
 
-  get _itemSchema() {
-    return [
-      { name: "label", template: true, selector: { text: {} } },
-      { name: "icon", template: true, selector: { icon: {} } },
-      { name: "secondary", label: "e_second_line_option", selector: { text: {} } },
-      {
-        name: "entity",
-        label: "e_entity_option_tile",
-        helper: "e_room_s_own",
-        selector: { entity: {} },
-      },
-      { name: "value", label: "e_value_when_there", selector: { text: {} } },
-      { name: "match", label: "e_carousel_match", helper: "e_carousel_match_help", selector: { text: {} } },
-      {
-        name: "tap_action",
-        label: "e_action_overri_defaul",
-        selector: { ui_action: { default_action: "none" } },
-      },
-    ];
-  }
+  /** `match` is for a tile with its own entity, `value` for the entity of the card. */
+  _itemSchema = (item) => [
+    { name: "label", label: "ed_btn_text", selector: text },
+    { name: "icon", selector: { icon: {} } },
+    { name: "secondary", label: "e_second_text_templa", selector: text },
+    ...(item?.entity ? [] : [{ name: "value", label: "ed_ca_value", helper: "ed_ca_value_help", selector: text }]),
+    { name: "entity", label: "ed_bg_own_entity", helper: "ed_ca_own_entity_help", selector: { entity: {} } },
+    ...(item?.entity ? [{ name: "match", label: "ed_ca_match", helper: "ed_ca_match_help", selector: text }] : []),
+    { name: "tap_action", label: "ed_own_action", helper: "ed_ca_action_help", selector: { ui_action: { default_action: "none" } } },
+  ];
 
   _renderExtra() {
     return itemListField(this, "items", this._config?.items, {
       schema: this._itemSchema,
       itemLabel: (item, i) => item.label || item.value || t("e_item_n", this.hass, { n: i + 1 }),
-      newItem: () => ({ label: "", icon: "" }),
+      newItem: () => ({ label: "" }),
       min: 1,
-      addLabel: "e_items",
-      addText: "ed_add_item",
+      addLabel: "ed_ca_tiles",
+      addText: "ed_ca_add",
     });
   }
-
 }
 
 customElements.define("materia-carousel-editor", MateriaCarouselEditor);
