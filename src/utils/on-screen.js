@@ -1,4 +1,4 @@
-/** Lit controller for an animation that must stop while nobody can see it.
+/** Lit controller for an animation that must stop while it is off screen.
  *  `onChange(visible)` runs when the element enters or leaves the screen. */
 export class OnScreenController {
   constructor(host, onChange) {

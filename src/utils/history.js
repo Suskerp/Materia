@@ -58,9 +58,9 @@ function readNumber(sample) {
  * unavailable/unknown at that moment) — kept in the series on purpose, because
  * a gap is information.
  *
- * Never throws. An entity that never existed and a window past retention come
- * back as an empty array. A failed request comes back as null, so the caller
- * can keep the series it has.
+ * Never throws. Returns an empty array for an entity that never existed and for
+ * a window past retention. Returns null for a failed request, so the caller can
+ * keep the series it has.
  */
 export async function fetchNumericHistory(hass, entityId, hours, now = Date.now()) {
   if (!hass?.connection || !entityId || !(hours > 0)) return [];

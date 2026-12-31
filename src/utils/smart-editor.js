@@ -492,8 +492,8 @@ export class SmartEditorBase extends LitElement {
     return [];
   }
 
-  /** An editor with a costly `_sections` can return its own signature here:
-   *  the sections are then built only when it changes. */
+  /** An editor with a costly `_sections` can return its own signature here.
+   *  The editor then builds the sections only when the signature changes. */
   _sectionsSignature() {
     return null;
   }

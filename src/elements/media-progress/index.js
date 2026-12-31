@@ -50,7 +50,8 @@ class MateriaMediaProgress extends ActionMixin(LitElement) {
     return attributeMapOf(this);
   }
 
-  // An update sets the position again and starts the loop when it plays.
+  // Back on screen, request an update: it sets the position again and starts
+  // the loop if the media plays.
   _screen = new OnScreenController(this, (visible) => (visible ? this.requestUpdate() : this._stopLoop()));
 
   connectedCallback() {
@@ -216,7 +217,8 @@ class MateriaMediaProgress extends ActionMixin(LitElement) {
     this._raf = requestAnimationFrame(step);
   }
 
-  /** The text changes once a second, the loop runs on every frame. */
+  /** Writes the time only when the text changes. The loop runs on every frame,
+   *  but the text changes once a second. */
   _writeTime(pos) {
     const text = this._fmt(pos);
     if (this._posEl && this._posEl.textContent !== text) this._posEl.textContent = text;

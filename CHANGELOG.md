@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.6 — 2026-12-31
+## 0.104.0-beta.7 — 2026-12-31
 
 ### Breaking changes
 
@@ -24,6 +24,34 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Changed in beta 7
+
+- A card updates only when an entity that it uses changes. Before, each card updated for every state change in the home.
+- `materia-card`: Home Assistant formats a number with a unit. The card uses the number of decimals that you set for the entity.
+- Most numbers and clock times follow the number format and the time format of your Home Assistant profile.
+- Editors: more fields show the default value of the card, for example the hold time of the lock.
+- Editors no longer show controls that have no effect, for example the template button of "Disabled when".
+
+### Added in beta 7
+
+- `materia-chips`: the editor has a list for `chips`.
+- `materia-pill`: the editor has a list for `ranges`.
+- The editors have new fields for these options:
+  - `options` of `materia-bar-select`
+  - `checked_values` of `materia-checkbox`
+  - `flat` of `materia-switch`
+  - `tap_action` of `materia-climate`
+  - `threshold` of `materia-lock`
+
+### Fixed in beta 7
+
+- `materia-glance-tile`: a failed history request no longer empties the chart. The tile tries again after 15 seconds.
+- `materia-glance-tile`: the tile does not request history while the browser hides the page.
+- Weather cards: the forecast loads again when the weather entity becomes available after a restart.
+- `materia-card`: the time of the last change is in the language of your profile.
+- `materia-climate-panel` and `materia-media-progress`: the animation stops while the card is off screen.
+- `materia-attention`, `materia-cards` and `materia-climate-panel`: the editor shows a field as soon as another field needs it.
 
 ### Added
 

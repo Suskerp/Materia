@@ -1273,7 +1273,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     this._pickedHour = null;
   }
 
-  /** The poll waits while the browser does not show the page. */
+  /** The poll waits while the browser hides the page. */
   _pollHistory() {
     this._histLate = document.hidden;
     if (!this._histLate) this._loadHistory(true);
@@ -1288,7 +1288,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     if (!force && this._histKey === key) return;
     this._histKey = key;
     clearTimeout(this._histRetry);
-    // A failed request keeps the series, unless it is of other settings.
+    // A failed request keeps the series, unless the series belongs to other settings.
     const source = [this._histEntity, this._variant, this.config.days, this.config.hours].join("|");
     const token = (this._histToken = (this._histToken || 0) + 1);
     fetchNumericHistory(this.hass, this._histEntity, this._histHours).then((series) => {
