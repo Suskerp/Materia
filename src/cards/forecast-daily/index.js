@@ -4,6 +4,7 @@ import { ActionMixin } from "../../utils/action-handler.js";
 import { coloredWeatherIcon, moonPhaseFrac } from "../weather-tile/icons.js";
 import { hourlyItems } from "../forecast-hourly/row.js";
 import { styles } from "./styles.js";
+import { placeholderForecast } from "../../utils/first-load.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
 
@@ -61,6 +62,11 @@ class MateriaForecastDaily extends ActionMixin(LitElement) {
   disconnectedCallback() {
     super.disconnectedCallback();
     this._unsubForecast();
+  }
+
+  /** True until the first forecast arrives. */
+  get _dataPending() {
+    return this._forecast == null && !this._forecastError && !this._firstLoad.late;
   }
 
   _subscribeForecast() {
@@ -239,7 +245,8 @@ class MateriaForecastDaily extends ActionMixin(LitElement) {
     if (!stateObj || unavailable) return html`<div class="data-state" role="status"><ha-icon icon="mdi:weather-cloudy-alert"></ha-icon><span>${t("data_unavailable", this.hass)}</span></div>`;
     // ?.length — the subscribed array starts empty, and an empty array is
     // truthy, which used to permanently mask the legacy attribute fallback.
-    const days = (this._forecast?.length ? this._forecast : stateObj?.attributes?.forecast || [])
+    const pending = this._dataPending && !stateObj.attributes?.forecast?.length;
+    const days = (pending ? placeholderForecast(10) : this._forecast?.length ? this._forecast : stateObj?.attributes?.forecast || [])
       .slice(0, this.config.days ?? 10);
     if (!days.length) {
       const loading = this._forecast === null && !this._forecastError;
@@ -261,7 +268,7 @@ class MateriaForecastDaily extends ActionMixin(LitElement) {
     return html`
       <ha-card>
         <div
-          class="row ${unavailable ? "unavailable" : ""}"
+          class="row ${unavailable ? "unavailable" : ""} ${pending ? "first-load" : ""}"
           @pointerdown=${this._onPointerDown}
           @pointermove=${this._onPointerMove}
           @pointerup=${this._onPointerUp}

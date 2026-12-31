@@ -51,7 +51,8 @@ const limits = {
   // 0.102.3: the ring glides between reports: +1 KB / +0.5 KB gzip (last 1_270_500 / 323_000).
   // 0.104.0: button rows in the climate panel, tabs that keep their choice, bars that open their entity, headings in the bars, energy row, bar colors by value, color templates that wait: +10 KB / +3 KB gzip (last 1_271_500 / 323_500).
   // 0.104.0: updates only for entities a card uses, number and time formats of the profile, animations that stop off screen: +3 KB / +1.5 KB gzip (last 1_282_500 / 326_500).
-  main: { size: 1_285_500, gzipSize: 328_000 },
+  // 0.104.0: cards that load without animations and temporary values: +3 KB / +1 KB gzip (last 1_285_500 / 328_000).
+  main: { size: 1_288_500, gzipSize: 329_000 },
   // +1.5 KB / +0.5 KB gzip for the climate panel's hold option.
   // 0.79.0: +1.5 KB / +0.5 KB gzip for its water tank fields (last 329_000 / 78_000).
   // 0.80.0: +1.5 KB / +0.5 KB gzip for the attention card's layout and rules source fields (last 330_500 / 78_500).

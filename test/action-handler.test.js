@@ -9,6 +9,10 @@ class Harness extends ActionMixin(EventTarget) {
     this.hass = { callService, states: {}, user: { id: "test" } };
   }
 
+  addController(controller) {
+    (this.controllers ??= new Set()).add(controller);
+  }
+
   // Haptics are integration polish, not part of these result-contract tests.
   _fireHaptic() {}
 }
@@ -92,8 +96,6 @@ test("a templated line is pending until Home Assistant answers, also with nothin
 
 test("an open pop-up follows its card, also when the card overrides updated() without super", async () => {
   class Card extends Harness {
-    controllers = new Set();
-    addController(c) { this.controllers.add(c); }
     removeController(c) { this.controllers.delete(c); }
     updated() {}
     set(hass) { this.hass = hass; for (const c of this.controllers) c.hostUpdated(); }
@@ -101,6 +103,7 @@ test("an open pop-up follows its card, also when the card overrides updated() wi
   const card = new Card();
   const seen = [];
   const sheet = { open: true, setHass: (h) => seen.push(h) };
+  card.controllers.clear();
   card._followSheet(sheet);
   const next = { states: { "switch.a": { state: "off" } } };
   card.set(next);

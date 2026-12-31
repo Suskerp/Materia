@@ -59,6 +59,11 @@ class MateriaWeatherHero extends ActionMixin(LitElement) {
     this._subscribeForecast();
   }
 
+  /** True until the first forecast arrives. */
+  get _dataPending() {
+    return this.config?.show_minmax !== false && !this._fcAnswered && !this._firstLoad.late;
+  }
+
   _subscribeForecast() {
     const entity = this.config?.entity;
     // After the last retry, a new state of the weather entity starts again.
@@ -73,12 +78,17 @@ class MateriaWeatherHero extends ActionMixin(LitElement) {
     this._forecast = [];
     const p = this.hass.connection.subscribeMessage(
       (ev) => {
+        this._fcAnswered = true;
         this._forecast = ev?.forecast || [];
       },
       { type: "weather/subscribe_forecast", forecast_type: "daily", entity_id: entity }
     );
     this._fcUnsub = p;
-    p.catch(() => this._forecastFailed(p));
+    p.catch(() => {
+      this._fcAnswered = true;
+      this.requestUpdate();
+      this._forecastFailed(p);
+    });
   }
 
   _forecastFailed(promise) {
@@ -184,8 +194,8 @@ class MateriaWeatherHero extends ActionMixin(LitElement) {
           ${this.config.show_feels_like !== false && feelsNum != null && !unavailable
             ? html`<div class="feels">${this.config.feels_like_label ?? t("wh_feels_like", this.hass)} ${feelsNum}°</div>`
             : ""}
-          ${this.config.show_minmax !== false && (lowNum != null || highNum != null) && !unavailable
-            ? html`<div class="minmax">
+          ${this.config.show_minmax !== false && (lowNum != null || highNum != null || this._dataPending) && !unavailable
+            ? html`<div class="minmax ${lowNum == null && highNum == null ? "first-load" : ""}">
                 <span>${nightLabel}: ${lowNum != null ? `${lowNum}°` : "—"}</span>
                 <span class="sep">${sep}</span>
                 <span>${dayLabel}: ${highNum != null ? `${highNum}°` : "—"}</span>

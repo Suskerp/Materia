@@ -243,6 +243,8 @@ change the code of a card. It has the helper and an example for each rule:
   again, no measuring of the page.
 - **Loops stop off screen**, and requests stop while the page is hidden.
 - **A failed request keeps the last data** and tries again.
+- **Nothing animates and nothing is corrected while a card loads.** A value
+  without an answer is blank and keeps its space.
 
 `npm run check:performance` proves all of this. Every card of the picker is in
 it. For history, a forecast, an animation or cards inside, add a case to
@@ -255,6 +257,9 @@ cause of slow cards gets a new check.
 An option without an editor field does not exist. Nobody should need YAML.
 
 - Every option, nested cards included, in English and Dutch.
+  `npm run check:options` fails for an option of the card without a field. Never
+  add to its `KNOWN` list: add the field. It does not see the options of an item
+  in a list, so check those yourself.
 - Use pickers: entity, icon, colour, action, condition. No free text where a
   choice exists, no code field, no backend names.
 - The common case first and short, the rest in closed groups.

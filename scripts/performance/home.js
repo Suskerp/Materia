@@ -80,6 +80,8 @@ export function change(id, mark, state = states[id].state) {
 /** What the connection did, and `fail` to make it refuse each request. */
 export const connection = {
   fail: false,
+  /** Set by `slow()`: each answer waits for this promise. */
+  held: null,
   requests: [],
   subscriptions: new Map(),
   next: 1,
@@ -88,9 +90,9 @@ export const connection = {
     if (this.fail) throw { code: "not_found", message: "Refused by the check" };
     const id = this.next++;
     this.subscriptions.set(id, message);
-    queueMicrotask(() => {
+    Promise.resolve(this.held).then(() => {
       if (!this.subscriptions.has(id)) return;
-      if (message.type === "render_template") callback({ result: message.template.includes("color") ? "primary" : "Text" });
+      if (message.type === "render_template") callback({ result: message.template.includes("color") ? "rgb(10, 90, 160)" : message.template.includes("number") ? 2000 : "Text" });
       if (message.type === "weather/subscribe_forecast") callback({ type: message.forecast_type, forecast: forecast(message.forecast_type) });
     });
     return async () => void this.subscriptions.delete(id);
@@ -101,11 +103,21 @@ export const connection = {
   async sendMessagePromise(message) {
     this.requests.push(message);
     if (this.fail) throw { code: "timeout", message: "Refused by the check" };
+    await this.held;
     if (message.type === "history/history_during_period") return history(message);
     if (message.type === "lovelace/config") return { views: [] };
     if (message.type === "schedule/list") return [];
     if (message.type === "roommind/rooms/list") return { rooms: {} };
     return {};
+  },
+  /** Makes each answer wait. The result is a function that gives the answers. */
+  slow() {
+    let release;
+    this.held = new Promise((done) => (release = done));
+    return () => {
+      this.held = null;
+      release();
+    };
   },
   addEventListener() {},
   removeEventListener() {},

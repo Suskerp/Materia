@@ -128,6 +128,11 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
     });
   }
 
+  /** A line of text, BLANK while its template is pending. */
+  _line(configKey, propKey) {
+    return this._templatePending(configKey, propKey) && !this._firstLoad.late ? BLANK : this._field(configKey, propKey);
+  }
+
   _field(configKey, propKey) {
     const raw = this.config?.[configKey];
     const resolved = this._isTemplate(raw) ? this[propKey] : raw;
@@ -138,6 +143,7 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
   _rowText(row, key) {
     const raw = row[key];
     if (!this._isTemplate(raw)) return raw;
+    if (this._valuePending(`row_${key}_${row.index}`, raw)) return BLANK;
     const v = this._tplResults?.[`row_${key}_${row.index}`];
     return typeof v === "string" ? v.trim() : v;
   }
@@ -208,6 +214,8 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
    *  reading moves. Otherwise the largest value present, ignoring unknowns —
    *  and never zero, or every bar would be a divide-by-nothing. */
   _scale(rows) {
+    // Without the maximum, each bar would first get a wrong length.
+    if (this._templatePending("max", "_resolvedMax") && !this._firstLoad.late) return null;
     const configured = Number(this._field("max", "_resolvedMax"));
     if (Number.isFinite(configured) && configured > 0) return configured;
     const values = rows.filter((r) => !r.unknown).map((r) => Math.abs(r.value));
@@ -256,12 +264,12 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
 
     const rows = this._rows;
     const scale = this._scale(rows);
-    const eyebrow = this._field("eyebrow", "_resolvedEyebrow");
-    const meta = this._field("meta", "_resolvedMeta");
-    const status = this._field("status", "_resolvedStatus");
+    const eyebrow = this._line("eyebrow", "_resolvedEyebrow");
+    const meta = this._line("meta", "_resolvedMeta");
+    const status = this._line("status", "_resolvedStatus");
     const statusIcon = this._field("status_icon", "_resolvedStatusIcon");
     const statusColor = this._field("status_color", "_resolvedStatusColor");
-    const footnote = this._field("footnote", "_resolvedFootnote");
+    const footnote = this._line("footnote", "_resolvedFootnote");
 
     /* THE CARD SURFACE, and the old default was wrong on this theme.
        surface-container-low is a rung on M3's container ladder, which is an

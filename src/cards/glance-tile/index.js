@@ -1,7 +1,7 @@
 import { LitElement, html, svg, nothing } from "lit";
 import { t } from "../../utils/i18n.js";
 import { vacuumReading } from "../../utils/vacuum-status.js";
-import { ActionMixin } from "../../utils/action-handler.js";
+import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { roundedPolygonPath } from "../../utils/shapes.js";
 import { fetchNumericHistory, resample, segments, bucketDays, fillDays, delta, withLiveSample, lastDistinctChange } from "../../utils/history.js";
 import { layoutZones, findForecast, forecastBars, unitFactor, valueAxis } from "./model.js";
@@ -192,6 +192,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
   /** Subtitle: literal text or a live Jinja template (e.g. battery level,
    *  current room while cleaning) — same templating every other field uses. */
   get _label() {
+    if (this._templatePending("label", "_resolvedLabel") && !this._firstLoad.late) return BLANK;
     return this._isTemplate(this.config.label) ? this._resolvedLabel : this.config.label;
   }
 
@@ -565,7 +566,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const raw = this.config.caption;
     if (raw != null && raw !== "") {
       const resolved = this._isTemplate(raw) ? this._resolvedCaption : raw;
-      if (resolved == null) return "";
+      if (resolved == null) return this._firstLoad.late ? "" : BLANK;
       return this._interpolate(resolved, g);
     }
     if (!fallbackToScale) return "";
@@ -949,7 +950,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const axis = this.config.show_y_axis ? valueAxis(highest * day.factor) : null;
     const top = axis ? axis.max / day.factor : highest;
     const expected = state == null ? this._fmtState() : day.fmt(state);
-    const reading = sum == null ? expected : `${day.fmt(sum)} / ${expected}`;
+    const reading = this._dataPending ? BLANK : sum == null ? expected : `${day.fmt(sum)} / ${expected}`;
     const locale = this.hass?.locale?.language || "en";
     const clock = (ms) => new Date(ms).toLocaleTimeString(locale, clockOptions(this.hass, { hour: "2-digit", minute: "2-digit" }));
     const height = (v) => (top > 0 ? Math.max(0, (v / top) * 100) : 0);
@@ -973,9 +974,9 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
       <div class="rect-tile left row-tile">
         ${picked
           ? this._rowHead("m3of:bar-chart", hourText(picked), [hourUnit(picked).unit, clock(picked.t)].filter(Boolean).join(" · "))
-          : this._rowHead("m3of:bar-chart", reading, state == null ? "" : day.unit)}
+          : this._rowHead("m3of:bar-chart", reading, this._dataPending ? BLANK : state == null ? "" : day.unit)}
         ${bars.length
-          ? html`<div class="plot">
+          ? html`<div class="plot ${this._dataPending ? "first-load" : ""}">
               <div class="hours ${picked ? "picking" : ""}" style="--g-accent:${this._accent || "var(--md-sys-color-primary, #6750a4)"}"
                 role="group" aria-label=${`${this._name}, ${reading} ${day.unit}`}>
                 ${bars.map((b) => {
@@ -1220,6 +1221,13 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     return SPARK_VARIANTS.has(this._variant) || this.config?.show_delta === true;
   }
 
+  /** True until the first history arrives. Until then, the card hides the
+   *  chart and keeps its space, because a chart of the live value alone shows
+   *  wrong bars first. */
+  get _dataPending() {
+    return this._needsHistory && this._hist === undefined && !this._firstLoad.late;
+  }
+
   /** Whose past is read: the tile's own entity, except for a forecast, where
    *  it is the entity that measures what the forecast predicts. */
   get _histEntity() {
@@ -1394,7 +1402,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const display = this._fmtNum(v);
     const caption = this.config.caption
       ? this._interpolate(
-          this._isTemplate(this.config.caption) ? this._resolvedCaption ?? "" : this.config.caption,
+          this._isTemplate(this.config.caption) ? this._resolvedCaption ?? (this._firstLoad.late ? "" : BLANK) : this.config.caption,
           g,
           { hours: String(this._histHours), days: String(Math.round(this._histHours / 24)) }
         )
@@ -1403,7 +1411,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     // No history is a first-class layout, not a hole: the tile is simply a
     // value tile, sized by its content, with nothing reserved for a chart
     // that is not coming.
-    const chart = paths.length
+    const chart = paths.length || this._dataPending
       ? html`<svg
           class=${opts.area ? "spark spark-area" : "spark spark-line"}
           viewBox="0 0 ${W} ${H}"
@@ -1419,7 +1427,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
 
     return html`
       <div
-        class="rect-tile left gauge spark-tile ${opts.area ? "spark-bleed" : ""} ${this.config.show_value === false ? "bare" : ""} ${paths.length
+        class="rect-tile left gauge spark-tile ${opts.area ? "spark-bleed" : ""} ${this.config.show_value === false ? "bare" : ""} ${paths.length || this._dataPending
           ? "has-spark"
           : ""}"
       >
@@ -1528,10 +1536,10 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
         <div class="detail-top">
           <div class="detail-primary">
             ${this._header("m3o:analytics")}
-            ${this._gaugeValueLine({ display: headline == null ? "-" : head.fmt(headline), unit: picked ? [head.unit, dayLabel(picked.t)].filter(Boolean).join(" · ") : head.unit })}
+            ${this._gaugeValueLine({ display: cumulative && this._dataPending ? BLANK : headline == null ? "-" : head.fmt(headline), unit: cumulative && this._dataPending ? BLANK : picked ? [head.unit, dayLabel(picked.t)].filter(Boolean).join(" · ") : head.unit })}
           </div>
           ${buckets.length
-            ? html`<div class="detail-bars" style="--g-accent:${accent}">
+            ? html`<div class="detail-bars ${this._dataPending ? "first-load" : ""}" style="--g-accent:${accent}">
                 ${fillDays(buckets, { days }).map((b) => {
                   if (b.v == null) return html`<s></s>`;
                   const val = Math.max(0, b.v);
@@ -1652,7 +1660,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const H = opts.events ? 32 : 34;
 
     const row = buckets.length
-      ? html`<div class=${opts.events ? "ticks" : "weekbars"} style="--g-accent:${accent}">
+      ? html`<div class="${opts.events ? "ticks" : "weekbars"} ${this._dataPending ? "first-load" : ""}" style="--g-accent:${accent}">
           ${buckets.map((b, i) => {
             const val = Math.max(0, b.v);
             const zero = val <= 0;
@@ -1693,7 +1701,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     }
     const caption = this.config.caption
       ? this._interpolate(
-          this._isTemplate(this.config.caption) ? this._resolvedCaption ?? "" : this.config.caption,
+          this._isTemplate(this.config.caption) ? this._resolvedCaption ?? (this._firstLoad.late ? "" : BLANK) : this.config.caption,
           g,
           capVars
         )

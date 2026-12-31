@@ -50,6 +50,11 @@ export const cases = {
     items: zones.map((entity) => ({ name: "Door", icon: "mdi:door", level: "warning", entity, conditions: [{ condition: "state", entity: "switch.pump", state: "on" }] })),
   }),
   bars: c("bars", { rows: [{ entity: "sensor.power" }, { entity: "sensor.energy" }] }),
+  "bars templates": c("bars", {
+    eyebrow: "{{ 1 }}", max: "{{ 'number' }}", ramp: [{ below: 50, color: "red" }, { color: "green" }],
+    rows: [{ entity: "sensor.power", label: "{{ 2 }}" }, { entity: "sensor.battery" }],
+  }),
+  hero: c("hero", { entity: "switch.pump", title: "{{ 1 }}", value: "{{ 'number' }}", active_color: "{{ 'color' }}", active_color_on: "{{ 'color' }}" }),
   "bar-select": c("bar-select", { entity: "select.mode", options: ["Quiet", "Balanced", "Max"] }),
   "button-group": c("button-group", { entity: "select.mode", options: choices("Quiet", "Balanced", "Max") }),
   chips: c("chips", { entity: "input_select.scene", chips: choices("Day", "Evening", "Night") }),

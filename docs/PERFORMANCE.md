@@ -58,6 +58,8 @@ result. They count:
 | `failed-request` | A chart that is lost when a request fails |
 | `recovers` | A forecast that does not start again after failed requests |
 | `clean-up` | A timer, subscription or listener that remains after removal |
+| `first-load` | An animation, or a text that the card replaces, while its first data arrives |
+| `same-height` | A card that changes its height when its first data arrives |
 | `errors` | An error in one of the checks above |
 
 The checks include each card of the card picker with its picker example. Add a case
@@ -103,6 +105,22 @@ on a build with the cause too, to prove that it fails there.
 - Do not set `textContent` on an element with a text from a Lit template. That
   removes the markers of Lit, and the next update gives an error. Bind
   `.textContent` in the template.
+
+## The first load
+
+While a card loads, do not animate it and do not draw a value that changes
+later. A page that opens has much work at the same time. So an animation stops
+halfway, and a corrected value is visible as a jump.
+
+- `ActionMixin` switches off all transitions until the templates of the card
+  have an answer, for at most two seconds.
+- When the card also waits for history or a forecast, return `true` from
+  `_dataPending` until the first answer arrives. Example:
+  `src/cards/glance-tile/index.js`.
+- Do not draw a replacement while a value is pending, such as the name of the
+  entity for a label. Draw `BLANK`, or hide the chart and keep its space.
+- Use `_templatePending` and `_valuePending` to know if a template has no answer
+  yet. `_firstLoad.late` is true after two seconds. Then draw what is known.
 
 ## Animations
 

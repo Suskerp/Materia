@@ -109,6 +109,12 @@ class MateriaWeatherMetric extends ActionMixin(LitElement) {
     if (this.config?.metric === "precipitation" && !this.config.sensor) this._subscribeForecast();
   }
 
+  /** True until the first forecast arrives, for the metric that uses one. */
+  get _dataPending() {
+    return this.config?.metric === "precipitation" && !this.config.sensor
+      && this._forecast == null && !this._forecastError && !this._firstLoad.late;
+  }
+
   _subscribeForecast() {
     const entity = this.config?.entity;
     // After the last retry, a new state of the weather entity starts again.
@@ -220,7 +226,7 @@ class MateriaWeatherMetric extends ActionMixin(LitElement) {
     const body = renderer();
     if (body === nothing) {
       const loadingForecast = m === "precipitation" && !this.config.sensor && this._forecast === null && !this._forecastError;
-      return html`<div class="data-state" role="status" aria-live="polite"><ha-icon icon=${loadingForecast ? "mdi:weather-partly-cloudy" : "mdi:database-alert-outline"}></ha-icon><span>${t(loadingForecast ? "data_loading" : "data_not_available", this.hass)}</span></div>`;
+      return html`<div class="data-state ${this._dataPending ? "first-load" : ""}" role="status" aria-live="polite"><ha-icon icon=${loadingForecast ? "mdi:weather-partly-cloudy" : "mdi:database-alert-outline"}></ha-icon><span>${t(loadingForecast ? "data_loading" : "data_not_available", this.hass)}</span></div>`;
     }
     const bg = this._isTemplate(this.config.color) ? this._resolvedColor : this.config.color;
     const fg = this._isTemplate(this.config.color_on) ? this._resolvedColorOn : this.config.color_on;

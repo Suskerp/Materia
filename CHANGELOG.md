@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.8 — 2026-12-31
+## 0.104.0-beta.9 — 2026-12-31
 
 ### Breaking changes
 
@@ -24,6 +24,14 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Fixed in beta 9
+
+- Cards no longer animate while they load. Before, bars and colors moved to their values after the page opened, and stopped halfway on a busy page.
+- `materia-bars`: the bars appear when the maximum of the scale is known. A label with a template no longer shows the name of the entity first.
+- `materia-glance-tile`: a chart appears when its history is known, and keeps its space until then.
+- `materia-forecast-hourly`, `materia-forecast-daily` and `materia-weather-metric`: "Loading…" appears only when the forecast takes longer than two seconds.
+- `materia-forecast-hourly`, `materia-forecast-daily` and `materia-weather-hero`: the card has its full height while the forecast loads, so the cards below it do not move.
 
 ### Fixed in beta 8
 

@@ -15,6 +15,8 @@ const CHECKS = {
   "failed-request": "a failed request keeps the content",
   recovers: "a forecast that failed starts again with a new state",
   "clean-up": "no timer, subscription or listener remains after removal",
+  "first-load": "no animation and no temporary text while the first data arrives",
+  "same-height": "the same height before and after the first data arrives",
   errors: "no error during the checks",
 };
 const problems = [];
@@ -206,6 +208,23 @@ function contentOf(card) {
   }
   return { size: text.length, drawn };
 }
+/** Each text that the user can see. */
+function visibleTexts(card) {
+  const texts = new Set();
+  for (const element of elementsIn(card)) {
+    if (element.localName === "style" || getComputedStyle(element).visibility === "hidden") continue;
+    for (const node of element.childNodes) if (node.nodeType === Node.TEXT_NODE && node.data.trim()) texts.add(node.data.trim());
+  }
+  return texts;
+}
+/** Transitions that run now, as "element property". */
+function transitionsIn(card) {
+  const found = new Set();
+  for (const element of [card, ...elementsIn(card)]) {
+    for (const animation of element.getAnimations()) if (animation instanceof CSSTransition) found.add(`${element.className?.baseVal ?? (element.className || element.localName)} ${animation.transitionProperty}`);
+  }
+  return found;
+}
 function entitiesOf(config, found = new Set()) {
   for (const [key, value] of Object.entries(config ?? {})) {
     if (/action|conditions|cards|items|sections/.test(key)) continue;
@@ -256,6 +275,34 @@ async function check(name, config) {
   await push(card); // the first new hass can start template subscriptions
   await settle();
   const usesForecast = [...connection.subscriptions.values()].some((message) => message.type === "weather/subscribe_forecast");
+
+  // first-load
+  const giveAnswers = connection.slow();
+  const slowCard = createCardElement(config);
+  slowCard.hass = newHass();
+  root.append(slowCard);
+  await settle();
+  await push(slowCard);
+  await settle();
+  const early = visibleTexts(slowCard);
+  const heightBefore = slowCard.offsetHeight;
+  const moving = new Set();
+  giveAnswers();
+  for (let i = 0; i < 6; i++) {
+    await frame();
+    for (const what of transitionsIn(slowCard)) moving.add(what);
+  }
+  await settle();
+  const final = visibleTexts(slowCard);
+  const replaced = [...early].filter((text) => ![...final].some((last) => last === text || last.startsWith(`${text} · `)));
+  report("first-load", (moving.size || replaced.length) && [
+    moving.size && `animates ${[...moving].join(", ")}`,
+    replaced.length && `replaces the text ${replaced.map((text) => JSON.stringify(text)).join(", ")}`,
+  ].filter(Boolean).join("; "));
+  const heightAfter = slowCard.offsetHeight;
+  report("same-height", Math.abs(heightAfter - heightBefore) > 1 && `${heightBefore} px became ${heightAfter} px`);
+  slowCard.remove();
+  await settle(20);
 
   // own-entities
   await push(card);

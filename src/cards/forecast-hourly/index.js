@@ -4,6 +4,7 @@ import { ActionMixin } from "../../utils/action-handler.js";
 import { hourlyItems } from "./row.js";
 import { moonPhaseFrac } from "../weather-tile/icons.js";
 import { styles } from "./styles.js";
+import { placeholderForecast } from "../../utils/first-load.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { DragScroll } from "../../utils/drag-scroll.js";
 
@@ -57,6 +58,11 @@ class MateriaForecastHourly extends ActionMixin(LitElement) {
 
   _resubOnConnect() {
     this._subscribeForecast();
+  }
+
+  /** True until the first forecast arrives. */
+  get _dataPending() {
+    return this._forecast == null && !this._forecastError && !this._firstLoad.late;
   }
 
   _subscribeForecast() {
@@ -125,7 +131,8 @@ class MateriaForecastHourly extends ActionMixin(LitElement) {
     const stateObj = this.hass.states[this.config.entity];
     const unavailable = this._isUnavailable(stateObj);
     if (!stateObj || unavailable) return html`<div class="data-state" role="status"><ha-icon icon="mdi:weather-cloudy-alert"></ha-icon><span>${t("data_unavailable", this.hass)}</span></div>`;
-    const hours = (this._forecast || []).slice(0, this.config.hours ?? 24);
+    const pending = this._dataPending;
+    const hours = (pending ? placeholderForecast(24) : this._forecast || []).slice(0, this.config.hours ?? 24);
     if (!hours.length) {
       const loading = this._forecast === null && !this._forecastError;
       return html`<div class="data-state" role="status" aria-live="polite"><ha-icon icon=${loading ? "mdi:clock-outline" : "mdi:weather-cloudy-alert"}></ha-icon><span>${t(loading ? "data_loading" : "forecast_not_supported", this.hass)}</span></div>`;
@@ -142,7 +149,7 @@ class MateriaForecastHourly extends ActionMixin(LitElement) {
             </div>`
           : ""}
         <div
-          class="hours"
+          class="hours ${pending ? "first-load" : ""}"
           @pointerdown=${this._drag.down}
           @pointermove=${this._drag.move}
           @pointerup=${this._drag.up}

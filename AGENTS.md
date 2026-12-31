@@ -19,7 +19,7 @@ docs, examples, code comments, tests and commit messages. Use generic names.
 ## Before you commit
 
 - Run `npm run check`. It runs a syntax check of every source file, the version
-  agreement check, `node --test`, the build, the bundle-size budget and the
+  agreement check, the check that every option has an editor field, `node --test`, the build, the bundle-size budget and the
   performance checks (these need Chrome, Edge or Chromium). For docs-only
   changes, nothing needs to run.
 - Stage explicit paths, and `dist` as a directory (the editors chunk changes

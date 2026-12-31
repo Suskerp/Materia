@@ -8,6 +8,7 @@
  */
 import { t } from "./i18n.js";
 import { HassGateMixin } from "./hass-gate.js";
+import { FirstLoadController, firstLoadStyles } from "./first-load.js";
 import { openPanel } from "../primitives/panel-protocol.js";
 
 /** Timestamp of the last haptic fired anywhere in the library.
@@ -44,6 +45,17 @@ const isColorProp = (propKey) => /Color|Accent/.test(propKey);
 
 export const ActionMixin = (superClass) =>
   class extends HassGateMixin(superClass) {
+    static finalizeStyles(styles) {
+      return [...super.finalizeStyles(styles), firstLoadStyles];
+    }
+
+    _firstLoad = new FirstLoadController(this, () => this._dataPending || Object.values(this._tplSubs ?? {}).some((sub) => sub && !sub.answered));
+
+    /** True while the card waits for data other than its templates. */
+    get _dataPending() {
+      return false;
+    }
+
     /**
      * Fire a haptic event. The HA Android Companion app listens for this
      * and triggers a native haptic on the device.
@@ -290,6 +302,7 @@ export const ActionMixin = (superClass) =>
       rec.unsub = conn.subscribeMessage(
         (msg) => {
           if (this._tplSubs?.[key] !== rec) return; // superseded
+          this._answered(rec);
           const result = msg?.result;
           const value = typeof result === "string" ? result.trim() : result;
           if (this._tplResults[key] !== value) {
@@ -299,7 +312,15 @@ export const ActionMixin = (superClass) =>
         },
         { type: "render_template", template, report_errors: false }
       );
-      rec.unsub.catch(() => {});
+      rec.unsub.catch(() => {
+        this._answered(rec);
+        this.requestUpdate();
+      });
+    }
+
+    _answered(rec) {
+      rec.answered = true;
+      this._firstLoad.check();
     }
 
     _resolveField(configKey, propKey) {
@@ -334,6 +355,7 @@ export const ActionMixin = (superClass) =>
         .subscribeMessage(
           (msg) => {
             if (this._tplSubs?.[propKey] !== rec) return; // superseded
+            this._answered(rec);
             const result = msg?.result;
             const value = typeof result === "string" ? result.trim() : result;
             if (isColorProp(propKey)) lastColors.set(val, value);
@@ -342,6 +364,7 @@ export const ActionMixin = (superClass) =>
           { type: "render_template", template: val, report_errors: false }
         )
         .catch(() => {
+          this._answered(rec);
           // Subscription failed (e.g. a bad template) — show the raw string.
           if (this._tplSubs?.[propKey] === rec && this[propKey] === undefined) {
             this[propKey] = val;
@@ -354,6 +377,11 @@ export const ActionMixin = (superClass) =>
      *  meanwhile: leaving it out makes the card grow while a page or sheet opens. */
     _templatePending(configKey, propKey) {
       return this._isTemplate(this.config?.[configKey]) && this[propKey] === undefined;
+    }
+
+    /** The same for a template of `_resolveTemplateValue`. */
+    _valuePending(key, template) {
+      return this._isTemplate(template) && this._tplResults?.[key] === undefined && !this._tplSubs?.[key]?.answered && !this._firstLoad.late;
     }
 
     /** Tear down all live template subscriptions (called on disconnect). */
