@@ -82,6 +82,7 @@ export const cases = {
 /** More configs for the check `options-work`: here an option shows that has no effect in the cases above. */
 export const OPTION_CASES = {
   "bars in kW": c("bars", { rows: [{ entity: "sensor.heat_pump" }] }),
+  "glance-tile with a total": glance("weekbars", "sensor.energy", { caption: "{summary_delta} kWh" }),
   "glance-tile in Wh": glance("energy", "sensor.heat_meter"),
   "chips with more choices": c("chips", { entity: "input_text.days", multi_select: true, chips: choices("Mon", "Tue", "Wed") }),
   "button on": c("button", { icon: "mdi:fan", label: "Fan", entity: "switch.pump" }),
