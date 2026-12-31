@@ -11,6 +11,7 @@ class MateriaCheckboxEditor extends SmartEditorBase {
           { name: "name", template: true, selector: { text: {} } },
           { name: "checked_entity", selector: { entity: {} } },
           { name: "checked_value", selector: { text: {} } },
+          { name: "checked_values", label: "e_checked_all_values", selector: { text: { multiple: true } } },
         ],
       },
       {

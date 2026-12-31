@@ -1,4 +1,12 @@
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
+import { itemListField } from "../../utils/media-editors.js";
+
+const CHIP_SCHEMA = [
+  { name: "label", label: "e_label", selector: { text: {} } },
+  { name: "value", label: "e_value", selector: { text: {} } },
+  { name: "icon", label: "e_icon", selector: { icon: {} } },
+  { name: "tap_action", selector: { ui_action: { default_action: "none" } } },
+];
 
 class MateriaChipsEditor extends SmartEditorBase {
   /* Switches must be seeded with the card's own defaults. An option that
@@ -19,6 +27,24 @@ class MateriaChipsEditor extends SmartEditorBase {
           { name: "entity", label: "e_entity_holdin_select2", selector: { entity: {} } },
           { name: "attribute", label: "e_attrib_instea_state", selector: { text: {} } },
           { name: "multi_select", label: "e_multi_select_state", selector: { boolean: {} } },
+        ],
+      },
+      {
+        title: "e_chips",
+        icon: "mdi:format-list-bulleted",
+        fields: [
+          {
+            name: "chips",
+            render: (value) =>
+              itemListField(this, "chips", value, {
+                schema: CHIP_SCHEMA,
+                itemLabel: (c) => String(c?.label ?? c?.value ?? c ?? ""),
+                toForm: (c) => (typeof c === "string" ? { label: c, value: c } : c),
+                fromForm: (old, form) => ({ ...(typeof old === "string" ? {} : old), ...form }),
+                min: 1,
+                addLabel: "e_chips",
+              }),
+          },
         ],
       },
       {

@@ -36,6 +36,11 @@ class MateriaClimateEditor extends SmartEditorBase {
           { name: "step", default: 0.5, selector: { number: { min: 0.5, max: 5, step: 0.5, mode: "box" } } },
         ],
       },
+      {
+        title: "e_actions",
+        icon: "mdi:gesture-tap",
+        fields: [{ name: "tap_action", selector: { ui_action: { default_action: "more-info" } } }],
+      },
     ];
   }
 }

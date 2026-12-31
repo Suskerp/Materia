@@ -14,6 +14,7 @@ class MateriaBarSelectEditor extends SmartEditorBase {
           { name: "entity", required: true, selector: { entity: {} } },
           { name: "label", label: "e_label", selector: { text: {} } },
           { name: "attribute", label: "e_attrib_fan_speed", selector: { text: {} } },
+          { name: "options", label: "e_options_from_entity", selector: { text: { multiple: true } } },
           { name: "off_option", label: "e_option_shown_as", selector: { text: {} } },
           { name: "off_icon", label: "e_icon_for_button", selector: { icon: {} } },
         ],

@@ -231,7 +231,6 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
           template: true,
           selector: { text: {} },
         },
-        { name: "show_value", label: "e_show_value", selector: { boolean: {} } },
         {
           name: "show_delta",
           label: "e_show_change_pill",
@@ -416,14 +415,18 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
             selector: { number: { min: 1, max: 2160, mode: "box" } },
           },
           { name: "points", label: "e_points_plotte_defaul", selector: { number: { min: 2, max: 400, mode: "box" } } },
-          { name: "show_delta", label: "e_show_change_pill", selector: { boolean: {} } },
-          {
-            name: "delta_label",
-            label: "e_change_pill_text",
-            helper: "e_placeh_delta_delta",
-            template: true,
-            selector: { text: {} },
-          },
+          ...(v === "spark"
+            ? [
+                { name: "show_delta", label: "e_show_change_pill", selector: { boolean: {} } },
+                {
+                  name: "delta_label",
+                  label: "e_change_pill_text",
+                  helper: "e_placeh_delta_delta",
+                  template: true,
+                  selector: { text: {} },
+                },
+              ]
+            : []),
         );
       }
       extras.fields.push(

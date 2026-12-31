@@ -25,6 +25,7 @@ class MateriaSwitchEditor extends SmartEditorBase {
           { name: "color_on", label: "e_text_icon_color", color: true, template: true, selector: { text: {} } },
           { name: "switch_color", label: "e_switch_track_color", color: true, template: true, selector: { text: {} } },
           { name: "switch_color_on", label: "e_switch_thumb_color", color: true, template: true, selector: { text: {} } },
+          { name: "flat", label: "e_no_background", selector: { boolean: {} } },
         ],
       },
       {

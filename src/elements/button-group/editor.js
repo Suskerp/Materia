@@ -173,10 +173,10 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
           { value: "l", label: "L (96dp)" },
           { value: "xl", label: "XL (136dp)" },
         ] } } },
-        { name: "variant", label: "e_style", selector: { select: { mode: "dropdown", options: [
+        ...(standard ? [] : [{ name: "variant", label: "e_style", selector: { select: { mode: "dropdown", options: [
           { value: "filled", label: "e_filled" },
           { value: "tonal", label: "e_tonal" },
-        ] } } },
+        ] } } }]),
         ...(standard ? [
         ] : []),
         ...(standard ? [] : [{ name: "multi_select", label: "e_multi_select", selector: { boolean: {} } }]),

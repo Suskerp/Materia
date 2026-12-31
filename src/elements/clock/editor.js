@@ -34,10 +34,10 @@ class MateriaClockEditor extends SmartEditorBase {
         title: "e_appearance",
         icon: "mdi:palette-outline",
         fields: [
-          { name: "face_color", label: "e_face", color: true, template: true, selector: { text: {} } },
-          { name: "number_color", label: "e_numbers", color: true, template: true, selector: { text: {} } },
-          { name: "hand_color", label: "e_hands", color: true, template: true, selector: { text: {} } },
-          { name: "second_color", label: "e_second_hand", color: true, template: true, selector: { text: {} } },
+          { name: "face_color", label: "e_face", color: true, selector: { text: {} } },
+          { name: "number_color", label: "e_numbers", color: true, selector: { text: {} } },
+          { name: "hand_color", label: "e_hands", color: true, selector: { text: {} } },
+          { name: "second_color", label: "e_second_hand", color: true, selector: { text: {} } },
         ],
       },
     ];

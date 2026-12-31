@@ -51,7 +51,7 @@ class MateriaWeatherGlanceEditor extends SmartEditorBase {
         title: "e_actions",
         icon: "mdi:gesture-tap",
         fields: [
-          { name: "tap_action", selector: { ui_action: { default_action: "navigate" } } },
+          { name: "tap_action", selector: { ui_action: { default_action: "more-info" } } },
         ],
       },
     ];

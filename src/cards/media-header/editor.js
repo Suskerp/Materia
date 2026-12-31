@@ -3,7 +3,7 @@ import { stationsField, menuItemsField } from "../../utils/media-editors.js";
 
 class MateriaMediaHeaderEditor extends SmartEditorBase {
   _formData() {
-    return { show_source: true, show_volume: true, show_power: true, ...this._config };
+    return { variant: "default", show_source: true, show_volume: true, show_power: true, ...this._config };
   }
 
   get _sections() {

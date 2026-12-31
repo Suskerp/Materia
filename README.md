@@ -1370,12 +1370,9 @@ icon: mdi:air-filter
 ranges:
   - max: 50
     label: Good
-    color: var(--md-sys-cust-color-water-eco)
   - max: 100
     label: Moderate
-    color: var(--md-sys-cust-color-warning-container)
   - label: Poor
-    color: var(--md-sys-color-error-container)
 ```
 
 | Option | Type | Default | Description |
@@ -1387,7 +1384,7 @@ ranges:
 | `color` | string | | Background color when active. *Templatable* |
 | `color_on` | string | | Text and icon color when active. *Templatable* |
 | `background` | boolean | `true` | Show the background of the pill |
-| `ranges` | array | | A list of `{ max, label, color }`. The card uses the first one with `max ≥ value`, or the first one without `max` |
+| `ranges` | array | | A list of `{ max, label }`. The card uses the first one with `max ≥ value`, or the first one without `max` |
 | `tap_action` | object | `{ action: "more-info" }` | Tap action |
 
 ---

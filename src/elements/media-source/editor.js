@@ -1,6 +1,10 @@
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 
 class MateriaMediaSourceEditor extends SmartEditorBase {
+  _formData() {
+    return { mode: "cycle", ...this._config };
+  }
+
   get _sections() {
     return [
       {

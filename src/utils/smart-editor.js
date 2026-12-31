@@ -391,7 +391,6 @@ export const DISABLED_FIELD = {
   label: "e_disabl_when",
   helper: "e_card_stays_visibl",
   conditions: true,
-  template: true,
 };
 
 /* ------------------------------------------------------------------ */
@@ -493,22 +492,24 @@ export class SmartEditorBase extends LitElement {
     return [];
   }
 
-  /**
-   * Structural signature for the sections. While it's unchanged, the memoized
-   * sections (and their selector objects) keep a stable identity across
-   * re-renders, so ha-selector doesn't re-create its controls — which would
-   * otherwise close open dropdowns on every hass tick / field edit.
-   * Editors with config-dependent fields override this.
-   */
+  /** An editor with a costly `_sections` can return its own signature here:
+   *  the sections are then built only when it changes. */
   _sectionsSignature() {
-    return "";
+    return null;
   }
 
+  /** The sections, as the same objects while their content is the same.
+   *  A new selector object makes ha-selector build its control again, which
+   *  closes an open list. */
   get _sectionsMemo() {
-    const sig = `${this._sectionsSignature()}|${resolveLanguage(this.hass)}`;
+    const own = this._sectionsSignature();
+    const lang = resolveLanguage(this.hass);
+    if (own !== null && this.__secVal && this.__secSig === `${own}|${lang}`) return this.__secVal;
+    const sections = own === null ? this._sections : null;
+    const sig = `${own ?? JSON.stringify(sections)}|${lang}`;
     if (this.__secSig !== sig || !this.__secVal) {
       this.__secSig = sig;
-      this.__secVal = localize(this._sections, this.hass);
+      this.__secVal = localize(sections ?? this._sections, this.hass);
     }
     return this.__secVal;
   }

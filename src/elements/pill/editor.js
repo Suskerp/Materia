@@ -1,4 +1,10 @@
 import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { itemListField } from "../../utils/media-editors.js";
+
+const RANGE_SCHEMA = [
+  { name: "label", label: "e_text", selector: { text: {} } },
+  { name: "max", label: "e_range_up_to", selector: { number: { mode: "box", step: "any" } } },
+];
 
 class MateriaPillEditor extends SmartEditorBase {
   // The card shows the background unless explicitly disabled, so reflect that
@@ -22,6 +28,21 @@ class MateriaPillEditor extends SmartEditorBase {
             context: { icon_entity: "entity" },
           },
           { name: "state_display", template: true, selector: { text: {} } },
+        ],
+      },
+      {
+        title: "e_ranges",
+        icon: "mdi:format-list-numbered",
+        fields: [
+          {
+            name: "ranges",
+            render: (value) =>
+              itemListField(this, "ranges", value, {
+                schema: RANGE_SCHEMA,
+                itemLabel: (r) => [r.label, r.max != null ? `≤ ${r.max}` : ""].filter(Boolean).join(" "),
+                addLabel: "e_ranges",
+              }),
+          },
         ],
       },
       {

@@ -211,6 +211,25 @@ class MateriaItemListEditor extends LitElement {
 
 customElements.define("materia-item-list-editor", MateriaItemListEditor);
 
+/** An item list as an editor field: use it in the `render` of the field. */
+export const itemListField = (editor, name, items, { schema, itemLabel, toForm, fromForm, newItem, min, addLabel }) => html`
+  <materia-item-list-editor
+    .hass=${editor.hass}
+    .items=${Array.isArray(items) ? items : []}
+    .schema=${schema}
+    .itemLabel=${itemLabel}
+    .toForm=${toForm}
+    .fromForm=${fromForm}
+    .newItem=${newItem}
+    .min=${min}
+    addLabel=${addLabel}
+    @value-changed=${(e) => {
+      e.stopPropagation();
+      editor._setField(name, e.detail.value.length ? e.detail.value : undefined);
+    }}
+  ></materia-item-list-editor>
+`;
+
 /* ------------------------------------------------------------------ */
 /*  Stations                                                            */
 /* ------------------------------------------------------------------ */

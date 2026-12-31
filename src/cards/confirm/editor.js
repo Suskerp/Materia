@@ -170,7 +170,7 @@ class MateriaConfirmEditor extends SmartEditorBase {
                 { name: "handle_color_on", label: "e_handle_glyph", color: true, selector: { text: {} } },
               ]),
           { name: "active_icon", label: "e_icon_while_active", selector: { icon: {} } },
-          { name: "gesture_icon", label: "e_icon_on_gestur", selector: { icon: {} } },
+          ...(hold ? [] : [{ name: "gesture_icon", label: "e_icon_on_gestur", selector: { icon: {} } }]),
         ],
       },
       {

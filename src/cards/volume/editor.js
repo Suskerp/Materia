@@ -2,6 +2,10 @@ import { SmartEditorBase } from "../../utils/smart-editor.js";
 
 /* "materia-volume-editor" is the volume block editor in utils/media-editors.js. */
 class MateriaVolumeCardEditor extends SmartEditorBase {
+  _formData() {
+    return { style: "knob", show_name: true, ...this._config };
+  }
+
   _sectionsSignature() {
     return `${this._config?.style}|${!!this._config?.column}`;
   }

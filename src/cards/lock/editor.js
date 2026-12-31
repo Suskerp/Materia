@@ -42,7 +42,7 @@ class MateriaLockEditor extends SmartEditorBase {
      is actually on, and merely opening the editor and saving would turn it off
      for real. Config still wins, so an explicit false survives. */
   _formData() {
-    return { gesture: "slide", shape: true, shape_style: "cookie9", initial_locked: true, unlock_service: "unlock", ...this._config };
+    return { gesture: "slide", shape: true, shape_style: "cookie9", initial_locked: true, unlock_service: "unlock", hold_ms: 800, threshold: 0.55, pending_timeout_ms: 10000, ...this._config };
   }
 
   /* Fields appear and disappear with the gesture and with whether an entity is
@@ -125,7 +125,11 @@ class MateriaLockEditor extends SmartEditorBase {
                 helper: "e_keep_above_500ms",
                 selector: { number: { min: 300, max: 5000, step: 50, mode: "box" } },
               }]
-            : []),
+            : [{
+                name: "threshold",
+                label: "e_fracti_track_cross",
+                selector: { number: { min: 0.2, max: 1, step: 0.05, mode: "box" } },
+              }]),
           ...(hasEntity
             ? [
                 {
@@ -201,7 +205,7 @@ class MateriaLockEditor extends SmartEditorBase {
         icon: "mdi:gesture-tap",
         // Only the SHAPE takes a tap. The gesture track deliberately has none —
         // a lock that can be thrown by a stray tap defeats the whole control.
-        fields: [{ name: "tap_action", label: "e_tappin_shape", selector: { ui_action: { default_action: "more-info" } } }],
+        fields: [{ name: "tap_action", label: "e_tappin_shape", selector: { ui_action: { default_action: hasEntity ? "more-info" : "none" } } }],
       },
     ];
   }

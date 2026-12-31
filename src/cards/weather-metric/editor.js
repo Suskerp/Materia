@@ -114,7 +114,7 @@ class MateriaWeatherMetricEditor extends SmartEditorBase {
       icon: "mdi:palette-outline",
       fields: [
         ...(m === "wind"
-          ? [{ name: "shape_color", label: "e_shape_color", color: true, template: true, selector: { text: {} } }]
+          ? [{ name: "shape_color", label: "e_shape_color", color: true, selector: { text: {} } }]
           : []),
         { name: "color", label: "e_tile_color", color: true, template: true, selector: { text: {} } },
         { name: "color_on", label: "e_text_color", color: true, template: true, selector: { text: {} } },

@@ -2,7 +2,7 @@ import { SmartEditorBase } from "../../utils/smart-editor.js";
 
 class MateriaDoorbellEditor extends SmartEditorBase {
   _formData() {
-    return { ...this._config };
+    return { open_gesture: "slide", ...this._config };
   }
 
   get _sections() {

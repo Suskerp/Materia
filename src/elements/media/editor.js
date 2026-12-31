@@ -2,7 +2,8 @@ import { SmartEditorBase } from "../../utils/smart-editor.js";
 
 class MateriaMediaEditor extends SmartEditorBase {
   _formData() {
-    return { show_art: true, show_titles: true, scroll_title: true, show_app: true, live_logo: true, ...this._config };
+    const player = this._config?.variant === "player";
+    return { variant: "default", ...(player && { art_size: "auto" }), show_art: true, show_titles: true, scroll_title: true, show_app: true, live_logo: true, ...this._config };
   }
 
   get _sections() {
@@ -51,7 +52,7 @@ class MateriaMediaEditor extends SmartEditorBase {
         title: "e_actions",
         icon: "mdi:gesture-tap",
         fields: [
-          { name: "tap_action", selector: { ui_action: { default_action: "more-info" } } },
+          { name: "tap_action", selector: { ui_action: { default_action: this._config?.variant === "player" ? "none" : "more-info" } } },
         ],
       },
     ];
