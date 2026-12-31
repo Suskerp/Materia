@@ -1,5 +1,5 @@
 import { html, css } from "lit";
-import { computeLabel, sortableList } from "../../utils/editor-helpers.js";
+import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import { localize, t } from "../../utils/i18n.js";
 
@@ -184,6 +184,7 @@ class MateriaCarouselEditor extends SmartEditorBase {
                         .data=${item}
                         .schema=${localize(this._itemSchema, this.hass)}
                         .computeLabel=${computeLabel}
+                        .computeHelper=${computeHelper}
                         @value-changed=${(e) => this._updateItem(i, e.detail.value)}
                       ></materia-form>
                     </div>

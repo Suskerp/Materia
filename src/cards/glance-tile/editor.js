@@ -1,5 +1,5 @@
 import { html, css } from "lit";
-import { computeLabel, sortableList } from "../../utils/editor-helpers.js";
+import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { localize, t } from "../../utils/i18n.js";
 
@@ -551,7 +551,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
                       .data=${zone}
                       .schema=${localize(this._zoneSchema, this.hass)}
                       .computeLabel=${computeLabel}
-                      .computeHelper=${(s) => s.helper}
+                      .computeHelper=${computeHelper}
                       @value-changed=${(e) => {
                         e.stopPropagation();
                         this._updateZone(i, e.detail.value);

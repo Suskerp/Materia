@@ -1,5 +1,5 @@
 import { LitElement, html, css, nothing } from "lit";
-import { computeLabel, sortableList } from "./editor-helpers.js";
+import { computeHelper, computeLabel, sortableList } from "./editor-helpers.js";
 import { localize, t, tr } from "./i18n.js";
 import "./i18n-editor.js";
 import {
@@ -194,6 +194,7 @@ class MateriaItemListEditor extends LitElement {
                     .data=${this.toForm ? this.toForm(item) : item}
                     .schema=${localize(typeof this.schema === "function" ? this.schema(item) : this.schema, this.hass)}
                     .computeLabel=${computeLabel}
+                    .computeHelper=${computeHelper}
                     @value-changed=${(e) => {
                       e.stopPropagation();
                       this._update(i, e.detail.value);

@@ -17,6 +17,7 @@ const CHECKS = {
   "clean-up": "no timer, subscription or listener remains after removal",
   "first-load": "no animation and no temporary text while the first data arrives",
   "same-height": "the same height before and after the first data arrives",
+  editor: "the visual editor opens without an error, a missing text or a change of the config",
   errors: "no error during the checks",
 };
 const problems = [];
@@ -407,6 +408,55 @@ async function check(name, config) {
   report("errors");
 }
 
+// --- The visual editor of one card ---
+
+for (const tag of ["ha-selector", "ha-form", "ha-expansion-panel", "ha-icon-button", "ha-button", "ha-sortable", "ha-svg-icon"]) {
+  if (!customElements.get(tag)) customElements.define(tag, class extends HTMLElement {});
+}
+/** Each label and help text in the editor, also those that Home Assistant draws. */
+function editorTexts(editor) {
+  const texts = [];
+  for (const element of elementsIn(editor)) {
+    for (const node of element.childNodes) if (node.nodeType === Node.TEXT_NODE && element.localName !== "style") texts.push(node.data.trim());
+    // An element of Materia translates its own texts.
+    if (!element.localName.startsWith("materia-")) texts.push(element.label, element.helper, element.header);
+    for (const field of Array.isArray(element.schema) ? element.schema : []) {
+      texts.push(element.computeLabel?.(field), element.computeHelper?.(field));
+      if (field.helper && !element.computeHelper?.(field)) texts.push(`e_hidden_help_of_${field.name}`);
+    }
+  }
+  return texts.filter((text) => typeof text === "string");
+}
+async function checkEditor(name, config) {
+  const type = customElements.get(config.type.replace("custom:", ""));
+  if (!type.getConfigElement) return;
+  current = name;
+  const editor = await type.getConfigElement();
+  const written = [];
+  editor.addEventListener("config-changed", (event) => written.push(event.detail.config));
+  editor.hass = newHass();
+  editor.setConfig(structuredClone(config));
+  root.append(editor);
+  await settle(20);
+  const texts = editorTexts(editor);
+  // Open each closed row once: its fields are only on the page while it is open.
+  const chevrons = () => [...elementsIn(editor)].filter((icon) => icon.localName === "ha-icon" && icon.getAttribute("icon") === "mdi:chevron-down");
+  for (let i = 0, count = chevrons().length; i < count; i++) {
+    const button = chevrons()[Math.min(i, chevrons().length - 1)]?.closest("ha-icon-button");
+    if (!button) break;
+    button.click();
+    await settle(20);
+    texts.push(...editorTexts(editor));
+  }
+  const missing = texts.filter((text) => /^(e|ed|f)_[a-z0-9_]+$/.test(text));
+  report("editor", (missing.length || written.length || !editor.shadowRoot?.childElementCount) && [
+    missing.length && `shows no text for ${[...new Set(missing)].join(", ")}`,
+    written.length && "changes the config when it opens",
+    !editor.shadowRoot?.childElementCount && "is empty",
+  ].filter(Boolean).join("; "));
+  editor.remove();
+}
+
 // --- All cards ---
 
 const query = new URLSearchParams(location.search);
@@ -423,6 +473,7 @@ for (const [index, [name, config]] of chosen.entries()) {
   if (index % parts !== part) continue;
   try {
     await check(name, config);
+    await checkEditor(name, config);
   } catch (error) {
     current = name;
     report("errors", error.stack);

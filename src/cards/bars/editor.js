@@ -1,5 +1,5 @@
 import { html, css } from "lit";
-import { computeLabel, sortableList } from "../../utils/editor-helpers.js";
+import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import { localize, t } from "../../utils/i18n.js";
 import { sortRamp } from "../../utils/ramp.js";
@@ -410,6 +410,7 @@ class MateriaBarsEditor extends SmartEditorBase {
                         .data=${row}
                         .schema=${localize(this._isHeading(row) ? this._headingSchema : this._rowSchema, this.hass)}
                         .computeLabel=${computeLabel}
+                        .computeHelper=${computeHelper}
                         @value-changed=${(e) => this._updateRow(i, e.detail.value)}
                       ></ha-form>
                       ${this._isHeading(row)

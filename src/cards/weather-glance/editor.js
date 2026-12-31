@@ -1,5 +1,5 @@
 import { html, css } from "lit";
-import { computeLabel, sortableList } from "../../utils/editor-helpers.js";
+import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { localize, t, tr } from "../../utils/i18n.js";
 
@@ -99,6 +99,7 @@ class MateriaWeatherGlanceEditor extends SmartEditorBase {
             .data=${{}}
             .schema=${localize([{ name: "add", label: "e_add_metric_priori", selector: { select: { mode: "dropdown", options: remaining } } }], this.hass)}
             .computeLabel=${computeLabel}
+            .computeHelper=${computeHelper}
             @value-changed=${(e) => {
               const v = e.detail.value?.add;
               if (v) this._commit({ ...this._config, priority: [...prio, v] });

@@ -16,6 +16,9 @@ export function computeLabel(schema, hass) {
   return name.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 }
 
+/** Help text of a field in an ha-form. The schema is already translated. */
+export const computeHelper = (schema) => schema.helper;
+
 /**
  * Wrap a list of rows in HA's drag-and-drop sortable. Each row must contain a
  * `.drag-handle` element. `onMove(oldIndex, newIndex)` receives the move.

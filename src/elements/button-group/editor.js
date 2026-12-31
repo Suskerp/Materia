@@ -1,5 +1,5 @@
 import { html, css } from "lit";
-import { computeLabel, sortableList } from "../../utils/editor-helpers.js";
+import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import { PRESETS } from "./styles.js";
 import { localize, t } from "../../utils/i18n.js";
@@ -289,6 +289,7 @@ class MateriaButtonGroupEditor extends SmartEditorBase {
                         .data=${opt}
                         .schema=${localize(schema, this.hass)}
                         .computeLabel=${computeLabel}
+                        .computeHelper=${computeHelper}
                         @value-changed=${(e) => this._updateOptionForm(i, e.detail.value)}
                       ></materia-form>
                     </div>

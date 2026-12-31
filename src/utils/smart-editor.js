@@ -459,6 +459,13 @@ export class SmartEditorBase extends LitElement {
       margin-bottom: -8px;
     }
 
+    .field-helper {
+      font-size: 12px;
+      color: var(--secondary-text-color);
+      padding: 0 16px;
+      margin-top: -8px;
+    }
+
     .field-control {
       flex: 1;
       min-width: 0;
@@ -586,6 +593,8 @@ export class SmartEditorBase extends LitElement {
       : undefined;
 
     let control;
+    // These controls do not show their help text themselves.
+    let helper = field.helper;
     if (templatable && mode === "template") {
       control = html`
         <ha-selector
@@ -607,6 +616,7 @@ export class SmartEditorBase extends LitElement {
           .helper=${field.helper}
         ></materia-conditions-field>
       `;
+      helper = "";
     } else if (field.color) {
       control = html`
         <materia-color-picker
@@ -640,6 +650,7 @@ export class SmartEditorBase extends LitElement {
           .required=${!!field.required}
         ></ha-selector>
       `;
+      if (!field.selector?.ui_action) helper = "";
     }
 
     return html`
@@ -658,6 +669,7 @@ export class SmartEditorBase extends LitElement {
             `
           : ""}
       </div>
+      ${helper ? html`<div class="field-helper">${helper}</div>` : ""}
     `;
   }
 

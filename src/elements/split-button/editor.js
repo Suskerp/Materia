@@ -1,5 +1,5 @@
 import { html, css } from "lit";
-import { computeLabel, sortableList } from "../../utils/editor-helpers.js";
+import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase, isTemplate, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import { localize, t } from "../../utils/i18n.js";
 
@@ -164,6 +164,7 @@ class MateriaSplitButtonEditor extends SmartEditorBase {
                         .data=${opt}
                         .schema=${localize(this._optionSchema(opt), this.hass)}
                         .computeLabel=${computeLabel}
+                        .computeHelper=${computeHelper}
                         @value-changed=${(e) => this._optionChanged(i, e.detail.value)}
                       ></materia-form>
                     </div>

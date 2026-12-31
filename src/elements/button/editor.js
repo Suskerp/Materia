@@ -1,5 +1,5 @@
 import { html, css } from "lit";
-import { computeLabel } from "../../utils/editor-helpers.js";
+import { computeHelper, computeLabel } from "../../utils/editor-helpers.js";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import { localize, t } from "../../utils/i18n.js";
 
@@ -234,6 +234,7 @@ class MateriaButtonEditor extends SmartEditorBase {
                       .data=${row}
                       .schema=${localize(this._mappingSchema, this.hass)}
                       .computeLabel=${computeLabel}
+                      .computeHelper=${computeHelper}
                       @value-changed=${(e) => this._updateMapping(i, e.detail.value)}
                     ></materia-form>
                   </div>

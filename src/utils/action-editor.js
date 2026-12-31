@@ -1,7 +1,7 @@
 import { LitElement, html, css, nothing } from "lit";
 import { t } from "./i18n.js";
 import "./i18n-editor.js";
-import { computeLabel } from "./editor-helpers.js";
+import { computeHelper, computeLabel } from "./editor-helpers.js";
 import { PANEL_ACTION, isPanelAction, splitActionFields } from "./action-model.js";
 import { panelView, patchPanel } from "./panels-model.js";
 import "./card-list-editor.js";
@@ -177,6 +177,7 @@ class MateriaForm extends LitElement {
     data: { attribute: false },
     schema: { attribute: false },
     computeLabel: { attribute: false },
+    computeHelper: { attribute: false },
   };
 
   static styles = css`
@@ -188,6 +189,12 @@ class MateriaForm extends LitElement {
       display: flex;
       flex-direction: column;
       gap: 24px;
+    }
+    .helper {
+      margin-top: -16px;
+      padding: 0 16px;
+      font-size: 12px;
+      color: var(--secondary-text-color);
     }
   `;
 
@@ -207,12 +214,14 @@ class MateriaForm extends LitElement {
               .value=${this.data?.[part.field.name]}
               .label=${computeLabel(part.field, this.hass)}
               @value-changed=${(e) => this._changed(e, { ...this.data, [part.field.name]: e.detail.value })}
-            ></materia-action-field>`
+            ></materia-action-field>
+            ${part.field.helper ? html`<div class="helper">${part.field.helper}</div>` : nothing}`
           : html`<ha-form
               .hass=${this.hass}
               .data=${this.data}
               .schema=${part.schema}
               .computeLabel=${this.computeLabel ?? computeLabel}
+              .computeHelper=${this.computeHelper ?? computeHelper}
               @value-changed=${(e) => this._changed(e, e.detail.value)}
             ></ha-form>`
       )}

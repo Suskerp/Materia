@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.9 — 2026-12-31
+## 0.104.0-beta.10 — 2026-12-31
 
 ### Breaking changes
 
@@ -24,6 +24,18 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Changed in beta 10
+
+- Editors: 115 help texts and labels are shorter and use plain words, in English and Dutch.
+
+### Fixed in beta 10
+
+- Editors: the help text of these fields is visible. Before, the editor did not show it.
+  - a color
+  - an action
+  - a template
+  - a list item
 
 ### Fixed in beta 9
 

@@ -1,5 +1,5 @@
 import { html, css } from "lit";
-import { computeLabel, sortableList } from "../../utils/editor-helpers.js";
+import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { localize, t } from "../../utils/i18n.js";
 import { withColor } from "../../utils/palette.js";
@@ -219,6 +219,7 @@ class MateriaMenuEditor extends SmartEditorBase {
                         .data=${opt}
                         .schema=${localize(this._optionSchema, this.hass)}
                         .computeLabel=${computeLabel}
+                        .computeHelper=${computeHelper}
                         @value-changed=${(e) => this._updateOptionForm(i, e.detail.value)}
                       ></ha-form>
                     </div>

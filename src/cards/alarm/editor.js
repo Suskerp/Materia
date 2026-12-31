@@ -1,5 +1,5 @@
 import { html, css } from "lit";
-import { computeLabel, sortableList } from "../../utils/editor-helpers.js";
+import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import { localize, t } from "../../utils/i18n.js";
 import { hasLegacyAlarmCode, sanitizeAlarmConfig } from "./config-policy.js";
@@ -499,6 +499,7 @@ class MateriaAlarmEditor extends SmartEditorBase {
                         .data=${zone}
                         .schema=${localize(this._zoneSchema, this.hass)}
                         .computeLabel=${computeLabel}
+                        .computeHelper=${computeHelper}
                         @value-changed=${(e) => this._updateZone(i, e.detail.value)}
                       ></ha-form>
                     </div>

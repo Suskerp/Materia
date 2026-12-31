@@ -1,5 +1,5 @@
 import { html, css } from "lit";
-import { computeLabel, sortableList } from "../../utils/editor-helpers.js";
+import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import "../../utils/card-list-editor.js";
 import { localize, t } from "../../utils/i18n.js";
@@ -183,6 +183,7 @@ class MateriaTabsEditor extends SmartEditorBase {
         .data=${data}
         .schema=${localize(schema, this.hass)}
         .computeLabel=${computeLabel}
+        .computeHelper=${computeHelper}
         @value-changed=${(e) => this._updateItem(key, i, e.detail.value)}
       ></materia-form>
     `;

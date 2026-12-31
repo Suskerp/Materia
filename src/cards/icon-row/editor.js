@@ -1,6 +1,6 @@
 import { html, css } from "lit";
 import { ref } from "lit/directives/ref.js";
-import { computeLabel, sortableList } from "../../utils/editor-helpers.js";
+import { computeHelper, computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
 import { localize, t } from "../../utils/i18n.js";
 import "../../elements/button/editor.js";
@@ -167,6 +167,7 @@ class MateriaIconRowEditor extends SmartEditorBase {
                             { value: "top-left", label: "e_above_left_aligne" },
                           ] } } }], this.hass)}
                           .computeLabel=${computeLabel}
+                          .computeHelper=${computeHelper}
                           @value-changed=${(e) => this._buttonChanged(i, { ...btn, menu_position: e.detail.value.menu_position })}
                         ></ha-form>`
                       : ""}
@@ -193,6 +194,7 @@ class MateriaIconRowEditor extends SmartEditorBase {
                                       .data=${opt}
                                       .schema=${localize(this._optionSchema(opt), this.hass)}
                                       .computeLabel=${computeLabel}
+                                      .computeHelper=${computeHelper}
                                       @value-changed=${(e) => this._optionChanged(i, j, e.detail.value)}
                                     ></materia-form>
                                   </div>

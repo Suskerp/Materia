@@ -1,6 +1,6 @@
 import { html, css } from "lit";
 import { subButtonSchema, cleanSubButton } from "../card/sub-button-schema.js";
-import { computeLabel } from "../../utils/editor-helpers.js";
+import { computeHelper, computeLabel } from "../../utils/editor-helpers.js";
 import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
 import { applyCardFormDefaults } from "../card/editor.js";
 import { localize, t } from "../../utils/i18n.js";
@@ -191,6 +191,7 @@ class MateriaRoomEditor extends SmartEditorBase {
                       .data=${btn}
                       .schema=${localize(this._subButtonSchema(btn), this.hass)}
                       .computeLabel=${computeLabel}
+                      .computeHelper=${computeHelper}
                       @value-changed=${(e) => this._subButtonChanged(i, e.detail.value)}
                     ></materia-form>
                   </div>
