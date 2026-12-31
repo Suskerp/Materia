@@ -6,6 +6,7 @@ import { loadCardHelpers } from "../../styles/shared.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
+import { keepView, keptView, viewKey } from "../../utils/kept-view.js";
 import { PageOpenController } from "../../utils/page-open.js";
 import "../../elements/button/index.js";
 
@@ -18,6 +19,17 @@ const HEIGHT = 48;
 const OUTER_R = HEIGHT / 2;
 const INNER_R = 8;
 let tabInstance = 0;
+
+/** The tab that is open in the visual editor, or null. The preview shows it.
+ *  Kept here and not in the event, because Home Assistant can build the
+ *  preview again while the editor stays open. */
+let editedTab = null;
+const EDITED_TAB = "materia-tabs-edited";
+
+export function showEditedTab(index) {
+  editedTab = index;
+  window.dispatchEvent(new CustomEvent(EDITED_TAB));
+}
 
 /**
  * Tab rail (materia-tabs): a connected button group turned into a view
@@ -41,7 +53,7 @@ let tabInstance = 0;
  *
  * Selection state: CLIENT-SIDE by default — tabs are a viewing choice, so
  * each device keeps its own (the phone flipping to Map must not flip the
- * wall tablet). Set `entity` (input_select/select/input_text) only when
+ * wall tablet), also when Home Assistant builds the card again. Set `entity` (input_select/select/input_text) only when
  * the selection must be shared or drive things elsewhere; the contract is
  * then materia-chips': state picks the tab, tapping writes it back.
  *
@@ -65,6 +77,7 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
   _pageOpen = new PageOpenController(this, (back) => this._pickOnOpen(back));
   static properties = {
     hass: { attribute: false },
+    preview: { type: Boolean },
     config: { state: true },
     _sel: { state: true },
     _openTab: { state: true },
@@ -102,6 +115,10 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
     // vertical rail by default; vertical: false lays the tabs out as a
     // horizontal bar (above the pages, when pages are embedded).
     this.toggleAttribute("horizontal", this.config.vertical === false);
+    // After a reconnect Home Assistant builds the card again: keep the tab. A
+    // templated `selected` chooses the tab when the page opens.
+    this._viewKey = config.entity || this._isTemplate(config.selected) ? null : viewKey(config);
+    if (this._viewKey) this._sel ??= keptView(this._viewKey, this._items().map((i) => String(i.value ?? i.label)));
     if (newSelected) {
       this._openTab = null;
       this._pickOnOpen(false);
@@ -247,7 +264,14 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
     return Math.max(min, Math.min(full, Math.floor((cap * w) / h)));
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    this._onEditedTab ??= () => this.requestUpdate();
+    window.addEventListener(EDITED_TAB, this._onEditedTab);
+  }
+
   disconnectedCallback() {
+    window.removeEventListener(EDITED_TAB, this._onEditedTab);
     super.disconnectedCallback?.();
     this._maxRo?.disconnect();
     window.removeEventListener("resize", this._onMaxResize);
@@ -262,6 +286,8 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
   /** Selected value: the entity's state when one is configured, otherwise
    *  this device's own choice (first item until tapped). */
   get _current() {
+    const edited = this.preview && editedTab != null ? this._items()[editedTab] : null;
+    if (edited) return String(edited.value ?? edited.label);
     if (this.config.entity) {
       const st = this._stateObj;
       if (!st) return null;
@@ -301,6 +327,7 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
     const value = String(item.value ?? item.label);
     if (!this.config.entity) {
       this._sel = value;
+      if (this._viewKey) keepView(this._viewKey, value);
       return;
     }
     const st = this._stateObj;

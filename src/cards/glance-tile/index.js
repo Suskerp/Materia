@@ -582,7 +582,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
    *  regression. That is the last rung, and it is overridable. */
   _gaugeAccent(frac) {
     if (this.config.accent) return this.config.accent;
-    const step = rampStep(this.config.ramp, frac);
+    const step = rampStep(this.config.ramp, frac * 100);
     if (step) return step.color || "var(--md-sys-color-primary, #6750a4)";
     if (this._stateObj?.attributes?.device_class === "battery") return this._batteryColor(frac);
     return "var(--md-sys-color-primary, #6750a4)";

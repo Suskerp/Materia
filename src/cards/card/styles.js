@@ -49,6 +49,94 @@ export const styles = css`
     transition: none !important;
   }
 
+  .name-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .value {
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .bar {
+    display: grid;
+    gap: 4px;
+    height: 8px;
+    margin: 6px 0 2px;
+    grid-template: 8px / 1fr 4px 1fr;
+    --bar-track: var(--md-sys-color-secondary-container, color-mix(in srgb, currentColor 16%, transparent));
+    --bar-fill: var(--md-sys-color-primary, var(--primary-color));
+  }
+
+  .bar.unknown {
+    border-radius: 4px;
+    background: var(--md-sys-color-outline-variant, color-mix(in srgb, currentColor 18%, transparent));
+  }
+
+  .bar-half {
+    display: flex;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .bar-half.from {
+    flex-direction: row-reverse;
+  }
+
+  .bar-half.from .bar-fill {
+    background: var(--md-sys-color-tertiary, var(--accent-color));
+  }
+
+  .bar-fill,
+  .bar-track {
+    min-width: 8px;
+    border-radius: 4px;
+  }
+
+  .bar-fill {
+    flex: 0 1 0;
+    background: var(--bar-fill);
+    transition: flex-basis var(--md-sys-motion-default-effects);
+  }
+
+  .bar-track {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 1 1 0;
+    background: var(--bar-track);
+  }
+
+  .bar-half.from .bar-track {
+    justify-content: flex-start;
+  }
+
+  .bar-track::after {
+    content: "";
+    width: 4px;
+    height: 4px;
+    margin: 0 2px;
+    border-radius: 2px;
+    background: var(--bar-fill);
+  }
+
+  .bar-zero {
+    height: 12px;
+    margin-top: -2px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar-fill {
+      transition: none;
+    }
+  }
+
   .sub-buttons {
     display: flex;
     align-items: center;

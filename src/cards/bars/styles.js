@@ -67,7 +67,8 @@ export const styles = [
        library already uses for a block label. The concept's 13px/700/.08em is
        the same intent expressed in raw numbers; 14/500 with 0.1px tracking plus
        uppercase is the token that means it. */
-    .eyebrow {
+    .eyebrow,
+    .group {
       font-size: 14px;
       font-weight: 500;
       line-height: 20px;
@@ -98,6 +99,14 @@ export const styles = [
       gap: clamp(8px, 2.4cqi, 12px);
     }
 
+    /* A heading in the list: the M3 divider, then the type of the card's own
+       label. The first heading has no line above it. */
+    .group:not(:first-child) {
+      margin-top: 4px;
+      padding-top: 12px;
+      border-top: 1px solid var(--md-sys-color-outline-variant, color-mix(in srgb, var(--mb-fg) 18%, transparent));
+    }
+
     /* THE ROW. Label, bar, reading — and the label and reading columns are a
        FIXED width while only the track flexes.
 
@@ -109,9 +118,57 @@ export const styles = [
        they adapt to the card, which is safe precisely because every row in one
        card resolves them identically. */
     .row {
+      --mb-gap: clamp(8px, 2.4cqi, 12px);
       display: flex;
       align-items: center;
-      gap: clamp(8px, 2.4cqi, 12px);
+      gap: var(--mb-gap);
+      /* A button that opens the entity, without a button's own looks. */
+      position: relative;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      border: none;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .row:disabled {
+      cursor: default;
+    }
+
+    /* State layer and touch area. It takes half the gap above and below, so
+       rows touch without the card growing. M3 asks for 48dp: a comparison of
+       bars that far apart no longer reads as one picture. */
+    .row::before {
+      content: "";
+      position: absolute;
+      inset: calc(var(--mb-gap) / -2) -8px;
+      border-radius: 12px;
+      background: currentColor;
+      opacity: 0;
+      transition: opacity var(--md-sys-motion-fast-effects);
+    }
+
+    @media (hover: hover) {
+      .row:enabled:hover::before {
+        opacity: 0.08;
+      }
+    }
+
+    .row:enabled:active::before,
+    .row[data-pressed]::before {
+      opacity: 0.1;
+    }
+
+    .row:focus-visible {
+      border-radius: 6px;
+      outline: 3px solid var(--md-sys-color-secondary);
+      outline-offset: 2px;
     }
 
     /* M3 title-small. */

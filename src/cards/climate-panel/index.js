@@ -1,5 +1,5 @@
 import { LitElement, html, nothing } from "lit";
-import { entityOptions, selectCall } from "../../utils/entity-options.js";
+import { entityOptions, selectCall, MAX_BUTTONS } from "../../utils/entity-options.js";
 import { sensorIds } from "../../utils/sensor-average.js";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { loadCardHelpers } from "../../styles/shared.js";
@@ -384,12 +384,21 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
       </button>`;
   }
 
-  /** buttons style: every option in sight. `compact` puts them beside the text
+  _renderMenu(s) {
+    return html`
+      <div class="seg menu-seg">
+        <materia-menu .hass=${this.hass} .config=${s.menuConfig}></materia-menu>
+      </div>`;
+  }
+
+  /** buttons style: every option visible, three at most. `compact` puts them beside the text
    *  as icons, otherwise they stand below it as words, `secondary` included. */
   _renderButtons(s, i) {
     const { entity, options, compact } = s.section;
     const stateObj = this.hass.states[entity];
     const choices = entityOptions(entity, stateObj, options);
+    // Too many for one row: a menu, so that no option is lost.
+    if (choices.length > MAX_BUTTONS) return this._renderMenu(s);
     const water = entity?.startsWith("water_heater.");
     // An option without an icon would leave an empty button.
     const icons = compact && choices.every((o) => o.icon);
@@ -500,7 +509,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
       return {
         style: s.style,
         section: s,
-        menuConfig: s.style === "menu" ? this._menuCardConfig(s) : null,
+        menuConfig: s.style === "menu" || s.style === "buttons" ? this._menuCardConfig(s) : null,
         title: this._sectionField(i, "title", s.title) ?? t("cp_section_default", this.hass, { n: i + 1 }),
         icon: this._sectionField(i, "icon", s.icon),
         info,
@@ -581,10 +590,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
           ${this._holdSegment()}
           <div class="seg">${this._modeGroup()}</div>
           ${secs.map((s, i) => s.style === "menu"
-            ? html`
-              <div class="seg menu-seg">
-                <materia-menu .hass=${this.hass} .config=${s.menuConfig}></materia-menu>
-              </div>`
+            ? this._renderMenu(s)
             : s.style === "buttons" ? this._renderButtons(s, i)
             : this._links ? this._renderLink(s, i)
             : html`

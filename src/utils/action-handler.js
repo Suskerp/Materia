@@ -36,6 +36,11 @@ export const HOLD_MS = 500;
 /** What a line shows while its template is pending: it takes its height, not yet its words. */
 export const BLANK = "\u00a0";
 
+/** The last answer of each color template. A card that Home Assistant builds
+ *  again starts with that color. Only colors: an old text could say something that is no longer true. */
+const lastColors = new Map();
+const isColorProp = (propKey) => /Color|Accent/.test(propKey);
+
 export const ActionMixin = (superClass) =>
   class extends superClass {
     /**
@@ -323,12 +328,14 @@ export const ActionMixin = (superClass) =>
       const rec = { template: val, unsub: null };
       this._tplSubs[propKey] = rec;
 
+      if (this[propKey] === undefined && isColorProp(propKey)) this[propKey] = lastColors.get(val);
       rec.unsub = conn
         .subscribeMessage(
           (msg) => {
             if (this._tplSubs?.[propKey] !== rec) return; // superseded
             const result = msg?.result;
             const value = typeof result === "string" ? result.trim() : result;
+            if (isColorProp(propKey)) lastColors.set(val, value);
             if (value !== this[propKey]) this[propKey] = value;
           },
           { type: "render_template", template: val, report_errors: false }

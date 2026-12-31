@@ -1,42 +1,51 @@
 # Materia
 
-Material You / Expressive card collection for Home Assistant.
+A collection of Material 3 Expressive cards for Home Assistant dashboards.
 
 ## Overview
 
-Materia is an opinionated collection of native [Lit](https://lit.dev/) custom cards styled with Material You (M3) design tokens. Born from patterns that emerged while building dashboards with off-the-shelf cards, Materia distills those layouts and interactions into standalone components -- no wrapping, no template cards, no dependencies on other custom cards.
+Materia is a collection of custom cards, built with [Lit](https://lit.dev/) and styled with Material You (M3) design tokens. Each card works on its own. It does not need other custom cards or template cards.
 
-The collection is split into two categories:
+The collection has two parts:
 
-- **Cards** -- Dashboard content cards: entities, rooms, climate, weather, media players, security, vacuums, energy, scheduling, alerts and layout.
-- **Elements** -- Smaller UI primitives: M3 buttons, button groups, badges, pills, checkboxes, menus and media controls.
+- **Cards** are the content of a dashboard:
+  - entities, rooms and layout
+  - climate, weather and energy
+  - media players, security and vacuums
+  - schedules and alerts
+- **Elements** are smaller building blocks:
+  - buttons, button groups and menus
+  - badges, pills and checkboxes
+  - media controls
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/everyday-dark.png">
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/everyday-light.png" width="868" alt="Everyday cards: badges, entity tiles, an unfolded room, a switch, a slider row and an attention card">
 </picture>
 
-See [all cards](#all-cards) for the full list, the [gallery](#gallery) for pictures, or the
-[example dashboard](docs/examples/dashboard.yaml) for all of them in use.
+More to see:
 
-Not sure which of the specialized variants to use? Start with the
-[card selection guide](docs/CARD_CATALOG.md). It identifies the recommended
-default for each job and documents the compatibility/deprecation policy.
+- [all cards](#all-cards): the full list
+- [gallery](#gallery): pictures
+- [example dashboard](docs/examples/dashboard.yaml): all cards in use
 
-Key capabilities:
+Use the [card selection guide](docs/CARD_CATALOG.md) to choose a card. It gives the
+recommended card for each job and explains what happens to deprecated cards.
 
-- **Universal entity card** -- one `materia-card` auto-detects the domain (light, cover, switch, lock, vacuum, climate, scene, …) and adapts its controls, colors, and active state.
-- **Visual editor** -- every card ships a sectioned GUI editor with an icon picker, a Material You color picker, and a per-field `</>` toggle that flips any field between a friendly control and a Jinja template.
-- **Jinja2 templates** -- `name`, `subtitle`, `icon`, `color`, and `color_on` accept templates through Home Assistant's authenticated WebSocket template subscription, so fields update without polling the REST API on every state change.
-- **Domain-aware active states** -- each domain maps to its own "active" state and accent colors (vacuum = cleaning, lock = locked, cover = open, climate = heat, …).
-- **Smart sliders** -- dimmable lights and covers render a drag slider; non-dimmable entities render a tap toggle.
+What Materia offers:
+
+- **One card for most entities**: `materia-card` detects the type of entity, for example a light or a cover. It then shows the right controls, colors and active state.
+- **Visual editor**: you can set up every card without YAML. The visual editor has an icon picker and a Material You color picker. The `</>` button on a field switches between a simple control and a Jinja template.
+- **Jinja templates**: options such as `name`, `subtitle`, `icon`, `color` and `color_on` accept templates. Home Assistant sends each new result over its WebSocket connection, so the card does not poll. See [the options](#jinja2-template-support).
+- **Active states per type**: each type of entity has its own "active" state and colors. A vacuum is active when it cleans, and a cover when it is open. See [the full table](#domain-aware-active-states).
+- **Sliders where they fit**: dimmable lights and covers get a slider. Other entities that can turn on or off do so with a tap.
 
 ## Prerequisites
 
 - Home Assistant 2024.1 or later
-- [material-you-utilities-custom-harmonization](https://github.com/Suskerp/material-you-utilities-custom-harmonization) -- required for theming. This fork of material-you-utilities provides the semantic color tokens Materia depends on.
-- [Material Symbols](https://github.com/beecho01/material-symbols) -- for the `m3o:` and `m3of:` icons that several cards use by default and the examples use. `mdi:` icons work without it.
-- [Scheduler component](https://github.com/nielsfaber/scheduler-component) -- only for `materia-schedule`. [`materia-weekly-scheduler`](#materia-weekly-scheduler) uses it when it is installed.
+- [material-you-utilities-custom-harmonization](https://github.com/Suskerp/material-you-utilities-custom-harmonization): required for the colors. This fork of material-you-utilities provides the color tokens that Materia uses.
+- [Material Symbols](https://github.com/beecho01/material-symbols): for the `m3o:` and `m3of:` icons. Several cards use them by default, and so do the examples. `mdi:` icons work without it.
+- [Scheduler component](https://github.com/nielsfaber/scheduler-component): only for `materia-schedule`. [`materia-weekly-scheduler`](#materia-weekly-scheduler) uses it when it is installed.
 
 ## Installation
 
@@ -61,10 +70,14 @@ type: module
 
 ## Building with an AI agent
 
-Let an agent build your dashboard? Give it the
-[`build-materia-dashboard` skill](skills/build-materia-dashboard/SKILL.md). It explains what
-every card, colour and option is for, how to lay out a page, and why to send a feature
-request instead of using card-mod. For Claude Code:
+An AI agent can build your dashboard with the
+[`build-materia-dashboard` skill](skills/build-materia-dashboard/SKILL.md). It explains:
+
+- the purpose of every card, color and option
+- how to lay out a page
+- why to send a feature request instead of using card-mod
+
+For Claude Code:
 
 ```bash
 for f in SKILL.md references/cards.md references/roles.md references/options.md; do
@@ -73,23 +86,27 @@ for f in SKILL.md references/cards.md references/roles.md references/options.md;
 done
 ```
 
-Other agents can read the same files as instructions. Still review what the agent changes.
+Other agents can read the same files as instructions. Always review what the agent changes.
 
 ## Custom Colors
 
-Materia expects a set of semantic custom-color tokens provided by the material-you-utilities setup. These are mapped to CSS custom properties such as `--md-sys-cust-color-light`, `--md-sys-cust-color-device-container`, etc.
+Materia needs a set of custom color tokens, which material-you-utilities provides. Each token has a CSS custom property, such as `--md-sys-cust-color-light` or `--md-sys-cust-color-device-container`.
 
 ### Default colors included
 
-The canonical palette lives at `src/custom_colors.json` and the build copies it into `dist/custom_colors.json` on every build, so it is always present after HACS installation at:
+Materia comes with its own color palette. After a HACS installation, the palette file is at:
 
 ```
 /local/community/materia/custom_colors.json
 ```
 
-Configure your [material-you-utilities-custom-harmonization](https://github.com/Suskerp/material-you-utilities-custom-harmonization) to reference this path for custom color harmonization. No manual file copying required.
+Set this path in your [material-you-utilities-custom-harmonization](https://github.com/Suskerp/material-you-utilities-custom-harmonization) configuration. You do not need to copy files by hand. The source of the palette is `src/custom_colors.json`, and every build copies it to `dist/custom_colors.json`.
 
-To use your own colors, edit `src/custom_colors.json` and rebuild, edit the served file directly at `config/www/community/materia/custom_colors.json`, or point your material-you-utilities config at a JSON elsewhere.
+To use your own colors, do one of these:
+
+- Set the path of your own JSON file in the material-you-utilities configuration.
+- Edit the installed file, `config/www/community/materia/custom_colors.json`.
+- Edit `src/custom_colors.json` and rebuild Materia.
 
 ### Color structure
 
@@ -128,46 +145,57 @@ To use your own colors, edit `src/custom_colors.json` and rebuild, edit the serv
 }
 ```
 
-The semantic color names used across Materia cards are: `light`, `device`, `climate-heat`, `climate-cool`, `climate-auto`, `water-eco`, `water-performance`, `warning`, and their `on-*` / `*-container` variants. These are surfaced (with swatches) in the color picker of every card editor, alongside the standard `--md-sys-color-*` system roles.
+The color picker in every visual editor shows these colors with a sample, next to the standard `--md-sys-color-*` roles. The names are:
+
+- `light` and `device`
+- `climate-heat`, `climate-cool` and `climate-auto`
+- `water-eco` and `water-performance`
+- `warning`
+- `weather-*`, for the weather icons
+- the `on-*` and `*-container` variants of these colors
 
 ## Card Reference
 
 ### All cards
 
-Every type is used in the [example dashboard](docs/examples/dashboard.yaml). Linked names have an options table below; the others are configured in their visual editor, and the media family is described in the [card selection guide](docs/CARD_CATALOG.md#expressive-media-family).
+The [example dashboard](docs/examples/dashboard.yaml) uses every card. Where to find the options:
+
+- a linked name: in the table of that card below
+- a name without a link: in the visual editor of the card
+- the media cards: in the [card selection guide](docs/CARD_CATALOG.md#expressive-media-family)
 
 | | Card | What it does |
 |---|---|---|
 | **Everyday** | [`materia-card`](#materia-card) | Universal entity, navigation and action card |
 |  | [`materia-room`](#materia-room) | Entity card that unfolds a grid of cards |
-|  | `materia-expander` | Switch row whose settings fold open; `size: large` makes it as tall as a `materia-card`, `progress` draws a wavy progress ring around the icon |
+|  | `materia-expander` | Switch row that unfolds to show its settings. `size: large` makes it as tall as a `materia-card`. `progress` draws a wavy progress ring around the icon |
 |  | [`materia-switch`](#materia-switch) | Toggle row with an M3 switch |
 |  | `materia-level` | Slider row for volumes, dimmers, number helpers |
 |  | [`materia-list`](#materia-list) | Entity readings and lines of text |
 |  | [`materia-glance-tile`](#materia-glance-tile) | Sensor tile: gauges, history, summaries |
 |  | `materia-bars` | Readings as bars on one shared scale |
-|  | `materia-hero` | Large state headline for one entity |
+|  | `materia-hero` | The state of one entity, in large text |
 |  | `materia-heading` | Section heading |
 | **Choosing and confirming** | [`materia-button-group`](#materia-button-group) | Segmented control, button row, media transport or toolbar |
-|  | [`materia-button`](#materia-button) | M3 button, with optional hold to confirm |
+|  | [`materia-button`](#materia-button) | M3 button, with optional press and hold to confirm |
 |  | [`materia-split-button`](#materia-split-button) | Main action plus a menu of related ones |
 |  | [`materia-menu`](#materia-menu) | Pick a value, or a menu of switches |
 |  | `materia-chips` | Filter chips, single or multi-select |
 |  | `materia-cards` | Selectable tiles, as a grid or carousel |
 |  | [`materia-checkbox`](#materia-checkbox) | Checkbox row with custom checked logic |
-|  | `materia-bar-select` | Climbing bars for an ordered select |
+|  | `materia-bar-select` | A select with ordered options, as bars of increasing height |
 |  | `materia-select-hero` | A select whose current option fills the card |
-|  | `materia-confirm` | Press and hold, or slide, to commit an action |
+|  | `materia-confirm` | Press and hold, or slide, to run an action |
 |  | `materia-time-input` | Time, date or date and time picker |
-| **Status** | `materia-attention` | Rules that show only while they hold, most urgent first |
-|  | [`materia-badge`](#materia-badge) | View badge with state and colours |
+| **Status** | `materia-attention` | Messages that show only while their rule is true, most urgent first |
+|  | [`materia-badge`](#materia-badge) | View badge with state and colors |
 |  | [`materia-pill`](#materia-pill) | Compact status pill with ranges |
 |  | [`materia-clock`](#materia-clock) | Analog clock |
 | **Climate and schedules** | [`materia-climate-panel`](#materia-climate-panel) | Thermostat or humidity dial with foldable sections |
 |  | [`materia-climate`](#materia-climate) | Compact thermostat |
 |  | [`materia-humidifier`](#materia-humidifier) | Humidifier or dehumidifier control |
 |  | [`materia-weekly-scheduler`](#materia-weekly-scheduler) | A week of periods for any group of devices |
-|  | [`materia-schedule`](#materia-schedule) | One-off actions, windows and plans via Scheduler |
+|  | [`materia-schedule`](#materia-schedule) | One-time actions, periods and plans, with Scheduler |
 | **Weather** | [`materia-weather-glance`](#materia-weather-glance) | Weather pill for the home page |
 |  | [`materia-weather-hero`](#materia-weather-hero) | Current conditions, large |
 |  | [`materia-forecast-hourly`](#materia-forecast-daily--materia-forecast-hourly) | Hourly forecast strip |
@@ -176,7 +204,7 @@ Every type is used in the [example dashboard](docs/examples/dashboard.yaml). Lin
 |  | [`materia-weather-tile`](#materia-weather-tile) | Large tilted temperature tile |
 |  | [`materia-weather`](#materia-weather) | Compact condition card |
 |  | `materia-alerts` | Weather warnings, hidden when there are none |
-| **Media** | `materia-art-scope` | Colours the cards inside it from the cover; phone or kiosk layout |
+| **Media** | `materia-art-scope` | Gives the cards inside it the colors of the cover art. For a phone or a wall screen |
 |  | [`materia-media`](#materia-media) | Now playing, compact or as a player |
 |  | [`materia-media-progress`](#materia-media-progress) | Wavy seek bar |
 |  | `materia-media-header` | Source, power, stations and volume |
@@ -184,20 +212,20 @@ Every type is used in the [example dashboard](docs/examples/dashboard.yaml). Lin
 |  | `materia-volume` | Volume as a knob, arc or tap-first bar |
 |  | `materia-volume-ring` | Round button that opens the volume |
 |  | `materia-tile-grid` | Image tiles, such as radio stations |
-| **Security** | `materia-alarm` | Alarm panel: hold to arm, zones with bypass |
-|  | [`materia-lock`](#materia-lock) | Slide or hold to lock and unlock |
+| **Security** | `materia-alarm` | Alarm panel: press and hold to arm, zones with bypass |
+|  | [`materia-lock`](#materia-lock) | Slide, or press and hold, to lock and unlock |
 |  | `materia-doorbell` | Ring countdown, buzz and unlock |
 | **Vacuum** | `materia-vacuum-hero` | Robot status, progress and maintenance warnings |
 | **Layout** | `materia-stack` | Cards in a row or column |
 |  | `materia-tabs` | Tabs, each with its own cards |
 |  | `materia-switcher` | Segmented bar over one card slot |
-|  | `materia-panel-host` | Buttons that open named panels, inline or as a sheet |
-|  | `materia-toggle-chip` | On/off chip or labelled switch, also for panel headers |
+|  | `materia-panel-host` | Buttons that open named panels, in the card or in a bottom sheet |
+|  | `materia-toggle-chip` | On/off chip or switch with a label, also for panel headers |
 |  | [`materia-spacer`](#materia-spacer) | Empty space of an exact height |
 
 ### Gallery
 
-The example dashboard's cards with made-up data, in the default colours. The pictures follow your light or dark GitHub theme.
+These are cards from the example dashboard, with made-up data and the default colors. The pictures follow your light or dark GitHub theme.
 
 **Readings**
 
@@ -250,13 +278,14 @@ The example dashboard's cards with made-up data, in the default colours. The pic
 
 ### Alarm code migration
 
-Materia does not accept alarm codes in Lovelace configuration. Dashboard YAML
-is readable configuration, not a secret store. Older configurations may contain
-a `code:` key on `materia-alarm`; Materia now ignores that key and removes
-it on the next intentional visual-editor change. If a dashboard containing a
-code was shared or exported, change the alarm code. Panels that require a code
-must be armed through Home Assistant's native alarm details, where the code is
-entered at the time of use.
+Materia does not accept alarm codes in dashboard YAML, because everyone with access to the
+dashboard can read it. Older dashboards may have a `code:` option on `materia-alarm`.
+Materia ignores that option, and removes it at the next change in the visual editor.
+
+Did you share or export a dashboard with a code? Then change the alarm code.
+
+If your alarm panel needs a code to arm, use Home Assistant's own alarm details. There you
+enter the code each time.
 
 ### Cards
 
@@ -269,7 +298,15 @@ entered at the time of use.
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-card-light.png" width="228" alt="materia-card">
 </picture>
 
-The universal entity card. It auto-detects the entity's domain and adapts: dimmable lights and covers get a drag slider, covers get up/stop/down sub-buttons, scenes render tonal, and each domain maps to its own active state and accent colors. Numeric sensor states are rounded to 2 decimals and shown with their unit. `entity` is **optional** -- omit it for a navigation/action tile (icon + name + subtitle + `tap_action`).
+A card for any entity. It detects the type of entity and adapts:
+
+- Dimmable lights and covers get a slider.
+- Covers also get buttons for up, stop and down.
+- Scenes get the tonal style.
+- Sensors show their unit, and numbers are rounded to 2 decimals.
+- Each type has its own active state and colors.
+
+`entity` is **optional**. Leave it out for a tile that only opens a page or runs an action.
 
 ```yaml
 type: custom:materia-card
@@ -280,24 +317,51 @@ icon: mdi:sofa
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `entity` | string | | Entity ID. **Optional** -- omit for a navigation/action tile |
+| `entity` | string | | Entity ID. **Optional**: leave it out for a tile that only opens a page or runs an action |
 | `name` | string | friendly name | Display name. *Templatable* |
 | `subtitle` | string | | Secondary line. *Templatable* |
-| `subtitle_inline` | boolean | `true` | Render the subtitle on the state line as `State · Subtitle`. Set `false` to stack it on its own row |
+| `subtitle_inline` | boolean | `true` | Show the subtitle on the state line, as `State · Subtitle`. `false` puts it on its own line |
 | `icon` | string | domain / entity default | Icon to show. *Templatable* |
 | `color` | string | domain color | Background color when active. *Templatable* |
 | `color_on` | string | domain color | Text/icon color when active. *Templatable* |
 | `show_state` | boolean | `true` | Show the entity state text |
-| `show_last_changed` | boolean | `false` | Append relative "x ago" to the state line |
-| `show_slider` | boolean | auto | Force the brightness/position slider on or off (lights/covers) |
+| `show_last_changed` | boolean | `false` | Add the time since the last change to the state line |
+| `show_slider` | boolean | auto | Always show or hide the slider for brightness or position (lights and covers) |
 | `slider_turn_off` | boolean | `false` | Allow the light slider to reach 0% and turn the light off |
-| `show_sub_buttons` | boolean | auto (cover) | Show the auto cover up/stop/down buttons |
-| `show_stop` | boolean | `true` | Include the stop button on cover sub-buttons |
-| `active_state` | string \| list | domain default | Override the state(s) considered "active" |
-| `sub_buttons` | array | | Custom buttons `{ icon, name, tap_action }` (overrides the auto cover buttons) |
+| `show_sub_buttons` | boolean | auto (cover) | Show the up, stop and down buttons of a cover |
+| `show_stop` | boolean | `true` | Include the stop button for a cover |
+| `active_state` | string \| list | domain default | The state, or states, that count as active |
+| `sub_buttons` | array | | Your own buttons, `{ icon, name, tap_action }`. They replace the cover buttons |
 | `tap_action` | object | toggle | Tap action. `navigate` and `materia-panel` add a chevron |
 
-See [Domain-aware active states](#domain-aware-active-states) for the auto-detected behavior per domain.
+See [Domain-aware active states](#domain-aware-active-states) for the active state of each type.
+
+##### Energy
+
+With `variant: energy`, the card shows what powers your home. The bar starts at zero in the middle. It grows to the left for power from the grid, and to the right for power to the grid.
+
+```yaml
+type: custom:materia-card
+variant: energy
+grid_entity: sensor.grid_power
+solar_entity: sensor.solar_power
+battery_entity: sensor.battery_power
+car_entity: sensor.charger_power
+tap_action:
+  action: navigate
+  navigation_path: /lovelace/energy
+```
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `grid_entity` | string | **required** | Grid power. Positive while you take power from the grid |
+| `grid_export_entity` | string | | Power to the grid, only if your meter has two sensors |
+| `solar_entity` | string | | Solar power |
+| `battery_entity` | string | | Battery power. Positive while the battery gives power |
+| `car_entity` | string | | Power of the car charger |
+| `max` | number | `5000` | Power in W for a full bar, in both directions |
+
+The power sensors can use W, kW or MW. `subtitle` replaces the text that the card makes.
 
 ---
 
@@ -308,7 +372,7 @@ See [Domain-aware active states](#domain-aware-active-states) for the auto-detec
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-room-light.png" width="432" alt="materia-room">
 </picture>
 
-A room card built on `materia-card` (so it accepts all of its title-row options) with an expandable grid of child cards. The title row reflects/controls the primary entity; tapping the body toggles or runs `tap_action`.
+A card for a room, which unfolds to show a grid of other cards. The title row shows and controls the main entity. It accepts the title row options of `materia-card`. A tap on the title row toggles the entity, or runs `tap_action`.
 
 ```yaml
 type: custom:materia-room
@@ -328,9 +392,9 @@ cards:
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | *(all `materia-card` title-row options)* | | | `name`, `subtitle`, `icon`, `color`, `color_on`, `show_state`, `subtitle_inline`, `tap_action`, … |
-| `entity` | string | **required** | Primary entity for the title row (typically a light group) |
-| `columns` | number | `2` | Number of columns in the child grid |
-| `cards` | array | | Child card configs rendered in the grid |
+| `entity` | string | **required** | Main entity for the title row, usually a light group |
+| `columns` | number | `2` | Number of columns in the grid |
+| `cards` | array | | The cards in the grid |
 
 ---
 
@@ -341,7 +405,11 @@ cards:
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-climate-light.png" width="432" alt="materia-climate">
 </picture>
 
-A climate thermostat card with mode-based theming (heat / cool / auto / off) and `±` temperature controls. The status line shows current / humidity / outdoor temperatures, including when the thermostat is off.
+A compact thermostat, with minus and plus buttons for the temperature. Its color follows the mode: heat, cool, auto or off. The state line shows these values, also when the thermostat is off:
+
+- the current temperature
+- the humidity
+- the outdoor temperature
 
 ```yaml
 type: custom:materia-climate
@@ -356,10 +424,10 @@ outdoor_temp_entity: sensor.outdoor_temperature
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Climate entity ID |
 | `name` | string | **required** | Display name. *Templatable* |
-| `temperature_entity` | string | | Current-temperature sensor (defaults to the climate entity's `current_temperature`) |
-| `humidity_entity` | string | | Humidity sensor shown in the status line |
-| `outdoor_temp_entity` | string | | Outdoor-temperature sensor shown in the status line |
-| `step` | number | `0.5` | Temperature adjustment step |
+| `temperature_entity` | string | | Sensor for the current temperature. Default: the climate entity's `current_temperature` |
+| `humidity_entity` | string | | Humidity sensor for the state line |
+| `outdoor_temp_entity` | string | | Outdoor temperature sensor for the state line |
+| `step` | number | `0.5` | Temperature change per tap |
 | `tap_action` | object | `{ action: "more-info" }` | Tap action |
 
 ---
@@ -371,7 +439,12 @@ outdoor_temp_entity: sensor.outdoor_temperature
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-humidifier-light.png" width="432" alt="materia-humidifier">
 </picture>
 
-A humidifier/dehumidifier card with power, target-humidity controls, live humidity and optional device modes. Limits and step size come from the entity, so the card respects the capabilities of each device.
+A card for a humidifier or dehumidifier. The limits and the step size come from the entity. The card has:
+
+- a power button
+- the current humidity
+- controls for the target humidity
+- the modes of the device, if it has any
 
 ```yaml
 type: custom:materia-humidifier
@@ -386,10 +459,10 @@ humidity_entity: sensor.bedroom_humidity
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Humidifier entity ID |
 | `name` | string | entity friendly name | Display name. *Templatable* |
-| `humidity_entity` | string | | External sensor used for current humidity |
-| `step` | number | entity step or `1` | Override the humidity adjustment step |
-| `show_modes` | boolean | `true` | Show mode controls when the device offers multiple modes |
-| `tap_action` | object | `{ action: "more-info" }` | Card-background tap action |
+| `humidity_entity` | string | | Another sensor for the current humidity |
+| `step` | number | entity step or `1` | Humidity change per tap |
+| `show_modes` | boolean | `true` | Show the modes when the device has more than one |
+| `tap_action` | object | `{ action: "more-info" }` | Tap on the card background |
 
 ---
 
@@ -400,7 +473,11 @@ humidity_entity: sensor.bedroom_humidity
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-light.png" width="432" alt="materia-weather">
 </picture>
 
-A compact weather pill showing a name, a condition icon, and an inline state line (temperature · condition · humidity).
+A compact weather pill. It shows:
+
+- a name
+- an icon for the condition
+- a state line with temperature, condition and humidity
 
 ```yaml
 type: custom:materia-weather
@@ -415,10 +492,10 @@ humidity_entity: sensor.outdoor_humidity
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Weather entity ID |
 | `name` | string | temperature | Display name. *Templatable* |
-| `icon` | string | condition icon | Icon override. *Templatable* |
-| `show_temperature` | boolean | `true` | Show the temperature inline on the state line |
+| `icon` | string | condition icon | Another icon. *Templatable* |
+| `show_temperature` | boolean | `true` | Show the temperature on the state line |
 | `temperature_entity` | string | | Temperature sensor (overrides the weather entity's temperature attribute) |
-| `humidity_entity` | string | | Humidity sensor (falls back to the weather entity's humidity attribute) |
+| `humidity_entity` | string | | Humidity sensor. Default: the humidity of the weather entity |
 | `tap_action` | object | `{ action: "more-info" }` | Tap action |
 
 ---
@@ -430,7 +507,13 @@ humidity_entity: sensor.outdoor_humidity
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-tile-light.png" width="228" alt="materia-weather-tile">
 </picture>
 
-A large, diagonally-tilted weather tile inspired by the Pixel weather widget -- a big temperature, an optional small min/max subscript, and a **colored** condition icon. Uses the M3 **pill** shape ([Material 3 shape](https://m3.material.io/styles/shape)) and defaults to the same surface color as `materia-clock`, so the two read as a matching set. The condition icons are drawn with the harmonized `--md-sys-cust-color-weather-*` colors (see [Custom Colors](#custom-colors)). The tilt/size/position layout is fixed; only the entity, min/max, mirror, and colors are configurable.
+A large, tilted weather tile, in the style of the Google Pixel weather widget. It shows:
+
+- the temperature, in large text
+- the minimum and maximum of today, in small text (optional)
+- a **colored** icon for the condition
+
+The tile uses the [Material 3 **pill** shape](https://m3.material.io/styles/shape). Its default background color is the same as that of `materia-clock`, so the two match. The icons use the `--md-sys-cust-color-weather-*` colors (see [Custom Colors](#custom-colors)). The layout itself is fixed, except for `mirror`.
 
 ```yaml
 type: custom:materia-weather-tile
@@ -443,14 +526,14 @@ show_minmax: true
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Weather entity ID |
 | `temperature_entity` | string | | Temperature sensor (overrides the weather entity's temperature attribute) |
-| `show_minmax` | boolean | `true` | Show today's min/max as a small subscript (from `high_entity`/`low_entity`, else the weather entity's daily forecast) |
-| `high_entity` | string | | High-temperature sensor override |
-| `low_entity` | string | | Low-temperature sensor override |
+| `show_minmax` | boolean | `true` | Show the minimum and maximum of today. They come from `high_entity` and `low_entity`, or from the daily forecast of the weather entity |
+| `high_entity` | string | | Your own sensor for the maximum |
+| `low_entity` | string | | Your own sensor for the minimum |
 | `mirror` | boolean | `false` | Mirror the layout (temperature left, icon right) |
-| `icon` | string | colored glyph | Override with a monochrome HA icon instead of the colored glyph. *Templatable* |
-| `color` | string | `surface-container-high` | Blob background. *Color picker / templatable* |
+| `icon` | string | colored icon | A Home Assistant icon in one color, instead of the colored icon. *Templatable* |
+| `color` | string | `surface-container-high` | Tile background. *Color picker / templatable* |
 | `color_on` | string | `primary` | Temperature / text color. *Color picker / templatable* |
-| `minmax_color` | string | text color | Min/max subscript color. *Color picker / templatable* |
+| `minmax_color` | string | text color | Color of the minimum and maximum. *Color picker / templatable* |
 | `tap_action` | object | `{ action: "more-info" }` | Tap action |
 
 ---
@@ -462,7 +545,12 @@ show_minmax: true
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-clock-light.png" width="228" alt="materia-clock">
 </picture>
 
-A Material You analog clock. Supports the **12-sided cookie** face ([Material 3 shape](https://m3.material.io/styles/shape)), hour numerals or dots, a large faint digital readout, and a date label that drifts into the largest gap between the hands and curves along the rim (Pixel-clock style).
+An analog clock in Material You style. It can show:
+
+- a round face or a **12-sided cookie** face ([Material 3 shape](https://m3.material.io/styles/shape))
+- the hours as numbers or dots
+- the digital time, large and faint, behind the hands
+- the date, along the edge, in the largest space between the hands
 
 ```yaml
 type: custom:materia-clock
@@ -478,13 +566,13 @@ second_dot: true
 | `cookie` | boolean | `false` | 12-sided cookie face instead of a plain circle |
 | `numbers` | string | `cardinal` | `cardinal` (12·3·6·9), `all` (1-12), `dots` (hour markers), or `none` |
 | `show_seconds` | boolean | `true` | Show the second hand |
-| `second_dot` | boolean | `false` | Render the second indicator as a rim dot instead of a hand |
-| `smooth` | boolean | `false` | Sweeping (smooth) second hand |
-| `digital` | boolean | `false` | Large faint HH/MM readout behind the hands |
-| `date` | boolean | `false` | Date label placed in the largest gap between the hands |
+| `second_dot` | boolean | `false` | Show the seconds as a dot on the edge instead of a hand |
+| `smooth` | boolean | `false` | The second hand moves smoothly, not in steps |
+| `digital` | boolean | `false` | Digital time, large and faint, behind the hands |
+| `date` | boolean | `false` | Date in the largest space between the hands |
 | `hand_width` | number | `5` | Hand thickness (1-12) |
 | `size` | number | `10` | Size 1-10 (10 = fill the card) |
-| `face_color` / `number_color` / `hand_color` / `second_color` | string | theme | Color overrides. *Color picker / templatable* |
+| `face_color` / `number_color` / `hand_color` / `second_color` | string | theme | Your own colors. *Color picker / templatable* |
 
 ---
 
@@ -495,12 +583,12 @@ second_dot: true
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-button-group-light.png" width="432" alt="materia-button-group">
 </picture>
 
-The M3 **button group**. The spec describes one component with two configurations, so both live here behind `group`:
+The M3 **button group**. Material 3 describes one component with two configurations. This card has both, and `group` selects one:
 
-- **`connected`** (default) — buttons joined with 2dp seams into a segmented control, driven by an entity's state/attribute. Configured with `options`.
-- **`standard`** — buttons spaced in a row, each with its own action and variant. Configured with `buttons`; an entry carrying `options` renders as a `materia-split-button`.
+- **`connected`** (default): a row of joined buttons, with one selected. The selection follows the state or an attribute of an entity. Set the buttons with `options`.
+- **`standard`**: separate buttons in a row, each with its own action and variant. Set them with `buttons`. A button with `options` becomes a `materia-split-button`.
 
-`size` applies to the **whole group** — M3 sizes a group as one unit, so a per-button `size` inside `buttons` is ignored. Note `variant` is the *surface* style (filled/tonal), which is why the configuration axis is `group`.
+`size` applies to the **whole group**, as in Material 3. The card ignores a `size` on a single button. `variant` sets only the color style, filled or tonal.
 
 ```yaml
 # connected — segmented selector
@@ -536,19 +624,19 @@ buttons:
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `group` | `connected` \| `standard` | `connected` | Which spec configuration to render |
+| `group` | `connected` \| `standard` | `connected` | Joined buttons, or separate buttons |
 | `size` | `xs`…`xl` | `m` | Sizes the whole group (`standard` uses `materia-button`'s scale, `connected` its own) |
 | `variant` | `filled` \| `tonal` | `tonal` | Surface style |
-| `options` | array | | **connected** — `{label, value, icon, entity, active, tap_action}` |
-| `buttons` | array | | **standard** — `materia-button` configs; `options` on one makes it a split button |
-| `gap` / `padding` | number | 8 / 4 | **standard** — spacing (px) |
-| `entity` / `attribute` | string | | **connected** — what drives selection |
-| `preset` | string | `secondary` | **connected** — color preset, or `custom` |
-| `multi_select` / `columns` | boolean / number | | **connected** — allow several active, wrap into a grid |
-| `active_shape` | `square` | | **connected** — selected segment morphs square |
-| `color_active` / `color_on_active` | string | | **connected** — with `preset: custom`. *Templatable* |
+| `options` | array | | **connected**: `{label, value, icon, entity, active, tap_action}` |
+| `buttons` | array | | **standard**: the options of `materia-button` per button. `options` on a button makes it a split button |
+| `gap` / `padding` | number | 8 / 4 | **standard**: space in px |
+| `entity` / `attribute` | string | | **connected**: what the selection follows |
+| `preset` | string | `secondary` | **connected**: color preset, or `custom` |
+| `multi_select` / `columns` | boolean / number | | **connected**: allow more than one selection, or show the buttons in a grid |
+| `active_shape` | `square` | | **connected**: the selected button becomes square |
+| `color_active` / `color_on_active` | string | | **connected**: with `preset: custom`. *Templatable* |
 
-> `custom:materia-icon-row` is **deprecated** — it forwards to `group: standard`. Existing dashboards keep working; write new cards with the canonical name.
+> `custom:materia-icon-row` is **deprecated**. It works as `group: standard`, so existing dashboards keep working. Use `materia-button-group` for new cards.
 
 #### `materia-climate-panel`
 
@@ -557,7 +645,17 @@ buttons:
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-climate-panel-light.png" width="432" alt="materia-climate-panel">
 </picture>
 
-The full climate surface for both `climate` and `humidifier` entities: a temperature or humidity dial as hero, the applicable mode group as a connected segment, and below them wallet-style sections you compose yourself — each one either a section with **cards for settings** or a compact **menu** row. Rows show live `info` (templates supported) and optional action chips. `section_mode` decides for the whole card how sections open: folded out in the card with exactly one open (`fold`), or as rows that each open a pop-up (`link`). Humidifiers and dehumidifiers automatically use `%`, their reported target range and step, and the native `humidifier` services.
+The full climate card, for `climate` and `humidifier` entities. From top to bottom it has:
+
+- a large dial for the temperature or humidity
+- the modes of the device, as a connected button group
+- sections that you set up yourself
+
+A section holds **cards for settings**, or it is one compact row with a **menu**. The row of each section can show live `info`, which accepts templates, and action chips.
+
+`section_mode` sets how all sections open. With `fold` they unfold in the card, and exactly one is open. With `link` each row opens a pop-up.
+
+For a humidifier or dehumidifier, the card shows `%` and uses the `humidifier` actions of Home Assistant. The range and the step come from the device.
 
 ```yaml
 type: custom:materia-climate-panel
@@ -578,7 +676,7 @@ sections:
     entity: water_heater.home
 ```
 
-With pop-ups, a row can show what a schedule is doing now and open its settings:
+With pop-ups, a row can show the current state of a schedule and open its settings:
 
 ```yaml
 type: custom:materia-climate-panel
@@ -602,21 +700,30 @@ sections:
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Climate, humidifier, or dehumidifier entity |
-| `section_mode` | `fold` \| `link` | `fold` | Sections fold out in the card, or each open a pop-up |
-| `sections` | list | `[]` | `{title, icon, heading, style: section\|menu\|buttons, cards / entity+options, compact, info, info_entity, actions}`. `title` and `icon` of a section take templates |
-| `reserve_height` | boolean | `false` | Keep the height of the tallest section |
-| `temperature_entity` | string | | Current-temp sensor (marker on the dial) |
-| `humidity_entity` | string | | Current-humidity sensor (marker on a humidity dial) |
-| `step` | number | entity | Target step reported by the entity |
+| `section_mode` | `fold` \| `link` | `fold` | Sections unfold in the card, or each open a pop-up |
+| `sections` | list | `[]` | `{title, icon, heading, style: section\|menu\|buttons, cards / entity+options, compact, info, info_entity, actions}`. `title` and `icon` of a section accept templates |
+| `reserve_height` | boolean | `false` | Always keep the height of the tallest section |
+| `temperature_entity` | string | | Sensor for the current temperature, a mark on the dial |
+| `humidity_entity` | string | | Sensor for the current humidity, a mark on a humidity dial |
+| `step` | number | entity | Change of the target per tap |
 | `min_temp` / `max_temp` | number | entity | Temperature dial scale |
 | `min_humidity` / `max_humidity` | number | entity | Humidity dial scale |
-| `steppers` | `side` \| `below` | `side` | Stepper placement |
+| `steppers` | `side` \| `below` | `side` | Place of the minus and plus buttons |
 | `dial_size` | `default` \| `large` | `default` | `large` lets the dial fill its width, for a wall panel |
-| `wave` | `auto` \| `always` \| `never` | `auto` | Dial wave animation |
+| `wave` | `auto` \| `always` \| `never` | `auto` | Wave animation on the dial |
 
-A section holds cards for settings only: `materia-switch`, `-level`, `-time-input`, `-button-group`, `-bar-select`, `-chips`, `-menu`, `-checkbox`, `-button`, `-split-button`, `-toggle-chip`, `-heading`, `-spacer`, `-schedule`, `-weekly-scheduler`, and Home Assistant's `heading`. `conditional` and `materia-stack` are fine around those. Any other card, such as `materia-card`, shows an error; for a choice between options use a button group or a menu row.
+A section accepts only cards for settings:
 
-`style: buttons` shows the options of a select or water heater in the row, without a menu. `compact: true` puts them beside the text as icons (up to three fit on a phone); otherwise they stand below it as words, each with its `secondary`:
+- on or off: `materia-switch`, `materia-checkbox`, `materia-toggle-chip`
+- a value: `materia-level`, `materia-time-input`
+- a choice: `materia-button-group`, `materia-bar-select`, `materia-chips`, `materia-menu`
+- an action: `materia-button`, `materia-split-button`
+- a schedule: `materia-schedule`, `materia-weekly-scheduler`
+- layout: `materia-heading`, `materia-spacer`, `materia-stack`, and Home Assistant's `heading` and `conditional`
+
+Any other card, such as `materia-card`, shows an error.
+
+`style: buttons` shows the options of a select or water heater as buttons in the row. With `compact: true` they are icons beside the text. Otherwise they are words below the text, each with its `secondary`. The row shows at most three buttons. With more options it becomes a menu:
 
 ```yaml
   - title: Water heater
@@ -626,22 +733,22 @@ A section holds cards for settings only: `materia-switch`, `-level`, `-time-inpu
     entity: water_heater.home
 ```
 
-Zone switches folded out in the panel automatically sync their track/thumb colors to the active hvac mode.
+Switches inside the panel automatically use the color of the current mode.
 
 ---
 
 #### `materia-schedule`
 
-Picks a moment or a daily window for something that should happen later. It works with the [Scheduler component](https://github.com/nielsfaber/scheduler-component), which must be installed first (only the `datetime` variant works without it). For a week of periods per room, use [`materia-weekly-scheduler`](#materia-weekly-scheduler).
+Sets a moment, or a period of the day, for something that must happen later. Install the [Scheduler component](https://github.com/nielsfaber/scheduler-component) first. Only `presentation: datetime` works without it. For a week of periods per room, use [`materia-weekly-scheduler`](#materia-weekly-scheduler).
 
-What the card is for is set with `presentation`:
+`presentation` sets the purpose of the card:
 
 | `presentation` | Purpose | Stored in |
 |--------|-------------|---------|
 | `moment` | One date and time that runs a list of `steps`, each some time before or after it | One Scheduler entry per step |
 | `datetime` | One date and time for your own automations to trigger on | An `input_datetime` helper |
 | `manager` | List, add, edit, pause and delete the schedules of chosen devices | Scheduler entries |
-| `inline` (default) / `sheet` | A picker that hands the chosen moment to `confirm_action`; `sheet` is always open, for use in a popup | Whatever the action does |
+| `inline` (default) / `sheet` | A picker that gives the chosen moment to `confirm_action`. `sheet` is always open, for use in a pop-up | Whatever the action does |
 
 ```yaml
 # "I'm home on Friday at 18:00": heat three hours before, light at arrival
@@ -677,31 +784,40 @@ targets:
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `presentation` | string | `inline` | See above |
-| `name` / `icon` | string | | Card identity |
-| `steps` | list | | `moment`: `{offset_minutes, action}`; negative is before the moment |
+| `name` / `icon` | string | | Name and icon of the card |
+| `steps` | list | | `moment`: `{offset_minutes, action}`. A negative number is before the moment |
 | `datetime_entity` | string | | `datetime`: the `input_datetime` helper to set |
-| `targets` | list | | `manager`: `{entity, name, icon, actions}`. `actions` (`{service, label, icon, service_data}`) is only needed for devices without a plain on/off, open/close or lock/unlock |
+| `targets` | list | | `manager`: `{entity, name, icon, actions}`. `actions` (`{service, label, icon, service_data}`) is only needed for a device that cannot simply turn on and off, open and close, or lock and unlock |
 | `schedule_types` | list | `[window]` | `manager`: `window` (weekly start and stop), `once` and `plan` |
 | `plans` | list | | `manager`: `{key, name, icon, phases}`, needed for the type `plan` |
 | `editor_presentation` | `inline` \| `popup` | `inline` | `manager`: where a schedule is edited |
-| `manager_tag` | string | from `name` for `moment` | Scheduler tag that keeps this card's entries together. Give every card its own |
-| `presets` | list | built in for the picker | Quick picks: `{label, offset: 90m}` (`m`, `h`, `d`) or `{label, at: "18:00"}` with optional `days` (days from now) or `weekday` (1 is Monday) |
+| `manager_tag` | string | from `name` for `moment` | Scheduler tag for the entries of this card. Give every card its own tag |
+| `presets` | list | built in for the picker | Quick-pick chips: `{label, offset: 90m}` (`m`, `h`, `d`) or `{label, at: "18:00"}` with optional `days` (days from now) or `weekday` (1 is Monday) |
 | `confirm_action` | action | | `inline` / `sheet`: runs on confirm. Its data can use `$datetime`, `$date`, `$time`, `$duration`, `$weekdays`, `$repeat`, `$trigger` and `$label` |
-| `schedule_entity` | string | | `inline` / `sheet`: an existing `switch.schedule_*` window to edit |
+| `schedule_entity` | string | | `inline` / `sheet`: an existing `switch.schedule_*` entry to edit |
 
-**How it works.** Scheduler runs the actions, not the card, so they also run with every dashboard closed. The entries appear as `switch.schedule_*`. A one-time entry is deleted by Scheduler once it has run, after which the card is empty again. More on [plans and one-time moments](docs/SCHEDULER_PLANS.md).
+**How it works.** Scheduler runs the actions, not the card. So they also run when no dashboard is open. The entries appear as `switch.schedule_*`. Scheduler deletes a one-time entry after it runs, and the card is then empty again. Read more about [plans and one-time moments](docs/SCHEDULER_PLANS.md).
 
 ---
 
 #### `materia-weekly-scheduler`
 
-A week of periods for any group of devices. Each group is stored in one of Home Assistant's own [schedule helpers](https://www.home-assistant.io/integrations/schedule/), and carried out by the [Scheduler component](https://github.com/nielsfaber/scheduler-component) when you have it. Tap empty time to add a period, tap a period to edit it, or hold it to drag it. Copy a day to other days, apply a preset, or set the whole home at once with a plan.
+A week of periods for any group of devices. The card stores each group in one of Home Assistant's own [schedule helpers](https://www.home-assistant.io/integrations/schedule/). The [Scheduler component](https://github.com/nielsfaber/scheduler-component) carries it out when you have it.
+
+On the card you can:
+
+- tap empty time to add a period
+- tap a period to edit it
+- press and hold a period to drag it
+- copy a day to other days
+- apply a preset to a day or to the whole week
+- set the whole home at once with a plan
 
 ##### Who carries it out
 
-The card only sets the schedule. Something else acts on it, per group with `run_by`:
+The card only sets the schedule. Something else carries it out. Set it per group with `run_by`:
 
-| `run_by` | Who acts on the schedule |
+| `run_by` | Who carries out the schedule |
 |--------|-------------|
 | `scheduler` | The Scheduler component. The card makes its entries and keeps them up to date |
 | `other` | Anything that reads the schedule helper, such as [RoomMind](https://github.com/snazzybean/roommind) or [your own automation](#carrying-out-the-periods) |
@@ -710,10 +826,13 @@ You rarely need to set it. The default is `scheduler` when that component is ins
 
 ##### Setup
 
-1. **Create a schedule helper per group**: Settings > Devices & services > Helpers > Create helper > Schedule. Leave the week empty and do not change its entity ID afterwards: the card finds the helper by its original ID.
-2. **Add the card** and, in its visual editor, add a group and pick its **entities**, everything you want to switch together, and that helper. A name, icon or default temperature per entity goes under **Settings per entity**.
-3. **Have the periods carried out.** With the Scheduler component there is nothing to do. For RoomMind, pick the helper as the room's schedule there. Otherwise add the [automation](#carrying-out-the-periods) below.
-4. Optional: add **presets** to a group and draw their day right there in the visual editor, then combine presets into **plans**. They are kept in the card, so a group needs only its one helper.
+1. **Create a schedule helper per group**: Settings > Devices & services > Helpers > Create helper > Schedule. Leave the week empty. Do not change the entity ID afterwards, because the card finds the helper by its original ID.
+2. **Add the card.** In its visual editor, add a group. Pick its **entities** (everything you want to switch together) and its helper. Set a name, icon or default temperature per entity under **Settings per entity**.
+3. **Choose who carries out the periods:**
+   - The Scheduler component: there is nothing to do.
+   - RoomMind: pick the helper as the room's schedule there.
+   - Something else: add the [automation](#carrying-out-the-periods) below.
+4. Optional: add **presets** to a group and draw their day in the visual editor. Then combine presets into **plans**. The card stores them, so a group needs only one helper.
 
 Needs Home Assistant 2024.10 or later. Presets in schedule helpers written in YAML need 2025.3.
 
@@ -775,8 +894,8 @@ plans:
 | `members` | list | | The devices, see below. An entity can appear once per group |
 | `name` / `icon` | string | first device's icon | Group identity |
 | `presets` | list | | Patterns to copy from, see below. Give each its own name within the group |
-| `run_by` | `scheduler` \| `other` | detected | Who acts on the schedule, see above |
-| `mode` | `heat` \| `cool` \| `auto` \| `light` \| `neutral` | from the first device | Colour of the group |
+| `run_by` | `scheduler` \| `other` | detected | Who carries out the schedule, see above |
+| `mode` | `heat` \| `cool` \| `auto` \| `light` \| `neutral` | from the first device | Color of the group |
 
 **Member**
 
@@ -791,15 +910,17 @@ plans:
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `name` | string | **required** | Shown in the preset list, and used by plans |
-| `periods` | list | | Kept in the card: `{from, to, temperature}` for a single thermostat, else `{from, to, actions: [{entity, start, end}]}`. The same every day. `24:00` is midnight |
+| `periods` | list | | Stored in the card: `{from, to, temperature}` for a single thermostat, else `{from, to, actions: [{entity, start, end}]}`. The same every day. `24:00` is midnight |
 | `schedule` | string | | Instead of `periods`: a schedule helper to copy from. Use it for a preset that differs per day |
 | `source_day` | `monday` to `sunday` | first day with periods | With `schedule`: the day that is copied to a single day. The whole week copies the whole week |
 
-In the visual editor a preset has the same day bar as the card: tap empty time to add a period, tap one to edit it, hold to drag. **Stored in** switches between the card and a helper. Choosing **This card** for a preset that is in a helper copies the periods of one day, and plans keep working. Afterwards that helper can be deleted if nothing else uses it.
+In the visual editor a preset has the same day bar as the card, and it works the same way.
+
+**Stored in** switches between the card and a helper. If you choose **This card** for a preset that is in a helper, the card copies the periods of one day. Plans keep working. You can then delete that helper if nothing else uses it.
 
 ##### Example: a light schedule
 
-One group with one light. In the morning it comes on bright and cool, in the evening dimmed and warm, and it goes off at the end of each period. With the Scheduler component this is all you need.
+This is one group with one light. In the morning the light is bright and cool, in the evening dimmed and warm. It turns off at the end of each period. With the Scheduler component this is all you need.
 
 ```yaml
 type: custom:materia-weekly-scheduler
@@ -835,11 +956,11 @@ groups:
                 end: { state: "off" }
 ```
 
-The presets are only patterns. Open the group on the card, choose a preset and apply it to a day or to the whole week, or draw the periods on the day bar yourself. Leave out `color_temp_kelvin` for a light without colour temperature, and use `end: {}` to leave the light as it is.
+The presets are only patterns. Open the group on the card. Then choose a preset and apply it to a day or to the whole week, or draw the periods on the day bar yourself. Leave out `color_temp_kelvin` for a light without color temperature. Use `end: {}` to leave the light as it is.
 
 ##### How it works
 
-A schedule helper is `on` during a period and `off` outside it. Home Assistant lets every period carry extra data, and shows that data as attributes of the helper while the period runs. The card stores there what each device should do at the start and at the end:
+A schedule helper is `on` during a period and `off` outside it. Every period can hold extra data. Home Assistant shows that data as attributes of the helper while the period runs. The card uses it to store what each device does at the start and at the end:
 
 ```yaml
 # schedule.hallway_lights while a period runs
@@ -848,15 +969,15 @@ attributes:
   materia_actions: '[{"entity":"light.hallway","start":{"state":"on","brightness_pct":30},"end":{"state":"off"}}]'
 ```
 
-- **With Scheduler.** Each time you save, the card also writes the week to Scheduler, with one entry for all days that do the same. The helper stays the original, and the entries carry the tag `materia_week_<helper>`. Edit the week on the card, not in Scheduler. An edit to a period that is running applies at once; scenes, scripts and buttons only run at the start.
-- **With something else.** The helper goes on and off, and whatever reads it does the rest. A period with one thermostat also gets a plain `temperature` attribute, for thermostats that take their target from the helper.
-- **With RoomMind.** A group whose only device is `climate.roommind_<area>` is recognised by itself. Its periods hold only a temperature, and RoomMind's eco temperature is shown outside them. Pick the helper as the room's schedule in RoomMind.
-- **Presets and plans are copies.** Applying one writes its periods into the group's helper, and changing the preset later changes nothing in the group. They are never carried out themselves.
+- **With Scheduler.** Each time you save, the card also writes the week to Scheduler, with one entry for all days that do the same. The helper stays the original, and the entries have the tag `materia_week_<helper>`. Edit the week on the card, not in Scheduler. A change to the running period applies at once. Scenes, scripts and buttons only run at the start.
+- **With something else.** The helper turns on and off, and whatever reads it acts on that state. A period with one thermostat also gets a plain `temperature` attribute, for thermostats that take their target from the helper.
+- **With RoomMind.** A group whose only device is `climate.roommind_<area>` is recognized automatically. Its periods hold only a temperature. Outside them, the card shows RoomMind's eco temperature. Pick the helper as the room's schedule in RoomMind.
+- **Presets and plans are copies.** When you apply one, the card writes its periods into the group's helper. If you change the preset later, nothing changes in the group. Nothing carries out a preset or plan itself.
 - **Saving writes the whole week** to the helper at once. The card offers Undo for a few seconds. If a plan fails halfway, the card puts the groups it already changed back.
 
 ##### Carrying out the periods
 
-Only for groups with `run_by: other` that nothing else, such as RoomMind, acts on. One automation serves them all. Create an automation, choose **Edit in YAML**, paste this and list your groups' helpers under `entity_id` (not the presets).
+One automation carries out the periods of all groups with `run_by: other`. You need it only when nothing else, such as RoomMind, carries them out. Create an automation, choose **Edit in YAML** and paste this. Then list your groups' helpers under `entity_id` (not the presets).
 
 <details>
 <summary>Automation</summary>
@@ -932,7 +1053,12 @@ actions:
 
 </details>
 
-When a period starts, every device gets its start settings. When it ends, the devices that have end settings get those; "Leave as is" changes nothing. If the next period follows directly, a device that is in both goes straight to its new settings. Changing the period that is running takes effect at once.
+What the automation does:
+
+- When a period starts, every device gets its start settings.
+- When a period ends, the devices with end settings get those. "Leave as is" changes nothing.
+- When the next period follows directly, a device that is in both goes directly to its new settings, without its end settings.
+- When you change the running period, the change applies at once.
 
 ##### Good to know
 
@@ -940,7 +1066,7 @@ When a period starts, every device gets its start settings. When it ends, the de
 - **"Schedule unavailable"** means that the helper does not exist, is written in YAML, or that its entity ID was changed.
 - **A period made in Home Assistant's own helper editor** has no actions yet. Open it in the card and save it once.
 - **Periods stay within a day** and cannot overlap. For a night, end one at 24:00 and start the next at 00:00.
-- **An existing week goes to Scheduler at your next save**, not by itself. The same goes for a changed `run_by` or device list. Before you remove a group from the card, delete its entries in Scheduler.
+- **The card writes an existing week to Scheduler at your next save**, not before. The same applies to a changed `run_by` or device list. Before you remove a group from the card, delete its entries in Scheduler.
 - **After a restart** the automation sends nothing until the next start or end.
 - **A change by hand** stays until the next start or end.
 
@@ -953,7 +1079,14 @@ When a period starts, every device gets its start settings. When it ends, the de
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-switch-light.png" width="432" alt="materia-switch">
 </picture>
 
-Generic toggle row: icon + name + secondary line + a spec-faithful M3 switch. Compose lists (heating zones, plugs) from several of these.
+A row to turn something on or off. It shows:
+
+- an icon
+- a name
+- a secondary line
+- a Material 3 switch
+
+Use several of these to build a list, for example of heating zones or plugs.
 
 ```yaml
 type: custom:materia-switch
@@ -966,9 +1099,9 @@ secondary: "{{ 'Heating' if ... else 'Idle' }}"
 | `entity` | string | **required** | Any toggleable entity |
 | `name` / `icon` | string | entity | Row identity |
 | `secondary` | string | localized state | Secondary line. *Templatable* |
-| `color` / `color_on` | string | | Row colors (state escalation). *Templatable* |
+| `color` / `color_on` | string | | Row colors, for example to make a state stand out. *Templatable* |
 | `switch_color` / `switch_color_on` | string | primary pair | The toggle's selected track/thumb. *Templatable* |
-| `flat` | boolean | `false` | Drop card chrome for nesting |
+| `flat` | boolean | `false` | No card background, for use inside another card |
 | `tap_action` | object | toggle | Row tap |
 
 ---
@@ -980,7 +1113,12 @@ secondary: "{{ 'Heating' if ... else 'Idle' }}"
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-glance-tile-light.png" width="432" alt="materia-glance-tile">
 </picture>
 
-View-only sensor tile for **any** entity. `variant` is a required, explicit category (like `materia-weather-metric`'s `metric` field — never inferred): current-value visualizations, calibrated gauges, recorder-backed history, and generic multi-metric summaries.
+A tile that shows **any** entity. It does not control the entity. `variant` is required, because the card never guesses it. The variants show:
+
+- the current value
+- the value on a gauge
+- the recorded history
+- a summary of several values
 
 ```yaml
 type: custom:materia-glance-tile
@@ -1001,16 +1139,16 @@ battery_entity: sensor.roborock_qrevo_battery
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Any entity |
 | `variant` | string | **required** | Current value: `percent`, `battery`, `temperature`, `power`, `energy`, `binary`, `plain`, `vacuum`; gauge: `fill`, `bar`, `ladder`, `ring`, `scale`; history: `spark`, `sparkline`, `weekbars`, `events`; summary: `detail`, `progress_summary` |
-| `label` | string (templatable) | | Subtitle — literal text or a Jinja template |
+| `label` | string (templatable) | | Subtitle: text or a Jinja template |
 | `show_icon` | boolean | `true` | Show the icon beside the tile heading |
 | `min` / `max` | number | per variant | Scale (temperature/power) |
-| `critical_dry` / `dry_below` / `soggy_above` | number | 10/20/60 | `percent` + `device_class: moisture` sweet-spot thresholds |
-| `battery_entity` | string | | `plain` / `vacuum` — a paired battery sensor, rendered as a vertical bar |
-| `status_entity` | string | | `vacuum` only — richer status sensor shown as the centered state (falls back to the entity's own state) |
-| `room_entity` | string | | `vacuum` only — current-room sensor, shown at the bottom while cleaning |
-| `metrics` | array | | `detail` — up to three `{ entity, label, value, unit, tap_action }` supporting facts; metrics with an entity open that entity's more-info dialog by default |
-| `days` / `aggregate` | number / string | 7 / `delta` | `detail` — recorder-backed bars and their daily aggregation |
-| `headline` / `caption` / `footer` | string (templatable) | | `progress_summary` authored copy; supports `{value}`, `{min}`, `{max}`, `{unit}`, `{percent}` |
+| `critical_dry` / `dry_below` / `soggy_above` | number | 10/20/60 | `percent` + `device_class: moisture` limits of the ideal range |
+| `battery_entity` | string | | `plain` / `vacuum`: a battery sensor, shown as a vertical bar |
+| `status_entity` | string | | `vacuum` only: a more detailed status sensor for the state in the center. Default: the entity's own state |
+| `room_entity` | string | | `vacuum` only: the sensor for the current room, shown at the bottom while cleaning |
+| `metrics` | array | | `detail`: up to three extra values, `{ entity, label, value, unit, tap_action }`. By default, a tap on a value with an entity opens that entity's more-info dialog |
+| `days` / `aggregate` | number / string | 7 / `delta` | `detail`: the number of bars from the recorded history, and how each day is calculated |
+| `headline` / `caption` / `footer` | string (templatable) | | Your own text for `progress_summary`. Supports `{value}`, `{min}`, `{max}`, `{unit}`, `{percent}` |
 | `footer_icon` | string | `m3of:trending-up` | `progress_summary` footer icon |
 | `accent` / `color` / `color_on` | string | | Colors |
 | `tap_action` | object | more-info | Tap |
@@ -1024,7 +1162,7 @@ battery_entity: sensor.roborock_qrevo_battery
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-list-light.png" width="432" alt="materia-list">
 </picture>
 
-Compact entity list — name left, localized state right.
+A compact list of entities, with the name on the left and the translated state on the right.
 
 ```yaml
 type: custom:materia-list
@@ -1044,7 +1182,14 @@ entities:
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-hero-light.png" width="432" alt="materia-weather-hero">
 </picture>
 
-Pixel-style weather hero: big light temperature, condition glyph + text, feels-like and day range. Add `temperature_entity` for a real outdoor sensor.
+The current weather in large type, in the style of Google Pixel. It shows:
+
+- the temperature
+- the condition, as an icon and text
+- the feels-like temperature
+- the lowest and highest temperature of the day
+
+Add `temperature_entity` to use your own outdoor sensor.
 
 #### `materia-forecast-daily` / `materia-forecast-hourly`
 
@@ -1053,7 +1198,7 @@ Pixel-style weather hero: big light temperature, condition glyph + text, feels-l
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-forecast-daily-light.png" width="432" alt="materia-forecast-daily">
 </picture>
 
-Forecast tiles fed by the weather entity's forecast subscription. Daily supports tap-a-day to expand its hourly detail (`show_hourly`); hourly is drag-scrollable.
+Tiles with the forecast of a weather entity, per day or per hour. On the daily card, tap a day to see its hours (`show_hourly`). Drag the hourly card to scroll it.
 
 #### `materia-weather-metric`
 
@@ -1062,7 +1207,16 @@ Forecast tiles fed by the weather entity's forecast subscription. Daily supports
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-metric-light.png" width="228" alt="materia-weather-metric">
 </picture>
 
-One metric per tile, Pixel-style: `wind` (direction/strength blob), `uv`, `aqi`, `pollen` (gauges or small list), `precipitation`, `sun`, `visibility`, `humidity` (drifting wave), `pressure`.
+One weather value per tile, in the style of Google Pixel. `metric` picks the value:
+
+- `wind`: direction and strength, as a shape
+- `uv` and `aqi`: a gauge
+- `pollen`: gauges or a small list
+- `humidity`: a moving wave
+- `precipitation`
+- `sun`
+- `visibility`
+- `pressure`
 
 ```yaml
 type: custom:materia-weather-metric
@@ -1077,12 +1231,17 @@ entity: weather.home
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-glance-light.png" width="432" alt="materia-weather-glance">
 </picture>
 
-Home-card weather pill: condition + temperature plus the worst metrics first (priority configurable and drag-sortable in the editor), with a chevron when it navigates.
+The weather in one pill, for a home page. It shows:
+
+- the condition
+- the temperature
+- the values that need attention most. Drag them in the visual editor to change their priority
+- a chevron, when a tap opens another page
 
 #### `materia-spacer`
 
-Empty space of an exact height. In a sections view's header, `height` is the whole
-empty space above the badges (at least about 20 px, which Home Assistant adds itself).
+Empty space of an exact height. In the header of a sections view, `height` is the whole
+empty space above the badges. The minimum there is about 20 px, which Home Assistant adds itself.
 
 ```yaml
 type: custom:materia-spacer
@@ -1102,11 +1261,11 @@ height: 24
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-lock-light.png" width="432" alt="materia-lock">
 </picture>
 
-A lock shape that morphs square -> circle as it turns 45 degrees, over a **commit gesture** -- drag the handle across, or press and hold. There is deliberately **no tap**: the one thing a lock card must never do is throw a bolt on a mis-tap while you scroll past.
+A lock that you operate with a **gesture**: drag the handle across, or press and hold. The lock shape turns 45 degrees and changes from a square to a circle. On purpose, a **tap never operates the lock**. An accidental tap while you scroll must never move a bolt.
 
-`entity` is **optional**. With no entity the card is self-contained and flips its own state, so you can lay it out and feel the gesture before a lock integration exists.
+`entity` is **optional**. Without an entity the card changes only its own state. So you can place it and try the gesture before you have a lock in Home Assistant.
 
-Unlocked is the **high-emphasis** state (filled surface), locked the quiet one -- the state you need to notice from the doorway is the open one. The two states differ in fill *and* in silhouette, so the card does not lean on hue.
+Unlocked is the **high-emphasis** state, with a filled surface, because an open lock needs attention. Locked has low emphasis. The two states differ in fill *and* in shape, so the card does not depend on color alone.
 
 ```yaml
 # self-contained -- nothing to control, just the interaction
@@ -1114,12 +1273,12 @@ type: custom:materia-lock
 gesture: slide
 ```
 
-Pair it with `materia-hero` for the title block. The hero's default active state for a lock is `locked`, so flip it to `unlocked` and match the colours for the two to read as one object:
+Pair it with `materia-hero` for the title block. The hero's default active state for a lock is `locked`, so change it to `unlocked`. Use the same colors on both, so they look like one card:
 
 ```yaml
 - type: custom:materia-hero
   entity: lock.front_door
-  name: Appartment door
+  name: Apartment door
   active_state: unlocked          # hero defaults to `locked` for locks
   title: "{{ 'Locked' if is_state('lock.front_door','locked') else 'Open' }}"
   burst: false
@@ -1130,25 +1289,25 @@ Pair it with `materia-hero` for the title block. The hero's default active state
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `entity` | string | | `lock`, `switch` or `input_boolean`. **Optional** -- omit to run self-contained |
+| `entity` | string | | `lock`, `switch` or `input_boolean`. **Optional**: without it, the card changes only its own state |
 | `gesture` | string | `slide` | `slide` (drag the handle across) or `hold` (press and hold) |
 | `shape` | boolean | `true` | Show the morphing lock shape |
-| `threshold` | number | `0.55` | Fraction of the track a slide must pass to commit |
-| `hold_ms` | number | `800` | Hold duration. Keep above 500ms -- the platform long-press timeout -- or a long-press commits by accident |
-| `locked_state` | string | `locked` / `off` | Which state counts as locked. Defaults to `off` for a switch: a relay strike is energised to *release* the door |
-| `initial_locked` | boolean | `true` | Starting state when self-contained |
-| `pending_timeout_ms` | number | `10000` | Give up on the optimistic state if the entity never answers |
+| `threshold` | number | `0.55` | How much of the track the handle must pass, from 0 to 1 |
+| `hold_ms` | number | `800` | How long to hold, in ms. Keep it above 500, the normal time for press and hold. Otherwise the lock can operate by accident |
+| `locked_state` | string | `locked` / `off` | Which state counts as locked. Defaults to `off` for a switch: an electric strike gets power to *release* the door |
+| `initial_locked` | boolean | `true` | State at the start, without an entity |
+| `pending_timeout_ms` | number | `10000` | How long the card waits for the entity to answer, in ms. Then it shows the real state again |
 | `unlock_hint` / `lock_hint` | string | `Slide to unlock` / `Slide to lock` | Track hint per state |
 | `unlock_hold_hint` / `lock_hold_hint` | string | `Hold to unlock` / `Hold to lock` | Track hint in `hold` mode |
-| `locking_label` / `unlocking_label` / `jammed_label` | string | `Locking…` / `Unlocking…` / `Jammed — check the door` | In-flight and fault lines |
-| `demo_label` | string | `Demo · no entity` | Note shown while self-contained |
-| `unlocked_color` / `unlocked_color_on` | string | `device` / `on-device` | Surface pair while unlocked |
-| `locked_color` / `locked_color_on` | string | `surface-container-low` / `on-surface` | Surface pair while locked |
-| `accent` / `accent_on` | string | `primary` / `on-primary` | Locked glyph and slide handle |
+| `locking_label` / `unlocking_label` / `jammed_label` | string | `Locking…` / `Unlocking…` / `Jammed — check the door` | Text while the lock moves, and when it is jammed |
+| `demo_label` | string | `Demo · no entity` | Note shown without an entity |
+| `unlocked_color` / `unlocked_color_on` | string | `device` / `on-device` | Background and text color while unlocked |
+| `locked_color` / `locked_color_on` | string | `surface-container-low` / `on-surface` | Background and text color while locked |
+| `accent` / `accent_on` | string | `primary` / `on-primary` | Color of the locked icon and the handle |
 | `locked_icon` / `unlocked_icon` | string | `m3o:lock` / `m3o:lock-open-right` | Icons per state |
-| `tap_action` | action | `more-info` | Tapping **the shape only** -- never the gesture track |
+| `tap_action` | action | `more-info` | Tap on **the lock shape only**, never on the track |
 
-The gesture itself is a reusable primitive, `<materia-drag-confirm>`, so a garage door or an alarm can take the same treatment.
+The gesture is a separate part, `<materia-drag-confirm>`, so a card for a garage door or an alarm can use it too.
 
 ---
 
@@ -1163,7 +1322,7 @@ The gesture itself is a reusable primitive, `<materia-drag-confirm>`, so a garag
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-badge-light.png" width="148" alt="materia-badge">
 </picture>
 
-A compact Material You badge for the view's badge area, with color variants, optional state text, and templated colors. Includes a special `battery` variant.
+A compact badge for the top of a view. It has several color variants and can show the state. The `battery` variant is made for battery levels.
 
 ```yaml
 type: custom:materia-badge
@@ -1177,14 +1336,14 @@ show_state: true
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `name` | string | **required** | Badge label. *Templatable* |
-| `icon` | string | **required** | Icon to display. *Templatable* |
-| `entity` | string | | Entity ID (enables state / active logic) |
+| `icon` | string | **required** | Icon to show. *Templatable* |
+| `entity` | string | | Entity ID, for the state and the active color |
 | `variant` | string | `primary` | See variants below |
 | `show_state` | boolean | `false` | Show the entity state |
-| `active_state` | string | | State considered active |
-| `state_display` | string | | Custom state text. *Templatable* |
-| `color` | string | | Background override when active. *Templatable* |
-| `color_on` | string | | Text/icon override when active. *Templatable* |
+| `active_state` | string | | The state that counts as active |
+| `state_display` | string | | Your own state text. *Templatable* |
+| `color` | string | | Background color when active. *Templatable* |
+| `color_on` | string | | Text and icon color when active. *Templatable* |
 | `tap_action` | object | `{ action: "toggle" }` | Tap action |
 | `double_tap_action` | object | `{ action: "none" }` | Double-tap action |
 
@@ -1199,7 +1358,7 @@ show_state: true
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-pill-light.png" width="432" alt="materia-pill">
 </picture>
 
-A compact info pill showing icon, name, and state, with active-state coloring and optional numeric range-to-label classification (useful for AQI, CO₂, soil moisture, …).
+A compact pill with an icon, a name and a state. It changes color when the entity is active. With `ranges` it shows a word for a number, for example "Good" for air quality.
 
 ```yaml
 type: custom:materia-pill
@@ -1222,11 +1381,11 @@ ranges:
 | `entity` | string | **required** | Entity ID |
 | `name` | string | friendly name | Display name. *Templatable* |
 | `icon` | string | | Icon to show. *Templatable* |
-| `state_display` | string | | Custom state text. *Templatable* |
-| `color` | string | | Background when active. *Templatable* |
-| `color_on` | string | | Text/icon when active. *Templatable* |
-| `background` | boolean | `true` | Render the filled pill background |
-| `ranges` | array | | `{ max, label, color }` entries; the first whose `max ≥ value` (or with no `max`) wins |
+| `state_display` | string | | Your own state text. *Templatable* |
+| `color` | string | | Background color when active. *Templatable* |
+| `color_on` | string | | Text and icon color when active. *Templatable* |
+| `background` | boolean | `true` | Show the background of the pill |
+| `ranges` | array | | A list of `{ max, label, color }`. The card uses the first one with `max ≥ value`, or the first one without `max` |
 | `tap_action` | object | `{ action: "more-info" }` | Tap action |
 
 ---
@@ -1239,7 +1398,7 @@ ranges:
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-checkbox-light.png" width="432" alt="materia-checkbox">
 </picture>
 
-A checkbox row with custom checked-state logic and separate actions for the checked and unchecked states.
+A row with a checkbox. You decide when it is checked, and what a tap does when it is checked or not checked.
 
 ```yaml
 type: custom:materia-checkbox
@@ -1251,12 +1410,12 @@ name: Do Not Disturb
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Entity ID |
 | `name` | string | friendly name | Display name. *Templatable* |
-| `checked_entity` | string | | Separate entity to evaluate the checked state against |
-| `checked_value` | string | | Value that must be present in `checked_entity` state |
-| `checked_values` | array | | Values that must ALL be present in `checked_entity` state |
+| `checked_entity` | string | | Another entity that decides if the box is checked |
+| `checked_value` | string | | Checked when the state of `checked_entity` contains this value |
+| `checked_values` | array | | Checked when the state of `checked_entity` contains all these values |
 | `tap_action` | object | `{ action: "toggle" }` | Default tap action |
-| `tap_action_checked` | object | | Tap action when currently checked |
-| `tap_action_unchecked` | object | | Tap action when currently unchecked |
+| `tap_action_checked` | object | | Tap action when checked |
+| `tap_action_unchecked` | object | | Tap action when not checked |
 
 ---
 
@@ -1267,7 +1426,15 @@ name: Do Not Disturb
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-button-light.png" width="432" alt="materia-button">
 </picture>
 
-An M3 (expressive) button — icon and/or label, five variants, five sizes (or a custom pixel height), round/square shape, optional full-width, and shape-morphing on state. Supersedes the old `materia-icon-button` (legacy `variant`/`size` names still accepted).
+A Material 3 Expressive button. You can set:
+
+- an icon, a label or both
+- one of five variants
+- one of five sizes, or your own height
+- a round or square shape, which can change when the entity is active
+- the full width of the row
+
+It replaces the old `materia-icon-button`. The old names for `variant` and `size` still work.
 
 ```yaml
 type: custom:materia-button
@@ -1289,22 +1456,22 @@ tap_action_map:
     target: { entity_id: media_player.living_room }
 ```
 
-`icon` or `label` (or both) is required.
+The button needs an `icon`, a `label` or both.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `icon` | string | | Icon. *Templatable* (template it for a stateful icon) |
+| `icon` | string | | Icon. *Templatable*, for an icon that follows the state |
 | `label` | string | | Text label, with or instead of an icon. *Templatable* |
-| `variant` | string | `filled` | `elevated`, `filled`, `tonal`, `outlined`, `text` (legacy `filled-tonal`→tonal, `standard`→text) |
+| `variant` | string | `filled` | `elevated`, `filled`, `tonal`, `outlined`, `text` (old names: `filled-tonal` is tonal, `standard` is text) |
 | `size` | string \| number | `m` | `xs` (32) · `s` (40) · `m` (56) · `l` (96) · `xl` (136), or a custom height in px (e.g. `72`) |
-| `shape` | string | `round` | `round` (pill) or `square` (rounded-rect) |
-| `wide` | boolean | `false` | Grow to fill the row width |
-| `entity` | string | | Entity ID (for state maps, morph, toggle) |
-| `active_state` | string \| list | domain default | State(s) considered active |
-| `morph_on_active` | boolean | `false` | Swap shape (round↔square) when active |
-| `disabled` | string | | Template returning `true`/`false` to disable |
+| `shape` | string | `round` | `round` (pill) or `square` (rounded corners) |
+| `wide` | boolean | `false` | Use the full width of the row |
+| `entity` | string | | Entity ID, for a toggle or for options that follow the state |
+| `active_state` | string \| list | domain default | The state, or states, that count as active |
+| `morph_on_active` | boolean | `false` | Change between round and square when active |
+| `disabled` | string | | Template that gives `true` to turn the button off |
 | `tap_action` | object | toggle (if entity) | Default tap action |
-| `tap_action_map` | object | | State-to-action mapping, e.g. `{ playing: {…}, default: {…} }` |
+| `tap_action_map` | object | | A different action per state, for example `{ playing: {…}, default: {…} }` |
 
 ---
 
@@ -1315,7 +1482,14 @@ tap_action_map:
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-menu-light.png" width="432" alt="materia-menu">
 </picture>
 
-A button that opens a dropdown of options -- useful for `input_select`/`select`/`water_heater` entities or a list of actions. `position: auto` (default) flips up when there's no room below; `menu_variant: expressive` renders the M3-expressive menu (tertiary container tone, 28px corners, trailing icons, content-sized and elevated).
+A button that opens a menu. Use it to pick an option of an `input_select`, `select` or `water_heater` entity, or for a list of actions. With `position: auto` (default) the menu opens upwards when there is no room below.
+
+`menu_variant: expressive` gives the menu the Material 3 Expressive style. It has:
+
+- a tertiary color and a shadow
+- rounder corners
+- icons at the end of each item
+- a width that fits the content
 
 ```yaml
 type: custom:materia-menu
@@ -1334,13 +1508,13 @@ options:
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `entity` | string | | Entity reflected/controlled by the menu |
+| `entity` | string | | The entity that the menu shows and controls |
 | `name` | string | | Display name. *Templatable* |
 | `icon` | string | | Icon to show. *Templatable* |
-| `position` | string | `below` | Menu open direction: `below` or `above` |
-| `options` | array | | Option entries `{ label, value, icon, secondary }`. `secondary` is a line below the label. *Templatable* |
-| `color` / `color_on` | string | | Trigger background / text. *Templatable* |
-| `state_colors` | array | | Per-state colors `{ state, color, color_on }` — the matching state tints the trigger and dropdown (`state` may be a list). Set in the editor's **State colors** manager |
+| `position` | string | `auto` | Where the menu opens: `auto`, `below` or `above` |
+| `options` | array | | Menu items `{ label, value, icon, secondary }`. `secondary` is a line below the label. *Templatable* |
+| `color` / `color_on` | string | | Background and text color of the button. *Templatable* |
+| `state_colors` | array | | Colors per state, `{ state, color, color_on }`, for the button and the menu. `state` can be a list. In the visual editor: **State colors** |
 
 ---
 
@@ -1351,7 +1525,7 @@ options:
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-split-button-light.png" width="432" alt="materia-split-button">
 </picture>
 
-An [M3 Expressive split button](https://m3.material.io/components/split-button) — a leading action button plus a trailing menu button that rotates 180° and morphs its inner corner when opened, revealing a menu of related actions. Outer corners are fully rounded, the inner corner is small (the connected look), with the standard five sizes and four color variants.
+An [M3 Expressive split button](https://m3.material.io/components/split-button): two joined buttons. The first runs the main action. The second opens a menu with related actions. It rotates 180° when the menu opens, and its inner corner changes shape. There are five sizes and four color variants.
 
 ```yaml
 type: custom:materia-split-button
@@ -1371,15 +1545,15 @@ options:
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `label` | string | | Leading button label. *Templatable* |
-| `icon` | string | | Leading button icon. *Templatable* |
-| `tap_action` | object | `{ action: "more-info" }` | Leading button action |
+| `label` | string | | Label of the first button. *Templatable* |
+| `icon` | string | | Icon of the first button. *Templatable* |
+| `tap_action` | object | `{ action: "more-info" }` | Action of the first button |
 | `options` | array | | Menu items `{ icon, label, tap_action }` |
 | `variant` | string | `tonal` | `filled` · `tonal` · `elevated` · `outlined` |
 | `size` | string | `s` | `xs` · `s` · `m` · `l` · `xl` |
-| `menu_position` | string | `bottom-right` | Menu alignment: `bottom-right` · `bottom-left` · `top-right` · `top-left` |
-| `wide` | boolean | `false` | Leading button grows to fill the row (trailing stays fixed) |
-| `color` / `color_on` | string | variant colors | Override background / text. *Color picker / templatable* |
+| `menu_position` | string | `bottom-right` | Place of the menu: `bottom-right` · `bottom-left` · `top-right` · `top-left` |
+| `wide` | boolean | `false` | The first button fills the row. The menu button keeps its size |
+| `color` / `color_on` | string | variant colors | Background and text color. *Color picker / templatable* |
 
 ---
 
@@ -1390,7 +1564,13 @@ options:
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-media-light.png" width="432" alt="materia-media">
 </picture>
 
-A now-playing card — album art, title and subtitle (all templatable).
+A card for the music or video that plays now. It shows:
+
+- cover art
+- a title
+- a subtitle
+
+All three accept templates.
 
 ```yaml
 type: custom:materia-media
@@ -1404,10 +1584,10 @@ art_size: 220
 | `entity` | string | **required** | Media player |
 | `name` | string | `media_title` | Title. *Templatable* |
 | `subtitle` | string | artist / album | Secondary line. *Templatable* |
-| `image` | string | `entity_picture` | Album-art URL. *Templatable* |
-| `fallback_image` | string | | Shown when there's no art |
-| `show_art` | boolean | `true` | Show the album art |
-| `art_size` | number | `240` | Max art size (px) |
+| `image` | string | `entity_picture` | Address (URL) of the cover art. *Templatable* |
+| `fallback_image` | string | | Image to show when there is no cover art |
+| `show_art` | boolean | `true` | Show the cover art |
+| `art_size` | number | `240` | Largest size of the cover art, in px |
 | `tap_action` | object | `{ action: "more-info" }` | Tap action |
 
 ---
@@ -1419,7 +1599,7 @@ art_size: 220
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-media-progress-light.png" width="432" alt="materia-media-progress">
 </picture>
 
-A wavy (M3 expressive) media seek bar — a flowing squiggle for the played portion, a flat track for the rest, elapsed/duration labels below, and tap-to-seek.
+A progress bar for media, in Material 3 Expressive style. A wave shows the part that has played, and a flat line shows the rest. The times are below the bar. Tap the bar to go to another position.
 
 ```yaml
 type: custom:materia-media-progress
@@ -1429,8 +1609,8 @@ entity: media_player.living_room
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Media player |
-| `show_times` | boolean | `true` | Elapsed / duration labels |
-| `seekable` | boolean | `true` | Tap to seek |
+| `show_times` | boolean | `true` | Show the played time and the total time |
+| `seekable` | boolean | `true` | Tap to go to another position |
 | `color` | string | primary | Wave color. *Templatable* |
 
 ---
@@ -1439,15 +1619,42 @@ entity: media_player.living_room
 
 ### Typography
 
-Materia uses Home Assistant's configured font by default, so dashboards remain complete on an isolated LAN and do not make third-party font requests. Figtree, Outfit and Fraunces remain optional visual voices: set `window.MATERIA_LOAD_REMOTE_FONTS = true` before loading the Materia resource to opt in, or provide those families locally through your theme. Swap the display face via `--materia-font-display`.
+Materia uses the font of Home Assistant by default. So a dashboard also works without internet access, and it does not load fonts from other servers.
+
+Three other fonts are optional:
+
+- Figtree
+- Outfit
+- Fraunces
+
+To use them, do one of these:
+
+- Set `window.MATERIA_LOAD_REMOTE_FONTS = true` before the Materia resource loads.
+- Provide the fonts locally through your theme.
+
+`--materia-font-display` sets the font for large text.
 
 ### Visual editor
 
-Every card has a GUI editor organized into collapsible **Content / Appearance / Actions** sections. Editors use a searchable icon picker, a Material You color picker (theme palette first, with swatches and a custom-color escape hatch), and HA selectors instead of raw text fields. Any templatable field shows a `</>` toggle that switches it between the friendly control and a Jinja template editor; fields that already contain a `{{ … }}` template open in template mode automatically.
+Every card has a visual editor. It has three sections that you can open and close: **Content**, **Appearance** and **Actions**. You set most options with:
+
+- an icon picker with search
+- a color picker with the colors of your theme, or a color of your own
+- the pickers of Home Assistant, for example for entities
+
+A field that accepts a template has a `</>` button. It switches between the simple control and a template editor. A field that already has a `{{ … }}` template opens in the template editor.
 
 ### Jinja2 template support
 
-`name`, `subtitle`, `icon`, `color`, and `color_on` (and `state_display` on badges/pills) accept Jinja2 templates, rendered through Home Assistant's WebSocket template subscription.
+These options accept Jinja templates:
+
+- `name` and `subtitle`
+- `icon`
+- `color` and `color_on`
+- `state_display`, on badges and pills
+- every other option marked *Templatable* in the tables above
+
+Home Assistant evaluates the template and sends each new result to the card.
 
 ```yaml
 type: custom:materia-card
@@ -1464,14 +1671,14 @@ color: >-
 
 ### Domain-aware active states
 
-`materia-card` detects the "active" state and accent colors per domain:
+`materia-card` has an active state and colors for each type of entity (domain):
 
-| Domain | Active state | Extras |
+| Domain | Active state | Controls and colors |
 |--------|--------------|--------|
-| `light` | `on` | brightness slider when dimmable; `light` colors |
-| `cover` | `open` | position slider + up/stop/down sub-buttons; `device` colors |
+| `light` | `on` | brightness slider when dimmable, `light` colors |
+| `cover` | `open` | position slider, buttons for up, stop and down, `device` colors |
 | `switch`, `fan`, `input_boolean` | `on` | `device` colors |
-| `lock` | `locked` / `locking` | conditional lock icon; `device` colors |
+| `lock` | `locked` / `locking` | lock icon that follows the state, `device` colors |
 | `vacuum` | `cleaning` | `device` colors |
 | `climate` | `heat` | `climate-heat` colors |
 | `media_player` | `playing` | `device` colors |
@@ -1479,29 +1686,32 @@ color: >-
 | `alarm_control_panel` | `armed_away` | `error` colors |
 | *anything else* | `on` | `device` colors |
 
-Override with `active_state`, and override colors with `color` / `color_on`.
+To change this, set `active_state`, `color` and `color_on`.
 
 ### Action handler
 
-All interactive cards support these `tap_action` (and `double_tap_action`) types:
+Every card you can tap supports these actions for `tap_action` and `double_tap_action`:
 
-- `toggle` -- toggles the entity via `homeassistant.toggle`
-- `call-service` / `perform-action` -- calls a service with `service_data`/`data` and optional `target`
-- `navigate` -- navigates to a path (adds a chevron to the card)
-- `materia-panel` -- opens a panel: the `panel` id of a surrounding `materia-panel-host`, or its own `card` / `cards` in a bottom sheet, with an optional `heading`, head row `actions` and `size: large` for a map or 3D view (adds a chevron to the card)
-- `more-info` -- opens the entity more-info dialog
-- `fire-dom-event` -- fires a `ll-custom` DOM event with the config (for browser_mod popups, etc.)
-- `none` -- no action
+- `toggle`: turns the entity on or off
+- `perform-action` (or the older `call-service`): runs a Home Assistant action, with `data` and an optional `target`
+- `navigate`: opens another page. The card gets a chevron
+- `materia-panel`: opens a panel. The card gets a chevron
+  - `panel`: the ID of a panel in the `materia-panel-host` around the card
+  - `card` or `cards`: the content of a bottom sheet, instead of `panel`
+  - `heading` and `actions` (optional): the title and the buttons at the top of the bottom sheet
+  - `size: large` (optional): more room, for a map or 3D view
+- `more-info`: opens the more-info dialog of the entity
+- `fire-dom-event`: sends an `ll-custom` DOM event with the configuration, for example for browser_mod pop-ups
+- `none`: does nothing
 
 ## Example Dashboard
 
-[docs/examples/dashboard.yaml](docs/examples/dashboard.yaml) is a complete dashboard
-modelled on one in daily use, with generic names. It uses every Materia card and no other
-custom cards.
+[docs/examples/dashboard.yaml](docs/examples/dashboard.yaml) is a complete dashboard with
+generic names. It uses every Materia card and no other custom cards.
 
 | View | Shows |
 |---|---|
-| Home | Alerts, badges, favourites, weather, navigation tiles |
+| Home | Alerts, badges, favorites, weather, tiles that open other pages |
 | Lighting | Rooms that unfold, scenes, moods |
 | Shutters | All at once, or one by one |
 | Climate | Thermostat panel, dehumidifier, weekly schedule |
@@ -1510,12 +1720,12 @@ custom cards.
 | Weather | Conditions, warnings, forecasts, metrics |
 | Energy and car | Solar and charging, car readings with history |
 | Vacuum | Status, controls, modes, rooms, map |
-| Automations | Switches with their settings behind a fold |
+| Automations | Switches that unfold to show their settings |
 | Tablet | Three-column overview for a wall tablet |
 
 To try it:
 
-1. Add an empty dashboard with the URL `materia-example`; the navigation paths use it.
+1. Add an empty dashboard with the URL `materia-example`. The links between the pages use it.
 2. Paste the file into **Edit > Raw configuration editor**.
 3. Replace the entity IDs with your own. Station images go in `config/www/stations/`.
 

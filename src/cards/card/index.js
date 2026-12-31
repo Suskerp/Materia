@@ -7,7 +7,7 @@ import {
   fillBarStyles,
   unavailableStyles,
 } from "../../styles/card-styles.js";
-import { t } from "../../utils/i18n.js";
+import { resolveLanguage, t } from "../../utils/i18n.js";
 import { motionTokens } from "../../utils/motion.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -16,6 +16,8 @@ import { isActiveState } from "../../utils/active-state.js";
 import { PressController } from "../../utils/press.js";
 import { isPlainSubButton, subButtonConfigs, drawable, defaultCoverSubButtons } from "./sub-buttons.js";
 import "../../elements/button/index.js";
+import { energyFlow } from "../../utils/energy-flow.js";
+import { autoUnit } from "../../utils/units.js";
 import { warmArt } from "../../utils/art-palette.js";
 import { evalCustomStyles, applyCustomStyles } from "../../utils/custom-styles.js";
 
@@ -245,7 +247,7 @@ export class MateriaCard extends ActionMixin(LitElement) {
     if (this.config.name) {
       return this._isTemplate(this.config.name) ? this._resolvedName : this.config.name;
     }
-    return this._stateObj?.attributes?.friendly_name || this.config.entity;
+    return this._stateObj?.attributes?.friendly_name || this.config.entity || (this._isEnergy ? t("energy", this.hass) : undefined);
   }
 
   get _icon() {
@@ -255,6 +257,7 @@ export class MateriaCard extends ActionMixin(LitElement) {
     if (this._domain === "lock") {
       return this._isActive ? "m3o:lock" : "m3o:lock-open-right";
     }
+    if (this._isEnergy) return "mdi:solar-power-variant";
     return undefined; // let HA choose
   }
 
@@ -276,6 +279,54 @@ export class MateriaCard extends ActionMixin(LitElement) {
     if (!val) return "";
     if (this._templatePending("subtitle", "_resolvedSubtitle")) return BLANK;
     return this._isTemplate(val) ? this._resolvedSubtitle : val;
+  }
+
+  /* ---- Energy variant ------------------------------------------- */
+
+  get _isEnergy() {
+    return this.config.variant === "energy";
+  }
+
+  /** "Charging car · on solar", or "On solar and battery". */
+  _energyText({ sources, car }) {
+    const h = this.hass;
+    if (!sources.length) return t(car ? "energy_car" : "energy_idle", h);
+    const names = new Intl.ListFormat(resolveLanguage(h), { type: "conjunction" }).format(
+      sources.map((s) => t(`energy_${s}`, h))
+    );
+    return t(car ? "energy_car_on" : "energy_on", h, { sources: names });
+  }
+
+  _energyValue(grid) {
+    const { factor, unit, small } = autoUnit(grid, "W");
+    const digits = small || !grid ? 0 : 1;
+    const power = `${new Intl.NumberFormat(this.hass.locale?.language || this.hass.language, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(Math.abs(grid) * factor)} ${unit}`;
+    return t(grid > 0 ? "energy_from_grid" : grid < 0 ? "energy_to_grid" : "energy_grid_zero", this.hass, { power });
+  }
+
+  /** M3's linear progress indicator at its thick size:
+   *  - 8 px thick
+   *  - 4 px gaps
+   *  - a 4 px stop at the end of a track
+   *
+   *  It grows from zero in the middle: left for power from the grid, right for
+   *  power to the grid. M3 has this only for the slider. */
+  _renderGridBar(flow) {
+    if (!flow) return html`<div class="bar unknown"></div>`;
+    const limit = Number(this.config.max) > 0 ? Number(this.config.max) : 5000;
+    const share = Math.min(1, Math.abs(flow.grid) / limit);
+    // Under one percent the 8 px end cap would show far more than there is.
+    const fill = share < 0.01 ? 0 : share;
+    const half = (side, part) => html`<div class="bar-half ${side}">
+      ${part > 0 ? html`<i class="bar-fill" style="flex-basis: ${part * 100}%"></i>` : nothing}
+      ${part < 1 ? html`<i class="bar-track"></i>` : nothing}
+    </div>`;
+    return html`<div class="bar" aria-hidden="true">
+      ${half("from", flow.grid > 0 ? fill : 0)}<i class="bar-zero"></i>${half("to", flow.grid < 0 ? fill : 0)}
+    </div>`;
   }
 
   /* ---- State display -------------------------------------------- */
@@ -858,11 +909,13 @@ export class MateriaCard extends ActionMixin(LitElement) {
       .filter(Boolean)
       .map((u) => `url('${u}')`)
       .join(", ");
-    const stateDisplay = unavailable ? t("unavailable", this.hass) : this._stateDisplay;
+    const energy = this._isEnergy;
+    const flow = energy ? energyFlow(this.hass, this.config) : null;
+    const stateDisplay = energy ? "" : unavailable ? t("unavailable", this.hass) : this._stateDisplay;
 
     // Optionally merge the subtitle into the state line ("State · Subtitle")
     // instead of stacking it on its own row above the state.
-    const subtitle = this._subtitle;
+    const subtitle = this._subtitle || (energy ? (flow ? this._energyText(flow) : t("unavailable", this.hass)) : "");
     const inlineSubtitle = this.config.subtitle_inline !== false;
     const stateLine =
       inlineSubtitle && subtitle
@@ -906,13 +959,19 @@ export class MateriaCard extends ActionMixin(LitElement) {
           </div>
 
           <div class="name-container">
-            <div class="name">${this._name}</div>
+            ${flow
+              ? html`<div class="name-line">
+                  <div class="name">${this._name}</div>
+                  <div class="value">${this._energyValue(flow.grid)}</div>
+                </div>`
+              : html`<div class="name">${this._name}</div>`}
             ${!inlineSubtitle && subtitle
               ? html`<div class="subtitle">${subtitle}</div>`
               : ""}
             ${stateLine
               ? html`<div class="state">${stateLine}</div>`
               : ""}
+            ${energy ? this._renderGridBar(flow) : nothing}
           </div>
 
           ${this._hasNavigateAction

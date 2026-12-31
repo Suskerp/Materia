@@ -1,6 +1,6 @@
 import { LitElement, html, nothing } from "lit";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
-import { HeroShellMixin, heroShellStyles } from "./shell.js";
+import { HeroShellMixin, SHELL_PAIR, heroShellStyles } from "./shell.js";
 import { OptimismBus } from "../../utils/optimism-bus.js";
 import { settledLockState, isLockBusy } from "../../utils/lock-state.js";
 import { t } from "../../utils/i18n.js";
@@ -260,11 +260,17 @@ class MateriaHero extends HeroShellMixin(ActionMixin(LitElement)) {
 
     // The tier decides the family (see SHELL_PAIR in shell.js); config may
     // override either channel, per state, with a template.
-    const pair = this._shellPair(active);
-    const bgOverride = active
+    // A color template without an answer yet: neutral, so no wrong color first.
+    const waiting = active
+      ? this._templatePending("active_color", "_resolvedActiveColor")
+        || this._templatePending("active_color_on", "_resolvedActiveColorOn")
+      : this._templatePending("color", "_resolvedColor")
+        || this._templatePending("color_on", "_resolvedColorOn");
+    const pair = waiting ? SHELL_PAIR.sidekick : this._shellPair(active);
+    const bgOverride = waiting ? null : active
       ? this._field("active_color", "_resolvedActiveColor")
       : this._field("color", "_resolvedColor");
-    const fgOverride = active
+    const fgOverride = waiting ? null : active
       ? this._field("active_color_on", "_resolvedActiveColorOn")
       : this._field("color_on", "_resolvedColorOn");
     const bg = tinted ? alertBg : (bgOverride ?? pair.bg);

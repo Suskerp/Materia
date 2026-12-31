@@ -3,6 +3,7 @@ import { computeLabel, sortableList } from "../../utils/editor-helpers.js";
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import "../../utils/card-list-editor.js";
 import { localize, t } from "../../utils/i18n.js";
+import { showEditedTab } from "./index.js";
 
 class MateriaTabsEditor extends SmartEditorBase {
   static properties = {
@@ -57,6 +58,17 @@ class MateriaTabsEditor extends SmartEditorBase {
   setConfig(config) {
     super.setConfig(config);
     this._expanded ??= null;
+  }
+
+  /** The preview follows the tab that is open here. */
+  updated(changed) {
+    super.updated?.(changed);
+    if (changed.has("_expanded")) showEditedTab(this._expanded?.key === "items" ? this._expanded.i : null);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    showEditedTab(null);
   }
 
   _formData() {

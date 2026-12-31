@@ -13,20 +13,23 @@ name: I'm arriving home
 icon: mdi:home-clock        # optional, default mdi:calendar-clock
 ```
 
-The strip shows the helper's moment while it is still ahead, and "Not set"
-once it has passed or is unknown. Confirm calls `input_datetime.set_datetime`
-with `datetime: "YYYY-MM-DD HH:MM:SS"` (local time). Clear (two taps) sets the
-helper to 2000-01-01 00:00, so it reads as passed and no automation triggers on
-it. A date-only helper gets a date picker and is cleared to 2000-01-01. A time-only helper gets a time picker
-and has no Clear, because a time cannot be in the past. Quick picks are
-optional, as on the one-moment card.
+- The card shows the moment of the helper as long as it is in the future. After that, or
+  when the moment is unknown, it shows "Not set".
+- Confirm calls `input_datetime.set_datetime` with `datetime: "YYYY-MM-DD HH:MM:SS"`
+  (local time).
+- Clear needs two taps. It sets the helper to 2000-01-01 00:00. That moment is in the past,
+  so no automation triggers on it.
+- A helper with only a date gets a date picker. Clear sets it to 2000-01-01.
+- A helper with only a time gets a time picker. It has no Clear, because a time cannot be
+  in the past.
+- Quick-pick chips are optional, as on the one-moment card.
 
 ## One moment (the simple path)
 
-Pick "One moment" as what the card is for in the visual editor, give it a
-title and add what should happen. Each step is an action from Home
-Assistant's own action picker, at the moment itself or some time before or
-after it. The editor writes:
+A "One moment" card runs actions around one date and time. In the visual editor, pick "One
+moment" as the purpose of the card. Then give the card a title and add the steps. Each step
+is an action from the action picker of Home Assistant. It runs at the moment itself, or
+some time before or after it. The visual editor writes:
 
 ```yaml
 type: custom:materia-schedule
@@ -47,18 +50,24 @@ steps:
       target: { entity_id: light.hallway }
 ```
 
-The card shows "Not scheduled" until someone picks a date and time. Saving
-creates one Scheduler entry per step (`repeat_type: single`, start-only
-timeslot, `start_date` = `end_date`). Scheduler deletes each entry after it has
-run, so once the last step has run the card is back to "Not scheduled" without
-any clean-up action. An entry that missed its moment (Home Assistant was down)
-is not shown as scheduled. Quick-pick chips (`presets`) and the "When…" tab
-(`triggers`) are optional and appear only when configured.
+The card shows "Not scheduled" until someone picks a date and time. When you save, the card
+makes one Scheduler entry per step. Each entry has:
+
+- `repeat_type: single`
+- a timeslot with only a start
+- the same `start_date` and `end_date`
+
+Scheduler deletes each entry after it runs. So after the last step the card shows "Not
+scheduled" again, and there is nothing to clean up. An entry can miss its moment, for example when Home
+Assistant is off. The card does not show such an entry as scheduled.
+
+Quick-pick chips (`presets`) and the "When…" tab (`triggers`) are optional. They appear only
+when you set them.
 
 ## Manager
 
 The manager lists the schedules of its `targets`. Without `schedule_types` it
-offers recurring windows only; add `once` and `plan` to offer those as well.
+offers only periods that repeat every week. Add `once` and `plan` to offer those too.
 
 ```yaml
 type: custom:materia-schedule
@@ -96,13 +105,16 @@ plans:
           entity_id: script.arrive_home
 ```
 
-Each plan phase becomes a separate Scheduler entry with `repeat_type: single`,
-one start-only timeslot, and a date period limited to that day. The entries
-share a generated `materia_plan_*` tag, so the manager presents, toggles, edits,
-and deletes them as one plan. The arrival timestamp is stored separately from
-the phase timestamp, allowing an edited plan to preserve its configured
-offsets.
+Each phase of a plan becomes a separate Scheduler entry. Each entry has:
 
-The scripts must be short, immediate action bundles. Do not place multi-hour
-delays in them: Scheduler owns the long-lived timing so Home Assistant restarts
-do not lose an in-progress plan.
+- `repeat_type: single`
+- one timeslot with only a start
+- a date range of that one day
+
+The entries have the same `materia_plan_*` tag. With that tag, the manager can show, turn on or off, change
+and delete them as one plan. The manager stores the arrival time separately from the time of
+each phase. So the offsets stay the same when you change the plan.
+
+The scripts must be short, and their actions must run at once. Do not put a delay of hours in
+a script. Scheduler takes care of the long waits, so a plan continues after a restart of Home
+Assistant.

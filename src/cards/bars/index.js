@@ -1,9 +1,10 @@
 import { LitElement, html, nothing } from "lit";
-import { ActionMixin } from "../../utils/action-handler.js";
+import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { DisabledMixin } from "../../utils/conditions.js";
 import { t } from "../../utils/i18n.js";
 import { rampStep } from "../../utils/ramp.js";
 import { autoUnit } from "../../utils/units.js";
+import { PressController } from "../../utils/press.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 
@@ -73,6 +74,7 @@ const UNKNOWN = new Set(["", "none", "null", "unknown", "unavailable", "nan", "u
  * usage, not this card's contract.
  */
 class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
+  _pressController = new PressController(this, ".row");
   static properties = {
     hass: { attribute: false },
     config: { state: true },
@@ -121,7 +123,7 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
     // Per-row labels are templatable too, and live in a list rather than at a
     // top-level key — hence the keyed variant.
     (this.config.rows || []).forEach((row, i) => {
-      if (row?.label) this._resolveTemplateValue(`row_label_${i}`, row.label);
+      for (const key of ["label", "heading"]) if (row?.[key]) this._resolveTemplateValue(`row_${key}_${i}`, row[key]);
     });
   }
 
@@ -131,18 +133,22 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
     return typeof resolved === "string" ? resolved.trim() : resolved;
   }
 
-  _rowLabel(row, i) {
-    const raw = row?.label;
+  /** The label or the heading of a row. Both accept a template. */
+  _rowText(row, key) {
+    const raw = row[key];
     if (!this._isTemplate(raw)) return raw;
-    const v = this._tplResults?.[`row_label_${i}`];
+    const v = this._tplResults?.[`row_${key}_${row.index}`];
     return typeof v === "string" ? v.trim() : v;
   }
 
-  /** A row's own colour, else the `ramp`'s for how much of the scale the bar
-   *  fills, else the row's default. */
+  /** A row's own colour, else the `ramp`'s, else the row's default. The limits of
+   *  the ramp are percentages of the scale, or readings with `ramp_unit: value`. */
   _rowColor(row, i, scale) {
     if (row.color) return row.color;
-    const step = row.unknown || !scale ? null : rampStep(this.config.ramp, Math.min(1, Math.abs(row.value) / scale));
+    const byValue = this.config.ramp_unit === "value";
+    const step = row.unknown || !(byValue || scale)
+      ? null
+      : rampStep(this.config.ramp, byValue ? row.value : Math.min(100, (Math.abs(row.value) / scale) * 100));
     return step?.color || BAR_COLORS[i % BAR_COLORS.length];
   }
 
@@ -171,9 +177,13 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
 
   /** Resolved rows, each carrying its own value, unit and colour. */
   get _rows() {
+    let bars = 0;
     return (this.config.rows || [])
-      .filter((r) => r && r.entity)
-      .map((row, i) => {
+      .map((row, index) => ({ ...row, index }))
+      .filter((r) => r.entity || r.heading)
+      .map((row) => {
+        if (!row.entity) return { ...row, unknown: true, heading: this._rowText(row, "heading") };
+        const i = bars++;
         const st = this.hass?.states[row.entity];
         const value = this._value(row);
         return {
@@ -181,7 +191,8 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
           st,
           value,
           unknown: value === null,
-          label: this._rowLabel(row, i)
+          i,
+          label: this._rowText(row, "label")
             || st?.attributes?.friendly_name
             || row.entity,
           // An explicit unit wins; otherwise the entity's own, which is absent
@@ -277,7 +288,7 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
             : nothing}
 
           ${rows.length
-            ? html`<div class="rows">${rows.map((row, i) => this._renderRow(row, scale, i))}</div>`
+            ? html`<div class="rows">${rows.map((row) => (row.entity ? this._renderRow(row, scale) : this._renderHeading(row)))}</div>`
             : html`<div class="note">${t("bars_no_rows", this.hass)}</div>`}
 
           ${status || footnote
@@ -299,7 +310,12 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
     `;
   }
 
-  _renderRow(row, scale, i) {
+  /** A line and a heading above a group of rows. All groups share one scale. */
+  _renderHeading(row) {
+    return html`<div class="group" role="heading" aria-level="3">${row.heading || BLANK}</div>`;
+  }
+
+  _renderRow(row, scale) {
     const formatted = this._format(row);
     const { unit } = this._scaled(row);
     /* The accessible name carries the whole row, because a bar is invisible to
@@ -310,10 +326,15 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
       : `${row.label}: ${formatted}${unit ? " " + unit : ""}`;
 
     return html`
-      <div class="row" role="group" aria-label=${aria}>
+      <button
+        class="row"
+        aria-label=${aria}
+        ?disabled=${!row.st}
+        @click=${() => this._handleAction({ action: "more-info", entity: row.entity })}
+      >
         <span class="label">${row.label}</span>
         <div class="track ${row.unknown ? "unknown" : ""}" aria-hidden="true">
-          <div class="indicator" style="--mb-p:${this._pct(row, scale)};--mb-row-color:${this._rowColor(row, i, scale)};"></div>
+          <div class="indicator" style="--mb-p:${this._pct(row, scale)};--mb-row-color:${this._rowColor(row, row.i, scale)};"></div>
         </div>
         <span class="reading">
           ${row.unknown
@@ -323,7 +344,7 @@ class MateriaBars extends DisabledMixin(ActionMixin(LitElement)) {
                 ${unit ? html`<span class="unit">${unit}</span>` : nothing}
               `}
         </span>
-      </div>
+      </button>
     `;
   }
 

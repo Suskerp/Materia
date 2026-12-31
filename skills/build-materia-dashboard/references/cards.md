@@ -15,7 +15,7 @@ https://github.com/Suskerp/Materia. Cards without a table there are in
 
 | Card | Role | Use something else when |
 |---|---|---|
-| `materia-card` | One device, scene or link to a page. Finds the controls and colours by itself | It is one value of a choice: `materia-button-group` |
+| `materia-card` | One device, scene or link to a page. Finds the controls and colours by itself. `variant: energy`: what powers the home, and power from or to the grid | It is one value of a choice: `materia-button-group` |
 | `materia-room` | A room entity that unfolds its devices | There is only one device: `materia-card` |
 | `materia-switch` | A row with a switch. Use several for a list | The device also has a level: `materia-card` or `materia-level` |
 | `materia-expander` | A row that folds open to show its settings, with or without a switch | The settings are always needed: put them on the page |

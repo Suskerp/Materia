@@ -1,16 +1,15 @@
 # Material 3 Expressive for Materia
 
-A working reference for agents who build or review Materia cards. It translates
-Material 3 Expressive (M3E) from Jetpack Compose into what Materia ships: Lit 3
-elements, CSS custom properties and Home Assistant cards.
-
-Where Materia itself differs from the spec, §12 says so.
+A reference for everyone who builds or reviews Materia cards. It takes Material 3
+Expressive (M3E) from Jetpack Compose, and shows how to make it with web components and CSS
+in Home Assistant. §12
+lists where Materia differs from the spec.
 
 **Contents**
 
 1. [How to read this guide](#1-how-to-read-this-guide)
 2. [Principles: expressive or standard](#2-principles-expressive-or-standard)
-3. [Colour](#3-colour)
+3. [Color](#3-color)
 4. [Typography](#4-typography)
 5. [Shape](#5-shape)
 6. [Motion](#6-motion)
@@ -26,118 +25,121 @@ Where Materia itself differs from the spec, §12 says so.
 
 ## 1. How to read this guide
 
-Every number is tagged with where it came from:
+Every number has a tag that shows its source:
 
 | Tag | Meaning |
 |---|---|
 | **[T]** | Read from a Google-published token source: the androidx `compose/material3/.../tokens/*.kt` files, the token and doc files in material-components-android (MCA), or `@material/web`. These files are generated from the same token set that m3.material.io documents. |
 | **[G]** | Taken from the community guide (see §13) and not checked against a token file. |
-| **[U]** | Not verified. Comes from general M3 knowledge or the spec images. Confirm it on m3.material.io before you build on it. |
+| **[U]** | Not checked. It comes from general M3 knowledge or the spec images. Check it on m3.material.io before you build on it. |
 
-m3.material.io is a JavaScript single-page app, so automated fetches return
-only the page title. The spec pages could not be read directly. Verification
-went through the generated token files instead.
+The checks for this guide used the generated token files, not the spec pages. m3.material.io
+is a JavaScript app, so an automated request returns only the page title.
 
 **dp → CSS px.** Treat 1dp as 1 CSS px. Home Assistant runs at the device pixel
-ratio, so the two line up in practice.
+ratio, so the two are the same in practice.
 
-**The rule that outranks this guide:** *spec first, then calm.* Look up a value
-before you invent one. If the spec offers a range, take the quieter end unless
-the card has a reason to be loud (§2).
+**The most important rule:** *spec first, then calm.* Look up a value before you invent one. If
+the spec gives a range, take the calmer end, unless the card has a reason to stand out (§2).
 
 ---
 
 ## 2. Principles: expressive or standard
 
-M3 Expressive is not a different design system. It is M3 with more range: more
-shapes, more sizes, spring motion, emphasized type and stronger use of tonal
-containers. Google's research framing (design.google, §13) is that expression
-should serve usability. A component becomes more prominent because it matters
-more, not to decorate it.
+M3 Expressive is not a different design system. It is M3 with more range:
+
+- more shapes and sizes
+- spring motion
+- emphasized type
+- stronger use of tonal containers
+
+Google's research (design.google, §13) says that expression must help the user. A component
+stands out because it is important, not for decoration.
 
 On a dashboard, that means:
 
 - **One hero per surface.** Use one expressive gesture per card, such as a
-  shape morph, an emphasized numeral or a large button. If everything is
-  emphasized, nothing reads as emphasized.
-- **Expressive where the hand is.** Direct-manipulation feedback should feel
-  physical: a press that squares a button, a selection that rounds it. Things
-  that happen *to* the user, such as data refreshing or layout shifting, should
-  stay quiet.
+  shape morph, an emphasized numeral or a large button. If everything has emphasis,
+  nothing stands out.
+- **Expressive where the user touches.** Feedback to a touch must feel physical: a press
+  makes a button more square, and a selection makes it round. Changes that the user did not
+  start, such as new data, must stay calm.
 - **Size follows importance, not available space.** A 136px XL button is right
   for a single front-door action. It is wrong for a row of light toggles. When
   in doubt, take the next size down. (See AGENTS.md: calm, not bombastic.)
 - **Prose is not decoration.** Expressive typography is for state and value.
-  Explanatory small text in production UI is clutter.
+  Do not put small explanatory text in a card.
 
 ### Choosing a motion scheme
 
-M3 ships two motion schemes with identical token names, so you can switch
-between them without renaming anything (§6).
+Choose the scheme by what moves. M3 has two motion schemes with the same token names, so a
+switch renames nothing (§6).
 
 | Use **expressive** spatial springs for | Use **standard** spatial springs for |
 |---|---|
 | Shape morphs on press and selection (buttons, button groups, toggles) | Layout changes such as expanding a row or revealing a section |
 | A single hero moment per card (lock morph, alarm arm) | Anything that moves many elements at once |
-| Small components under the finger | Repeated or ambient motion (refreshes, live values) |
+| Small components that the user touches | Repeated or ambient motion (refreshes, live values) |
 
 **Never use a spatial (overshooting) spring for a value-bearing position.** A
 slider handle, a progress head or a gauge needle that overshoots shows a value
 the entity does not have. Use the effects springs there. Materia's slider
 already does this (`src/primitives/slider.js`, `.slot`).
 
-The source guide reports that Google recommends the expressive scheme "for most
-situations" **[G]**. Materia is a dense, always-on household dashboard, so it
-deliberately leans standard for anything ambient.
+The source guide reports that Google recommends the expressive scheme "for most situations"
+**[G]**. Materia is a dense, always-on household dashboard, so it uses the standard scheme
+for everything that moves by itself.
 
 ---
 
-## 3. Colour
+## 3. Color
 
-The roles M3E leans on, and the decisions agents most often get wrong.
+Every color in M3E is a color role. This section lists the roles for Materia and the rules
+that cause most mistakes.
 
 ### 3.1 Roles Materia may use
 
 | Family | CSS variables | Job |
 |---|---|---|
-| Accent | `--md-sys-color-{primary,secondary,tertiary,error}` with `--md-sys-color-on-*` | Ink, strokes and fills with no text on them, or a filled button's container paired with its `on-*`. |
-| Container | `--md-sys-color-*-container` with `--md-sys-color-on-*-container` | Any filled surface carrying text or icons. The pair carries a contrast guarantee. |
-| Fixed **[U]** | `--md-sys-color-{primary,secondary,tertiary}-fixed`, `*-fixed-dim`, `on-*-fixed`, `on-*-fixed-variant` | Colours that keep the **same tone in light and dark** themes. |
-| Surface ladder | `--md-sys-color-surface-container`, `-lowest`, `-low`, `-high`, `-highest` | Elevation *inside* a card. |
+| Accent | `--md-sys-color-{primary,secondary,tertiary,error}` with `--md-sys-color-on-*` | Text, lines and fills with no text on them, or a filled button's container paired with its `on-*`. |
+| Container | `--md-sys-color-*-container` with `--md-sys-color-on-*-container` | Any filled surface with text or icons on it. The pair always has enough contrast. |
+| Fixed **[U]** | `--md-sys-color-{primary,secondary,tertiary}-fixed`, `*-fixed-dim`, `on-*-fixed`, `on-*-fixed-variant` | Colors that keep the **same tone in light and dark** modes. |
+| Surface levels | `--md-sys-color-surface-container`, `-lowest`, `-low`, `-high`, `-highest` | Elevation *inside* a card. |
 | Surface ends | `--md-sys-color-surface`, `surface-dim`, `surface-bright` **[U]** | Backgrounds. Rarely needed in a card. |
 | Inverse | `--md-sys-color-inverse-surface`, `inverse-on-surface`, `inverse-primary` | Tooltips, the slider value indicator **[T]**, snackbars. |
 | Outline | `--md-sys-color-outline`, `outline-variant` | Borders. Expressive outlined buttons use `outline-variant`. Draw unknown values in `outline-variant`. |
 
-**Containers or fixed?** Use a container pair by default. It follows the
-theme's light/dark tone mapping, so contrast with the surrounding surface holds
-in both modes. Use a fixed role only when the colour has to *mean the same
-thing* in both modes and sits on its own background, for example a
-brand-coloured chip in a hero that also appears inside an always-dark media
-card. Do not use fixed roles for anything that has to contrast with
-`surface-*`, because in one of the two modes the tones will sit close together.
-The theme Materia depends on (material-you-utilities-custom-harmonization) may
-not emit fixed roles. Grep a real theme before you use one, and always give it a
-fallback. Without one, a
-missing role paints nothing:
+**Containers or fixed?** Use a container pair by default. It changes with light and dark
+mode, so the contrast with the surface around it stays good in both.
+
+Use a fixed role only when the color must *mean the same thing* in both modes and has its
+own background. An example is a chip in a brand color, in a hero that also appears inside a
+media card that is always dark. Do not use a fixed role for
+something that must contrast with `surface-*`. In one of the two modes, the tones are too
+close to each other.
+
+The theme that Materia uses (material-you-utilities-custom-harmonization) may not have the
+fixed roles. Check a real theme before you use one, and always add a fallback. Without a
+fallback, a missing role shows nothing:
 
 ```css
 background: var(--md-sys-color-primary-fixed, var(--md-sys-color-primary-container));
 color: var(--md-sys-color-on-primary-fixed, var(--md-sys-color-on-primary-container));
 ```
 
-**Tonal surfaces.** M3E's "stronger tonal containers" means a selected, active
-or important thing gets a *container fill*, not an outline or a shadow:
+**Tonal surfaces.** M3E has "stronger tonal containers". Something that is selected, active
+or important gets a *container fill*, not an outline or a shadow:
 
 - Unselected toggle or button-group item: `surface-container` with
   `on-surface-variant`. This is FilledButtonTokens for the unselected toggle,
   and Materia's button group already uses it.
 - Selected: `secondary-container` with `on-secondary-container` (calm), or
-  `primary` with `on-primary` (the one primary thing per surface).
-- Tonal emphasis inside a card: step **one** rung up the surface ladder. A card
-  on `surface-container-low` with an inner well on `surface-container-high` is
-  the normal pattern. Skipping rungs reads as a different component.
+  `primary` with `on-primary` (only one per card).
+- Tonal emphasis inside a card: go **one** surface level up. A card on `surface-container-low`
+  with an inner part on `surface-container-high` is the normal pattern. With more levels
+  between them, the inner part looks like another component.
 
-**Component colour defaults [T].** Use these before choosing your own:
+**Component color defaults [T].** Use these before choosing your own:
 
 | Component | Container / active | Content / track |
 |---|---|---|
@@ -150,16 +152,16 @@ or important thing gets a *container fill*, not an outline or a shadow:
 | FAB menu item | `primary-container` **[G]** | `on-primary-container` **[G]** |
 | Slider value indicator | `inverse-surface` | `inverse-on-surface`, label-large |
 
-### 3.2 Colour rules that recur in review
+### 3.2 Color rules that recur in review
 
 - Text and the fill beneath it never come from the same accent role at partial
   alpha.
-- A card background is `var(--ha-card-background, …)`, never a bare surface rung
- .
+- A card background is `var(--ha-card-background, …)`, never only a surface
+  level.
 - A Materia custom role (`--md-sys-cust-color-*`) never replaces a spec role
   when the spec names one. For example, the slider handle is `primary`, not the
   device tint.
-- Warning and error colours are for actual problems. Absence of data is
+- Warning and error colors are for actual problems. Missing data is
   `outline-variant`.
 
 ---
@@ -181,19 +183,30 @@ in sp, which you should treat as px.
 
 title-large is 22px. 22px is not on the scale for *body* text.
 
-Tracking is in px. The table follows the current androidx token file. Older
-M3 material gives body-medium 0.25, display-large −0.25 and title-medium 0.15,
-which is what much of Materia uses. The difference is sub-pixel, so
-either set is acceptable. Do not invent a third value.
+Tracking is in px. The table follows the current androidx token file. Older M3 documents
+have other values, and much of Materia uses those:
+
+- body-medium 0.25
+- display-large −0.25
+- title-medium 0.15
+
+The difference is less than one pixel, so both
+sets are fine. Do not invent a third value.
 
 ### 4.2 Emphasized styles (M3E) [T]
 
-Every one of the 15 styles has an **emphasized** twin with the same size and
-line height and a **heavier weight**. A few trackings also shift slightly:
-body-large 0.15, body-medium 0.25, display-large 0, title-medium 0.15. In the
-token file the weight step is 400 → 500 for display, headline, body and
-title-large, and 500 → 700 for title-medium, title-small and all three label
-styles.
+Each of the 15 styles also has an **emphasized** version. The size and line height are the
+same, and the **weight is heavier**:
+
+- 400 → 500 for display, headline, body and title-large
+- 500 → 700 for title-medium, title-small and the three label styles
+
+The tracking also changes a little for these styles:
+
+- body-large 0.15
+- body-medium 0.25
+- display-large 0
+- title-medium 0.15
 
 On the web, emphasis is a weight change only:
 
@@ -202,20 +215,29 @@ On the web, emphasis is a weight change only:
 font-size: 16px; line-height: 24px; letter-spacing: 0.15px; font-weight: 700;
 ```
 
-Use emphasized styles for **the one thing a card is about**: the selected tab
-label, a hero numeral, the current value next to a slider. Do not use them for
-headings in general. Two emphasized styles in one card cancel each other out.
+Use emphasized styles for **the one thing a card is about**, for example:
+
+- the selected tab label
+- a hero numeral
+- the current value next to a slider
+
+Do not use them for
+headings in general. With two emphasized styles in
+one card, neither stands out.
 
 ### 4.3 Materia specifics
 
-- The body face is **Figtree** (`hostStyles`). The display voice is
-  `--materia-font-display` (Outfit). The accent voice is `--materia-font-accent`
-  (Fraunces). Use the display voice only for hero numerals and titles, once per
-  card.
-- Figtree is a variable font (300–900), so emphasized weights cost nothing.
+- There are three fonts:
+  - body: **Figtree** (`hostStyles`)
+  - display: `--materia-font-display` (Outfit). Use it only for large numbers and titles,
+    once per card.
+  - accent: `--materia-font-accent` (Fraunces)
+- Figtree is a variable font (300–900), so emphasized weights need no extra
+  download.
   Weights outside the scale (600, 800) are not tokens.
 - Add `font-variant-numeric: tabular-nums` anywhere digits change in place.
-  Outfit has proportional figures, so reserve width by measuring.
+  Outfit has proportional figures, so measure the text and reserve the
+  width.
 - The spec's variable-font axes (width, roundness on Google Sans Flex) are not
   available in Figtree. Do not fake them with `transform: scaleX`.
 
@@ -238,9 +260,9 @@ headings in general. Two emphasized styles in one card cancel each other out.
 | **extra-extra-large** (M3E) | 48 | `48px` |
 | full | 50% of the short side | `calc(height / 2)`, see below |
 
-Materia has no `--md-sys-shape-*` variables. Radii are written as literals or
-per-component custom properties. That is acceptable, but every literal must be
-one of the values above, or derived from one with a stated reason.
+Materia has no `--md-sys-shape-*` variables. It writes a radius as a number or as a custom
+property of the component. Every number must be one of the values above, or come from one of
+them with a reason in a comment.
 
 **Full rounding on the web.** `border-radius: 999px` is only safe when all four
 corners are equal. When some corners are full and others small (connected
@@ -249,10 +271,11 @@ buttons, slider track ends), the overlapping-curves rule in CSS Backgrounds
 `slider.js` explains it in its comments. Write
 the full radius as `calc(var(--h) / 2)` instead.
 
-**Asymmetric shapes** such as a leading or trailing connected button, or a
-split button's halves, use the four-value form
-`border-radius: TL TR BR BL`. Mirror it for RTL using logical properties
-(`border-start-start-radius` …) if a card can appear in an RTL locale.
+Some shapes are **asymmetric**, such as a leading or trailing connected button, or the halves
+of a split button. They use the four-value form
+`border-radius: TL TR BR BL`. If a card can appear in a
+right-to-left (RTL) language, mirror the shape with logical properties
+(`border-start-start-radius` …).
 
 ### 5.2 Shape morphing
 
@@ -264,10 +287,9 @@ buttons is:
 | Resting, round variant | full |
 | Resting, square variant | per size: M → large 16, L/XL → extra-large 28, XS/S → medium 12 |
 | **Pressed** | a *smaller* radius that is the same for round and square (XS/S 8, M 12, L/XL 16) |
-| Selected (toggle) | round becomes square **[T]**; square becomes round **[U]** (spec prose; Compose's default checked shape is the square) |
+| Selected (toggle) | round becomes square **[T]**; square becomes round **[U]** (spec prose; in Compose, the default checked shape is the square) |
 
-On the web, a corner morph between rounded rectangles is just a
-`border-radius` transition:
+On the web, a corner morph between rounded rectangles is a `border-radius` transition:
 
 ```css
 .btn {
@@ -279,13 +301,13 @@ On the web, a corner morph between rounded rectangles is just a
 .btn[aria-pressed="true"] { border-radius: var(--r-square); }
 ```
 
-Pitfalls:
+Common mistakes:
 
-- `:active` lasts one frame on a touch release. Materia's button group replays
-  the morph with WAAPI on click (`_playSelectionMotion`). Copy that pattern
-  rather than relying on `:active` alone.
+- `:active` lasts one frame on a touch release. Materia's button group replays the morph
+  with the Web Animations API (WAAPI) on click (`_playSelectionMotion`). Use that pattern.
+  `:active` alone is not enough.
 - `border-radius` does not interpolate cleanly between `999px` and `12px`,
-  because the overlap scaling makes the curve snap. Transition between real
+  because the overlap scaling makes the corner jump. Transition between real
   values.
 - Morph the **shape**, not the box. Use `transform: scale()` only for the
   brief press squash. Never use it to change layout size, because `transform`
@@ -297,40 +319,45 @@ M3E adds 35 decorative shapes, `MaterialShapes` **[T]**: Circle, Square,
 Slanted, Arch, Fan, Arrow, SemiCircle, Oval, Pill, Triangle, Diamond, ClamShell,
 Pentagon, Gem, Sunny, VerySunny, Cookie4/6/7/9/12Sided, Ghostish, Clover4Leaf,
 Clover8Leaf, Burst, SoftBurst, Boom, SoftBoom, Flower, Puffy, PuffyDiamond,
-PixelCircle, PixelTriangle, Bun and Heart. Each is a `RoundedPolygon`, and any
-two of them can be morphed with `Morph`.
+PixelCircle, PixelTriangle, Bun and Heart. Each is a `RoundedPolygon`, and `Morph`
+can change any of them into another.
 
 **When to use them on the web:**
 
-- **Yes:** avatar or icon containers, a hero glyph's backdrop, the loading
-  indicator, a lock or alarm state shape. These are one-off, decorative and
-  large enough to read.
+- **Yes:** the background of an avatar or a large icon, the loading indicator, the shape for
+  the state of a lock or alarm. These are large, and there is one per card.
 - **No:** controls. Buttons, chips, sliders and cards stay rounded rectangles.
-  A cookie-shaped button is a guessing game for the user.
-- **No:** dense repetition. A grid of 12 clover tiles is noise.
+  A
+  user does not see that a cookie shape is a button.
+- **No:** many times on one page, such as a grid of 12 clover tiles.
 
 **How Materia draws them.** `src/utils/shapes.js` ports the androidx
-`RoundedPolygon` fillet geometry (`roundedPolygonPath`, `materialCookiePath`,
-`softBurstPath`, `boomPath`, `gemPath`, `pillPath`, `arrowPath` …) to SVG path
-strings. Draw shapes with those functions, not icon fonts or hand-drawn paths.
-Use `segmentsBounds()` when you need the true outline, because tangent points
-under-measure rounded corners.
+`RoundedPolygon` fillet geometry to SVG path strings. Its functions include:
+
+- `roundedPolygonPath`
+- `materialCookiePath`
+- `softBurstPath` and `boomPath`
+- `gemPath`, `pillPath` and `arrowPath`
+
+Draw shapes with those functions, not icon fonts or hand-drawn paths.
+Use `segmentsBounds()` when you need the true outline, because the tangent points give a size
+that is too small.
 
 **Morphing between two shapes on the web.** CSS can interpolate `clip-path:
 path()` and the SVG `d` property only when both paths have **identical command
 structure**. Two `MaterialShapes` with different vertex counts do not. You have
 three options:
 
-1. Resample both outlines to the same number of cubic segments in JS (what
-   `androidx.graphics.shapes.Morph` does), then animate `d` frame by frame with
+1. Resample both outlines to the same number of cubic segments in JS, as
+   `androidx.graphics.shapes.Morph` does. Then animate `d` frame by frame with
    `requestAnimationFrame` and `springAt()` from `motion.js`.
-2. Crossfade two shapes and rotate them together. This is cheap, and the
-   rotation hides the swap.
+2. Crossfade two shapes and rotate them together. This needs little work, and the
+   rotation hides the change.
 3. Choose shapes built by the same `roundedPolygonPath` call with the same
-   `vertices`, which then share structure and transition in CSS directly.
+   `vertices`. They have the same structure, so CSS can transition them directly.
 
-Safari support for animating the CSS `d` property has historically lagged **[U]**.
-Test on the HA iOS app, or use option 1.
+Safari was later than other browsers with animation of the CSS `d` property **[U]**.
+Test on the Home Assistant iOS app, or use option 1.
 
 ---
 
@@ -341,15 +368,17 @@ Test on the HA iOS app, or use option 1.
 M3E motion tokens are **springs** (stiffness and damping ratio) in two
 families:
 
-- **Spatial**: position, size, rotation, shape. The expressive variants
-  overshoot.
-- **Effects**: colour and opacity. These are critically damped and never
-  overshoot.
+- **Spatial**: position, size, rotation, shape. The expressive springs overshoot: they go past
+  the end value and come back.
+- **Effects**: color and opacity. These are critically damped and never overshoot.
 
-Each family comes in fast, default and slow. Fast suits small components
-(switches, buttons). Default suits partial-screen movement (sheets, rails).
-Slow suits full-screen movement **[G]**. On a dashboard card, *fast* is almost
-always correct and *slow* almost never is.
+Each family comes in three speeds:
+
+- fast: small components, such as switches and buttons
+- default: movement on a part of the screen, such as sheets and rails
+- slow: movement on the full screen **[G]**
+
+In a dashboard card, *fast* is almost always correct and *slow* almost never is.
 
 ### 6.2 The official values [T]
 
@@ -362,15 +391,14 @@ always correct and *slow* almost never is.
 | default effects | 1600 / 1.0 | same |
 | slow effects | 800 / 1.0 | same |
 
-The effects springs are shared by both schemes. Only the spatial springs
-differ.
+Both schemes have the same effects springs. Only the spatial springs differ.
 
 ### 6.3 Translating to CSS
 
-CSS has no spring timing function. The faithful approximation is a
-**`linear()` easing sampled from the spring**, paired with the spring's settle
-time as the duration. With mass 1, settling to within 0.2% gives the following
-(computed from the values in §6.2, rounded):
+CSS has no spring easing. The best approximation is a **`linear()` easing with points from
+the spring**. The duration is the settle time of the spring: the time that it needs to stop.
+With mass 1, settling to within 0.2% gives the following (computed from the values in §6.2,
+rounded):
 
 | Token | Settle | Peak overshoot |
 |---|---|---|
@@ -380,8 +408,8 @@ time as the duration. With mass 1, settling to within 0.2% gives the following
 | standard fast / default / slow spatial | ≈ 155 / 220 / 335 ms | 0.15 % |
 | fast / default / slow effects | ≈ 140 / 210 / 300 ms (0.5 % settle; motion.js uses 150 / 233 / 329 ms at a tighter threshold, keep those) | 0 |
 
-Only **expressive fast spatial** visibly bounces. Default and slow expressive
-settle with barely any overshoot. They feel softer, not springier.
+Only **expressive fast spatial** visibly bounces. Default and slow have almost no
+overshoot. They look softer.
 
 **Use the tokens, never literals.** `src/utils/motion.js` exposes each token as
 a shorthand (`<duration> <easing>`) and as separate `-duration` and `-easing`
@@ -403,40 +431,53 @@ Rules:
 
 - Never pair a spring's `-easing` with a duration you chose yourself. A
   `linear()` curve stretched to a different duration is a different spring.
-- `linear()` needs Chrome 113, Firefox 112 or Safari 17.2. The HA companion apps
-  on older iOS will ignore the whole declaration. A `cubic-bezier` fallback
-  declaration placed before it only helps for literal values: a `var()`-based
-  declaration always parses, wins the cascade and then drops to no easing. For
-  tokens, put the fallback inside motion.js, e.g. under
-  `@supports not (transition-timing-function: linear(0, 1))`.
-- **Interruption.** A real spring retargets from its current velocity, but a CSS
-  transition restarts from the current *value* with zero velocity. For drags,
-  drive position directly from the pointer, and use the spring only for the
-  release.
-- Duration-based tokens still exist for non-spring work [T]: `short1–4` = 50–200
-  ms, `medium1–4` = 250–400, `long1–4` = 450–600, `extra-long1–4` = 700–1000.
-  Easings: standard `cubic-bezier(0.2, 0, 0, 1)`, standard-decelerate `(0, 0, 0,
-  1)`, standard-accelerate `(0.3, 0, 1, 1)`, emphasized-decelerate `(0.05, 0.7,
-  0.1, 1)`, emphasized-accelerate `(0.3, 0, 0.8, 0.15)`. Use these for keyframe
-  loops such as the loading indicator's rotation, not for state changes.
+- `linear()` needs one of these browsers, or a newer version:
+  - Chrome 113
+  - Firefox 112
+  - Safari 17.2
+
+  The Home Assistant app on an older iOS ignores the whole declaration. A `cubic-bezier`
+  declaration before it helps only for literal values. A declaration with `var()` always
+  parses, so it replaces the first one. Then no easing applies. For tokens, put the fallback
+  in motion.js, for example under `@supports not (transition-timing-function: linear(0,
+  1))`.
+- **Interruption.** A real spring continues with its current speed. A CSS transition starts
+  again from the current *value*, with no speed. During a drag, set the position directly from
+  the pointer. Use the spring only for the release.
+- Duration-based tokens still exist for non-spring work [T]:
+  - `short1–4` = 50–200 ms
+  - `medium1–4` = 250–400 ms
+  - `long1–4` = 450–600 ms
+  - `extra-long1–4` = 700–1000 ms
+- The easings for these tokens are:
+  - standard `cubic-bezier(0.2, 0, 0, 1)`
+  - standard-decelerate `(0, 0, 0, 1)`
+  - standard-accelerate `(0.3, 0, 1, 1)`
+  - emphasized-decelerate `(0.05, 0.7, 0.1, 1)`
+  - emphasized-accelerate `(0.3, 0, 0.8, 0.15)`
+- Use these durations and easings for keyframe loops such as the loading indicator's
+  rotation, not for state changes.
 
 > **Divergence:** Materia's current `motion.js` curves do not match §6.2. Its
 > expressive spatial springs overshoot 15 %, 12 % and 8 %, and its standard
-> spatial springs settle in 250, 392 and 575 ms. See §12. Do not hand-correct
-> individual cards. Regenerate the table instead.
+> spatial springs settle in 250, 392 and 575 ms. See §12. Do not correct
+> single cards. Generate the table again.
 
 ### 6.4 Reduced motion
 
 `motionTokens` collapses every token to `1ms linear` under
 `prefers-reduced-motion: reduce`, including the split `-duration` and `-easing`
-properties. As a consequence:
+properties. So:
 
-- Anything that uses the tokens is handled automatically.
-- Anything that does **not** use them (keyframe loops, WAAPI calls, rAF loops)
-  must check `matchMedia("(prefers-reduced-motion: reduce)")` itself. Materia's
-  button group does this.
-- Reduced motion does not mean *no feedback*. Keep colour and state-layer
-  changes so the user still sees that a press registered. Stop continuous
+- Everything that uses the tokens follows this automatically.
+- Everything that does **not** use them must check
+  `matchMedia("(prefers-reduced-motion: reduce)")` itself. Materia's button group does this.
+  Examples are:
+  - keyframe loops
+  - WAAPI calls
+  - `requestAnimationFrame` loops
+- Reduced motion does not mean *no feedback*. Keep color and state-layer
+  changes so the user still sees that the press worked. Stop continuous
   motion: wavy progress becomes flat, and the loading indicator becomes a
   static shape or a slow opacity pulse.
 
@@ -446,7 +487,7 @@ properties. As a consequence:
 
 ### 7.1 State layers
 
-A state layer is `currentColor` (the content colour) drawn over the container
+A state layer is `currentColor` (the content color) drawn over the container
 at a fixed opacity:
 
 | State | Opacity |
@@ -457,8 +498,8 @@ at a fixed opacity:
 | Dragged | 16 % [T] |
 
 The current androidx tokens say 10 % for focus and press. Older M3 and
-material-web say 12 %. Either is defensible, but pick one per component and do
-not mix them inside a group. Materia's button uses 10 % and its button group
+material-web say 12 %. Both are fine. Use one value per component, and do not mix them in a
+group. Materia's button uses 10 % and its button group
 uses 12 %.
 
 ```css
@@ -473,12 +514,11 @@ uses 12 %.
 @media (hover: none) { .surface:hover::before { opacity: 0; } }
 ```
 
-The `hover: none` guard stops a sticky hover tint after a tap on touch screens.
+On a touch screen, the hover tint can stay after a tap. `hover: none` prevents that.
 
 Disabled content is `on-surface` at 38 %, and disabled containers are
-`on-surface` at 12 % [T]. Materia also greys out unavailable entities
-(`unavailableStyles`). That is a deliberate addition beyond the spec, and it is
-documented in the code.
+`on-surface` at 12 % [T]. Materia also grays out unavailable entities
+(`unavailableStyles`). This is a deliberate addition to the spec, and the code documents it.
 
 ### 7.2 Focus ring [T]
 
@@ -486,7 +526,7 @@ documented in the code.
 |---|---|
 | Width | 3px |
 | Offset | 2px outward |
-| Colour | `secondary` |
+| Color | `secondary` |
 | Shape | follows the element's own radius |
 
 ```css
@@ -504,22 +544,22 @@ uses an inset ring. See §12.
 
 - The **minimum interactive target is 48 × 48** [T], from MCA's slider "minimum
   touch target 48dp" and the M3 accessibility guidance. The *visual* size can be
-  smaller. XS buttons are 32px tall, so the target extends invisibly around
-  them. Materia's pattern is `min-height: max(48px, var(--h))` on the
-  interactive wrapper, with the visual surface centred inside it.
-- Adjacent targets must not overlap. In a connected group with 2px seams, each
+  smaller. XS buttons are 32px tall, so the target is larger than
+  the button you see. Materia's pattern is `min-height: max(48px, var(--h))` on the
+  interactive wrapper, with the visual surface centered inside it.
+- Adjacent targets must not overlap. In a connected group with 2px gaps, each
   button's own box is the target, and the group's height is
   `max(48px, height)`.
 - Drag targets (sliders) take the full row height, which for an XS slider is the
-  44px handle height. Materia's slider lays a native `<input type="range">` over
-  the whole row.
+  44px handle height. In Materia, a native `<input type="range">` covers the
+  whole row.
 
 ---
 
 ## 8. Components
 
-Each entry gives the spec facts, then the web translation, then Materia's
-status. The table in §11 summarises Materia's status for every component.
+Each entry gives the facts from the spec first. Then it gives the web translation and the
+status in Materia. The table in §11 lists the status of every component.
 
 ### 8.1 Buttons (the size ladder everything else reuses) [T]
 
@@ -531,10 +571,16 @@ status. The table in §11 summarises Materia's status for every component.
 | L | 96 | 32 | 12 | 48 | 28 | 16 | 2 | headline-small **[U]** |
 | XL | 136 | 40 | 16 | 64 | 28 | 16 | 3 | headline-large **[U]** |
 
-There are five colour styles: filled, tonal, outlined, elevated and text.
-Toggle buttons swap the unselected and selected colours and morph shape (§5.2).
-For calm sizing, S and M cover nearly every card. L and XL belong to a single,
-deliberate, primary action.
+There are five color styles:
+
+- filled
+- tonal
+- outlined
+- elevated
+- text
+
+Toggle buttons swap the unselected and selected colors and morph shape (§5.2). S and M are
+enough for almost every card. Use L or XL only for a single, primary action.
 
 ### 8.2 Button groups
 
@@ -542,10 +588,10 @@ M3E has **one component with two configurations** [T, MCA]:
 
 **Standard button group.** Independent buttons laid out in a row.
 
-- Spacing between buttons is **12 dp at S** [T]. Other sizes **[U]**: XS 18,
+- The gap between buttons is **12 dp at S** [T]. Other sizes **[U]**: XS 18,
   M/L/XL 8.
 - **Width morph on press [T]:** the pressed button grows by
-  `ExpandedRatio = 0.15` (15 % of its width), and its immediate neighbours give
+  `ExpandedRatio = 0.15` (15 % of its width), and its immediate neighbors give
   up that width, using the **fast spatial** spring. The total row width does
   not change.
 - Every button in a group uses the same size. Shapes may be round or square,
@@ -561,22 +607,22 @@ is animatable:
 .group > .pressed { flex-grow: 1.15; }
 ```
 
-This is an approximation: with n equal items, `flex-grow: 1.15` widens the
-pressed button by 0.15/(n+0.15) (≈ 9.5 % for three) and shrinks all siblings,
-not only its neighbours, whereas Compose grows 15 % and takes the space from the
-adjacent buttons. For content-sized buttons, measure the widths and animate them
-with WAAPI. Neighbours shrinking slightly is part of the effect.
+This is an approximation. With n equal items, `flex-grow: 1.15` widens the pressed button by
+0.15/(n+0.15) (≈ 9.5 % for three). It also shrinks all other buttons. Compose widens the
+pressed button by 15 % and takes the space only from the buttons next to it. For buttons
+sized by their content, measure the widths and animate them with WAAPI. It is part of the
+effect that the neighbors become slightly narrower.
 
 **Connected button group.** This replaces the deprecated segmented button.
 
 - **2 dp** between buttons [T].
-- Outer corners are full. **Inner corners are 8 dp at S** [T], **pressed inner
-  corners are 4 dp** [T], and the **selected** button's inner corners go to
-  **50 %**, so the selected button becomes a fully rounded pill inside the row
-  [T].
+- Outer corners are full. **Inner corners are 8 dp at S** [T].
+  **Pressed inner corners are 4 dp** [T].
+- The **selected** button's inner corners go to **50 %**. So the selected button becomes a
+  fully rounded pill inside the row [T].
 - Other sizes **[U]**, as Materia uses them: inner corners XS 4, M 8, L 16, XL
   20.
-- **No width morph.** Selection is shown by shape and colour only.
+- **No width morph.** Only shape and color show the selection.
 - ARIA: single-select groups use `role="radiogroup"` with `role="radio"`, or
   `aria-pressed` on buttons inside a `role="group"`. Multi-select groups use
   `aria-pressed`.
@@ -596,36 +642,50 @@ connected group.
 
 The gap is always 2 dp, and outer corners are full. When the menu is open, the
 trailing half becomes a **circle** (inner corners 50 %) and its chevron rotates
-180°. The colour styles are filled, tonal, elevated and outlined. Expose
-`aria-expanded` and `aria-haspopup="menu"` on the trailing half.
+180°. Put `aria-expanded` and `aria-haspopup="menu"` on the trailing half.
+
+The color styles are:
+
+- filled
+- tonal
+- elevated
+- outlined
 
 ### 8.4 FAB and FAB menu [T]
 
 The FAB menu **replaces the speed dial and stacks of small FABs**. It opens
 from any FAB size. When open, the FAB becomes a 56 dp circular close button
-with a 20 dp icon. Menu items are pill-shaped, 56 dp tall, with 4 dp between
-items, 24 dp side padding, a 24 dp icon and an 8 dp icon–label gap, at
-elevation level 3.
+with a 20 dp icon.
 
-On a dashboard, a FAB is rarely right because the page already has HA's own
-chrome. A FAB menu fits only inside a full-screen popup (browser_mod) or a
-large hero card that owns a context.
+Menu items have:
+
+- a pill shape, 56 dp tall
+- 4 dp between items
+- 24 dp side padding
+- a 24 dp icon, with an 8 dp icon–label gap
+- elevation level 3
+
+A FAB is rarely right on a dashboard, because Home Assistant already has its own header and
+navigation. A FAB menu fits only in a full-screen pop-up (browser_mod), or in a large hero
+card with its own set of actions.
 
 ### 8.5 Toolbars [T]
 
-- **Floating toolbar:** 64 dp tall, full radius, 16 dp from the edge, 8 dp
-  leading and trailing space, 4 dp between items. The *standard* style uses
-  `surface-container`. The *vibrant* style uses `primary-container`, with
-  `on-primary-container` items and a `surface-container` selected item. It can
-  be horizontal or vertical, and it can pair with a FAB.
-- **Docked toolbar:** 64 dp tall, **square corners**, 16 dp leading and
-  trailing space, 4–32 dp between items. It **replaces the bottom app bar**,
-  which is deprecated but still available.
+- **Floating toolbar:** horizontal or vertical. It can stand next to a FAB.
+  - 64 dp tall, full radius
+  - 16 dp from the edge
+  - 8 dp leading and trailing space, 4 dp between items
+  - *standard* style: `surface-container`
+  - *vibrant* style: `primary-container`, with `on-primary-container` items and a
+    `surface-container` selected item
+- **Docked toolbar:** **replaces the bottom app bar**, which is deprecated but still
+  available.
+  - 64 dp tall, **square corners**
+  - 16 dp leading and trailing space, 4–32 dp between items
 
 In Materia, a toolbar is a *pattern* (a row of icon buttons in a
-`surface-container` pill), not a card. If one is needed, compose it from
-`materia-button-group` with `group: standard` and icon-only buttons rather than
-adding a card.
+`surface-container` pill), not a card. If you need one, build it from
+`materia-button-group` with `group: standard` and icon-only buttons. Do not add a card.
 
 ### 8.6 Loading indicator [T]
 
@@ -637,9 +697,10 @@ gets a determinate indicator instead.
 - Uncontained: `primary`. Contained: `on-primary-container` on
   `primary-container`.
 - The indeterminate version morphs through **SoftBurst → Cookie9 → Pentagon →
-  Pill → Sunny → Cookie4 → Oval**. It starts a new morph every **650 ms** with
-  a spring (stiffness 200, damping 0.6), adds a quarter turn with each morph,
-  and runs a continuous linear 360° rotation every **4666 ms**.
+  Pill → Sunny → Cookie4 → Oval**.
+  - A new morph starts every **650 ms**, with a spring (stiffness 200, damping 0.6).
+  - Each morph adds a quarter turn.
+  - A continuous linear rotation of 360° takes **4666 ms**.
 - The determinate version morphs Circle → SoftBurst and rotates −180° across
   0 → 100 %.
 
@@ -658,18 +719,18 @@ Materia element implements this yet.
 | **Wave amplitude** | 3 | 1.6 |
 | **Wavelength** | 40 determinate · 20 indeterminate | 15 |
 | Wave container height | 10 | — |
-| Colours | active `primary`, track `secondary-container` | same |
+| Colors | active `primary`, track `secondary-container` | same |
 
 - In the determinate wavy version, **the amplitude is zero below 10 % and above
-  95 %** progress, ramping in and out over `long2` (500 ms). The wave should
-  never wiggle at the start or the end of a task.
+  95 %** progress. It changes over `long2` (500 ms). The line must be flat at the start and the
+  end of a task.
 - The wave travels continuously. Under reduced motion, stop it and draw a flat
   line.
 - **Contained** progress (M3E) **[U]**: a thick track with a rounded active
   segment inset inside it, used for media and timers. It is the same tokens at
   the thick size.
-- The stop indicator is required when the track has less than 3:1 contrast with
-  its background [G].
+- The track needs a stop indicator when it has less than 3:1 contrast with its background
+  [G].
 
 Web translation: draw the wave as an SVG path, sampling `sin` across the
 width, and clip it to the progress. Animate the phase with a CSS `translateX`
@@ -681,8 +742,12 @@ of one wavelength (as `materia-media-progress` does). For rings, use
 This is the most detailed M3E redesign, and the one Materia is closest to.
 `src/primitives/slider.js` carries the token citations.
 
-**Anatomy:** value indicator (optional), stop indicators (optional), active
-track, handle, inactive track and inset icon (optional).
+**Anatomy:**
+
+- active track, handle and inactive track
+- stop indicators (optional)
+- value indicator (optional)
+- inset icon (optional)
 
 **Sizes** [T, from MCA `m3_comp_slider_*` tokens]:
 
@@ -702,20 +767,22 @@ track, handle, inactive track and inset icon (optional).
 - **Inside corners** (the track ends facing the handle) are **2 dp**. Outer
   corners use the size's corner value above.
 - Stop indicators are **4 dp** dots with 6 dp trailing space [T]. Their
-  placement inside the cap at S and up is **[U]**. Materia centres them in the
+  placement inside the cap at S and up is **[U]**. Materia centers them in the
   cap, which gives exactly 6 dp at XS but more at S and M.
 - Value indicator: an `inverse-surface` pill with `inverse-on-surface`
   label-large text, **12 dp above** the handle [T]. It shows only while
   dragging or focused.
-- Colours: active track and handle `primary`; inactive track
-  `secondary-container`; disabled handle and active track `on-surface` 38 %,
-  disabled inactive track `on-surface` 12 %.
+- Colors:
+  - active track and handle: `primary`
+  - inactive track: `secondary-container`
+  - disabled handle and active track: `on-surface` 38 %
+  - disabled inactive track: `on-surface` 12 %
 
 **Configurations:**
 
 - **Standard** (formerly "continuous") and **stops** (formerly "discrete"),
   which draws a stop indicator per step [T, MCA].
-- **Centred:** the active track grows from the midpoint towards the handle in
+- **Centered:** the active track grows from the midpoint towards the handle in
   either direction, for signed values such as EQ, balance or a temperature
   offset [T, MCA]. Stop indicators sit at both ends.
 - **Range:** two handles with the active track between them. Each handle keeps
@@ -729,10 +796,9 @@ track, handle, inactive track and inset icon (optional).
 
 **Web translation:**
 
-- Keep a transparent native `<input type="range">` over the drawn parts. It
-  provides keyboard handling, `role="slider"`, `aria-valuenow` and touch input.
-  Size its thumb to the handle width so pointer-to-value mapping matches the
-  drawing. Materia does this.
+- Keep a transparent native `<input type="range">` over the drawn parts. It provides
+  keyboard control, touch input, `role="slider"` and `aria-valuenow`. Size its thumb to the
+  handle width so pointer-to-value mapping matches the drawing. Materia does this.
 - Handle travel is `0 … (width − 4px)`. The active track ends one gap before
   the handle, and the inactive track starts one gap after it.
 - Write outer radii as numbers (`8px`, `12px` …), never `999px`, or the 2 dp
@@ -746,23 +812,25 @@ track, handle, inactive track and inset icon (optional).
 ### 8.9 Carousel [U]
 
 M3 carousels show items at large, medium and small widths in one row, and items
-change size as they scroll. The layouts are *multi-browse* (mixed sizes),
-*uncontained* (same size, edge-cut), *hero* (one large item plus a small
-preview) and *full-screen* (vertical). Items are clipped with an extra-large
-(28) radius and keep their content centred while their mask narrows **[U]**.
-On the web, use `scroll-snap-type: x mandatory` with mask widths driven by a
-scroll-timeline or an IntersectionObserver. `materia-cards` with
-`carousel: true` is a scrolling rail of equal tiles, which is closest to
-*uncontained*.
+change size as they scroll. The layouts are:
+
+- *multi-browse*: mixed sizes
+- *uncontained*: the same size, cut off at the edge
+- *hero*: one large item and a small preview
+- *full-screen*: vertical
+
+The carousel clips items with an extra-large (28) radius. The content stays centered while
+the mask narrows **[U]**. On the web, use `scroll-snap-type: x mandatory` with mask widths
+driven by a scroll-timeline or an IntersectionObserver. `materia-cards` with `carousel:
+true` is a scrolling rail of equal tiles, which is closest to *uncontained*.
 
 ### 8.10 Lists [U]
 
-M3E lists add **segmented** styles, where each item is its own rounded tonal
-surface separated by small gaps, and an **expanded** style for selected items
-(`ExpandedListTokens` exists [T]). In a segmented list, the first and last
-items carry the outer radius and the inner items carry small radii, which is
-the same idea as a connected button group. Selection is shown by a container
-fill, not a check alone. `materia-list` with its tonal surface is the
+M3E lists add two styles. In the **segmented** style, each item is its own rounded tonal
+surface, with small gaps between items. The **expanded** style is for selected items
+(`ExpandedListTokens` exists [T]). In a segmented list, the first and last items have the
+outer radius. The inner items have small radii, as in a connected button group. Selection is
+shown by a container fill, not a check alone. `materia-list` with its tonal surface is the
 foundation for this.
 
 ### 8.11 Navigation [U except where marked]
@@ -776,18 +844,17 @@ foundation for this.
   pattern.
 - **Tabs:** primary tabs use an indicator under the content's width, and
   secondary tabs use a full-width underline. `ScrollableTabRow` is deprecated
-  in favour of the primary and secondary scrollable variants [T, Compose].
+  in favor of the primary and secondary scrollable variants [T, Compose].
 
-Home Assistant owns page navigation. Materia only implements *in-card*
-navigation (tabs, segmented choices). Do not rebuild HA's sidebar or header.
+Home Assistant itself does the page navigation. Materia only implements *in-card*
+navigation (tabs, segmented choices). Do not rebuild Home Assistant's sidebar or header.
 
 ### 8.12 App bars [U]
 
-M3E adds **flexible** medium and large top app bars, with a subtitle and
-expressive collapse on scroll, and deprecates the bottom app bar in favour of
-the docked toolbar (§8.5) [T, MCA]. In Materia, `materia-heading` (a section
-heading) and the hero cards fill the visual role of a large app bar title.
-Never pin a bar inside a card.
+M3E adds **flexible** medium and large top app bars, with a subtitle and expressive collapse
+on scroll. The docked toolbar replaces the bottom app bar (§8.5) [T, MCA]. In Materia,
+`materia-heading` (a section heading) and the hero cards fill the visual role of a large app
+bar title. Never pin a bar inside a card.
 
 ### 8.13 Deprecated or replaced in M3E
 
@@ -801,19 +868,18 @@ Never pin a bar inside a card.
 | 4 dp track + 20 dp round thumb slider | 16 dp+ track, 4 dp bar handle | [T] |
 | Navigation drawer in many layouts | Expanded navigation rail | [U] |
 | `ScrollableTabRow` | Primary/secondary scrollable tab rows | [T, Compose] |
-| Colour roles `background`, `on-background`, `surface-variant` | `surface`, `on-surface`, `surface-container-*` | [T] |
+| Color roles `background`, `on-background`, `surface-variant` | `surface`, `on-surface`, `surface-container-*` | [T] |
 
 ---
 
 ## 9. Accessibility
 
 - **Contrast:** text needs 4.5:1, or 3:1 at 18.66px bold / 24px regular and
-  above. Non-text UI parts (track edges, focus rings, icons) need 3:1. Use
-  container pairs to get this for free. `test/palette-contrast.test.js` guards
-  Materia's own palette. Extend it when you add a custom role.
-- **Never by colour alone:** a selected button group item changes shape as
-  well as colour, and an unknown value gets an em dash as well as an
-  `outline-variant` track.
+  above. Non-text UI parts (track edges, focus rings, icons) need 3:1. Container
+  pairs already have this contrast. `test/palette-contrast.test.js` checks Materia's own
+  palette. Extend it when you add a custom role.
+- **Never by color alone:** a selected button changes its shape as well as its color. An
+  unknown value gets an em dash as well as an `outline-variant` track.
 - **Targets:** 48 × 48 minimum (§7.3).
 - **Focus:** every interactive element shows a `:focus-visible` ring (§7.2).
   Composite widgets (button groups, tabs) need a keyboard model, using arrow
@@ -823,7 +889,7 @@ Never pin a bar inside a card.
   such as "42 %" or "21.5 °C".
 - **Motion:** respect `prefers-reduced-motion` (§6.4). Nothing should flash
   more than three times per second.
-- **Text scaling:** sizes in px follow HA's zoom. Do not clip labels to fixed
+- **Text scaling:** sizes in px follow Home Assistant's zoom. Do not clip labels to fixed
   heights. Ellipsize, and let the row grow.
 
 ---
@@ -834,13 +900,13 @@ Use this when reviewing a card or element.
 
 **Do**
 
-- [ ] Every colour is a role, with a fallback chain for anything non-spec
+- [ ] Every color is a role, with a fallback chain for anything non-spec
      . Text on a fill comes from a container pair.
 - [ ] Every radius is on the §5.1 scale, or derived from height with a comment.
 - [ ] Every font size, line height and weight is a §4 style, or its emphasized
       twin.
 - [ ] Every transition uses `--md-sys-motion-*`: spatial for shape and
-      position, effects for colour and opacity.
+      position, effects for color and opacity.
 - [ ] Value-bearing positions (handles, needles, progress heads) use effects
       springs.
 - [ ] Hover 8 %, press 10–12 % state layers, with `@media (hover: none)`
@@ -880,11 +946,11 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Button (XS–XL, round/square, toggle morph) | `materia-button` | ✓ | Sizes and radii match §8.1. Outlined width is fixed at 1px (spec: L 2, XL 3). |
 | Icon button | `materia-button` (icon-only) | ✓ | Square footprint follows the height. |
 | Standard button group | `materia-button-group` `group: standard` | ≈ | No 15 % width morph. Gap defaults to 8 (spec S: 12). |
-| Connected button group | `materia-button-group` (default) | ≈ | 2px seams ✓, selected → pill ✓. No pressed inner-corner morph in single-select. S pressed corner is 8 (spec 4). |
+| Connected button group | `materia-button-group` (default) | ≈ | 2px gaps ✓, selected → pill ✓. No pressed inner-corner morph in single-select. S pressed corner is 8 (spec 4). |
 | Segmented button (deprecated) | `materia-icon-row` → forwards to button group | ✓ | Legacy alias, as intended. |
 | Split button | `materia-split-button` | ≈ | 2px gap ✓, chevron rotation ✓. Inner corners use the button's square radii (12/12/16/28/28; spec 4/4/4/8/12). Trailing icon 20–40 (spec 22–50). |
 | FAB / FAB menu | — | — | Rarely right on a dashboard (§8.4). |
-| Floating / docked toolbar | — | — | Compose from a standard button group if needed. |
+| Floating / docked toolbar | — | — | Build it from a standard button group if you need one. |
 | Loading indicator (plain / contained) | — | — | `shapes.js` already has SoftBurst and the cookies. |
 | Linear progress, wavy | `materia-media-progress` | ≈ | Amplitude 2 / wavelength 32, player variant 3 / 36 (spec 3 / 40). Check the 10 %–95 % amplitude ramp. |
 | Circular progress, wavy | `materia-expander` `progress` | ≈ | 44 across in a large row and 36 in a normal one (spec 48), so the icon keeps its column. |
@@ -894,65 +960,74 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Slider L / XL | — | — | Handle height must grow to 68 / 108. |
 | Slider inset icon | — | — | M/L/XL only. |
 | Slider stops / value indicator | `materia-slider` `ticks`, `show-label` | ✓ | — |
-| Centred slider | — | — | Needed for signed offsets. |
+| Centered slider | — | — | Needed for signed offsets. |
 | Range slider | — | — | — |
 | Vertical slider | — | — | — |
 | Bar-style level picker | `materia-bar-select` | ≈ | Not an M3 component. A deliberate Materia pattern. |
 | Switch | `materia-switch` | ✓ | — |
 | Checkbox | `materia-checkbox` | ✓ | — |
 | Filter chips | `materia-chips` | ✓ | — |
-| Menu | `materia-menu`, split-button menu | ✓ | Verify against M3E vertical menu styling [U]. |
+| Menu | `materia-menu`, split-button menu | ✓ | Check against M3E vertical menu styling [U]. |
 | Carousel | `materia-cards` / `materia-carousel` | ≈ | Equal-tile rail. No multi-browse masks. |
 | List (segmented / expanded) | `materia-list` | ≈ | Tonal surface option. No segmented items. |
 | Navigation rail / tabs | `materia-tabs` | ≈ | Vertical rail with a growing indicator, or a horizontal bar with icon buttons (`buttons`) at its end. |
-| Navigation bar | — | — | HA owns page navigation. |
+| Navigation bar | — | — | Home Assistant itself does the page navigation. |
 | Top app bar (flexible) | `materia-heading`, hero cards | ≈ | Visual role only. |
 | Expressive shapes library | `src/utils/shapes.js` | ≈ | Subset of the 35, drawn as SVG. No `Morph` port. |
 | Date / time pickers | `materia-calendar` primitive, `materia-time-input` | ≈ | Time input uses the native platform picker. |
-| Badge | `materia-badge` | ≈ | HA header badge, not the M3 notification badge. |
+| Badge | `materia-badge` | ≈ | Home Assistant header badge, not the M3 notification badge. |
 | Motion schemes | `src/utils/motion.js` | ≈ | Token names ✓. Values diverge (§12). |
 
 ---
 
 ## 12. Known divergences in Materia today
 
-These are recorded so that the next agent fixes them deliberately rather than
-copying them. None was changed as part of writing this guide.
+This is a list of places where Materia differs from the spec. Do not copy them. Fix each one
+only in a separate change.
 
 1. **`motion.js` spatial springs.** The shipped expressive spatial curves peak
    at about 1.148, 1.12 and 1.08 (fast, default, slow). The tokens (800/0.6,
    380/0.8, 200/0.8) peak at about 1.095, 1.015 and 1.015. Default and slow
-   are therefore visibly bouncier than spec. The standard spatial curves settle
-   in 250, 392 and 575 ms, against roughly 155, 220 and 335 ms for 1400, 700
-   and 300 at damping 0.9. The effects curves match. Fix: regenerate the table
-   from §6.2 in one change, then re-check the humidifier, button group and lock
-   by eye. `springAt()` defaults (560 / 0.56) are not a token either.
-2. **Hand-written curves** in lock, alarm, bar-select, select-hero, doorbell
-   and the button element's WAAPI call. `cubic-bezier` should not be
-   written by hand. Doorbell also pairs a spring easing with a `0.3s` duration
+   are therefore visibly bouncier than spec.
+
+   The standard spatial curves settle in 250, 392 and 575 ms, against roughly 155, 220 and
+   335 ms for 1400, 700 and 300 at damping 0.9. The effects curves match. Fix: regenerate
+   the table from §6.2 in one change, then look at the humidifier, button group and lock
+   again. `springAt()` defaults (560 / 0.56) are not a token either.
+2. **Hand-written curves.** Do not write `cubic-bezier` by hand. Hand-written curves
+   remain in:
+   - lock and alarm
+   - bar-select and select-hero
+   - doorbell
+   - the WAAPI call of the button element
+
+   Doorbell also pairs a spring easing with a `0.3s` duration
    (§6.3).
-3. **Connected button group.** The `SIZES.pressedCorner` for S is 8, but the
-   spec pressed inner corner is 4 (extra-small) [T]. Pressed corners are only
-   applied in multi-select mode, so single-select connected groups have no
-   press morph. The selection feedback is a `scale(0.96)` squash, which is not
-   in the spec. The spec uses a corner morph.
+3. **Connected button group.** The `SIZES.pressedCorner` for S is 8, but the spec pressed
+   inner corner is 4 (extra-small) [T]. The button group applies pressed corners only in
+   multi-select mode, so a single-select group has no press morph. The selection feedback is
+   a `scale(0.96)` squash, which is not in the spec. The spec uses a corner morph.
 4. **Standard button group.** It has no 15 % width morph on press and
    defaults to an 8px gap (spec S: 12).
 5. **Split button.** Its inner corners reuse button square radii instead of
-    the split-button tokens (§8.3).
-6. **Slider.** XS, S and M are correct. L and XL, the inset icon, centred,
-    range and vertical configurations are missing. End stops are centred in the
-    cap rather than placed at the 6 dp trailing space. These agree at XS and
-    differ at S and M **[U]**.
+   the split-button tokens (§8.3).
+6. **Slider.** XS, S and M are correct. These are missing:
+   - sizes L and XL
+   - the inset icon
+   - the centered, range and vertical configurations
+
+   Stop indicators are centered in the
+   cap rather than placed at the 6 dp trailing space. The two
+   positions agree at XS and differ at S and M **[U]**.
 7. **Focus rings.** Several elements use `primary`, and the button group uses
-    a −3px inset ring. The spec ring is `secondary`, 3px, offset 2px outward.
-    The inset ring is a reasonable choice for 2px-seamed groups, where an
-    outward ring would overlap the neighbour. Keep it there and document it.
+   a −3px inset ring. The spec ring is `secondary`, 3px, offset 2px outward.
+   The inset ring is a reasonable choice for groups with 2px gaps, where an
+   outward ring would overlap the next button. Keep it there and document it.
 8. **Radii off the scale.** The `materia-level` tile and the data-state
-    placeholder use 24px. The `materia-level` control's "on" shape uses 18px.
-    Neither is a token (nearest: 20 or 28, and 16).
+   placeholder use 24px. The `materia-level` control's "on" shape uses 18px.
+   Neither is a token (nearest: 20 or 28, and 16).
 9. **Wavy media progress.** The compact variant uses amplitude 2 and wavelength
-    32, the player variant 3 and 36. The spec has 3 and 40.
+   32, the player variant 3 and 36. The spec has 3 and 40.
 
 ---
 
@@ -960,31 +1035,31 @@ copying them. None was changed as part of writing this guide.
 
 **Primary (Google)**
 
-- m3.material.io: component specs and guidelines for buttons, button groups,
-  split button, FAB menu, toolbars, loading indicator, progress indicators,
-  sliders, carousel, lists, navigation, app bars, colour, typography, shape and
-  motion. Also the blog posts **"Building with M3 Expressive"** and **"M3
+- m3.material.io: the specs and guidelines for color, typography, shape and motion, and for
+  the components in §8. Also the blog posts **"Building with M3 Expressive"** and **"M3
   Expressive motion & theming"**.
 - design.google: *Material 3 Expressive* (Design Notes podcast with Liam
   Spradlin) and *Expressive Material Design: Google Research*.
 - androidx, `compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/`:
-  `ExpressiveMotionTokens`, `StandardMotionTokens`, `MotionTokens`,
-  `SliderTokens`, `ShapeTokens`, `TypeScaleTokens`, `ButtonXSmall…XLargeTokens`,
-  `ButtonGroupSmallTokens`, `ConnectedButtonGroupSmallTokens`,
-  `SplitButton*Tokens`, `LoadingIndicatorTokens`, `LinearProgressIndicatorTokens`,
-  `CircularProgressIndicatorTokens`, `FabMenuBaselineTokens`,
-  `FloatingToolbarTokens`, `DockedToolbarTokens` and `StateTokens`. Also
-  `ButtonGroup.kt`, `LoadingIndicator.kt`, `WavyProgressIndicator.kt` and
-  `MaterialShapes.kt`. Read in November 2026 from `androidx-main`.
-- material-components-android: `docs/components/{Slider,ButtonGroup,SplitButton,FloatingToolbar,DockedToolbar,LoadingIndicator,ProgressIndicator,FloatingActionButtonMenu}.md`
+  read in November 2026 from `androidx-main`.
+  - Motion, shape, type and state: `ExpressiveMotionTokens`, `StandardMotionTokens`,
+    `MotionTokens`, `ShapeTokens`, `TypeScaleTokens`, `StateTokens`
+  - Buttons: `ButtonXSmall…XLargeTokens`, `ButtonGroupSmallTokens`,
+    `ConnectedButtonGroupSmallTokens`, `SplitButton*Tokens`, `FabMenuBaselineTokens`
+  - Toolbars: `FloatingToolbarTokens`, `DockedToolbarTokens`
+  - Progress and sliders: `LoadingIndicatorTokens`, `LinearProgressIndicatorTokens`,
+    `CircularProgressIndicatorTokens`, `SliderTokens`
+  - Code: `ButtonGroup.kt`, `LoadingIndicator.kt`, `WavyProgressIndicator.kt`,
+    `MaterialShapes.kt`
+- material-components-android:
+  `docs/components/{Slider,ButtonGroup,SplitButton,FloatingToolbar,DockedToolbar,LoadingIndicator,ProgressIndicator,FloatingActionButtonMenu}.md`
   and `lib/.../slider/res/values/tokens.xml` (slider size tokens).
 - `@material/web` 2.4.1 tokens: focus ring and state-layer opacities.
 
 **Secondary**
 
 - *Material 3 Expressive Guide for AI*, Ivorisnoob
-  (github.com/Ivorisnoob/Material-3-Expressive-Guide-For-you-AI). A
-  Compose-oriented compilation that cites the Google sources above. It was used
-  for structure and orientation. Its text is not reproduced here, and every
-  number in this guide was either checked against the token files or marked
-  **[G]** or **[U]**.
+  (github.com/Ivorisnoob/Material-3-Expressive-Guide-For-you-AI). A Compose-oriented
+  compilation that cites the Google sources above. This guide follows its structure, but
+  does not copy its text. Every number here was checked against the token files, or has the
+  mark **[G]** or **[U]**.

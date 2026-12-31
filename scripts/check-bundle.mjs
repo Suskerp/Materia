@@ -49,8 +49,8 @@ const limits = {
   // 0.101.0: large sheets and tabs that fill the bar: +1.5 KB / +0.5 KB gzip (last 1_265_000 / 321_000).
   // 0.102.0: the expander's wavy progress ring: +3 KB / +1 KB gzip (last 1_266_500 / 321_500).
   // 0.102.3: the ring glides between reports: +1 KB / +0.5 KB gzip (last 1_270_500 / 323_000).
-  // 0.104.0: button rows in the climate panel: +2 KB / +0.5 KB gzip (last 1_271_500 / 323_500).
-  main: { size: 1_274_000, gzipSize: 324_000 },
+  // 0.104.0: button rows in the climate panel, tabs that keep their choice, bars that open their entity, headings in the bars, energy row, bar colors by value, color templates that wait: +10 KB / +3 KB gzip (last 1_271_500 / 323_500).
+  main: { size: 1_282_500, gzipSize: 326_500 },
   // +1.5 KB / +0.5 KB gzip for the climate panel's hold option.
   // 0.79.0: +1.5 KB / +0.5 KB gzip for its water tank fields (last 329_000 / 78_000).
   // 0.80.0: +1.5 KB / +0.5 KB gzip for the attention card's layout and rules source fields (last 330_500 / 78_500).
@@ -59,8 +59,8 @@ const limits = {
   // Glance tile zone list and forecast fields: +7 KB / +1 KB gzip (last 351_000 / 84_500).
   // Colour picker with translated names and text colour pairs, colour steps for bars: +8.5 KB / +2.5 KB gzip (last 358_000 / 85_500).
   // 0.101.0: their fields: +1 KB (last 366_500).
-  // 0.104.0: their fields: +0.5 KB (last 367_500 / 88_000).
-  editors: { size: 368_500, gzipSize: 88_500 },
+  // 0.104.0: their fields: +4.5 KB / +1.5 KB gzip (last 367_500 / 88_000).
+  editors: { size: 372_500, gzipSize: 89_500 },
 };
 
 const files = (await readdir(dist)).filter((name) => /^materia(-.+)?\.js$/.test(name)).sort();

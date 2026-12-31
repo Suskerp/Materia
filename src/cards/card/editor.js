@@ -73,11 +73,12 @@ export class MateriaCardEditor extends SmartEditorBase {
   }
 
   _formData() {
-    return applyCardFormDefaults(this._config);
+    const energy = this._config?.variant === "energy" ? { max: 5000 } : {};
+    return { variant: "default", ...energy, ...applyCardFormDefaults(this._config) };
   }
 
   _sectionsSignature() {
-    return this._config?.entity?.split(".")[0] || "";
+    return `${this._config?.entity?.split(".")[0] || ""}|${this._config?.variant || ""}`;
   }
 
   get _sections() {
@@ -85,12 +86,26 @@ export class MateriaCardEditor extends SmartEditorBase {
     const isCover = domain === "cover";
     const isLight = domain === "light";
     const hasSlider = isLight || isCover;
+    const variant = {
+      name: "variant",
+      selector: {
+        select: {
+          mode: "dropdown",
+          options: [
+            { value: "default", label: "e_default" },
+            { value: "energy", label: "e_energy" },
+          ],
+        },
+      },
+    };
+    if (this._config?.variant === "energy") return this._energySections(variant);
 
     return [
       {
         title: "e_content",
         icon: "mdi:card-text-outline",
         fields: [
+          variant,
           { name: "entity", selector: { entity: {} } },
           { name: "name", template: true, selector: { text: {} } },
           { name: "subtitle", template: true, selector: { text: {} } },
@@ -137,6 +152,40 @@ export class MateriaCardEditor extends SmartEditorBase {
     ];
   }
 
+  /** The energy variant makes its own content. */
+  _energySections(variant) {
+    const power = { entity: { filter: { domain: "sensor", device_class: "power" } } };
+    return [
+      {
+        title: "e_content",
+        icon: "mdi:card-text-outline",
+        fields: [
+          variant,
+          { name: "grid_entity", label: "e_energy_grid", helper: "e_energy_grid_help", required: true, selector: power },
+          { name: "grid_export_entity", label: "e_energy_export", helper: "e_energy_export_help", selector: power },
+          { name: "solar_entity", label: "e_energy_solar", selector: power },
+          { name: "battery_entity", label: "e_energy_battery", helper: "e_energy_battery_help", selector: power },
+          { name: "car_entity", label: "e_energy_car", selector: power },
+          { name: "max", label: "e_energy_max", selector: { number: { min: 100, step: 100, mode: "box", unit_of_measurement: "W" } } },
+        ],
+      },
+      {
+        title: "e_appearance",
+        icon: "mdi:palette-outline",
+        fields: [
+          { name: "name", template: true, selector: { text: {} } },
+          { name: "subtitle", template: true, selector: { text: {} } },
+          { name: "icon", template: true, selector: { icon: {} } },
+        ],
+      },
+      {
+        title: "e_actions",
+        icon: "mdi:gesture-tap",
+        fields: [{ name: "tap_action", selector: { ui_action: {} } }],
+      },
+    ];
+  }
+
   /* ---- Sub-buttons manager (appended after sections) ------------ */
 
   _subButtonSchema(btn) {
@@ -144,6 +193,7 @@ export class MateriaCardEditor extends SmartEditorBase {
   }
 
   _renderExtra() {
+    if (this._config.variant === "energy") return "";
     const subButtons = Array.isArray(this._config.sub_buttons) ? this._config.sub_buttons : [];
     return html`
       <div class="section-header">
@@ -182,6 +232,10 @@ export class MateriaCardEditor extends SmartEditorBase {
         `
       )}
     `;
+  }
+
+  _setField(name, value) {
+    super._setField(name, name === "variant" && value === "default" ? undefined : value);
   }
 
   _toggleButton(i) {

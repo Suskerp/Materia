@@ -24,6 +24,9 @@ export function entityOptions(entityId, stateObj, configured) {
   return [];
 }
 
+/** More than this no longer reads as one row of buttons on a phone. */
+export const MAX_BUTTONS = 3;
+
 /** The service call that picks `value`, or null for an entity without choices. */
 export function selectCall(entityId, value) {
   const domain = entityId?.split(".")[0];

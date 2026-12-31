@@ -1,3 +1,4 @@
+import { MAX_BUTTONS } from "../../utils/entity-options.js";
 import { roommindRoom } from "./roommind.js";
 import { sensorIds } from "../../utils/sensor-average.js";
 import { html, nothing } from "lit";
@@ -174,6 +175,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
           ${this._sel("e_cp_compact", { boolean: {} }, s.compact === true, (v) => this._patchSec(i, { compact: v || undefined }))}`
         : this._sel("e_cp_substate", { template: {} }, s.substate, (v) => this._patchSec(i, { substate: v }))}
       <div style="font-weight:600;font-size:13px;margin:6px 0 8px;">${t("e_manual_opts", this.hass)}</div>
+      ${s.style === "buttons" ? html`<div style="font-size:12px;opacity:.7;margin:-4px 0 8px;">${t("e_cp_buttons_max", this.hass, { n: MAX_BUTTONS })}</div>` : nothing}
       ${opts.map((o, oi) => html`
         <div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:8px;">
           <div style="flex:1;" @value-changed=${(e) => { e.stopPropagation(); patchOpt(oi, { label: e.detail.value }); }}>
@@ -192,9 +194,9 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
         </div>
         ${this._sel("e_second_text_templa", { template: {} }, o.secondary, (v) => patchOpt(oi, { secondary: v }))}
       `)}
-      <button style=${ADD_BTN} @click=${() => this._patchSec(i, { options: [...opts, { label: "", value: "" }] })}>
+      ${s.style === "buttons" && opts.length >= MAX_BUTTONS ? nothing : html`<button style=${ADD_BTN} @click=${() => this._patchSec(i, { options: [...opts, { label: "", value: "" }] })}>
         <ha-icon icon="mdi:plus" style="--mdc-icon-size:16px;"></ha-icon>${t("e_add_option", this.hass)}
-      </button>
+      </button>`}
     `;
   }
 

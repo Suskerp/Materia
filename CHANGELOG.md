@@ -1,14 +1,14 @@
 # Changelog
 
-All notable changes to Materia. Versions follow [semver](https://semver.org); the version
-lives in `package.json` and is stamped into the bundle at build time. Each release is a git
-tag `vX.Y.Z` with a GitHub release carrying the section below, which is what the Home
-Assistant Marketplace shows as the update's release notes.
+This file lists all important changes to Materia. Versions follow
+[semver](https://semver.org). The version is in `package.json`, and the build writes it into
+the bundle. Each release has a git tag `vX.Y.Z` and a GitHub release with the text of its
+section below. The Home Assistant Marketplace shows that text as the release notes.
 
-Every release starts with **Breaking changes**: what an existing dashboard has to change,
-or "None" when nothing does.
+Every section starts with **Breaking changes**: what you must change in an existing
+dashboard, or "None".
 
-## 0.104.0-beta.1 — 2026-12-31
+## 0.104.0-beta.2 — 2026-12-31
 
 ### Breaking changes
 
@@ -16,11 +16,19 @@ None.
 
 ### Added
 
-- `materia-climate-panel`: a section with `style: buttons` shows every option of a select or water heater in the row, as a button group. `compact: true` puts them beside the text as icons, otherwise they stand below it as words.
+- `materia-climate-panel`: a section with `style: buttons` shows the options of a select or water heater as buttons in the row. With `compact: true` they are icons beside the text. Otherwise they are words below the text. With more than three options the row becomes a menu.
+- `materia-bars`: a row with only a `heading` starts a new group, with a line and the heading above it. It accepts a template. All groups share one scale.
+- `materia-bars`: with `ramp_unit: value`, the limits of `ramp` are readings, for example 5 kWh. By default they are percentages of the scale.
+- `materia-card`: `variant: energy` shows what powers your home, and how much power comes from the grid or goes to it. Select your power sensors, and the card makes its own content.
 
 ### Fixed
 
-- `materia-glance-tile` `binary` and `vacuum`: an active tile takes the device color with its matching text color. The shape in the corner was nearly invisible in a light theme.
+- `materia-hero`: a card with a color template no longer shows its default color first. It stays neutral until Home Assistant answers.
+- Cards with a color template start with the last known color when you return to a page.
+- `materia-bars`: tap a row to see the entity and its history.
+- `materia-tabs`: the chosen tab stays open when Home Assistant reconnects, for example when you return to the app. Before, the first tab opened again.
+- `materia-tabs`: when you open a tab in the visual editor, the preview shows that tab.
+- `materia-glance-tile` `binary` and `vacuum`: an active tile uses the device color with its matching text color. Before, the shape in the corner was almost invisible in a light theme.
 
 ## 0.103.0 — 2026-12-31
 

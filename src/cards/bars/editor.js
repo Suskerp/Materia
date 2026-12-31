@@ -7,6 +7,7 @@ import { findColor } from "../../utils/palette.js";
 
 /** One object, so the selector keeps its identity (and focus) across renders. */
 const RAMP_LIMIT = { number: { min: 0, max: 100, step: 1, mode: "box", unit_of_measurement: "%" } };
+const RAMP_VALUE = { number: { step: "any", mode: "box" } };
 
 const palette = (key) => findColor(`var(--md-sys-cust-color-${key})`).value;
 /** What a new list starts from: low is cool, high is warm. */
@@ -33,10 +34,8 @@ class MateriaBarsEditor extends SmartEditorBase {
         font-weight: 600;
         font-size: 14px;
       }
-      .options-note {
-        font-size: 12px;
-        opacity: 0.65;
-        padding: 0 4px 4px;
+      .options-header span {
+        flex: 1;
       }
       .option-card {
         border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
@@ -193,6 +192,14 @@ class MateriaBarsEditor extends SmartEditorBase {
     ];
   }
 
+  get _headingSchema() {
+    return [{ name: "heading", label: "e_heading", selector: { template: {} } }];
+  }
+
+  _isHeading(row) {
+    return !row.entity && row.heading != null;
+  }
+
   get _rowSchema() {
     return [
       { name: "entity", label: "e_entity", selector: { entity: {} } },
@@ -219,8 +226,8 @@ class MateriaBarsEditor extends SmartEditorBase {
     this._commit(next);
   }
 
-  _addRow() {
-    const rows = [...this._rows(), { entity: "" }];
+  _addRow(row) {
+    const rows = [...this._rows(), row];
     this._expanded = rows.length - 1;
     this._commitRows(rows);
   }
@@ -254,7 +261,17 @@ class MateriaBarsEditor extends SmartEditorBase {
   _setRamp(steps) {
     const next = { ...this._config };
     if (steps.length) next.ramp = sortRamp(steps);
-    else delete next.ramp;
+    else {
+      delete next.ramp;
+      delete next.ramp_unit;
+    }
+    this._commit(next);
+  }
+
+  _setRampUnit(unit) {
+    const next = { ...this._config };
+    if (unit === "value") next.ramp_unit = unit;
+    else delete next.ramp_unit;
     this._commit(next);
   }
 
@@ -267,13 +284,14 @@ class MateriaBarsEditor extends SmartEditorBase {
     }));
   }
 
-  /** A solid colour per bar, by how full it is. The step without a limit is
-   *  the one for everything above the others. */
+  /** A solid colour per bar, by how full it is or by its reading. The step
+   *  without a limit is the one for everything above the others. */
   _renderRamp() {
     const steps = this._ramp();
+    const byValue = this._config?.ramp_unit === "value";
     return html`
       <div class="ramp-title">
-        <span>${t("e_ramp", this.hass)}</span>
+        <span>${t(byValue ? "e_ramp_by_value" : "e_ramp", this.hass)}</span>
         <ha-icon-button
           .label=${t("e_ramp_add", this.hass)}
           @click=${() => this._setRamp(steps.length ? [{ below: 10, color: steps[0].color }, ...steps] : RAMP_START)}
@@ -281,6 +299,26 @@ class MateriaBarsEditor extends SmartEditorBase {
           <ha-icon icon="mdi:plus"></ha-icon>
         </ha-icon-button>
       </div>
+      ${steps.length
+        ? html`<ha-selector
+            .hass=${this.hass}
+            .selector=${{
+              select: {
+                mode: "dropdown",
+                options: [
+                  { value: "percent", label: t("e_ramp_unit_percent", this.hass) },
+                  { value: "value", label: t("e_ramp_unit_value", this.hass) },
+                ],
+              },
+            }}
+            .label=${t("e_ramp_unit", this.hass)}
+            .value=${byValue ? "value" : "percent"}
+            @value-changed=${(e) => {
+              e.stopPropagation();
+              this._setRampUnit(e.detail.value);
+            }}
+          ></ha-selector>`
+        : ""}
       ${steps.map(
         (step, i) => html`
           <div class="ramp-row">
@@ -294,7 +332,7 @@ class MateriaBarsEditor extends SmartEditorBase {
             ></materia-color-picker>
             <ha-selector
               .hass=${this.hass}
-              .selector=${RAMP_LIMIT}
+              .selector=${byValue ? RAMP_VALUE : RAMP_LIMIT}
               .label=${t("e_ramp_to", this.hass)}
               .value=${step.below}
               .required=${false}
@@ -327,6 +365,7 @@ class MateriaBarsEditor extends SmartEditorBase {
   }
 
   _rowTitle(row, i) {
+    if (this._isHeading(row)) return `${t("e_heading", this.hass)}: ${row.heading}`;
     if (row.label && !String(row.label).includes("{{")) return row.label;
     const st = row.entity ? this.hass?.states[row.entity] : null;
     return st?.attributes?.friendly_name || row.entity || t("e_row_n", this.hass, { n: i + 1 });
@@ -337,14 +376,15 @@ class MateriaBarsEditor extends SmartEditorBase {
     return html`
       <div class="options-header">
         <span>${t("e_bars", this.hass)}</span>
-        <ha-icon-button @click=${this._addRow}>
+        <ha-icon-button
+          .label=${t("e_bars_add_heading", this.hass)}
+          @click=${() => this._addRow({ heading: t("e_heading", this.hass) })}
+        >
+          <ha-icon icon="mdi:format-title"></ha-icon>
+        </ha-icon-button>
+        <ha-icon-button .label=${t("e_bars_add_bar", this.hass)} @click=${() => this._addRow({ entity: "" })}>
           <ha-icon icon="mdi:plus"></ha-icon>
         </ha-icon-button>
-      </div>
-      <div class="options-note">
-        Rows are drawn in this order, top to bottom — the card does not reorder
-        them, so put the one that answers the question first. A row whose value
-        is missing draws as unknown rather than as zero.
       </div>
 
       ${sortableList(
@@ -368,19 +408,21 @@ class MateriaBarsEditor extends SmartEditorBase {
                       <ha-form
                         .hass=${this.hass}
                         .data=${row}
-                        .schema=${localize(this._rowSchema, this.hass)}
+                        .schema=${localize(this._isHeading(row) ? this._headingSchema : this._rowSchema, this.hass)}
                         .computeLabel=${computeLabel}
                         @value-changed=${(e) => this._updateRow(i, e.detail.value)}
                       ></ha-form>
-                      <materia-color-picker
-                        .hass=${this.hass}
-                        .label=${t("e_bar_colour", this.hass)}
-                        .value=${row.color || ""}
-                        @value-changed=${(e) => {
-                          e.stopPropagation();
-                          this._setRowColor(i, e.detail.value);
-                        }}
-                      ></materia-color-picker>
+                      ${this._isHeading(row)
+                        ? ""
+                        : html`<materia-color-picker
+                            .hass=${this.hass}
+                            .label=${t("e_bar_colour", this.hass)}
+                            .value=${row.color || ""}
+                            @value-changed=${(e) => {
+                              e.stopPropagation();
+                              this._setRowColor(i, e.detail.value);
+                            }}
+                          ></materia-color-picker>`}
                     </div>
                   `
                 : ""}

@@ -29,6 +29,17 @@
 export const STRINGS = {
   /* ---- shared across many cards ------------------------------------ */
   unavailable: { en: "Unavailable", nl: "Niet beschikbaar" },
+  energy: { en: "Energy", nl: "Energie" },
+  energy_solar: { en: "solar", nl: "zon" },
+  energy_battery: { en: "battery", nl: "batterij" },
+  energy_grid: { en: "grid", nl: "net" },
+  energy_on: { en: "On {sources}", nl: "Op {sources}" },
+  energy_car: { en: "Charging car", nl: "Auto laadt" },
+  energy_car_on: { en: "Charging car · on {sources}", nl: "Auto laadt · op {sources}" },
+  energy_idle: { en: "Idle", nl: "Stand-by" },
+  energy_from_grid: { en: "From grid {power}", nl: "Van net {power}" },
+  energy_to_grid: { en: "To grid {power}", nl: "Naar net {power}" },
+  energy_grid_zero: { en: "Grid {power}", nl: "Net {power}" },
   editors_reload: { en: "Materia was updated. Reload the page (on a phone: pull down to refresh) to edit this card.", nl: "Materia werd bijgewerkt. Herlaad de pagina (op een telefoon: omlaag trekken) om deze kaart te bewerken." },
   cancel: { en: "Cancel", nl: "Annuleren" },
   confirm: { en: "Confirm", nl: "Bevestigen" },
