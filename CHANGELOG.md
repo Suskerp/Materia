@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.25 — 2026-12-31
+## 0.104.0 — 2026-12-31
 
 ### Breaking changes
 
@@ -35,266 +35,12 @@ dashboard, or "None".
   - `height`
   - `pill_scale`
 
-### Changed in beta 25
-
-Editors:
-
-- The labels are clearer, without "(optional)". Each thing has one name, in English and in Dutch.
-- You choose a state from a list of the states of the entity.
-- Times are in seconds. The distance of a slide is in percent.
-- A default value that you choose stays in the config.
-- The color picker works with the keyboard and has a name for screen readers.
-- `materia-glance-tile`: the editor shows only the fields that the look uses.
-- `materia-weather-metric`: another metric removes `unit`, `min` and `max`.
-- What you open in the preview stays open after a change. A room or an expander opens when you add, duplicate or remove a card in it.
+### Added
 
 Cards:
 
-- `materia-button`, `materia-split-button`, `materia-button-group` and `materia-badge`: with only an entity, they show the icon of the entity.
-- `materia-button-group`: a group without buttons shows what to do. An option of a select or a water heater selects its value.
-- `materia-hero`: a state that is a number shows once, with the decimals of Home Assistant.
-- `materia-glance-tile`: a tap on an extra value of the look `forecast` opens the entity of that value.
-- `materia-attention`: a rule with an entity and without conditions shows while that entity is on.
-- `materia-media`: a tap works on the whole player, except on its buttons.
-- `materia-climate`, `materia-weekly-scheduler` and `materia-art-scope` ask for the width that they need.
-
-### Fixed in beta 25
-
-Actions:
-
-- A row, tile, alert or rule with its own entity used the entity of the card for "Toggle" and "More info". For example, an alert of `materia-vacuum-hero` could start the vacuum.
-- After a refused action, many cards showed the new state for some seconds. They now show the real state at once.
-- A pop-up that opened from another pop-up closed by itself. In `materia-panel-host` with `mode: sheet`, a button in a panel did not open another panel.
-
-Editors:
-
-- `materia-tabs`, `materia-cards` and `materia-chips`: a change of an item that is only a text broke that item.
-- `materia-menu`: the editor lost `state_colors` in the form of a map.
-- `materia-schedule`, `materia-attention` and `materia-badge`: another choice removed options, and the first choice did not bring them back.
-- `materia-tile-grid`: you could not remove the last tile.
-- `materia-tabs`: "Does nothing while" of a button in the tab bar had no effect.
-
-Cards:
-
-- `materia-tabs`: two tabs without a text, or with the same text, were both open. After you renamed or removed the first tab to show, no tab was open.
-- `materia-volume`: the look "arc" did not show its arc. In a narrow card, the buttons did not fit.
-- `materia-panel-host`: a high panel hid its last card. It now scrolls.
-- `materia-art-scope`: a media card without an entity did not work in `materia-tabs` and `materia-switcher`.
-- `materia-media-progress`: a tap moved the position of a live stream, or of a player that cannot do this.
-- `materia-weather-metric`: the card ignored the unit of your own sensor. The scale of the pressure was wrong for most units.
-- Weather cards: a sensor without a value showed "unavailable". They now show the value of the weather entity.
-- `materia-bar-select`: the card did not find the options of `fan_mode` and `preset_mode`.
-- `materia-button` and `materia-split-button`: a screen reader did not read `aria_label` when there was a label.
-- A `size` with a decimal gave a wrong size.
-- An animation could continue after its card was removed.
-
-### Changed in beta 24
-
-- The preview scrolls to the card that you open in the editor. It also opens what is around that card:
-  - a tab
-  - a panel
-  - a row
-  - a room
-- `materia-climate` shows both targets of the mode "heat/cool". The buttons change both.
-
-### Fixed in beta 24
-
-The preview:
-
-- It scrolled back to the top after each change of a card inside another card.
-- `materia-tabs` could become very narrow after a change.
-- `materia-panel-host` closed its open panel after each change.
-
-`materia-alarm`:
-
-- A carbon monoxide detector was a normal zone. It is now always active, like a smoke detector.
-- There was no button to disarm when `modes` did not include the mode of the panel.
-- A smoke, gas or water detector that is bypassed counted as OK. With `show_unavailable: false`, the card did not show an unavailable one.
-- A lock that is jammed and a cover that closes counted as ready.
-- After a refused action, the card showed the new state for 20 seconds.
-- `bypass_action` with the action "Nothing" showed a bypass button.
-- `zone_filter: sensor.zone` also found entities such as `binary_sensor.zone_1`.
-- The keyboard did not open the code dialog.
-
-Other cards:
-
-- `materia-doorbell`: the slide worked while the lock was unavailable. `buzz_action` with the action "Nothing" showed a button.
-- `materia-lock`: `open_action` with the action "Nothing" showed a button. In the editor, a row for a state without a name made an option that does not work.
-- `materia-climate`: steps of half a degree were not visible. `step: 0` and an outdoor sensor without a value gave wrong texts.
-- `materia-weekly-scheduler`: the editor lost the periods of a preset when you changed its kind and changed it back.
-- An empty list of entities stayed in the config after you removed the last entity in the editor.
-
-### Fixed in beta 23
-
-- The editor could lose a change of a card inside another card, such as a card in `materia-tabs`. It wrote the old settings again when it updated at the same moment. "How it looks" of `materia-glance-tile` always had this fault inside another card.
-
-### Changed in beta 22
-
-- The last 20 editors have:
-  - new sections
-  - visible choices
-  - shorter texts
-- The options in the config stay the same.
-- These are the 20 editors:
-  - Menus: `materia-menu`, `materia-confirm`
-  - Layout: `materia-tabs`, `materia-stack`, `materia-tile-grid`, `materia-switcher`, `materia-expander`, `materia-carousel`
-  - Heroes: `materia-hero`, `materia-select-hero`, `materia-vacuum-hero`, `materia-attention`
-  - Schedules: `materia-schedule`, `materia-weekly-scheduler`
-  - Media: `materia-media`, `materia-media-source`, `materia-media-progress`, `materia-media-header`, `materia-art-scope`
-  - `materia-doorbell`
-- An editor hides a field that has no effect with the other options. The config keeps its value.
-- `materia-tabs`: "Tab that opens first" is a list of your tabs. "Name for a screen reader" is a new field.
-- `materia-attention`: the names of batteries are a list.
-- `materia-doorbell`: each door has its own section.
-
-### Fixed in beta 22
-
-- `materia-tabs`: you can now select each of two new tabs that have only a label. This also works for tabs that you made before.
-- `materia-tabs`: `disabled_when` works. Before, it had a field but no effect.
-- `materia-select-hero`: an option without a value sends its name to the entity. Before, it sent `undefined` or an empty value.
-- `materia-carousel`: the editor shows the layout that the card uses, also with the old option `wrap`.
-- `materia-confirm`: "Press and hold" has a field for the color of the filled part.
-- `materia-attention`: a rule with one simple test can change to your own conditions.
-- `materia-weekly-scheduler`: the editor no longer shows code at the bottom.
-- `materia-art-scope`: a new name for a panel also changes the buttons that open it.
-- `materia-art-scope` and `materia-panel-host`: the panels `volume` and `stations` no longer show "No button opens this panel". `materia-media-header` opens them.
-
-### Added in beta 21
-
-- `materia-button-group`: `bar: true` puts separate buttons on a bar with its own background. `align: start` puts separate buttons on the left.
-
-### Changed in beta 21
-
-- The editors of these cards have new sections and names:
-  - `materia-badge`
-  - `materia-button`
-  - `materia-split-button`
-  - `materia-button-group`
-  - `materia-list`
-  - `materia-alarm`
-  - `materia-lock`
-- A field with several choices shows them as small chips.
-- `materia-badge`: you choose a color, and whether the badge always shows it or only when on. This replaces the list of 16 variants.
-- `materia-button-group`:
-  - "Kind of group" is Connected or Separate buttons.
-  - "Add button" opens the editor of `materia-button`. At the top you choose Button or Split button.
-  - The editor does not offer the media groups for a new group. Use normal buttons. An existing `group: transport` or `group: toolbar` works as before.
-- `materia-list`: one list has the entities and the lines of text. A change of this list replaces `entities` by `rows`.
-- `materia-alarm`:
-  - "24-hour zone" and "Movement detector" of a zone are Automatic, Yes or No. The page shows what the card does with the zone now.
-  - The modes are one list. Each mode has a name and an icon, and the list sets their order.
-  - The times in the section "Times" are in seconds. The config keeps milliseconds.
-- `materia-lock`: the editor shows only the fields that the entity uses.
-
-### Fixed in beta 21
-
-- `materia-alarm`: a zone can go back to automatic detection. Before, the editor saved `false`, and the card then no longer recognized a smoke, gas or water sensor by itself.
-- `materia-badge`: the badge is on while the timer in `busy_entity` runs.
-- `materia-button`: the editor shows the hold time and the slide distance that the button uses.
-- `materia-lock` and `materia-weather-metric`: their messages no longer have a dash.
-
-### Changed in beta 20
-
-- The editors of `materia-climate-panel` and `materia-panel-host` have new sections and names. The options in the config stay the same.
-- `materia-climate-panel`:
-  - "Rows below the dial" is a normal list. You drag a row, and each row has its own page.
-  - "Kind of row" is Settings, Menu or Buttons. The page shows only the fields of that kind.
-  - "My own" options start with the options of the entity.
-  - A list with groups replaces the dropdown to add a setting.
-  - "From", "To" and "Step" show the number of the device when the field is empty.
-- `materia-panel-host`:
-  - Each panel shows which buttons open it.
-  - "Close by itself" is a switch with a number of seconds. It shows only when a panel opens in place of the cards.
-
-- The editors of 20 simple cards, such as `materia-pill`, `materia-level` and `materia-clock`:
-  - They show only the fields that have an effect.
-  - Short choices are visible as buttons.
-  - The texts are shorter.
-- `materia-level`: "Highest value" is one choice, a number or an entity.
-- `materia-checkbox`: "Checked with these states" is one list. A change of this list replaces `checked_value` by `checked_values`.
-
-### Added in beta 20
-
-- `materia-weather-metric`: the editor has a field for `size`. It also has a field for the text of the unit for these values:
-  - visibility
-  - pressure
-  - precipitation
-
-### Fixed in beta 20
-
-- `materia-climate-panel`:
-  - `mode_size` changes the size of the mode buttons. Before, it had no effect.
-  - `show_current: false` hides the current temperature or humidity. Before, it had no effect.
-  - The editor has a field for `state_colors` of a row with a menu.
-  - The editor shows the entity of an older row with `entity` and without `cards`.
-  - The editor of a humidifier does not show the fields for the mode buttons of a thermostat. They had no effect.
-- `materia-panel-host`: after you change the name of a panel in the editor, its buttons still open it.
-- README: the option tables describe every option of their card. A check now finds an option without a description.
-
-### Added in beta 19
-
-- `materia-weather-glance`: the editor can add a sensor of your own to the values. The editor also has fields for:
-  - the icon
-  - the text before the value
-  - the unit
-  - the level
-- `materia-glance-tile`: the editor has fields for the width of the tile (`size`) and for the unit of an extra value.
-
-### Changed in beta 19
-
-- The editors of `materia-glance-tile` and `materia-weather-glance` have new sections and names. The options in the config stay the same.
-- `materia-glance-tile`:
-  - "How it looks" replaces "Category". It opens a page with a picture of each look. The page shows the looks that fit the entity. A switch shows the other looks.
-  - An empty field for the scale shows the number that the card uses.
-  - "Extra values, at most 3" is one list. A change of this list replaces the older options, such as `metric_1_entity`, by `metrics`.
-  - "Counts as on" shows the states of the entity as buttons.
-- New sections in the editor of `materia-glance-tile` replace the section "Options". The editor shows only the sections that the look uses.
-  - "Scale"
-  - "History"
-  - "Water"
-  - "Forecast"
-- `materia-weather-glance`:
-  - One list has the values and their order. It replaces the list "Tie-break priority".
-  - The sensors for pollen and air quality are on the page of that value.
-
-### Fixed in beta 19
-
-- `materia-glance-tile`: the editor shows and changes the extra values of a tile that has them in `metrics`. Before, its fields were empty and had no effect.
-
-### Changed in beta 18
-
-- The editors of `materia-card` and `materia-room` have new sections and names. The options in the config stay the same.
-- "Below the name" holds:
-  - the state
-  - the time of the last change
-  - the extra text
-- The field for the place of the extra text shows only when there is extra text.
-- "Buttons" of a cover has one choice:
-  - "None"
-  - "Standard"
-  - "My own", which starts with the standard buttons
-- "Counts as on" shows the states of the entity as buttons. Before, you had to type them.
-- The fields under "Slider" have clearer names. The second field shows only when the slider is on.
-- `materia-card`: the field for the second picture shows only when the card has a picture.
-- `materia-room`:
-  - The section "Cards in this room" has the cards and the number of cards beside each other.
-  - The editor offers 1 or 2 cards beside each other. A card with a higher number in `columns` keeps that number.
-  - The editor has a field for `active_state`.
-
-### Fixed in beta 18
-
-- `materia-card` and `materia-room`: the editor no longer shows the slider as on for a light without a brightness.
-
-### Added in beta 17
-
-- `rules` changes the color and the icon of a card by state. The card uses the
-  first rule that fits. A rule has one of these tests:
-  - "State is"
-  - "Below"
-  - "Above"
-  - "Between"
-  - "Custom", a template that gives true or false
-- These cards have `rules`:
+- `materia-card`: `variant: energy` shows what powers your home, and how much power comes from the grid or goes to it. Choose your power sensors, and the card makes its own content.
+- `rules` changes the color and the icon of a card by state. The card uses the first rule that matches. These cards have `rules`:
   - `materia-card`
   - `materia-room`
   - `materia-switch`
@@ -303,206 +49,106 @@ Other cards:
   - `materia-expander`
   - `materia-glance-tile`
   - `materia-pill`
+- `materia-climate-panel`: a section with `style: buttons` shows at most three options of a select or a water heater as buttons in the row. With `compact: true` they are icons beside the text.
+- `materia-bars`: a row with only a `heading` starts a new group. With `ramp_unit: value`, the limits of `ramp` are readings, for example 5 kWh.
+- `materia-button-group`: `bar: true` puts separate buttons on a bar with its own background. `align: start` puts them on the left.
+- Set the options of a vacuum in one place. `materia-card`, `materia-glance-tile` and `materia-attention` use the options of the `materia-vacuum-hero` for the same vacuum on the same dashboard. `use_vacuum_card: false` turns this off.
+- A vacuum without its own brand profile works on these cards. The editor has fields for its entities and states.
+- Templates work for these options:
+  - `accent` of `materia-glance-tile`
+  - `icon` of `materia-weather-tile`
+  - the colors and menu icons of `materia-split-button`
 
-### Changed in beta 17
+Editors:
 
-- These lists look and work the same as all other lists:
-  - the colors of a scale
-  - "State colors" of the menu
-  - "State skips" of the lock
+- Every option has a field in the visual editor.
+- `materia-weather-glance`: you can add your own sensor to the values.
 
-### Changed in beta 16
+### Changed
 
-- All visual editors have the same order:
-  1. The entity and the name, above the sections.
-  2. "Content".
-  3. The sections that only this card has.
-  4. "Appearance".
-  5. "Interactions", before this version "Actions".
-  6. "More", with the options that people seldom need.
-- An editor with few options shows them without sections.
-- A list of cards shows the card picker after a tap on "Add card".
+Editors:
 
-### Changed in beta 15
+- All editors have the same order:
+  - the entity and the name
+  - "Content"
+  - the sections of the card
+  - "Appearance"
+  - "Interactions"
+  - "More"
+- All lists work in the same way. A row opens on its own page. Its menu can duplicate, move or remove it, and you can undo a removal.
+- An editor shows only the fields that have an effect. The config keeps the value of a hidden field.
+- Short choices are visible as buttons. You choose a state from a list of the states of the entity.
+- The texts are shorter and use plain words, in English and in Dutch.
+- "Open a panel" is a choice in the list of actions.
+- The preview scrolls to the card that you edit, and stays there. What you open in the preview stays open.
+- The color picker works with the keyboard and has a name for screen readers.
+- `materia-glance-tile`: you choose a look from pictures.
+- `materia-button-group`: each button has the full editor of `materia-button` or `materia-split-button`.
 
-- All lists in the visual editors work in the same way:
-  - A row shows an icon next to the name and the action of the item.
-  - A row opens on a page of its own. The arrow at the top goes back to the list.
-  - The menu of a row can duplicate, move or remove it.
-  - After "Remove", "Undo" puts the row back.
-- `materia-room`: the cards are a list, instead of numbered tabs.
-
-### Added in beta 14
-
-- Set the options of a vacuum in one place. These cards use the options of the `materia-vacuum-hero` for the same vacuum on the same dashboard:
-  - `materia-card`
-  - `materia-glance-tile`
-  - `materia-attention`
-- `use_vacuum_card: false` turns this off for one card. A card with its own vacuum entities or states also keeps its own options.
-
-### Fixed in beta 14
-
-- `materia-card`: when you clear the list of idle states of a vacuum, the card uses the states of the brand again.
-
-### Added in beta 13
-
-- A vacuum without its own brand profile now works on more cards. These cards accept the entities of the vacuum card:
-  - `materia-card`
-  - `materia-glance-tile`
-  - `materia-attention`
-- `materia-card` and `materia-glance-tile` also accept the states in which the vacuum is not working.
-- `materia-glance-tile`: the scale has fields for its colors (`ramp`) and marks (`markers`). A binary tile has a list of active states (`active_states`).
-- `materia-weather-metric`: each pollen sensor has a label and an icon in the editor.
-- The media cards have fields for the names of the attributes that a player uses (`attributes`).
-- The editors have new fields for these options:
-  - `shape_style` of `materia-lock`
-  - `mode_size` and `show_current` of `materia-climate-panel`
-  - `off_animation` of `materia-media`
-  - `device_name` of `materia-media-header`
-  - `show_chevron` of `materia-weather-glance`
-  - `separator` of `materia-weather-hero`
-  - `locked_state` of `materia-hero`
-  - `match` of an item of `materia-carousel`
-  - `zone_pending_timeout_ms` of `materia-alarm`
-  - `show_time` of `materia-schedule`
-  - `aria_label` of `materia-button`
-  - `attribute` and `preset_attribute` of `materia-split-button`
-  - `quick` and `eco_temperature` of `materia-weekly-scheduler`
-
-### Fixed in beta 13
-
-- Editors: "Perform action" shows its list one time in Home Assistant 2026.12. Before, it showed the list two times.
-- `materia-glance-tile`: the `detail` variant keeps its height when its history loads.
-
-### Added in beta 12
-
-- `materia-vacuum-hero`: a vacuum without its own brand profile can use the card fully from the editor. The new fields are:
-  - the states in which the vacuum is not working (`idle_states`)
-  - the states without progress (`no_progress_states`)
-  - the progress from which the card shows the remaining time (`eta_min_progress`)
-  - the parts that wear out (`consumable_entities`)
-  - the entity for the cleaned area
-  - the entity for the water shortage
-  - the entities for the two water tanks
-
-### Changed in beta 12
-
-- Editors: an action has one list. "Open a panel" is a choice in that list. Before, it was a switch above the list.
-
-### Fixed in beta 12
-
-- `materia-vacuum-hero`: the word below the progress is in the language of Home Assistant. Before, it was always "done".
-- `materia-button-group`: the editor no longer shows template code as the title of a button.
-
-### Added in beta 11
-
-- The editors have new fields for these options:
-  - `pending`, `clear_action` and `default_mode` of `materia-schedule`
-  - `brand` of `materia-card`, for a vacuum
-  - `unit` of `materia-glance-tile`
-  - `severity` of an alert of `materia-vacuum-hero`
-  - `max_height` of a tab of `materia-tabs`
-  - `subtitle` and `layout` of `materia-button`
-  - `gap`, `padding`, `active_shape` and `aria_label` of `materia-button-group`
-  - `entity`, `active_state`, `morph_on_active`, `preset_entity`, `tap_action_map` and the `value` of a menu option of `materia-split-button`
-
-### Changed in beta 11
-
-- `materia-button-group`: each button of a standard group has the full editor of `materia-button` or `materia-split-button`. Before, the editor showed six fields of a button.
-- `materia-button`: "Disabled when" takes a template in the editor. The editor also shows the value of the old option `disabled`.
-- `materia-climate`: `name` is optional. Without it, the card shows the name of the entity.
-- The examples in the card picker use the language of Home Assistant, and no longer write default values to the dashboard.
-
-### Fixed in beta 11
-
-- `materia-button-group`: the example in the card picker shows the options of the entity. Before, its two options did not match the entity.
-
-### Changed in beta 10
-
-- Editors: 115 help texts and labels are shorter and use plain words, in English and Dutch.
-
-### Fixed in beta 10
-
-- Editors: the help text of these fields is visible. Before, the editor did not show it.
-  - a color
-  - an action
-  - a template
-  - a list item
-
-### Fixed in beta 9
-
-- Cards no longer animate while they load. Before, bars and colors moved to their values after the page opened, and stopped halfway on a busy page.
-- `materia-bars`: the bars appear when the maximum of the scale is known. A label with a template no longer shows the name of the entity first.
-- `materia-glance-tile`: a chart appears when its history is known, and keeps its space until then.
-- `materia-forecast-hourly`, `materia-forecast-daily` and `materia-weather-metric`: "Loading…" appears only when the forecast takes longer than two seconds.
-- `materia-forecast-hourly`, `materia-forecast-daily` and `materia-weather-hero`: the card has its full height while the forecast loads, so the cards below it do not move.
-
-### Fixed in beta 8
-
-- `materia-clock` and `materia-weekly-scheduler`: the card no longer updates when an entity that it does not use changes.
-- `materia-climate-panel`: the dial measures its text only when the text or the size changes.
-- `materia-panel-host`: the example in the card picker works.
-
-### Changed in beta 7
+Cards:
 
 - A card updates only when an entity that it uses changes. Before, each card updated for every state change in the home.
-- `materia-card`: Home Assistant formats a number with a unit. The card uses the number of decimals that you set for the entity.
-- Most numbers and clock times follow the number format and the time format of your Home Assistant profile.
-- Editors: more fields show the default value of the card, for example the hold time of the lock.
-- Editors no longer show controls that have no effect, for example the template button of "Disabled when".
-
-### Added in beta 7
-
-- `materia-chips`: the editor has a list for `chips`.
-- `materia-pill`: the editor has a list for `ranges`.
-- The editors have new fields for these options:
-  - `options` of `materia-bar-select`
-  - `checked_values` of `materia-checkbox`
-  - `flat` of `materia-switch`
-  - `tap_action` of `materia-climate`
-  - `threshold` of `materia-lock`
-
-### Fixed in beta 7
-
-- `materia-glance-tile`: a failed history request no longer empties the chart. The tile tries again after 15 seconds.
-- `materia-glance-tile`: the tile does not request history while the browser hides the page.
-- Weather cards: the forecast loads again when the weather entity becomes available after a restart.
-- `materia-card`: the time of the last change is in the language of your profile.
-- `materia-climate-panel` and `materia-media-progress`: the animation stops while the card is off screen.
-- `materia-attention`, `materia-cards` and `materia-climate-panel`: the editor shows a field as soon as another field needs it.
-
-### Added
-
-- `materia-climate-panel`: a section with `style: buttons` shows the options of a select or water heater as buttons in the row. With `compact: true` they are icons beside the text. Otherwise they are words below the text. With more than three options the row becomes a menu.
-- `materia-bars`: a row with only a `heading` starts a new group, with a line and the heading above it. It accepts a template. All groups share one scale.
-- `materia-bars`: with `ramp_unit: value`, the limits of `ramp` are readings, for example 5 kWh. By default they are percentages of the scale.
-- `materia-card`: `variant: energy` shows what powers your home, and how much power comes from the grid or goes to it. Select your power sensors, and the card makes its own content.
-- `materia-weather-tile`: the visual editor has fields for `tilt` and `mirror`.
-- `materia-glance-tile`: `accent` accepts a template.
+- A card appears when it is complete and has its full height while it loads. The cards below it do not move.
+- Numbers and times follow the number format and the time format of your Home Assistant profile.
+- Tap a row of `materia-bars`, or an extra value of `materia-glance-tile`, to see its entity and its history.
+- `materia-glance-tile`: an active tile of the looks `binary` and `vacuum` has a clear color.
+- `materia-button`, `materia-split-button`, `materia-button-group` and `materia-badge`: with only an entity, they show the icon of the entity.
+- `materia-hero`: a state that is a number shows once, with the decimals of Home Assistant.
+- `materia-attention`: a rule with an entity and without conditions shows while that entity is on.
+- `materia-climate`: `name` is optional. The card shows both targets of the mode "heat/cool".
+- `materia-media`: a tap works on the whole player, except on its buttons.
+- `materia-climate`, `materia-weekly-scheduler` and `materia-art-scope` ask for the width that they need.
 
 ### Fixed
 
-- `materia-hero`: a card with a color template no longer shows its default color first. It stays neutral until Home Assistant answers.
-- Cards with a color template start with the last known color when you return to a page.
-- `materia-bars`: tap a row to see the entity and its history.
-- `materia-tabs`: the chosen tab stays open when Home Assistant reconnects, for example when you return to the app. Before, the first tab opened again.
-- `materia-tabs`: when you open a tab in the visual editor, the preview shows that tab.
-- `materia-weather-glance`: the icon, the text and the arrow line up with the other cards.
-- `materia-glance-tile` `binary` and `vacuum`: an active tile uses the device color with its matching text color. Before, the shape in the corner was almost invisible in a light theme.
-- Visual editors: text fields that Home Assistant no longer showed are visible again. These are the fields for:
-  - the custom color
-  - the state texts of `materia-lock`
-  - the panel ID
-  - the states of a menu color
-- `materia-lock`: the + button in the visual editor adds a row for a state text.
-- `materia-alarm`: a new, empty zone in the visual editor no longer hides the zones that the card found.
-- `materia-tabs`, `materia-cards` and `materia-switcher`: you can no longer delete the last item in the visual editor. The card needs one.
-- `materia-split-button`: templates work for:
-  - `color`
-  - `color_on`
-  - the icons of the menu
-- `materia-weather-tile`: templates work for `icon`.
-- `materia-media-progress`: the total time is correct after the next track starts, and the animation stops when you pause.
+Actions:
+
+- After a refused action, many cards showed the new state for some seconds. They now show the real state at once.
+- A row, tile, alert or rule with its own entity used the entity of the card for "Toggle" and "More info". For example, an alert of `materia-vacuum-hero` could start the vacuum.
+- A pop-up that opened from another pop-up closed by itself. In `materia-panel-host` with `mode: sheet`, a button in a panel did not open another panel.
+
+`materia-alarm`:
+
+- A carbon monoxide detector was a normal zone. It is now always active, like a smoke detector.
+- A smoke, gas or water detector that is bypassed counted as OK. With `show_unavailable: false`, the card did not show an unavailable one.
+- A lock that is jammed and a cover that closes counted as ready.
+- There was no button to disarm when `modes` did not include the mode of the panel.
+- `zone_filter: sensor.zone` also found entities such as `binary_sensor.zone_1`.
+- The keyboard did not open the code dialog.
+- After you changed the kind of a zone in the editor, the card could not recognize its detector by itself again.
+
+Other cards:
+
+- `materia-tabs`:
+  - The first tab opened again when Home Assistant reconnected.
+  - Two tabs with the same text were both open.
+  - `disabled_when` had no effect.
+- `materia-doorbell`: the slide worked while the lock was unavailable.
+- `materia-doorbell` and `materia-lock`: an action "Nothing" still showed a button.
+- `materia-climate`: steps of half a degree were not visible.
+- `materia-climate-panel`: `mode_size` and `show_current` had no effect.
+- `materia-volume`: the look "arc" did not show its arc. In a narrow card, the buttons did not fit.
+- `materia-panel-host`: a high panel hid its last card. It now scrolls.
+- `materia-media-progress`: the total time was wrong after the next track started. A tap moved the position of a live stream.
+- `materia-weather-metric`: the card ignored the unit of your own sensor. The scale of the pressure was wrong for most units.
+- Weather cards: the forecast did not load again after a restart. A sensor without a value showed "unavailable".
+- `materia-glance-tile`: a failed history request emptied the chart.
+- `materia-select-hero`: an option without a value sent `undefined` or an empty value.
+- `materia-bar-select`: the card did not find the options of `fan_mode` and `preset_mode`.
+- `materia-button` and `materia-split-button`: a screen reader did not read `aria_label` when there was a label.
+- Cards with a color template showed their default color first.
+- A `size` with a decimal gave a wrong size.
+- An animation could continue after the dashboard removed its card.
+
+Editors:
+
+- The editor could lose a change of a card inside another card.
+- Another choice could remove options, and the first choice did not bring them back.
+- Some text fields and help texts were not visible.
+- `materia-tabs`, `materia-cards` and `materia-chips`: a change of an item that is only a text broke that item.
+- `materia-tabs`, `materia-cards` and `materia-switcher`: you could remove the last item. The card needs one.
+- `materia-menu`: the editor lost `state_colors` in the form of a map.
+- `materia-weekly-scheduler`: the editor lost the periods of a preset when you changed its kind.
 
 ## 0.103.0 — 2026-12-31
 
