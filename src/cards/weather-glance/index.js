@@ -239,9 +239,9 @@ class MateriaWeatherGlance extends ActionMixin(LitElement) {
         if (!worst) return null;
         // Labeled so the subtitle reads "Pollen Grass High", not a bare
         // species name floating in the line.
-        const prefix = entry.label ?? this.config.pollen_label ?? t("wm_pollen", this.hass);
+        const prefix = entry.label ?? t("wm_pollen", this.hass);
         text = worst.v === 0
-          ? (this.config.no_pollen_label ?? `${prefix} ${t("wg_pollen_none", this.hass)}`)
+          ? `${prefix} ${t("wg_pollen_none", this.hass)}`
           : `${prefix} ${worst.label} ${LABELS[worst.v + 1] ?? worst.v}`;
         sev = worst.v;
         quiet = worst.v === 0;

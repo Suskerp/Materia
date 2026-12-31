@@ -868,8 +868,8 @@ class MateriaSchedule extends ActionMixin(LitElement) {
 
   get _tabConfig() {
     const LABELS = {
-      clock: { label: this.config.time_tab_label ?? t("sched_at_a_time", this.hass), value: "clock", icon: "m3o:schedule" },
-      event: { label: this.config.trigger_tab_label ?? t("sched_when_ellipsis", this.hass), value: "event", icon: "m3of:sensors" },
+      clock: { label: t("sched_at_a_time", this.hass), value: "clock", icon: "m3o:schedule" },
+      event: { label: t("sched_when_ellipsis", this.hass), value: "event", icon: "m3of:sensors" },
     };
     return {
       size: "m", // 56px, the M3 button ladder's medium rung
@@ -1521,7 +1521,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
               clear();
             }}>${this._removeArmed
               ? t("sched_delete_confirm", this.hass)
-              : (this.config.clear_label ?? t("sched_clear", this.hass))}</button>`
+              : t("sched_clear", this.hass)}</button>`
           : nothing}
       </div>
       ${this._commitError ? html`<div class="commit-error" role="alert">${this._commitError}</div>` : nothing}
@@ -1561,7 +1561,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
               }}
             >${this._removeArmed
               ? t("sched_delete_confirm", this.hass)
-              : (this.config.clear_label ?? t("sched_clear", this.hass))}</button>`
+              : t("sched_clear", this.hass)}</button>`
           : nothing}
       </div>
       ${this._commitError ? html`<div class="commit-error" role="alert">${this._commitError}</div>` : nothing}
@@ -1884,7 +1884,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
               const sub = this._hasSelection
                 ? d.sub
                 : pending
-                ? (this.config.pending_sub ?? t("sched_pending_sub", this.hass))
+                ? t("sched_pending_sub", this.hass)
                 : d.sub;
               // keyed() so the element is REPLACED when the text changes, which is
               // what lets the animation replay — swapping a text node in place
@@ -1925,9 +1925,9 @@ class MateriaSchedule extends ActionMixin(LitElement) {
             ? html`<div class="strip pending-strip">
                 <div class="glyph"><ha-icon icon="m3o:alarm"></ha-icon></div>
                 <div class="text">
-                  <span class="head">${this.config.pending_label ?? t("sched_scheduled", this.hass)}</span>
+                  <span class="head">${t("sched_scheduled", this.hass)}</span>
                   <span class="sub">
-                    ${this.config.pending_sub ?? t("sched_pending_sub", this.hass)}
+                    ${t("sched_pending_sub", this.hass)}
                   </span>
                 </div>
                 <button
@@ -1938,7 +1938,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
                     else this._fireHaptic("success");
                     this._dismiss();
                   }}
-                >${this.config.clear_label ?? t("sched_clear", this.hass)}</button>
+                >${t("sched_clear", this.hass)}</button>
               </div>`
             : nothing}
 
@@ -1966,15 +1966,15 @@ class MateriaSchedule extends ActionMixin(LitElement) {
                          "Just once" — which parses as "just-once is disabled", the exact
                          opposite of the truth. The label is now constant and only the
                          sub-line describes the consequence. -->
-                    <span class="n">${this.config.repeat_label ?? t("sched_repeat_weekly", this.hass)}</span>
+                    <span class="n">${t("sched_repeat_weekly", this.hass)}</span>
                     <!-- The off line says what HAPPENS, not what does not: "back to
                          normal" named a state that does not exist, so it explained
                          nothing. The on line points at the weekday chips that appear
                          directly below rather than describing them in the abstract,
                          which would just restate what is already on screen. -->
                     <span class="s">${this._repeating
-                      ? (this.config.repeat_sub_on ?? t("sched_repeat_sub_on", this.hass))
-                      : (this.config.repeat_sub_off ?? t("sched_repeat_sub_off", this.hass))}</span>
+                      ? t("sched_repeat_sub_on", this.hass)
+                      : t("sched_repeat_sub_off", this.hass)}</span>
                   </div>
                 </div>
 
@@ -2003,7 +2003,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
                 </button>`
               : nothing}
             <button class="cancel" @click=${this._dismiss}>
-              ${this.config.close_label ?? t("sched_close", this.hass)}
+              ${t("sched_close", this.hass)}
             </button>
             <button
               class="confirm"
@@ -2014,7 +2014,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
               <span>${this._commitBusy
                 ? t("sched_saving", this.hass)
                 : this._isDatetime
-                  ? (this.config.save_label ?? t("sched_save_moment", this.hass))
+                  ? t("sched_save_moment", this.hass)
                   : (this._isWindow || this._isSingle || this._repeating
                   ? t("sched_save_schedule", this.hass)
                   : t("sched_set_timer", this.hass))}</span>

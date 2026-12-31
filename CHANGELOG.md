@@ -8,11 +8,19 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.11 — 2026-12-31
+## 0.104.0-beta.12 — 2026-12-31
 
 ### Breaking changes
 
 - `materia-schedule`: `presentation: summary` is removed. Use `presentation: manager`, which finds the schedules by itself.
+- These options are removed. Each one replaced a fixed text of a card. The cards use the language of Home Assistant.
+  - `materia-schedule`: `time_tab_label`, `trigger_tab_label`, `clear_label`, `pending_label`, `pending_sub`, `repeat_label`, `repeat_sub_on`, `repeat_sub_off`, `close_label`, `save_label`
+  - `materia-vacuum-hero`: `error_label`, `dock_error_label`, `progress_caption`, `battery_caption`
+  - `materia-weather-glance`: `pollen_label`, `no_pollen_label`
+  - `materia-weather-hero`: `feels_like_label`
+  - `materia-climate-panel`: `current_label`
+  - `materia-confirm`: `deactivate_aria`
+  - `materia-split-button`: `menu_aria_label`
 - `materia-weather-tile`: the options that move or resize parts of the tile are removed. The tile uses its default layout. The removed options are:
   - `icon_size`
   - `text_size`
@@ -24,6 +32,26 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Added in beta 12
+
+- `materia-vacuum-hero`: a vacuum without its own brand profile can use the card fully from the editor. The new fields are:
+  - the states in which the vacuum is not working (`idle_states`)
+  - the states without progress (`no_progress_states`)
+  - the progress from which the card shows the remaining time (`eta_min_progress`)
+  - the parts that wear out (`consumable_entities`)
+  - the entity for the cleaned area
+  - the entity for the water shortage
+  - the entities for the two water tanks
+
+### Changed in beta 12
+
+- Editors: an action has one list. "Open a panel" is a choice in that list. Before, it was a switch above the list.
+
+### Fixed in beta 12
+
+- `materia-vacuum-hero`: the word below the progress is in the language of Home Assistant. Before, it was always "done".
+- `materia-button-group`: the editor no longer shows template code as the title of a button.
 
 ### Added in beta 11
 

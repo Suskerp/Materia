@@ -192,7 +192,7 @@ class MateriaWeatherHero extends ActionMixin(LitElement) {
             <span class="temp-value">${unavailable || tempNum == null ? "—" : tempNum}</span><span class="temp-deg">°</span>
           </div>
           ${this.config.show_feels_like !== false && feelsNum != null && !unavailable
-            ? html`<div class="feels">${this.config.feels_like_label ?? t("wh_feels_like", this.hass)} ${feelsNum}°</div>`
+            ? html`<div class="feels">${t("wh_feels_like", this.hass)} ${feelsNum}°</div>`
             : ""}
           ${this.config.show_minmax !== false && (lowNum != null || highNum != null || this._dataPending) && !unavailable
             ? html`<div class="minmax ${lowNum == null && highNum == null ? "first-load" : ""}">

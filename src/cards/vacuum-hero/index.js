@@ -2,7 +2,7 @@ import { LitElement, html, nothing, css } from "lit";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { softBurstPath, liveBurstPath } from "../../utils/shapes.js";
 import { HeroShellMixin, heroShellStyles as styles } from "../hero/shell.js";
-import { CAPABILITY_EXCLUDE, CAPABILITY_KEYS, CONSUMABLE_KEYS, profileFor } from "./profiles.js";
+import { CAPABILITY_EXCLUDE, CAPABILITY_KEYS, CONSUMABLE_KEYS, profileFor, NO_PROGRESS } from "./profiles.js";
 import { explainConsumable, explainError, isNoError } from "./explanations.js";
 import { fetchLastCleanEnd } from "./last-clean.js";
 import { t } from "../../utils/i18n.js";
@@ -288,9 +288,8 @@ class MateriaVacuumHero extends HeroShellMixin(ActionMixin(LitElement)) {
    *  going_to_wash_the_mop would look like mopping. */
   get _hasProgress() {
     const s = String(this._stateOf(this._caps.status) ?? this._stateObj?.state ?? "").toLowerCase();
-    const skip = this.config.no_progress_states
-      ?? ["return", "empty", "wash", "dry", "charg", "dock", "locat", "seek", "idle"];
-    return !skip.some((w) => s.includes(w));
+    const skip = this.config.no_progress_states ?? NO_PROGRESS;
+    return !skip.some((w) => s.includes(String(w).toLowerCase()));
   }
 
   /** Minutes remaining, derived from elapsed time and percent complete.
@@ -452,8 +451,8 @@ class MateriaVacuumHero extends HeroShellMixin(ActionMixin(LitElement)) {
       this._stateOf(id) === "on" ? { icon, text, severity, entity: id } : null;
 
     const list = [
-      err(c.error, "mdi:robot-vacuum-alert", this.config.error_label ?? t("vh_vacuum_error", this.hass)),
-      err(c.dock_error, "mdi:home-alert-outline", this.config.dock_error_label ?? t("vh_dock_error", this.hass)),
+      err(c.error, "mdi:robot-vacuum-alert", t("vh_vacuum_error", this.hass)),
+      err(c.dock_error, "mdi:home-alert-outline", t("vh_dock_error", this.hass)),
       flag(c.water_shortage, "mdi:water-alert-outline", t("vh_water_shortage", this.hass), "error"),
       flag(c.clean_water, "mdi:water-outline", t("vh_clean_water_refill", this.hass), "warning"),
       flag(c.dirty_water, "mdi:water-off-outline", t("vh_dirty_water_empty", this.hass), "warning"),
@@ -556,8 +555,8 @@ class MateriaVacuumHero extends HeroShellMixin(ActionMixin(LitElement)) {
     const showProgress = working && progress != null && this._hasProgress;
     const value = showProgress ? Math.round(progress) : batt;
     const caption = showProgress
-      ? (this.config.progress_caption ?? "done")
-      : (this.config.battery_caption ?? t("vh_battery_caption", this.hass));
+      ? t("vh_done_caption", this.hass)
+      : t("vh_battery_caption", this.hass);
 
     // Colour, per M3: roles encode EMPHASIS, not subject matter. primary /
     // secondary / tertiary express prominence, and `error` is the only role

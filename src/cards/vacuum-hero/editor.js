@@ -1,5 +1,6 @@
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { alertsField } from "../../utils/media-editors.js";
+import { NO_PROGRESS, profileFor } from "./profiles.js";
 
 class MateriaVacuumHeroEditor extends SmartEditorBase {
   /* Switches must be seeded with the card's own defaults. An option that
@@ -8,7 +9,21 @@ class MateriaVacuumHeroEditor extends SmartEditorBase {
      is actually on, and merely opening the editor and saving would turn it off
      for real. Config still wins, so an explicit false is preserved. */
   _formData() {
-    return { brand: "roborock", burst: true, alert_tints_hero: true, variant: "hero", ...this._config };
+    return {
+      brand: "roborock",
+      burst: true,
+      alert_tints_hero: true,
+      variant: "hero",
+      idle_states: profileFor(this._config?.brand ?? "roborock").idle_states,
+      no_progress_states: NO_PROGRESS,
+      eta_min_progress: 5,
+      ...this._config,
+    };
+  }
+
+  /** An empty list goes back to the states of the brand. */
+  _setField(name, value) {
+    super._setField(name, Array.isArray(value) && !value.length ? undefined : value);
   }
 
   _sectionsSignature() {
@@ -16,6 +31,7 @@ class MateriaVacuumHeroEditor extends SmartEditorBase {
   }
 
   get _sections() {
+    const states = (options) => ({ select: { multiple: true, custom_value: true, options } });
     return [
       {
         title: "e_setup",
@@ -46,6 +62,21 @@ class MateriaVacuumHeroEditor extends SmartEditorBase {
           { name: "dock_error_entity", label: "vh_dock_error", selector: { entity: {} } },
           { name: "mop_drying_entity", label: "e_mop_drying", selector: { entity: {} } },
           { name: "last_clean_entity", label: "e_last_clean_finish", selector: { entity: {} } },
+          { name: "cleaning_area_entity", label: "e_vh_cleaning_area", selector: { entity: {} } },
+          { name: "water_shortage_entity", label: "e_vh_water_shortage", selector: { entity: {} } },
+          { name: "clean_water_entity", label: "e_vh_clean_water", selector: { entity: {} } },
+          { name: "dirty_water_entity", label: "e_vh_dirty_water", selector: { entity: {} } },
+          { name: "consumable_entities", label: "e_vh_consumables", selector: { entity: { domain: "sensor", multiple: true } } },
+        ],
+      },
+      {
+        title: "e_vh_states",
+        icon: "mdi:state-machine",
+        expanded: false,
+        fields: [
+          { name: "idle_states", label: "e_vh_idle_states", helper: "e_vh_idle_states_help", selector: states(profileFor("ecovacs").idle_states) },
+          { name: "no_progress_states", label: "e_vh_no_progress", helper: "e_vh_no_progress_help", selector: states(NO_PROGRESS) },
+          { name: "eta_min_progress", label: "e_vh_eta_min", selector: { number: { min: 0, max: 100, mode: "box", unit_of_measurement: "%" } } },
         ],
       },
       {

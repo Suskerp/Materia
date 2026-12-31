@@ -615,7 +615,7 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
               ${target != null ? Math.round(target * 10) / 10 : current != null ? Math.round(current * 10) / 10 : "—"}<span class="deg">${unit}</span>
             </div>
             ${current != null && this.config.show_current !== false
-              ? html`<div class="current-label">${this.config.current_label ?? t("cp_currently", this.hass)} ${Math.round(current * 10) / 10}${unit}</div>`
+              ? html`<div class="current-label">${t("cp_currently", this.hass)} ${Math.round(current * 10) / 10}${unit}</div>`
               : ""}
           </div>
         </div>

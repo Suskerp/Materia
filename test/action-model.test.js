@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isPanelAction, offersPanel, splitActionFields } from "../src/utils/action-model.js";
+import { actionKind, actionOfKind, actionOptions, isPanelAction, offersPanel, splitActionFields } from "../src/utils/action-model.js";
 import { panelView, patchPanel } from "../src/utils/panels-model.js";
 import { hostCanShow, panelSpec } from "../src/primitives/panel-protocol.js";
 
@@ -40,4 +40,19 @@ test("an action's own cards open like a registry entry's", () => {
   assert.equal(panelSpec(undefined, { ...request, size: "large" }).large, true);
   assert.ok(hostCanShow({}, request));
   assert.ok(!hostCanShow({}, { action: "materia-panel", cards: [] }));
+});
+
+test("the list of actions has the panel after navigate and keeps an unknown action", () => {
+  const label = (key) => key;
+  const values = (kind) => actionOptions(kind, "toggle", label, "Panel").map((option) => option.value);
+  assert.deepEqual(values("default"), ["default", "more-info", "toggle", "navigate", "panel", "url", "perform-action", "assist", "none"]);
+  assert.equal(values("fire-dom-event").at(-1), "fire-dom-event");
+  assert.equal(actionOptions("default", "call-service", label, "Panel")[0].label, "default_action (perform-action)");
+});
+
+test("an action and its choice in the list agree", () => {
+  assert.equal(actionKind(undefined), "default");
+  assert.equal(actionKind({ action: "call-service" }), "perform-action");
+  assert.equal(actionOfKind("default"), undefined);
+  for (const kind of ["panel", "navigate", "url", "perform-action", "none"]) assert.equal(actionKind(actionOfKind(kind)), kind);
 });

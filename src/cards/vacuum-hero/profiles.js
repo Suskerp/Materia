@@ -53,6 +53,9 @@ const IDLE = [
   "charger_disconnected", "locked", "shutting_down", "updating", "air_drying_stopping",
 ];
 
+/** Parts of a state in which the vacuum works, but does not report useful progress. */
+export const NO_PROGRESS = ["return", "empty", "wash", "dry", "charg", "dock", "locat", "seek", "idle"];
+
 export const PROFILES = {
   roborock: { idle_states: IDLE },
   // Ecovacs has no progress sensor and no room sensor, so the card simply

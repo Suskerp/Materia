@@ -4,6 +4,38 @@ export const PANEL_ACTION = "materia-panel";
 
 export const isPanelAction = (action) => action?.action === PANEL_ACTION;
 
+const HA_ACTIONS = ["more-info", "toggle", "navigate", "url", "perform-action", "assist", "none"];
+
+const OLD_NAME = { "call-service": "perform-action" };
+
+/** The choice in the list for an action: "default" without one, "panel" for a panel. */
+export function actionKind(action) {
+  if (!action?.action) return "default";
+  return isPanelAction(action) ? "panel" : OLD_NAME[action.action] ?? action.action;
+}
+
+/** A new action for a choice in the list. */
+export function actionOfKind(kind) {
+  if (kind === "default") return undefined;
+  if (kind === "panel") return { action: PANEL_ACTION };
+  if (kind === "navigate") return { action: kind, navigation_path: "" };
+  if (kind === "url") return { action: kind, url_path: "" };
+  return { action: kind };
+}
+
+/** The choices in the order of Home Assistant, with the panel after "navigate". An
+ *  action that is not in the list, such as fire-dom-event, stays visible. */
+export function actionOptions(kind, fallback, label, panelLabel) {
+  const name = OLD_NAME[fallback] ?? fallback;
+  const list = [{ value: "default", label: name ? `${label("default_action")} (${label(name)})` : label("default_action") }];
+  for (const action of HA_ACTIONS) {
+    list.push({ value: action, label: label(action) });
+    if (action === "navigate") list.push({ value: "panel", label: panelLabel });
+  }
+  if (!list.some((option) => option.value === kind)) list.push({ value: kind, label: kind });
+  return list;
+}
+
 /** Actions the card itself runs on a touch; the others are handed to something that opens no panel. */
 const TOUCH_ACTION = /(^|_)(tap|hold)_action(_(un)?checked)?$|^action2?$/;
 

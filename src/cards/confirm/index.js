@@ -261,7 +261,7 @@ class MateriaConfirm extends DisabledMixin(ActionMixin(LitElement)) {
             : html`
                 <button
                   class="active-face"
-                  aria-label=${this.config.deactivate_aria ?? t("cf_tap_to_stop_aria", this.hass, { what: activeLabel })}
+                  aria-label=${t("cf_tap_to_stop_aria", this.hass, { what: activeLabel })}
                   ?disabled=${unavailable}
                   @click=${this._commit}
                 >

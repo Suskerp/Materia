@@ -200,7 +200,7 @@ class MateriaSplitButton extends DisabledMixin(ActionMixin(LitElement)) {
             @keydown=${this._triggerKeydown}
             aria-haspopup="menu"
             aria-expanded=${this._open ? "true" : "false"}
-            aria-label=${this.config.menu_aria_label || t("e_x_options", this.hass, { x: this.config.label || t("sched_action", this.hass) })}
+            aria-label=${t("e_x_options", this.hass, { x: this.config.label || t("sched_action", this.hass) })}
             ?disabled=${this._disabledByCondition}
           >
             <span class="trailing-surface">
