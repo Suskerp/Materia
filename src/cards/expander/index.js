@@ -148,6 +148,11 @@ class MateriaExpander extends DisabledMixin(ActionMixin(LitElement)) {
     if (!this._unfolded) this._mounted = false;
   }
 
+  /** The cards are not in the DOM while the row is closed. */
+  get _needsEveryHass() {
+    return !!this._cards;
+  }
+
   updated(changed) {
     super.updated?.(changed);
     if (this._mounted && !this._unfolded && this._bodyOpen) {

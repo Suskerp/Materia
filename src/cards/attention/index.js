@@ -351,6 +351,11 @@ class MateriaAttention extends ActionMixin(LitElement) {
     }
   }
 
+  /** The card that it shows can be outside the DOM. */
+  get _needsEveryHass() {
+    return true;
+  }
+
   updated(changed) {
     super.updated?.(changed);
     if (!this.hass || !this.config) return;

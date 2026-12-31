@@ -107,6 +107,11 @@ class MateriaHero extends HeroShellMixin(ActionMixin(LitElement)) {
     if (this.__cardsSig === sig) this._cards = els;
   }
 
+  /** The cards can be outside the DOM. */
+  get _needsEveryHass() {
+    return !!this._cards?.length;
+  }
+
   updated(changedProps) {
     if (changedProps.has("hass") && this.hass) {
       this._resolveField("title", "_resolvedTitle");

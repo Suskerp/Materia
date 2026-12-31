@@ -174,6 +174,11 @@ class MateriaTabs extends DisabledMixin(ActionMixin(LitElement)) {
     );
   }
 
+  /** The cards of the hidden pages are not in the DOM. */
+  get _needsEveryHass() {
+    return !!this._panes;
+  }
+
   updated(changed) {
     super.updated?.(changed);
     this._watchMaxHeights();

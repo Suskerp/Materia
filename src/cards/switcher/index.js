@@ -106,6 +106,11 @@ class MateriaSwitcher extends ActionMixin(LitElement) {
     });
   }
 
+  /** The card that it shows can be outside the DOM. */
+  get _needsEveryHass() {
+    return true;
+  }
+
   updated(changed) {
     super.updated?.(changed);
     if (changed.has("hass") && this._card && this.hass) this._card.hass = this.hass;

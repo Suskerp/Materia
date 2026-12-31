@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bucketDays } from "../src/utils/history.js";
+import { bucketDays, fetchNumericHistory } from "../src/utils/history.js";
 
 // These assertions exercise the install's actual calendar rules rather than a
 // synthetic fixed offset. Node applies TZ to subsequently-created Date values.
@@ -51,4 +51,10 @@ test("local day buckets retain 23-hour DST boundaries", () => {
   assert.equal(buckets[0].v, 5);
   assert.equal(buckets[1].v, 7);
   assert.equal(buckets[1].t - buckets[0].t, 23 * 60 * 60 * 1000);
+});
+
+test("a failed history request is null, an entity without history is empty", async () => {
+  const ask = (sendMessagePromise) => fetchNumericHistory({ connection: { sendMessagePromise } }, "sensor.a", 1);
+  assert.equal(await ask(async () => { throw new Error("connection lost"); }), null);
+  assert.deepEqual(await ask(async () => ({})), []);
 });

@@ -65,6 +65,11 @@ class MateriaRoom extends MateriaCard {
     this._createChildCards();
   }
 
+  /** The cards are not in the DOM while the room is closed. */
+  get _needsEveryHass() {
+    return !!this._childCards?.length;
+  }
+
   updated(changedProps) {
     super.updated?.(changedProps);
     if (changedProps.has("hass") && this.hass && this._childCards) {

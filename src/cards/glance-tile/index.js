@@ -1232,7 +1232,21 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
    *  Everything that draws the past reads THIS, never `_hist` directly, so the
    *  line, the bars and the delta all agree about where the series ends. */
   get _histSeries() {
-    return withLiveSample(this._hist || [], this.hass?.states[this._histEntity]);
+    const st = this.hass?.states[this._histEntity];
+    const memo = this._histMemo;
+    if (memo && memo.hist === this._hist && memo.st === st) return memo.series;
+    const series = withLiveSample(this._hist || [], st);
+    this._histMemo = { hist: this._hist, st, series, days: new Map() };
+    return series;
+  }
+
+  /** bucketDays for the current series, counted once per day and setting. */
+  _dayBuckets(days, aggregate) {
+    const series = this._histSeries;
+    const key = `${days}|${aggregate}|${new Date().toDateString()}`;
+    const { days: known } = this._histMemo;
+    if (!known.has(key)) known.set(key, bucketDays(series, { days, aggregate }));
+    return known.get(key);
   }
 
   connectedCallback() {
@@ -1242,16 +1256,28 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     // in the house; one fetch per tick would hammer the recorder for a chart
     // that moves once a minute at most.
     const mins = Math.max(1, Math.min(180, Math.round(this._num(this.config?.history_refresh) ?? 5)));
-    this._histTimer = setInterval(() => this._loadHistory(true), mins * 60 * 1000);
+    this._histTimer = setInterval(() => this._pollHistory(), mins * 60 * 1000);
+    this._onPageShown ??= () => {
+      if (!document.hidden && this._histLate) this._pollHistory();
+    };
+    document.addEventListener("visibilitychange", this._onPageShown);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     clearInterval(this._histTimer);
     this._histTimer = null;
+    clearTimeout(this._histRetry);
+    if (this._onPageShown) document.removeEventListener("visibilitychange", this._onPageShown);
     clearTimeout(this._detailDayTimer);
     clearTimeout(this._pickedHourTimer);
     this._pickedHour = null;
+  }
+
+  /** The poll waits while the browser does not show the page. */
+  _pollHistory() {
+    this._histLate = document.hidden;
+    if (!this._histLate) this._loadHistory(true);
   }
 
   /** Fetch once per (entity, window), then only on the poll tick. `_histToken`
@@ -1262,10 +1288,19 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const key = `${this._histEntity}|${this._histHours}`;
     if (!force && this._histKey === key) return;
     this._histKey = key;
+    clearTimeout(this._histRetry);
+    // A failed request keeps the series, unless it is of other settings.
+    const source = [this._histEntity, this._variant, this.config.days, this.config.hours].join("|");
     const token = (this._histToken = (this._histToken || 0) + 1);
     fetchNumericHistory(this.hass, this._histEntity, this._histHours).then((series) => {
       if (token !== this._histToken) return;
-      this._hist = series;
+      if (series) {
+        this._hist = series;
+        this._histFor = source;
+        return;
+      }
+      if (this._histFor !== source) this._hist = [];
+      if (this.isConnected) this._histRetry = setTimeout(() => this._pollHistory(), 15_000);
     });
   }
 
@@ -1462,7 +1497,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     const v = this._num(this._stateObj.state);
     if (v == null && !this._hist?.length) return this._plain();
     const days = this._num(this.config.days) ?? 7;
-    const buckets = bucketDays(this._histSeries, { days, aggregate: this.config.aggregate || "delta" });
+    const buckets = this._dayBuckets(days, this.config.aggregate || "delta");
     const vmax = Math.max(...buckets.map((b) => Math.max(0, b.v)), 0);
     const accent = this._accent || this._gaugeAccent(1);
     const metrics = this._configuredMetrics().slice(0, 3);
@@ -1611,7 +1646,7 @@ class MateriaGlanceTile extends ActionMixin(LitElement) {
     // per day means for the counters these were drawn for; mean/max/sum/count
     // are there for measurements.
     const aggregate = this.config.aggregate || "delta";
-    const buckets = bucketDays(series, { days, aggregate });
+    const buckets = this._dayBuckets(days, aggregate);
     const g = this._gauge();
     const accent = g ? g.accent : this._gaugeAccent(1);
     const vmax = Math.max(...buckets.map((b) => Math.max(0, b.v)), 0);

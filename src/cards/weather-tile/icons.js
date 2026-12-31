@@ -1,4 +1,5 @@
 import { svg } from "lit";
+import { guard } from "lit/directives/guard.js";
 import { moonPath } from "../../utils/shapes.js";
 
 /** sensor.moon (HA's built-in Moon integration) → lunar cycle position 0..1.
@@ -177,6 +178,9 @@ const ICONS = {
  *  `moonPhase` (0..1, from moonPhaseFrac) phases the clear-night moon. */
 export function coloredWeatherIcon(condition, moonPhase = null) {
   const fn = ICONS[condition] || ICONS.cloudy;
-  const uid = ++uidCounter;
-  return svg`${shadeDefs(uid)}${fn(fillsFor(uid), moonPhase)}`;
+  // guard keeps the glyph and its ids until the condition or the moon changes.
+  return guard([condition, moonPhase], () => {
+    const uid = ++uidCounter;
+    return svg`${shadeDefs(uid)}${fn(fillsFor(uid), moonPhase)}`;
+  });
 }

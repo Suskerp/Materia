@@ -7,6 +7,7 @@
  *   class MyCard extends ActionMixin(LitElement) { ... }
  */
 import { t } from "./i18n.js";
+import { HassGateMixin } from "./hass-gate.js";
 import { openPanel } from "../primitives/panel-protocol.js";
 
 /** Timestamp of the last haptic fired anywhere in the library.
@@ -42,7 +43,7 @@ const lastColors = new Map();
 const isColorProp = (propKey) => /Color|Accent/.test(propKey);
 
 export const ActionMixin = (superClass) =>
-  class extends superClass {
+  class extends HassGateMixin(superClass) {
     /**
      * Fire a haptic event. The HA Android Companion app listens for this
      * and triggers a native haptic on the device.

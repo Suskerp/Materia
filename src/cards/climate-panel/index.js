@@ -101,6 +101,11 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
     this._createExtraCards();
   }
 
+  /** The cards of a closed section are not in the DOM. */
+  get _needsEveryHass() {
+    return !!this._extraEls?.some((els) => els.length);
+  }
+
   updated(changedProps) {
     if (changedProps.has("hass") && this._extraEls) {
       // Only the OPEN section's nested cards need live updates.

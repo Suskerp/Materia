@@ -58,8 +58,9 @@ function readNumber(sample) {
  * unavailable/unknown at that moment) — kept in the series on purpose, because
  * a gap is information.
  *
- * Never throws: no recorder, no permission, an entity that never existed and a
- * window past retention all come back as an empty array.
+ * Never throws. An entity that never existed and a window past retention come
+ * back as an empty array. A failed request comes back as null, so the caller
+ * can keep the series it has.
  */
 export async function fetchNumericHistory(hass, entityId, hours, now = Date.now()) {
   if (!hass?.connection || !entityId || !(hours > 0)) return [];
@@ -83,7 +84,7 @@ export async function fetchNumericHistory(hass, entityId, hours, now = Date.now(
     out.sort((a, b) => a.t - b.t);
     return out;
   } catch (_) {
-    return [];
+    return null;
   }
 }
 
@@ -172,7 +173,8 @@ export function bucketDays(series, { days = 7, aggregate = "delta", now = Date.n
     return date.getTime();
   });
 
-  const ordered = [...series].sort((a, b) => a.t - b.t);
+  const sorted = series.every((p, i) => !i || series[i - 1].t <= p.t);
+  const ordered = sorted ? series : [...series].sort((a, b) => a.t - b.t);
   const out = [];
   for (let d = 0; d < nDays; d++) {
     const start = starts[d];
@@ -185,8 +187,8 @@ export function bucketDays(series, { days = 7, aggregate = "delta", now = Date.n
       // movement starts at the value already in effect at midnight, not at the
       // first state change after breakfast. Seed the bin with that boundary
       // value; it also lets an unchanged counter truthfully render a zero day.
-      const before = [...ordered].reverse().find((p) => p.t < start);
-      const atStart = [...inDay].reverse().find((p) => p.t === start);
+      const before = ordered.findLast((p) => p.t < start);
+      const atStart = inDay.findLast((p) => p.t === start);
       const boundary = atStart ?? before;
       if (boundary?.v != null && (!inDay.length || inDay[0] !== boundary)) {
         vs = [boundary.v, ...vs];
