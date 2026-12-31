@@ -246,6 +246,11 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
 
   /* ---- fragments ------------------------------------------------------------ */
 
+  /** `m` is 56 dp high. */
+  get _modeSize() {
+    return this.config.mode_size ?? "m";
+  }
+
   _modeGroup() {
     if (this._isHumidifier) return this._humidifierModeGroup();
     if (this.config.show_modes === false) return nothing;
@@ -261,8 +266,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
         .hass=${this.hass}
         .config=${{
           entity: this.config.entity,
-          // m == 56dp on the M3 button ladder, nearest the 48dp this used to be.
-          size: "m",
+          size: this._modeSize,
           variant: "tonal",
           active_shape: "square",
           color_active: act,
@@ -308,7 +312,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
         .hass=${this.hass}
         .config=${{
           entity: this.config.entity,
-          size: "m",
+          size: this._modeSize,
           variant: "tonal",
           active_shape: "square",
           color_active: act,
@@ -573,6 +577,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
           .config=${{
             entity: this.config.entity,
             show_modes: false,
+            show_current: this.config.show_current,
             wave: this.config.wave ?? "auto",
             steppers: this.config.steppers ?? "side",
             dial_size: this.config.dial_size,

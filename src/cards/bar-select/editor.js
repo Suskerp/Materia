@@ -13,10 +13,12 @@ class MateriaBarSelectEditor extends SmartEditorBase {
         fields: [
           { name: "entity", required: true, selector: { entity: {} } },
           { name: "label", label: "e_label", selector: { text: {} } },
-          { name: "attribute", label: "e_attrib_fan_speed", selector: { text: {} } },
-          { name: "options", label: "e_options_from_entity", selector: { text: { multiple: true } } },
+          { name: "attribute", helper: "e_read_attrib_instea", selector: { attribute: {} }, context: { filter_entity: "entity" } },
+          { name: "options", label: "e_options", helper: "e_options_help", selector: { text: { multiple: true } } },
           { name: "off_option", label: "e_option_shown_as", selector: { text: {} } },
-          { name: "off_icon", label: "e_icon_for_button", selector: { icon: {} } },
+          ...(this._config?.off_option != null
+            ? [{ name: "off_icon", label: "e_icon_for_button", sub: true, selector: { icon: {} } }]
+            : []),
         ],
       },
       {
@@ -31,7 +33,7 @@ class MateriaBarSelectEditor extends SmartEditorBase {
         title: "e_advanced",
         icon: "mdi:tune",
         fields: [
-          { name: "service", label: "e_overri_servic_domain", selector: { text: {} } },
+          { name: "service", label: "e_overri_servic_domain", helper: "e_own_action_help", selector: { text: {} } },
           { name: "service_key", label: "e_overri_servic_data", selector: { text: {} } },
         ],
       },

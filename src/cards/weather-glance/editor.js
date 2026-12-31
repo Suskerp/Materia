@@ -58,7 +58,7 @@ class MateriaWeatherGlanceEditor extends SmartEditorBase {
         icon: "mdi:access-point",
         fields: [
           { name: "temperature_entity", label: "ed_wg_temperature", helper: "ed_wg_temperature_help", selector: { entity: { domain: "sensor", device_class: "temperature" } } },
-          { name: "moon_entity", label: "e_moon_phase_sensor", selector: { entity: { domain: "sensor" } } },
+          { name: "moon_entity", label: "e_moon_phase_sensor", helper: "e_moon_help", selector: { entity: { domain: "sensor" } } },
         ],
       },
       {

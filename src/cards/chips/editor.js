@@ -25,8 +25,12 @@ class MateriaChipsEditor extends SmartEditorBase {
         icon: "mdi:card-text-outline",
         fields: [
           { name: "entity", label: "e_entity_holdin_select2", selector: { entity: {} } },
-          { name: "attribute", label: "e_attrib_instea_state", selector: { text: {} } },
-          { name: "multi_select", label: "e_multi_select_state", selector: { boolean: {} } },
+          ...(this._config?.entity
+            ? [
+                { name: "attribute", label: "e_attrib_instea_state", top: true, sub: true, selector: { text: {} } },
+                { name: "multi_select", label: "e_multi_select_state", top: true, sub: true, selector: { boolean: {} } },
+              ]
+            : []),
         ],
       },
       {

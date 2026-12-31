@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## 0.104.0-beta.19 — 2026-12-31
+## 0.104.0-beta.20 — 2026-12-31
 
 ### Breaking changes
 
@@ -34,6 +34,44 @@ dashboard, or "None".
   - `width`
   - `height`
   - `pill_scale`
+
+### Changed in beta 20
+
+- The editors of `materia-climate-panel` and `materia-panel-host` have new sections and names. The options in the config stay the same.
+- `materia-climate-panel`:
+  - "Rows below the dial" is a normal list. You drag a row, and each row has its own page.
+  - "Kind of row" is Settings, Menu or Buttons. The page shows only the fields of that kind.
+  - "My own" options start with the options of the entity.
+  - A list with groups replaces the dropdown to add a setting.
+  - "From", "To" and "Step" show the number of the device when the field is empty.
+- `materia-panel-host`:
+  - Each panel shows which buttons open it.
+  - "Close by itself" is a switch with a number of seconds. It shows only when a panel opens in place of the cards.
+
+- The editors of 20 simple cards, such as `materia-pill`, `materia-level` and `materia-clock`:
+  - They show only the fields that have an effect.
+  - Short choices are visible as buttons.
+  - The texts are shorter.
+- `materia-level`: "Highest value" is one choice, a number or an entity.
+- `materia-checkbox`: "Checked with these states" is one list. A change of this list replaces `checked_value` by `checked_values`.
+
+### Added in beta 20
+
+- `materia-weather-metric`: the editor has a field for `size`. It also has a field for the text of the unit for these values:
+  - visibility
+  - pressure
+  - precipitation
+
+### Fixed in beta 20
+
+- `materia-climate-panel`:
+  - `mode_size` changes the size of the mode buttons. Before, it had no effect.
+  - `show_current: false` hides the current temperature or humidity. Before, it had no effect.
+  - The editor has a field for `state_colors` of a row with a menu.
+  - The editor shows the entity of an older row with `entity` and without `cards`.
+  - The editor of a humidifier does not show the fields for the mode buttons of a thermostat. They had no effect.
+- `materia-panel-host`: after you change the name of a panel in the editor, its buttons still open it.
+- README: the option tables describe every option of their card. A check now finds an option without a description.
 
 ### Added in beta 19
 

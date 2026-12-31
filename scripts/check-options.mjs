@@ -1,4 +1,5 @@
-// Checks that each option of a card has a field in its visual editor.
+// Checks that each option of a card has a field in its visual editor, and a
+// description in the README.
 //
 //   node scripts/check-options.mjs
 //
@@ -6,6 +7,8 @@
 // - no-field: the card reads an option that the editor does not have.
 // - no-effect: the editor has a field for an option that the card does not read.
 // - template: the card and the editor do not agree about templates in a field.
+// - no-readme: the section of the card in README.md does not name the option.
+// - no-card: the list of all cards in README.md does not name the card.
 //
 // It also checks the options of an item in a list, such as the label of one row.
 // It finds them by the name of the variable: use a name from ITEM for an item.
@@ -31,6 +34,8 @@ const NO_FIELD = {
   "button connected": "set by the split button",
   ...Object.fromEntries(["grass", "tree", "weed"].flatMap((kind) => [`${kind}_entity`, `${kind}_label`]).map((option) => [`weather-metric ${option}`, "old name of an item of entities"])),
   "schedule schedule_kind": "set by the card for its own panel",
+  "schedule manage_schedules": "old name of presentation: manager",
+  "weekly-scheduler rooms": "old name of groups",
   "button disabled": "old name of disabled_when",
   "schedule schedule_modes": "old name of schedule_types",
 };
@@ -47,6 +52,7 @@ const ITEM_FACTS = {
   "glance-tile": ["status"],
   list: ["i"],
   schedule: ["groupTag"],
+  "weekly-scheduler": ["backend", "roommind_area"],
   "vacuum-hero": ["reset", "lu", "lc", "last_updated", "last_changed", "state"],
 };
 
@@ -68,6 +74,15 @@ function withImports(file, found = new Set()) {
 const source = (files) => files.map(read).join("\n");
 const matches = (text, ...patterns) => new Set(patterns.flatMap((pattern) => [...text.matchAll(pattern)].map((match) => match[1])));
 
+const readme = readFileSync(join(root, "README.md"), "utf8");
+
+/** The README section of a card. A card without a section is only in the list of all cards. */
+const chapter = readme.slice(readme.indexOf("\n## Card Reference"), readme.indexOf("\n## Features"));
+const described = new Map();
+for (const part of chapter.split(/^(?=#{2,4} )/m)) {
+  for (const [, card] of part.split("\n")[0].matchAll(/`materia-([\w-]+)`/g)) described.set(card, part);
+}
+
 const faults = [];
 let cards = 0;
 for (const group of ["src/cards", "src/elements"]) {
@@ -82,7 +97,8 @@ for (const group of ["src/cards", "src/elements"]) {
       continue;
     }
     const cardFiles = [...withImports(index)].filter((file) => !/editor|i18n/.test(file));
-    const own = source(cardFiles.filter((file) => file.startsWith(join(root, group, name))));
+    // Without the imports: "./row.js" is not an option.
+    const own = source(cardFiles.filter((file) => file.startsWith(join(root, group, name)))).replace(/from "[^"]+"/g, "");
     const all = source(cardFiles);
     const editorOwn = read(editor);
     const editorAll = source([...withImports(editor)].filter((file) => !/i18n/.test(file)));
@@ -94,9 +110,17 @@ for (const group of ["src/cards", "src/elements"]) {
       if (!new RegExp(`["'\`]${option}["'\`]|\\.${option}\\b`).test(editorAll)) report("no-field", option);
     }
 
+    if (!readme.includes(`custom:materia-${name}`) && !readme.includes(`\`materia-${name}\``)) report("no-card", "(the list of all cards)");
+    const section = described.get(name);
+    const missing = (option) => section && !new RegExp(`\\b${option}\\b`).test(section);
+    for (const option of options) {
+      if (!HOME_ASSISTANT.has(option) && !NO_FIELD[`${name} ${option}`] && missing(option)) report("no-readme", option);
+    }
+
     const facts = ITEM_FACTS[name] ?? [];
     for (const [, item, option] of own.matchAll(new RegExp(`(?<![\\w.$])(${ITEM.join("|")})\\??\\.([a-z]\\w*)(?!\\w*\\()`, "g"))) {
       if (!facts.includes(option) && !new RegExp(`\\b${option}\\b`).test(editorAll)) report("no-field", `${item}.${option}`);
+      if (!facts.includes(option) && missing(option)) report("no-readme", `${item}.${option}`);
     }
 
     // `metric_${i}_label` in the card reads metric_1_label.
@@ -114,7 +138,7 @@ for (const group of ["src/cards", "src/elements"]) {
 
 const found = [...new Set(faults)];
 const known = Object.entries(KNOWN).flatMap(([name, rules]) => Object.entries(rules).flatMap(([rule, options]) => options.map((option) => `${name} ${rule} ${option}`)));
-const TEXT = { "no-field": "has no field in the editor", "no-effect": "has a field, but the card does not read it", template: "takes a template in the card, but not in the editor" };
+const TEXT = { "no-field": "has no field in the editor", "no-effect": "has a field, but the card does not read it", template: "takes a template in the card, but not in the editor", "no-readme": "has no description in README.md", "no-card": "is not in README.md" };
 const fresh = found.filter((fault) => !known.includes(fault));
 const solved = known.filter((fault) => !found.includes(fault));
 for (const fault of fresh) {

@@ -1,5 +1,6 @@
 import { mediaAttributesSection } from "../../utils/media-attributes-editor.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { choiceField } from "../../utils/choice-field.js";
 
 /* "materia-volume-editor" is the volume block editor in utils/media-editors.js. */
 class MateriaVolumeCardEditor extends SmartEditorBase {
@@ -18,7 +19,7 @@ class MateriaVolumeCardEditor extends SmartEditorBase {
         title: "e_content",
         icon: "mdi:card-text-outline",
         fields: [
-          { name: "entity", label: "e_player_empty_art", selector: { entity: { domain: "media_player" } } },
+          { name: "entity", label: "ed_power_player", helper: "e_player_help", selector: { entity: { domain: "media_player" } } },
           { name: "name", label: "e_name", selector: { text: {} } },
         ],
       },
@@ -26,18 +27,16 @@ class MateriaVolumeCardEditor extends SmartEditorBase {
         title: "e_appearance",
         icon: "mdi:palette-outline",
         fields: [
-          {
+          choiceField(this, {
             name: "style",
-            selector: { select: { mode: "dropdown", options: [
-              { value: "knob", label: "e_knob" },
-              { value: "arc", label: "e_arc" },
-              { value: "tap", label: "e_tap_vertic_slider" },
-            ] } },
-          },
+            label: "e_style",
+            options: [["knob", "e_knob"], ["arc", "e_arc"], ["tap", "e_tap_vertic_slider"]],
+            write: (value) => this._setField("style", value),
+          }),
           ...(this._config?.style === "tap"
-            ? [{ name: "column", label: "e_narrow_column", selector: { boolean: {} } }]
+            ? [{ name: "column", label: "e_narrow_column", sub: true, selector: { boolean: {} } }]
             : []),
-          ...(column ? [{ name: "show_name", label: "e_show_name", selector: { boolean: {} } }] : []),
+          ...(column ? [{ name: "show_name", label: "e_show_name", sub: true, selector: { boolean: {} } }] : []),
         ],
       },
       mediaAttributesSection(this),

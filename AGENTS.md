@@ -18,10 +18,9 @@ docs, examples, code comments, tests and commit messages. Use generic names.
 
 ## Before you commit
 
-- Run `npm run check`. It runs a syntax check of every source file, the version
-  agreement check, the check that every option has an editor field, `node --test`, the build, the bundle-size budget and the
-  performance checks (these need Chrome, Edge or Chromium). For docs-only
-  changes, nothing needs to run.
+- Run `npm run check`. It runs all checks, the tests and the build. The
+  performance checks need Chrome, Edge or Chromium. For changes in docs only,
+  run `npm run check:options`.
 - Stage explicit paths, and `dist` as a directory (the editors chunk changes
   name). Never use `git add -A`.
 - No tool or assistant attribution in commits, tags, releases or pull requests.
@@ -30,8 +29,14 @@ docs, examples, code comments, tests and commit messages. Use generic names.
 
 1. `npm version <x.y.z> --no-git-tag-version`, and add a section to
    `CHANGELOG.md` that starts with "### Breaking changes" (or "None.").
-2. `npm run check`, and check that the new code is in `dist/`.
-3. Commit, tag `v<x.y.z>`, push both, and publish a GitHub release with that
+2. **Update `README.md`. This step is required for each release, also for a
+   beta.** Compare it with the changes since the last tag
+   (`git diff v<last> -- src`): new, changed and removed cards, options and
+   defaults. `npm run check:options` fails when the README does not describe an
+   option. It cannot find a text that is out of date, so read the sections of
+   the changed cards.
+3. `npm run check`, and check that the new code is in `dist/`.
+4. Commit, tag `v<x.y.z>`, push both, and publish a GitHub release with that
    changelog section as its notes. Do not attach assets.
 
 ## Code

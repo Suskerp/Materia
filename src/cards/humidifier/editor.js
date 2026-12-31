@@ -1,8 +1,10 @@
 import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { humidifierRange } from "./model.js";
 
 class MateriaHumidifierEditor extends SmartEditorBase {
   _formData() {
-    return { show_modes: true, ...this._config };
+    const { step } = humidifierRange(this.hass?.states[this._config?.entity]?.attributes);
+    return { show_modes: true, step, ...this._config };
   }
 
   get _sections() {
@@ -12,7 +14,7 @@ class MateriaHumidifierEditor extends SmartEditorBase {
         icon: "mdi:air-humidifier",
         fields: [
           { name: "entity", required: true, selector: { entity: { domain: "humidifier" } } },
-          { name: "name", label: "e_name_option", template: true, selector: { text: {} } },
+          { name: "name", label: "e_name", template: true, selector: { text: {} } },
           { name: "humidity_entity", label: "e_extern_humidi_sensor", selector: { entity: { domain: "sensor" } } },
         ],
       },
@@ -20,9 +22,9 @@ class MateriaHumidifierEditor extends SmartEditorBase {
         title: "e_behavior",
         icon: "mdi:tune",
         fields: [
-          { name: "step", label: "e_humidi_step_option", selector: { number: { min: 1, max: 20, step: 1, mode: "box" } } },
-          { name: "show_modes", label: "e_show_device_modes", default: true, selector: { boolean: {} } },
-          { name: "tap_action", label: "e_card_action", selector: { ui_action: {} } },
+          { name: "step", selector: { number: { min: 1, max: 20, step: 1, mode: "box", unit_of_measurement: "%" } } },
+          { name: "show_modes", label: "e_show_device_modes", selector: { boolean: {} } },
+          { name: "tap_action", selector: { ui_action: { default_action: "more-info" } } },
         ],
       },
     ];

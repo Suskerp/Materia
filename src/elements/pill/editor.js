@@ -28,7 +28,7 @@ class MateriaPillEditor extends SmartEditorBase {
             selector: { icon: {} },
             context: { icon_entity: "entity" },
           },
-          { name: "state_display", template: true, selector: { text: {} } },
+          { name: "state_display", ...(this._config?.ranges?.length ? { helper: "e_replaces_ranges" } : {}), template: true, selector: { text: {} } },
         ],
       },
       {
@@ -51,7 +51,7 @@ class MateriaPillEditor extends SmartEditorBase {
         icon: "mdi:palette-outline",
         fields: [
           { name: "color", label: "e_color", color: true, template: true, selector: { text: {} } },
-          { name: "color_on", label: "e_text_icon", color: true, template: true, selector: { text: {} } },
+          { name: "color_on", label: "e_text_icon_color", color: true, template: true, selector: { text: {} } },
           rulesField(this),
           { name: "background", selector: { boolean: {} } },
         ],

@@ -1,9 +1,47 @@
 import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
+import { choiceField } from "../../utils/choice-field.js";
+import { highestSource, withHighestSource } from "./highest.js";
 import { rulesField } from "../../utils/rules-editor.js";
 
 class MateriaLevelEditor extends SmartEditorBase {
+  static properties = {
+    _source: { state: true },
+  };
+
   _formData() {
-    return { variant: "filled", slider_size: "xs", ...this._config };
+    return { variant: "filled", slider_size: "xs", ...this._config, highest: this._highest };
+  }
+
+  /** The source in the config, or else the one that the user chose. */
+  get _highest() {
+    return highestSource(this._config) ?? this._source ?? "number";
+  }
+
+  _chooseHighest(source) {
+    const { config, kept } = withHighestSource(this._config, source, this._kept);
+    this._kept = kept;
+    this._source = source;
+    if (JSON.stringify(config) !== JSON.stringify(this._config)) this._commit(config);
+  }
+
+  /** The highest value: only the fields of the chosen source. */
+  get _highestFields() {
+    const source = choiceField(this, {
+      name: "highest",
+      label: "e_maximu_entity_units",
+      options: [["number", "e_highest_number"], ["entity", "e_highest_entity"]],
+      write: (value) => this._chooseHighest(value),
+    });
+    if (this._highest === "number") {
+      return [source, { name: "max", label: "e_value", sub: true, selector: { number: { mode: "box", step: "any" } } }];
+    }
+    return [
+      source,
+      { name: "max_entity", label: "e_maximu_from_helper", sub: true, selector: { entity: { domain: ["number", "input_number", "sensor"] } } },
+      ...(this._config?.max_entity
+        ? [{ name: "max_entity_factor", label: "e_maximu_helper_scale", helper: "e_for_exampl_0", default: 1, sub: true, selector: { number: { mode: "box", step: "any" } } }]
+        : []),
+    ];
   }
 
   get _sections() {
@@ -19,18 +57,23 @@ class MateriaLevelEditor extends SmartEditorBase {
             label: "e_attrib_holdin_level",
             helper:
               "e_defaul_per_domain",
-            selector: { text: {} },
+            selector: { attribute: {} },
+            context: { filter_entity: "entity" },
           },
-          { name: "icon", label: "e_leadin_icon", template: true, selector: { icon: {} } },
+          { name: "icon", label: "e_icon", template: true, selector: { icon: {} } },
           {
             name: "control_entity",
             label: "e_traili_contro_entity",
             helper: "e_adds_aligne_circul",
             selector: { entity: {} },
           },
-          { name: "control_icon", label: "e_traili_contro_icon", selector: { icon: {} } },
-          { name: "control_label", label: "e_traili_contro_access", selector: { text: {} } },
-          { name: "control_action", label: "e_traili_contro_action", selector: { ui_action: { default_action: "toggle" } } },
+          ...(this._config?.control_entity
+            ? [
+                { name: "control_icon", label: "e_traili_contro_icon", sub: true, selector: { icon: {} } },
+                { name: "control_label", label: "e_traili_contro_access", sub: true, selector: { text: {} } },
+                { name: "control_action", label: "e_traili_contro_action", sub: true, selector: { ui_action: { default_action: "toggle" } } },
+              ]
+            : []),
         ],
       },
       {
@@ -43,23 +86,7 @@ class MateriaLevelEditor extends SmartEditorBase {
             label: "e_minimu_entity_units",
             selector: { number: { mode: "box", step: "any" } },
           },
-          {
-            name: "max",
-            label: "e_maximu_entity_units",
-            selector: { number: { mode: "box", step: "any" } },
-          },
-          {
-            name: "max_entity",
-            label: "e_maximu_from_helper",
-            helper: "e_option_number_input",
-            selector: { entity: { domain: ["number", "input_number", "sensor"] } },
-          },
-          {
-            name: "max_entity_factor",
-            label: "e_maximu_helper_scale",
-            helper: "e_for_exampl_0",
-            selector: { number: { mode: "box", step: "any" } },
-          },
+          ...this._highestFields,
           {
             name: "step",
             label: "e_step_entity_units",
@@ -77,42 +104,26 @@ class MateriaLevelEditor extends SmartEditorBase {
         title: "e_appearance",
         icon: "mdi:palette-outline",
         fields: [
-          {
+          choiceField(this, {
             name: "variant",
-            label: "e_container",
-            selector: {
-              select: {
-                mode: "dropdown",
-                options: [
-                  { value: "filled", label: "e_filled_card" },
-                  { value: "flat", label: "e_flat_no_backgr" },
-                ],
-              },
-            },
-          },
-          {
+            label: "e_background",
+            options: [["filled", "e_filled"], ["flat", "level_none"]],
+            write: (value) => this._setField("variant", value),
+          }),
+          choiceField(this, {
             name: "slider_size",
             label: "e_slider_size",
-            selector: {
-              select: {
-                mode: "dropdown",
-                options: [
-                  { value: "xs", label: "XS · 16 dp" },
-                  { value: "s", label: "S · 24 dp" },
-                  { value: "m", label: "M · 40 dp" },
-                ],
-              },
-            },
-          },
+            options: [["xs", "e_small"], ["s", "e_medium"], ["m", "e_large"]],
+            write: (value) => this._setField("slider_size", value),
+          }),
           { name: "color", label: "e_tile_backgr", color: true, template: true, selector: { text: {} } },
-          { name: "color_on", label: "e_conten_color_on", color: true, template: true, selector: { text: {} } },
+          { name: "color_on", label: "e_text_icon_color", color: true, template: true, selector: { text: {} } },
           rulesField(this),
           { name: "slider_color", label: "e_active_track_handle", color: true, template: true, selector: { text: {} } },
           { name: "slider_track_color", label: "e_inacti_track", color: true, template: true, selector: { text: {} } },
           {
             name: "hide_stops",
             label: "e_hide_stop_indica",
-            helper: "e_small_m3_dots",
             selector: { boolean: {} },
           },
         ],
@@ -121,7 +132,7 @@ class MateriaLevelEditor extends SmartEditorBase {
         title: "e_advanced",
         icon: "mdi:tune",
         fields: [
-          { name: "service", label: "e_overri_servic_domain", selector: { text: {} } },
+          { name: "service", label: "e_overri_servic_domain", helper: "e_own_action_help", selector: { text: {} } },
           { name: "service_key", label: "e_overri_servic_data", selector: { text: {} } },
         ],
       },

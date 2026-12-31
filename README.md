@@ -182,6 +182,7 @@ The [example dashboard](docs/examples/dashboard.yaml) uses every card. Where to 
 |  | [`materia-menu`](#materia-menu) | Pick a value, or a menu of switches |
 |  | `materia-chips` | Filter chips, single or multi-select |
 |  | `materia-cards` | Selectable tiles, as a grid or carousel |
+|  | `materia-carousel` | The old name of `materia-cards`, as a carousel |
 |  | [`materia-checkbox`](#materia-checkbox) | Checkbox row with custom checked logic |
 |  | `materia-bar-select` | A select with ordered options, as bars of increasing height |
 |  | `materia-select-hero` | A select whose current option fills the card |
@@ -331,10 +332,19 @@ icon: mdi:sofa
 | `show_sub_buttons` | boolean | auto (cover) | Show the up, stop and down buttons of a cover |
 | `show_stop` | boolean | `true` | Include the stop button for a cover |
 | `active_state` | string \| list | domain default | The state, or states, that count as active |
-| `sub_buttons` | array | | Your own buttons, `{ icon, name, tap_action }`. They replace the cover buttons |
+| `image` | string | | Address (URL) of a picture, shown in place of the icon. *Templatable* |
+| `fallback_image` | string | | Picture to show when `image` does not load |
+| `sub_buttons` | array | | Your own buttons, `{ icon, name, label, variant, tap_action }`. They replace the cover buttons. See below for the other types |
+| `styles` | string | | Your own CSS for this card. `${ }` can hold JavaScript, with `hass`, `entity`, `state`, `stateObj`, `active` and `card` |
 | `tap_action` | object | toggle | Tap action. `navigate` and `materia-panel` add a chevron |
 
 See [Domain-aware active states](#domain-aware-active-states) for the active state of each type.
+
+A sub-button can have a `type`:
+
+- `toggle`: filled while its `entity` is on. Without `entity`, it uses the entity of the card.
+- `cycle`: each tap shows the next option in `options`, `{ label, icon, value, tap_action }`. `attribute` is the attribute of the entity that holds `value`, and the default is the state. `delay` is the time in ms before the action runs, and the default is `1500`.
+- `group`: its `buttons`, `{ icon, label, tap_action }`, joined together.
 
 ##### Energy
 
@@ -533,6 +543,7 @@ show_minmax: true
 | `tilt` | number | `-45` | Angle of the pill in degrees, from `-45` to `45` |
 | `mirror` | boolean | `false` | Tilt the pill the other way |
 | `icon` | string | colored icon | A Home Assistant icon in one color, instead of the colored icon. *Templatable* |
+| `moon_entity` | string | `sensor.moon_phase` or `sensor.moon` | Sensor with the phase of the moon, for the colored icon of a clear night |
 | `color` | string | `surface-container-high` | Tile background. *Color picker / templatable* |
 | `color_on` | string | `primary` | Temperature / text color. *Color picker / templatable* |
 | `minmax_color` | string | text color | Color of the minimum and maximum. *Color picker / templatable* |
@@ -629,14 +640,17 @@ buttons:
 | `group` | `connected` \| `standard` | `connected` | Joined buttons, or separate buttons |
 | `size` | `xs`…`xl` | `m` | Sizes the whole group (`standard` uses `materia-button`'s scale, `connected` its own) |
 | `variant` | `filled` \| `tonal` | `tonal` | Surface style |
-| `options` | array | | **connected**: `{label, value, icon, entity, active, tap_action}` |
+| `options` | array | | **connected**: `{label, value, icon, entity, active, tap_action, aria_label, disabled}`. `aria_label` is the text for screen readers. `disabled: true` turns the button off |
 | `buttons` | array | | **standard**: the options of `materia-button` per button. `options` on a button makes it a split button |
 | `gap` / `padding` | number | 8 / 4 | **standard**: space in px |
 | `entity` / `attribute` | string | | **connected**: what the selection follows |
 | `preset` | string | `secondary` | **connected**: color preset, or `custom` |
 | `multi_select` / `columns` | boolean / number | | **connected**: allow more than one selection, or show the buttons in a grid |
+| `equal_width` | boolean | `false` | **connected**: give all buttons the same width |
 | `active_shape` | `square` | | **connected**: the selected button becomes square |
 | `color_active` / `color_on_active` | string | | **connected**: with `preset: custom`. *Templatable* |
+| `aria_label` / `name` | string | `Options` | **connected**: name of the group for screen readers. `aria_label` has priority |
+| `align` | `start` | centered | **toolbar** (media): put the buttons at the start of the row |
 
 > `custom:materia-icon-row` is **deprecated**. It works as `group: standard`, so existing dashboards keep working. Use `materia-button-group` for new cards.
 
@@ -651,11 +665,15 @@ The full climate card, for `climate` and `humidifier` entities. From top to bott
 
 - a large dial for the temperature or humidity
 - the modes of the device, as a connected button group
-- sections that you set up yourself
+- rows that you set up yourself, with `sections`
 
-A section holds **cards for settings**, or it is one compact row with a **menu**. The row of each section can show live `info`, which accepts templates, and action chips.
+A row is one of three kinds. `style` sets the kind:
 
-`section_mode` sets how all sections open. With `fold` they unfold in the card, and exactly one is open. With `link` each row opens a pop-up.
+- `section`: **cards for settings**. The row can show live `info`, which accepts templates, and buttons for actions.
+- `menu`: a compact row that opens a **menu**.
+- `buttons`: the same options as a menu, as **buttons** in the row.
+
+`section_mode` sets how all rows with settings open. With `fold` they unfold in the card, and exactly one is open. With `link` each row opens a pop-up.
 
 For a humidifier or dehumidifier, the card shows `%` and uses the `humidifier` actions of Home Assistant. The range and the step come from the device.
 
@@ -703,18 +721,44 @@ sections:
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Climate, humidifier, or dehumidifier entity |
 | `section_mode` | `fold` \| `link` | `fold` | Sections unfold in the card, or each open a pop-up |
-| `sections` | list | `[]` | `{title, icon, heading, style: section\|menu\|buttons, cards / entity+options, compact, info, info_entity, actions}`. `title` and `icon` of a section accept templates |
+| `sections` | list | `[]` | The rows below the dial, see below |
 | `reserve_height` | boolean | `false` | Always keep the height of the tallest section |
-| `temperature_entity` | string | | Sensor for the current temperature, a mark on the dial |
-| `humidity_entity` | string | | Sensor for the current humidity, a mark on a humidity dial |
+| `show_modes` | boolean | `true` | Show the mode buttons of a thermostat. A humidifier always shows them |
+| `hvac_modes` | list | all | The modes of a thermostat that get a button: `off`, `heat`, `cool`, `heat_cool`, `auto` |
+| `mode_size` | `xs` \| `s` \| `m` \| `l` | `m` | Size of the mode buttons |
+| `temperature_entity` | string \| list | entity | Sensor for the current temperature, a mark on the dial. With more sensors, the card uses the average |
+| `humidity_entity` | string \| list | entity | Sensor for the current humidity, a mark on a humidity dial. With more sensors, the card uses the average |
+| `show_current` | boolean | `true` | Show the current temperature or humidity in the dial |
 | `step` | number | entity | Change of the target per tap |
 | `min_temp` / `max_temp` | number | entity | Temperature dial scale |
 | `min_humidity` / `max_humidity` | number | entity | Humidity dial scale |
 | `steppers` | `side` \| `below` | `side` | Place of the minus and plus buttons |
 | `dial_size` | `default` \| `large` | `default` | `large` lets the dial fill its width, for a wall panel |
 | `wave` | `auto` \| `always` \| `never` | `auto` | Wave animation on the dial |
+| `tank_entity` | string | | Humidifier: sensor for the water level in the tank, from 0 to 100 %. The tank shows only with `steppers: side` |
+| `tank_full_entity` | string | | Humidifier: entity that is on when the tank is full. Without it, the tank is full at 100 % |
+| `tank_emptied_action` | action | see description | Humidifier: action when you tap the tank after you empty it. By default, it turns off an `input_boolean` in `tank_full_entity`, or presses a button entity. `none` turns the tap off |
+| `hold_default` | `next` \| `1` \| `2` \| `4` | `next` | RoomMind room: how long a change on this card stays. `next` is until the schedule changes, a number is in hours |
+| `hold_choices` | boolean | `true` | RoomMind room: show buttons to keep a change for another time |
 
-A section accepts only cards for settings:
+**Row**
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `style` | `section` \| `menu` \| `buttons` | `section` | Kind of row |
+| `title` / `icon` | string | `Section 1`, and so on | Title and icon of the row. *Templatable* |
+| `info` | string | | `section`: text when closed, or below the title with `section_mode: link`. `buttons`: second line, by default the chosen option. *Templatable* |
+| `info_entity` | string | | The state of this entity, in place of `info` |
+| `cards` | list | | `section`: the cards for settings |
+| `actions` | list | | `section`: buttons in the open row or at the top of the pop-up, `{label, icon, tap_action}` |
+| `heading` | string | `title` | `section` with `section_mode: link`: title of the pop-up |
+| `entity` | string | | `menu` / `buttons`: a select entity or a water heater |
+| `options` | list | from the entity | `menu` / `buttons`: your own options, `{label, value, icon, secondary}` |
+| `substate` | string | | `menu`: second line. *Templatable* |
+| `state_colors` | list | | `menu`: colors per state, `{state, color, color_on}` |
+| `compact` | boolean | `false` | `buttons`: icons beside the text |
+
+A row with `style: section` accepts only cards for settings:
 
 - on or off: `materia-switch`, `materia-checkbox`, `materia-toggle-chip`
 - a value: `materia-level`, `materia-time-input`
@@ -797,6 +841,17 @@ targets:
 | `presets` | list | built in for the picker | Quick-pick chips: `{label, offset: 90m}` (`m`, `h`, `d`) or `{label, at: "18:00"}` with optional `days` (days from now) or `weekday` (1 is Monday) |
 | `confirm_action` | action | | `inline` / `sheet`: runs on confirm. Its data can use `$datetime`, `$date`, `$time`, `$duration`, `$weekdays`, `$repeat`, `$trigger` and `$label` |
 | `schedule_entity` | string | | `inline` / `sheet`: an existing `switch.schedule_*` entry to edit |
+| `schedule_entities` | list | | `manager`: more `switch.schedule_*` entries to show in the list |
+| `show_stop` | boolean | `false` | `inline` / `sheet`: also ask for an end time and the weekdays |
+| `end_actions` | list | opposite of `actions` | With `schedule_entity` or `show_stop`: the actions at the end time |
+| `show_time` / `show_triggers` | boolean | `true` | Show the tab with the time, and the tab with the triggers |
+| `default_mode` | `clock` \| `event` | `clock` | `inline` / `sheet`: the first tab, with the time or with the triggers |
+| `triggers` | list | built in for the picker | Triggers to choose in place of a time: `{label, secondary, icon, tap_action}` |
+| `trigger_action` | action | `confirm_action` | `inline` / `sheet`: runs on confirm of a trigger without its own `tap_action` |
+| `pending` | string | | `sheet`: text of what is scheduled now. Empty when nothing is scheduled. *Templatable* |
+| `clear_action` | action | | `sheet`: runs when you clear what `pending` shows |
+| `close_action` | action | closes a Browser Mod pop-up | `sheet`: how the card closes its pop-up |
+| `empty_label` / `empty_sub` | string | `Not scheduled` / `Tap to pick a time or a trigger` | Texts when nothing is scheduled |
 
 **How it works.** Scheduler runs the actions, not the card. So they also run when no dashboard is open. The entries appear as `switch.schedule_*`. Scheduler deletes a one-time entry after it runs, and the card is then empty again. Read more about [plans and one-time moments](docs/SCHEDULER_PLANS.md).
 
@@ -898,6 +953,7 @@ plans:
 | `presets` | list | | Patterns to copy from, see below. Give each its own name within the group |
 | `run_by` | `scheduler` \| `other` | detected | Who carries out the schedule, see above |
 | `mode` | `heat` \| `cool` \| `auto` \| `light` \| `neutral` | from the first device | Color of the group |
+| `eco_temperature` | number | from RoomMind | RoomMind thermostat: the temperature to show outside the periods, when RoomMind does not give one |
 
 **Member**
 
@@ -906,6 +962,7 @@ plans:
 | `entity` | string | **required** | `climate`, `humidifier`, `light`, `switch`, `input_boolean`, `fan`, `number`, `input_number`, `select`, `input_select`, `button`, `input_button`, `scene` or `script` |
 | `name` / `icon` | string | entity | Device identity |
 | `defaults` | object | from the entity | What a new period starts with. Give a thermostat its mode as well: `{ hvac_mode: heat, temperature: 19 }`. RoomMind needs only `temperature` |
+| `quick` | list | `[16, 18, 20, 22]` | Thermostat: the temperatures to choose with one tap |
 
 **Preset**
 
@@ -1140,15 +1197,37 @@ battery_entity: sensor.roborock_qrevo_battery
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Any entity |
-| `variant` | string | **required** | Current value: `percent`, `battery`, `temperature`, `power`, `energy`, `binary`, `plain`, `vacuum`; gauge: `fill`, `bar`, `ladder`, `ring`, `scale`; history: `spark`, `sparkline`, `weekbars`, `events`; summary: `detail`, `progress_summary` |
+| `variant` | string | **required** | Current value: `percent`, `battery`, `temperature`, `power`, `energy`, `binary`, `plain`, `vacuum`; gauge: `fill`, `bar`, `ladder`, `ring`, `scale`; `zones`; history: `spark`, `sparkline`, `weekbars`, `events`; the coming hours: `forecast`; summary: `detail`, `progress_summary` |
+| `name` | string | friendly name | Name of the tile |
 | `label` | string (templatable) | | Subtitle: text or a Jinja template |
 | `show_icon` | boolean | `true` | Show the icon beside the tile heading |
+| `size` | number | 200 px | Largest width, from `1` to `10`. `10` fills the column |
+| `active_state` / `active_states` | string / list | usual active states | `binary`: the state, or states, that count as active. `active_state` is *templatable* |
+| `surface` | `wave` \| `still` | by device class | `percent`: show the top of the fill as moving water, or still. By default, humidity and moisture move |
+| `precision` | number | at most 1 | Number of decimals |
+| `auto_unit` | boolean | `false` | Show W or kW, and Wh or kWh, whichever fits the value |
+| `show_value` | boolean | `true` | `zones`, `spark` and `sparkline`: show the value |
 | `min` / `max` | number | per variant | Scale (temperature/power) |
 | `critical_dry` / `dry_below` / `soggy_above` | number | 10/20/60 | `percent` + `device_class: moisture` limits of the ideal range |
+| `dry_label` / `soon_label` / `optimal_label` / `wet_label` | string | translated | `percent` + `device_class: moisture`: the text for each level |
+| `ramp` | array | | Colors by value, `{ below, color }`, with `below` in percent of the scale. For a gauge |
+| `good` | `low` \| `high` | | `scale`: which end is green. Without `good` and `ramp`, the scale has one color |
+| `markers` | array | | `scale`: marks on the scale, `{ value, label, color }`. `value` is a number or an entity. `label` is *templatable* |
+| `min_label` / `max_label` | string | the number | `scale`: your own text at the ends. Supports `{bound}` and `{unit}`. *Templatable* |
+| `zones` | array | | `zones`: the parts of the scale, `{ label, to, entity }`. Each part ends at the number `to` or at the value of `entity` |
 | `battery_entity` | string | | `plain` / `vacuum`: a battery sensor, shown as a vertical bar |
 | `status_entity` | string | | `vacuum` only: a more detailed status sensor for the state in the center. Default: the entity's own state |
 | `room_entity` | string | | `vacuum` only: the sensor for the current room, shown at the bottom while cleaning |
 | `metrics` | array | | `detail` and `forecast`: up to three extra values, `{ entity, label, value, unit, tap_action }`. By default, a tap on a value with an entity opens that entity's more-info dialog |
+| `hours` | number | `24` | `spark` / `sparkline`: hours of history to show |
+| `points` | number | `48` | `spark` / `sparkline`: number of points in the line |
+| `history_refresh` | number | `5` | Minutes between two readings of the history |
+| `show_delta` | boolean | `true` / `false` | Show the change over the period. `true` by default for `spark`, `false` for `scale` |
+| `delta_label` | string | the change | Your own text for the change. Supports `{delta}`, `{delta_pct}`, `{from}`, `{to}`, `{unit}`, `{hours}` and `{days}`. *Templatable* |
+| `summary_period` | `current_month` | | `weekbars` and `events`: calculate the change of this month. `caption` can show it with `{summary_delta}`, `{summary_delta_signed}` or `{summary_delta_pct}` |
+| `forecast_attribute` / `forecast_key` | string | detected | `forecast`: the attribute with the forecast, and the key of its values |
+| `actual_entity` | string | | `forecast`: the entity that measures the real value. It fills the bars |
+| `show_x_axis` / `show_y_axis` | boolean | `true` / `false` | `forecast`: show the hours below the bars, and the scale beside them |
 | `days` / `aggregate` | number / string | 7 / `delta` | `detail`: the number of bars from the recorded history, and how each day is calculated |
 | `headline` / `caption` / `footer` | string (templatable) | | Your own text for `progress_summary`. Supports `{value}`, `{min}`, `{max}`, `{unit}`, `{percent}` |
 | `footer_icon` | string | `m3of:trending-up` | `progress_summary` footer icon |
@@ -1175,6 +1254,14 @@ entities:
     name: Humidity Bathroom
 ```
 
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `rows` | array | **required** | Entities and lines of text together: `{ entity, name, icon, attribute, unit, tap_action }` or `{ text, icon, entity, tap_action }`. `name`, `icon` and `text` are *templatable* |
+| `entities` | array | | Entities only. The card uses it when there are no `rows` |
+| `title` / `icon` | string | | Heading of the list. *Templatable* |
+| `variant` | `tonal` | | Give the card a color |
+| `color` / `color_on` | string | `primary-container` / `on-primary-container` | `tonal`: background and text color |
+
 ---
 
 #### `materia-weather-hero`
@@ -1193,6 +1280,22 @@ The current weather in large type, in the style of Google Pixel. It shows:
 
 Add `temperature_entity` to use your own outdoor sensor.
 
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `entity` | string | **required** | Weather entity |
+| `temperature_entity` | string | | Your own sensor for the temperature |
+| `show_condition` / `show_icon` | boolean | `true` | Show the condition, and its icon |
+| `show_feels_like` | boolean | `true` | Show the feels-like temperature |
+| `feels_like_entity` | string | | Your own sensor for the feels-like temperature |
+| `show_minmax` | boolean | `true` | Show the lowest and highest temperature of the day |
+| `low_entity` / `high_entity` | string | daily forecast | Your own sensors for the lowest and highest temperature |
+| `night_label` / `day_label` | string | `Night` / `Day` | Text before the lowest and highest temperature |
+| `separator` | string | `•` | Sign between the two temperatures |
+| `moon_entity` | string | `sensor.moon_phase` or `sensor.moon` | Sensor with the phase of the moon, for the icon of a clear night |
+| `color_on` | string | | Text color. *Templatable* |
+| `tap_action` | object | more-info | Tap |
+
+
 #### `materia-forecast-daily` / `materia-forecast-hourly`
 
 <picture>
@@ -1201,6 +1304,20 @@ Add `temperature_entity` to use your own outdoor sensor.
 </picture>
 
 Tiles with the forecast of a weather entity, per day or per hour. On the daily card, tap a day to see its hours (`show_hourly`). Drag the hourly card to scroll it.
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `entity` | string | **required** | Weather entity |
+| `days` | number | `10` | Daily card: number of days |
+| `show_hourly` | boolean | `true` | Daily card: tap a day to see its hours |
+| `today_label` | string | `Today` | Daily card: name of the first day |
+| `hours` | number | `24` | Hourly card: number of hours |
+| `show_header` | boolean | `true` | Hourly card: show the title |
+| `name` | string | `Hourly forecast` | Hourly card: the title |
+| `show_precipitation` | boolean | `true` | Show the chance of precipitation |
+| `min_precipitation` | number | `10` | Lowest chance to show, in percent |
+| `moon_entity` | string | `sensor.moon_phase` or `sensor.moon` | Sensor with the phase of the moon, for the icon of a clear night |
+
 
 #### `materia-weather-metric`
 
@@ -1226,6 +1343,30 @@ metric: wind
 entity: weather.home
 ```
 
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `metric` | string | **required** | The value to show, see above |
+| `entity` | string | | Weather entity |
+| `sensor` | string | | Your own sensor for the value, in place of the weather entity |
+| `name` / `icon` | string | per metric | Title of the tile, and its icon |
+| `size` | number | 200 px | Largest width, from `1` to `10`. `10` fills the column |
+| `unit` | string | from the entity | `wind`: converts to `km/h`, `m/s`, `mph`, `kn`, `ft/s` or `bft`. `visibility`, `pressure` and `precipitation`: the unit to show, without conversion |
+| `min` / `max` | number | 950 / 1050 | `pressure`: the scale, in hPa. `pollen`: `max` is the highest level of a sensor with numbers, by default 4 |
+| `bearing_entity` | string | weather entity | `wind`: your own sensor for the direction, in degrees |
+| `from_label` | string | `From` | `wind`: text before the direction |
+| `dew_entity` / `dew_label` | string | weather entity / `Dew point` | `humidity`: your own sensor for the dew point, and its text |
+| `total_label` / `none_label` | string | `Total rain for the day` / `No precipitation expected` | `precipitation`: text with and without rain |
+| `sun_entity` | string | `sun.sun` | `sun`: the entity of the sun |
+| `moon_entity` | string | `sensor.moon_phase` or `sensor.moon` | `sun`: sensor with the phase of the moon |
+| `entities` | array | | `pollen`: the sensors, as an entity ID or as `{ entity, label, icon }` |
+| `variant` | `small` | | `pollen`: a small list in place of gauges |
+| `max_shown` | number | `4` | `pollen`: the most kinds of pollen to show, highest first |
+| `hide_inactive` | boolean | `false` | `pollen`: hide a kind of pollen without a value |
+| `color` / `color_on` | string | | Background and text color. *Templatable* |
+| `shape_color` | string | | Color of the shape |
+| `tap_action` | object | more-info | Tap |
+
+
 #### `materia-weather-glance`
 
 <picture>
@@ -1239,6 +1380,26 @@ The weather in one pill, for a home page. It shows:
 - the temperature
 - the values that need attention most. Drag them in the visual editor to change their priority
 - a chevron, when a tap opens another page
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `entity` | string | **required** | Weather entity |
+| `temperature_entity` | string | | Your own sensor for the temperature |
+| `metrics` | array | `[minmax]` | The values: `minmax`, `precipitation`, `wind`, `uv`, `humidity`, `pressure`, `pollen`, `aqi` and `sensor`. As a name, or as `{ type, entity, label, icon, unit, severity }` |
+| `max_metrics` | number | all | The most values to show |
+| `hide_quiet` | boolean | `true` | Hide a value when there is nothing to report, such as no rain, no pollen or UV 0 |
+| `sort_by_severity` | boolean | `false` | Show the value that needs attention most first |
+| `priority` | array | `[precipitation, pollen, aqi]` | With `sort_by_severity`: the order of values with the same level |
+| `show_metric_icons` | boolean | `false` | Show an icon before each value |
+| `pollen_entities` | array | | The sensors for `pollen` |
+| `aqi_entity` | string | | The sensor for `aqi` |
+| `alerts_entity` | string | | Entity with weather warnings. The card shows the most serious one that is active or starts within 24 hours |
+| `alert` | string | | Your own text in place of the condition, when it is not empty. *Templatable* |
+| `show_chevron` | boolean | with `navigate` | Show the chevron |
+| `moon_entity` | string | `sensor.moon_phase` or `sensor.moon` | Sensor with the phase of the moon, for the icon of a clear night |
+| `color` / `color_on` | string | | Background and text color. *Templatable* |
+| `tap_action` | object | more-info | Tap |
+
 
 #### `materia-spacer`
 
@@ -1294,11 +1455,16 @@ Pair it with `materia-hero` for the title block. The hero's default active state
 | `entity` | string | | `lock`, `switch` or `input_boolean`. **Optional**: without it, the card changes only its own state |
 | `gesture` | string | `slide` | `slide` (drag the handle across) or `hold` (press and hold) |
 | `shape` | boolean | `true` | Show the morphing lock shape |
+| `shape_style` | `cookie9` \| `squircle` \| `pill` \| `gem` | `cookie9` | Which shape |
 | `threshold` | number | `0.55` | How much of the track the handle must pass, from 0 to 1 |
 | `hold_ms` | number | `800` | How long to hold, in ms. Keep it above 500, the normal time for press and hold. Otherwise the lock can operate by accident |
 | `locked_state` | string | `locked` / `off` | Which state counts as locked. Defaults to `off` for a switch: an electric strike gets power to *release* the door |
 | `initial_locked` | boolean | `true` | State at the start, without an entity |
 | `pending_timeout_ms` | number | `10000` | How long the card waits for the entity to answer, in ms. Then it shows the real state again |
+| `state_remap` | object | | Read one state as another, for example `{ unlatched: unlocked }`. For a lock that reports its own words |
+| `unlock_service` | `unlock` \| `open` | `unlock` | What the gesture does to unlock. Use `open` for a lock that must also open the door |
+| `open_action` | action | | Adds a separate button below the gesture, for example to open the door. It works only while unlocked |
+| `open_button_label` / `open_button_icon` | string | `Open` / `m3o:door-open` | Text and icon of that button |
 | `unlock_hint` / `lock_hint` | string | `Slide to unlock` / `Slide to lock` | Track hint per state |
 | `unlock_hold_hint` / `lock_hold_hint` | string | `Hold to unlock` / `Hold to lock` | Track hint in `hold` mode |
 | `locking_label` / `unlocking_label` / `jammed_label` | string | `Locking…` / `Unlocking…` / `Jammed — check the door` | Text while the lock moves, and when it is jammed |
@@ -1306,7 +1472,9 @@ Pair it with `materia-hero` for the title block. The hero's default active state
 | `unlocked_color` / `unlocked_color_on` | string | `device` / `on-device` | Background and text color while unlocked |
 | `locked_color` / `locked_color_on` | string | `surface-container-low` / `on-surface` | Background and text color while locked |
 | `accent` / `accent_on` | string | `primary` / `on-primary` | Color of the locked icon and the handle |
+| `jammed_color` / `jammed_color_on` | string | `error-container` / `on-error-container` | Background and text color while jammed |
 | `locked_icon` / `unlocked_icon` | string | `m3o:lock` / `m3o:lock-open-right` | Icons per state |
+| `open_icon` / `jammed_icon` | string | `m3o:door-open` / `m3o:warning` | Icon while the door is open, and while the lock is jammed |
 | `tap_action` | action | `more-info` | Tap on **the lock shape only**, never on the track |
 
 The gesture is a separate part, `<materia-drag-confirm>`, so a card for a garage door or an alarm can use it too.
@@ -1340,14 +1508,17 @@ show_state: true
 | `name` | string | **required** | Badge label. *Templatable* |
 | `icon` | string | **required** | Icon to show. *Templatable* |
 | `entity` | string | | Entity ID, for the state and the active color |
-| `variant` | string | `primary` | See variants below |
+| `variant` | string | `secondary` | See variants below |
 | `show_state` | boolean | `false` | Show the entity state |
 | `active_state` | string | | The state that counts as active |
 | `state_display` | string | | Your own state text. *Templatable* |
 | `color` | string | | Background color when active. *Templatable* |
 | `color_on` | string | | Text and icon color when active. *Templatable* |
 | `tap_action` | object | `{ action: "toggle" }` | Tap action |
+| `hold_action` | object | | Press and hold action |
 | `double_tap_action` | object | `{ action: "none" }` | Double-tap action |
+| `busy_entity` | string | | A second entity, such as a script. The badge is also active while this entity is on |
+| `shape` | `leaf-flip` | | For a badge that runs an action: its corners change place while it is active |
 
 **Variants:** `primary`, `secondary`, `tertiary`, `error`, `device`, `primary-container`, `secondary-container`, `error-container`, `device-container`, `primary-state`, `secondary-state`, `tertiary-state`, `error-state`, `device-state`, `battery`.
 
@@ -1461,14 +1632,26 @@ The button needs an `icon`, a `label` or both.
 |--------|------|---------|-------------|
 | `icon` | string | | Icon. *Templatable*, for an icon that follows the state |
 | `label` | string | | Text label, with or instead of an icon. *Templatable* |
+| `subtitle` | string | | Second line below the label. *Templatable* |
+| `name` / `aria_label` | string | label | Text for screen readers. `aria_label` has priority over the label. The button uses `name` when it has no other text |
 | `variant` | string | `filled` | `elevated`, `filled`, `tonal`, `outlined`, `text` (old names: `filled-tonal` is tonal, `standard` is text) |
+| `role` | string | per variant | Color of the button: `primary`, `secondary`, `tertiary` or `error` |
+| `active_variant` | string | `variant` | The variant while active |
 | `size` | string \| number | `m` | `xs` (32) · `s` (40) · `m` (56) · `l` (96) · `xl` (136), or a custom height in px (e.g. `72`) |
 | `shape` | string | `round` | `round` (pill) or `square` (rounded corners) |
 | `wide` | boolean | `false` | Use the full width of the row |
+| `flex` | number | `1` | Share of the width in a row of buttons |
+| `layout` | `stacked` | | Put the icon above the text |
 | `entity` | string | | Entity ID, for a toggle or for options that follow the state |
 | `active_state` | string \| list | domain default | The state, or states, that count as active |
 | `morph_on_active` | boolean | `false` | Change between round and square when active |
-| `disabled` | string | | Template that gives `true` to turn the button off |
+| `disabled_when` | list \| string | | Turns the button off: a list of conditions, as for the visibility of a card, or a template that gives `true` |
+| `confirm` | `hold` \| `slide` | | Press and hold, or slide, in place of a tap |
+| `confirm_direction` | `both` | only to turn on | With `confirm`: also ask for it when the entity is active |
+| `confirm_hold_ms` | number | `800` | `hold`: how long to hold, in ms |
+| `confirm_threshold` | number | `0.55` | `slide`: how much of the button the finger must pass, from 0 to 1 |
+| `cycle` | array | | Each tap shows the next option: `{ label, icon, value, tap_action }`. Needs at least two |
+| `cycle_attribute` / `cycle_delay` | string / number | state / `1500` | `cycle`: the attribute that holds `value`, and the time in ms before the action runs |
 | `tap_action` | object | toggle (if entity) | Default tap action |
 | `tap_action_map` | object | | A different action per state, for example `{ playing: {…}, default: {…} }` |
 
@@ -1507,12 +1690,19 @@ options:
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
+| `mode` | `select` \| `list` | `select` | `select` picks an option of `entity`. `list` opens a menu of `items` |
 | `entity` | string | | The entity that the menu shows and controls |
 | `name` | string | | Display name. *Templatable* |
 | `icon` | string | | Icon to show. *Templatable* |
 | `position` | string | `auto` | Where the menu opens: `auto`, `below` or `above` |
-| `options` | array | | Menu items `{ label, value, icon, secondary }`. `secondary` is a line below the label. *Templatable* |
+| `options` | array | | Menu options `{ label, value, icon, secondary }`. `secondary` is a line below the label. *Templatable* |
 | `color` / `color_on` | string | | Background and text color of the button. *Templatable* |
+| `substate` | string | | Text after the state. *Templatable* |
+| `substate_entity` / `substate_attribute` | string | | The state or an attribute of this entity, in place of `substate` |
+| `substate_separator` | string | `•` | Sign between the state and that text |
+| `menu_variant` | `surface` \| `expressive` | `surface` | Style of the menu |
+| `menu_color` / `menu_color_on` | string | tertiary | `expressive`: background and text color of the menu |
+| `variant` | `default` \| `kiosk` | `default` | `mode: list`: a button of 48 px, or a round one of 44 px |
 | `state_colors` | array | | Colors per state, `{ state, color, color_on }`, for the button and the menu. `state` can be a list. In the visual editor: **State colors** |
 
 ---
@@ -1547,12 +1737,15 @@ options:
 | `label` | string | | Label of the first button. *Templatable* |
 | `icon` | string | | Icon of the first button. *Templatable* |
 | `tap_action` | object | `{ action: "more-info" }` | Action of the first button |
-| `options` | array | | Menu items `{ icon, label, value, tap_action }`. `icon` is *templatable* |
+| `options` | array | | Menu options `{ icon, label, value, tap_action }`. `icon` is *templatable* |
 | `preset_entity` | string | `entity` | Entity of the menu. The menu marks the option with a `value` equal to the state of this entity |
+| `preset_attribute` | string | state | Attribute of `preset_entity` to compare with `value` |
+| `attribute` | string | state | The same for `entity`, without a `preset_entity` |
 | `variant` | string | `tonal` | `filled` · `tonal` · `elevated` · `outlined` |
 | `size` | string | `s` | `xs` · `s` · `m` · `l` · `xl` |
 | `menu_position` | string | `bottom-right` | Place of the menu: `bottom-right` · `bottom-left` · `top-right` · `top-left` |
 | `wide` | boolean | `false` | The first button fills the row. The menu button keeps its size |
+| `flex` | number | `1` | Share of the width in a row of buttons |
 | `color` / `color_on` | string | variant colors | Background and text color. *Color picker / templatable* |
 
 ---
@@ -1582,12 +1775,19 @@ art_size: 220
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Media player |
+| `variant` | `player` | | A larger card for the media that plays now, with the name of the app |
 | `name` | string | `media_title` | Title. *Templatable* |
 | `subtitle` | string | artist / album | Secondary line. *Templatable* |
 | `image` | string | `entity_picture` | Address (URL) of the cover art. *Templatable* |
-| `fallback_image` | string | | Image to show when there is no cover art |
+| `fallback_image` | string | | Picture to show when there is no cover art |
 | `show_art` | boolean | `true` | Show the cover art |
-| `art_size` | number | `240` | Largest size of the cover art, in px |
+| `art_size` | number \| `auto` \| `fill` | `240` | Largest size of the cover art, in px. `auto` and `fill` follow the space in the card. With `variant: player` the default is `auto` |
+| `art_max` | number | `420` | `art_size: auto` and `fill`: largest size, in px |
+| `live_logo` | boolean | `true` | `player`: show the complete logo of a radio station on a white background |
+| `show_titles` | boolean | `true` | `player`: show the title and the subtitle |
+| `scroll_title` | boolean | `true` | `player`: move a title that is too long. `false` cuts it |
+| `show_app` | boolean | `true` | `player`: show the name of the app |
+| `off_animation` | boolean | `true` | `player`: show a moving shape in place of the cover art while the player is off |
 | `tap_action` | object | `{ action: "more-info" }` | Tap action |
 
 ---
@@ -1609,6 +1809,8 @@ entity: media_player.living_room
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Media player |
+| `variant` | `player` | | The style of the media player: drag the bar to go to another position |
+| `live` | boolean | detected | Always show a stream without an end, such as a radio station |
 | `show_times` | boolean | `true` | Show the played time and the total time |
 | `seekable` | boolean | `true` | Tap to go to another position |
 | `color` | string | primary | Wave color. *Templatable* |

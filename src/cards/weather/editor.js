@@ -26,7 +26,9 @@ class MateriaWeatherEditor extends SmartEditorBase {
         icon: "mdi:water-percent",
         fields: [
           { name: "show_temperature", label: "e_show_temper", selector: { boolean: {} } },
-          { name: "temperature_entity", label: "e_temper_sensor_option", selector: { entity: { domain: "sensor", device_class: "temperature" } } },
+          ...(this._config?.show_temperature !== false
+            ? [{ name: "temperature_entity", label: "e_temper_sensor", sub: true, selector: { entity: { domain: "sensor", device_class: "temperature" } } }]
+            : []),
           { name: "humidity_entity", label: "e_humidi_sensor", selector: { entity: { domain: "sensor" } } },
         ],
       },

@@ -22,7 +22,7 @@ const ICONS = {
 /**
  * Puts the sections of an editor in the standard order. A field with
  * `top: true` also goes above the sections: a choice that decides which other
- * fields there are.
+ * fields there are. With `top: false`, the name stays in its section.
  *
  * Returns { top, sections, listAt }. `listAt`: the number of sections above the
  * list of the editor.
@@ -34,7 +34,7 @@ export function arrangeSections(own) {
   own.forEach((section, index) => {
     let fields = section.fields ?? [];
     if (index === 0) {
-      top.push(...fields.filter((field) => TOP.has(field.name) || field.top));
+      top.push(...fields.filter((field) => field.top ?? TOP.has(field.name)));
       fields = fields.filter((field) => !top.includes(field));
     }
     if (!single && section.title !== "e_actions") {

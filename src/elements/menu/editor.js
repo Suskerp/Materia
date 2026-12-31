@@ -2,11 +2,8 @@ import { html } from "lit";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { itemListField } from "../../utils/item-list.js";
 import { t } from "../../utils/i18n.js";
-import { withColor } from "../../utils/palette.js";
 import { menuItemsField } from "../../utils/media-editors.js";
-import { colorControl, colorName } from "../../utils/rules-editor.js";
-
-const STATE_SCHEMA = [{ name: "state", label: "e_state_csv", selector: { text: {} } }];
+import { stateColorsField } from "./state-colors-field.js";
 
 class MateriaMenuEditor extends SmartEditorBase {
   /** List mode: `mode: list`, or `items` without a mode (same rule as the card). */
@@ -143,29 +140,8 @@ class MateriaMenuEditor extends SmartEditorBase {
       addLabel: "e_options",
       addText: "e_add_option",
     })}
-      ${this._renderStateColors()}
+      ${stateColorsField(this)}
     `;
-  }
-
-  _renderStateColors() {
-    return itemListField(this, "state_colors", this._config.state_colors, {
-      addLabel: "e_state_colors",
-      addText: "e_state_add",
-      schema: STATE_SCHEMA,
-      toForm: (item) => ({ state: Array.isArray(item.state) ? item.state.join(", ") : item.state }),
-      fromForm: (item, { state = "" }) => {
-        const states = state.split(",").map((part) => part.trim());
-        return { ...item, state: states.length > 1 ? states : states[0] };
-      },
-      newItem: () => ({ state: "" }),
-      itemLabel: (item, i) => [item.state].flat().filter(Boolean).join(", ") || t("e_state_n", this.hass, { n: i + 1 }),
-      itemText: (item) => colorName(item.color, this.hass),
-      itemColor: (item) => item.color,
-      itemExtra: (item, update) => html`
-        ${colorControl(this, item, (next) => update(withColor(item, "color", next.color)), { label: "e_background" })}
-        ${colorControl(this, item, update, { name: "color_on", label: "e_text_icon", ink: true })}
-      `,
-    });
   }
 }
 

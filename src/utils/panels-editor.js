@@ -21,6 +21,8 @@ class MateriaPanelsEditor extends LitElement {
     hass: { attribute: false },
     lovelace: { attribute: false },
     panels: { attribute: false },
+    /** id -> the second line of the row (without it: the heading) */
+    describe: { attribute: false },
     _badId: { state: true },
   };
 
@@ -65,30 +67,30 @@ class MateriaPanelsEditor extends LitElement {
     return html`
       <materia-draft-text
         .hass=${h}
-        .label=${t("ed_panel_id", h)}
+        .label=${t("ed_ph_name", h)}
         .value=${id}
         .helper=${this._badId === id ? t("ed_panel_id_taken", h) : undefined}
         @value-changed=${(e) => this._rename(id, e)}
       ></materia-draft-text>
       <ha-selector
         .hass=${h}
-        .selector=${TEXT}
-        .label=${t("ed_panel_heading", h)}
-        .value=${v.heading}
-        @value-changed=${this._on(id, entry, "heading")}
-      ></ha-selector>
-      <ha-selector
-        .hass=${h}
         .selector=${BOOL}
-        .label=${t("ed_panel_head", h)}
+        .label=${t("ed_ph_head", h)}
         .value=${v.head}
         @value-changed=${this._on(id, entry, "head", (x) => x !== false)}
       ></ha-selector>
       ${v.head
-        ? html`<materia-card-list-editor
+        ? html`<ha-selector
+            .hass=${h}
+            .selector=${TEXT}
+            .label=${t("ed_ph_title", h)}
+            .value=${v.heading}
+            @value-changed=${this._on(id, entry, "heading")}
+          ></ha-selector>
+            <materia-card-list-editor
             .hass=${h}
             .lovelace=${this.lovelace}
-            .label=${t("ed_panel_actions", h)}
+            .label=${t("ed_ph_head_cards", h)}
             .cards=${v.actions}
             @value-changed=${this._on(id, entry, "actions")}
           ></materia-card-list-editor>`
@@ -96,7 +98,7 @@ class MateriaPanelsEditor extends LitElement {
       <materia-card-list-editor
         .hass=${h}
         .lovelace=${this.lovelace}
-        .label=${t("ed_panel_cards", h)}
+        .label=${t("ed_ph_cards", h)}
         .cards=${v.cards}
         @value-changed=${this._on(id, entry, "cards")}
       ></materia-card-list-editor>
@@ -116,11 +118,11 @@ class MateriaPanelsEditor extends LitElement {
     return html`<materia-item-list-editor
       .hass=${this.hass}
       .items=${panelList(this.panels)}
-      .itemLabel=${(p) => p.id}
-      .itemText=${(p) => panelView(p.entry).heading}
+      .itemLabel=${(p) => (this.describe && panelView(p.entry).heading) || p.id}
+      .itemText=${(p) => (this.describe ? this.describe(p.id) : panelView(p.entry).heading)}
       .itemBody=${(p) => this._renderPanel(p)}
       .newItem=${() => ({ id: freePanelId(this.panels), entry: { cards: [] } })}
-      addLabel="ed_panels"
+      .addLabel=${this.describe ? undefined : "ed_panels"}
       addText="ed_add_panel"
       @value-changed=${(e) => {
         e.stopPropagation();

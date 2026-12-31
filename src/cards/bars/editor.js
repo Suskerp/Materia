@@ -1,5 +1,6 @@
 import { html } from "lit";
 import { isTemplate, SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
+import { choiceField } from "../../utils/choice-field.js";
 import { itemListField } from "../../utils/item-list.js";
 import { t } from "../../utils/i18n.js";
 import { rampField } from "../../utils/ramp-editor.js";
@@ -30,34 +31,12 @@ class MateriaBarsEditor extends SmartEditorBase {
   get _sections() {
     return [
       {
-        title: "e_scale",
-        icon: "mdi:ruler",
-        fields: [
-          {
-            name: "max",
-            template: true,
-            label: "e_full_scale_value",
-            helper:
-              "e_all_bars_share",
-            selector: { number: { min: 0, step: "any", mode: "box" } },
-          },
-          {
-            name: "precision",
-            label: "e_decima_places_option",
-            helper: "e_leave_empty_choose",
-            selector: { number: { min: 0, max: 4, step: 1, mode: "box" } },
-          },
-          { name: "auto_unit", label: "e_auto_unit", helper: "e_auto_unit_hint", selector: { boolean: {} } },
-        ],
-      },
-      {
-        title: "e_words",
+        title: "e_content",
         icon: "mdi:text-long",
         fields: [
           {
             name: "eyebrow",
             label: "e_block_label_option",
-            helper: "e_sits_top_left",
             template: true,
             selector: { text: {} },
           },
@@ -77,8 +56,12 @@ class MateriaBarsEditor extends SmartEditorBase {
             template: true,
             selector: { text: {} },
           },
-          { name: "status_icon", label: "e_status_icon", template: true, selector: { icon: {} } },
-          { name: "status_color", label: "e_status_icon_colour", color: true, template: true, selector: { text: {} } },
+          ...(this._config?.status
+            ? [
+                { name: "status_icon", label: "e_status_icon", sub: true, template: true, selector: { icon: {} } },
+                { name: "status_color", label: "e_status_icon_colour", sub: true, color: true, template: true, selector: { text: {} } },
+              ]
+            : []),
           {
             name: "footnote",
             label: "e_footno_option",
@@ -86,6 +69,27 @@ class MateriaBarsEditor extends SmartEditorBase {
             template: true,
             selector: { text: {} },
           },
+        ],
+      },
+      {
+        title: "e_scale",
+        icon: "mdi:ruler",
+        fields: [
+          {
+            name: "max",
+            template: true,
+            label: "e_full_scale_value",
+            helper:
+              "e_all_bars_share",
+            selector: { number: { min: 0, step: "any", mode: "box" } },
+          },
+          {
+            name: "precision",
+            label: "e_decima_places_option",
+            helper: "e_leave_empty_choose",
+            selector: { number: { min: 0, max: 4, step: 1, mode: "box" } },
+          },
+          { name: "auto_unit", label: "e_auto_unit", helper: "e_auto_unit_hint", selector: { boolean: {} } },
         ],
       },
       {
@@ -153,24 +157,12 @@ class MateriaBarsEditor extends SmartEditorBase {
       commit: (steps) => this._setRamp(steps),
       byValue,
       title: byValue ? "e_ramp_by_value" : "e_ramp",
-      extra: html`<ha-selector
-        .hass=${this.hass}
-        .selector=${{
-          select: {
-            mode: "dropdown",
-            options: [
-              { value: "percent", label: t("e_ramp_unit_percent", this.hass) },
-              { value: "value", label: t("e_ramp_unit_value", this.hass) },
-            ],
-          },
-        }}
-        .label=${t("e_ramp_unit", this.hass)}
-        .value=${byValue ? "value" : "percent"}
-        @value-changed=${(e) => {
-          e.stopPropagation();
-          this._setRampUnit(e.detail.value);
-        }}
-      ></ha-selector>`,
+      extra: choiceField(this, {
+        name: "ramp_unit",
+        label: "e_ramp_unit",
+        options: [["percent", "e_ramp_unit_percent"], ["value", "e_ramp_unit_value"]],
+        write: (unit) => this._setRampUnit(unit),
+      }).render(byValue ? "value" : "percent"),
     });
   }
 

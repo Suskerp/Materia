@@ -24,13 +24,13 @@ class MateriaClimateEditor extends SmartEditorBase {
         title: "e_sensors",
         icon: "mdi:thermometer",
         fields: [
-          { name: "temperature_entity", label: "e_curren_temper_sensor", selector: { entity: { multiple: true, filter: [{ domain: "sensor", device_class: "temperature" }] } } },
-          { name: "humidity_entity", label: "e_curren_humidi_sensor", selector: { entity: { multiple: true, filter: [{ domain: "sensor", device_class: "humidity" }] } } },
+          { name: "temperature_entity", label: "e_temper_sensors", helper: "e_average_help", selector: { entity: { multiple: true, filter: [{ domain: "sensor", device_class: "temperature" }] } } },
+          { name: "humidity_entity", label: "e_humidi_sensors", helper: "e_average_help", selector: { entity: { multiple: true, filter: [{ domain: "sensor", device_class: "humidity" }] } } },
           { name: "outdoor_temp_entity", label: "e_outdoo_temper_sensor", selector: { entity: { domain: "sensor" } } },
         ],
       },
       {
-        title: "e_behavior",
+        title: "e_advanced",
         icon: "mdi:tune",
         fields: [
           { name: "step", default: 0.5, selector: { number: { min: 0.5, max: 5, step: 0.5, mode: "box" } } },

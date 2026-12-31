@@ -117,6 +117,37 @@ const styles = css`
   .slot-body {
     margin-top: 8px;
   }
+  .types-title {
+    margin: 12px 0 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--secondary-text-color);
+  }
+  .types {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+  }
+  .types button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--secondary-background-color);
+    color: var(--primary-text-color);
+    font: inherit;
+    font-size: 14px;
+    text-align: start;
+    cursor: pointer;
+    --mdc-icon-size: 24px;
+  }
+  .types button:focus-visible {
+    outline: 3px solid var(--primary-color);
+    outline-offset: 2px;
+  }
 `;
 
 class HuiHost extends LitElement {
@@ -176,7 +207,7 @@ class MateriaCardListEditor extends HuiHost {
   static properties = {
     cards: { attribute: false },
     hint: { type: String },
-    /** Card types that can be added; without it, HA's picker offers them all. */
+    /** The cards that the user can add: [{ title, types: { type: icon } }]. Without it, all cards. */
     types: { attribute: false },
     _adding: { state: true },
   };
@@ -190,19 +221,14 @@ class MateriaCardListEditor extends HuiHost {
     fire(this, cards);
   }
 
-  /** HA's card picker cannot be narrowed, so a limited list gets a dropdown. */
+  /** The card picker of Home Assistant always offers all cards, so a limited list has its own picker. */
   _typePicker(onPick) {
-    return html`<div @value-changed=${(e) => {
-      e.stopPropagation();
-      const type = e.detail.value;
-      if (!type) return;
-      const stub = customElements.get(type.replace("custom:", ""))?.getStubConfig?.(this.hass);
-      Promise.resolve(stub).then((c) => onPick({ type, ...c }));
-    }}><ha-selector
-      .hass=${this.hass}
-      .label=${t("ed_add_card", this.hass)}
-      .selector=${{ select: { mode: "dropdown", options: this.types.map((type) => ({ value: type, label: cardType({ type }) })) } }}
-    ></ha-selector></div>`;
+    const pick = async (type) => onPick({ type, ...(await customElements.get(type.replace("custom:", ""))?.getStubConfig?.(this.hass)) });
+    return this.types.map(({ title, types }) => html`
+      <h3 class="types-title">${t(title, this.hass)}</h3>
+      <div class="types">
+        ${Object.entries(types).map(([type, icon]) => html`<button type="button" @click=${() => pick(type)}><ha-icon icon=${icon}></ha-icon>${cardType({ type })}</button>`)}
+      </div>`);
   }
 
   render() {

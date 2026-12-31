@@ -1,4 +1,5 @@
 import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { choiceField } from "../../utils/choice-field.js";
 
 class MateriaHeadingEditor extends SmartEditorBase {
   _formData() {
@@ -12,14 +13,12 @@ class MateriaHeadingEditor extends SmartEditorBase {
         icon: "mdi:format-title",
         fields: [
           { name: "heading", required: true, selector: { text: {} } },
-          {
+          choiceField(this, {
             name: "heading_style",
             label: "e_style",
-            selector: { select: { mode: "dropdown", options: [
-              { value: "title", label: "e_title" },
-              { value: "subtitle", label: "e_subtitle" },
-            ] } },
-          },
+            options: [["title", "e_title"], ["subtitle", "e_subtitle"]],
+            write: (value) => this._setField("heading_style", value),
+          }),
           { name: "icon", selector: { icon: {} } },
           {
             name: "secondary",

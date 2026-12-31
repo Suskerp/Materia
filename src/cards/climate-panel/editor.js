@@ -1,352 +1,206 @@
-import { MAX_BUTTONS } from "../../utils/entity-options.js";
-import { roommindRoom } from "./roommind.js";
-import { sensorIds } from "../../utils/sensor-average.js";
-import { html, nothing } from "lit";
+import { html } from "lit";
 import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
-import { localize, t, tr } from "../../utils/i18n.js";
-import "../../utils/card-list-editor.js";
-import { SECTION_CARDS } from "./section-cards.js";
+import { choiceField } from "../../utils/choice-field.js";
+import { itemListField } from "../../utils/item-list.js";
+import { sensorIds } from "../../utils/sensor-average.js";
+import { t } from "../../utils/i18n.js";
+import { humidifierRange } from "../humidifier/model.js";
+import { roommindRoom } from "./roommind.js";
+import { kindOf } from "./row-editor.js";
 
-const ROW =
-  "display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;" +
-  "background:var(--md-sys-color-secondary-container, rgba(120,120,128,.14));" +
-  "color:var(--md-sys-color-on-secondary-container, inherit);margin-bottom:6px;cursor:pointer;";
-const ICON_BTN =
-  "border:none;background:transparent;color:inherit;cursor:pointer;padding:4px;" +
-  "display:grid;place-items:center;border-radius:50%;--mdc-icon-size:18px;";
-const ADD_BTN =
-  "border:1.5px solid var(--md-sys-color-outline-variant, rgba(0,0,0,.2));background:transparent;" +
-  "color:inherit;font-family:inherit;font-size:13px;font-weight:600;padding:8px 16px;" +
-  "border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;";
+/** The modes with a button on the card. */
+const MODES = { off: "ed_mode_off", heat: "ed_mode_heat", cool: "ed_mode_cool", heat_cool: "ed_mode_heat_cool", auto: "ed_mode_auto" };
+
+const KINDS = { section: "ed_cp_settings", menu: "e_menu", buttons: "e_cp_buttons" };
+
+const toggle = { boolean: {} };
+const sensors = (device_class) => ({ entity: { multiple: true, filter: [{ domain: "sensor", device_class }] } });
+const number = (min, max, step, unit) => ({ number: { min, max, step, mode: "box", ...(unit ? { unit_of_measurement: unit } : {}) } });
+
+/** The modes of the thermostat that can have a button, and those in the config. */
+export function modeOptions(stateObj, configured) {
+  const offered = (stateObj?.attributes?.hvac_modes ?? Object.keys(MODES)).filter((mode) => MODES[mode]);
+  return [...offered, ...(configured ?? []).filter((mode) => MODES[mode] && !offered.includes(mode))];
+}
 
 class MateriaClimatePanelEditor extends SmartEditorBase {
-  static properties = {
-    _secIdx: { state: true },
-  };
+  get _stateObj() {
+    return this.hass?.states?.[this._config?.entity];
+  }
+
+  get _isHumidifier() {
+    return !!this._config?.entity?.startsWith("humidifier.");
+  }
 
   _formData() {
-    // The sensor pickers take several: a single one saved earlier shows as a list of one.
-    const sensors = Object.fromEntries(["temperature_entity", "humidity_entity"]
-      .filter((k) => this._config?.[k] != null)
-      .map((k) => [k, sensorIds(this._config[k])]));
-    return { steppers: "side", dial_size: "default", section_mode: "fold", wave: "auto", show_modes: true, show_current: true, mode_size: "m", hold_default: "next", hold_choices: true, ...this._config, ...sensors };
+    // The sensor fields take several sensors: one sensor shows as a list of one.
+    const lists = Object.fromEntries(["temperature_entity", "humidity_entity"]
+      .filter((key) => this._config?.[key] != null)
+      .map((key) => [key, sensorIds(this._config[key])]));
+    return { steppers: "side", dial_size: "default", section_mode: "fold", wave: "auto", show_modes: true, show_current: true, mode_size: "m", hold_default: "next", hold_choices: true, ...this._config, ...lists };
   }
-
-  /* ---- sections plumbing --------------------------------------------------- */
-
-  get _secs() {
-    return this._config?.sections || [];
-  }
-
-  _setSecs(secs) {
-    const next = { ...this._config };
-    if (secs.length) next.sections = secs;
-    else delete next.sections;
-    this._commit(next);
-  }
-
-  _patchSec(i, patch) {
-    const secs = [...this._secs];
-    const sec = { ...secs[i], ...patch };
-    for (const k of Object.keys(patch)) {
-      if (patch[k] === undefined || patch[k] === "" || patch[k] === null) delete sec[k];
-    }
-    secs[i] = sec;
-    this._setSecs(secs);
-  }
-
-  _moveSec(i, d) {
-    const secs = [...this._secs];
-    const j = i + d;
-    if (j < 0 || j >= secs.length) return;
-    [secs[i], secs[j]] = [secs[j], secs[i]];
-    this._setSecs(secs);
-  }
-
-  _addSec() {
-    const idx = this._secs.length;
-    this._setSecs([...this._secs, { title: t("e_new_sectio", this.hass), style: "section", cards: [] }]);
-    this._secIdx = idx;
-  }
-
-  get _showsPages() {
-    return this._secIdx == null;
-  }
-
-  /* ---- views ---------------------------------------------------------------- */
-
-  render() {
-    if (!this.hass || !this._config) return html``;
-    if (this._secIdx != null) return this._renderSectionView();
-    return super.render();
-  }
-
-  _back(label, onClick) {
-    return html`
-      <div style="display:flex;align-items:center;gap:8px;margin:4px 0 14px;">
-        <button style=${ICON_BTN} @click=${onClick}><ha-icon icon="mdi:arrow-left"></ha-icon></button>
-        <span style="font-weight:600;font-size:15px;">${label}</span>
-      </div>
-    `;
-  }
-
-  _sel(label, selector, value, onChange) {
-    return html`
-      <div style="margin-bottom:12px;" @value-changed=${(e) => { e.stopPropagation(); onChange(e.detail.value); }}>
-        <ha-selector .hass=${this.hass} .selector=${localize(selector, this.hass)} .value=${value} .label=${tr(label, this.hass)}></ha-selector>
-      </div>
-    `;
-  }
-
-  /** A section's title, unless that is a template. */
-  _secName(s) {
-    return s.title && !isTemplate(s.title) ? s.title : "";
-  }
-
-  /* Sections manager appended to the normal editor. */
-  _renderExtra() {
-    return html`
-      <ha-expansion-panel outlined .header=${t("e_sections", this.hass)} .secondary=${t("e_sections_sub", this.hass)} .expanded=${true}>
-        <ha-icon slot="leading-icon" icon="mdi:wallet-outline"></ha-icon>
-        <div style="padding:12px;">
-          ${this._secs.map((s, i) => html`
-            <div style=${ROW} @click=${() => { this._secIdx = i; }}>
-              <span style="opacity:.6;font-weight:600;">${i + 1}</span>
-              <span style="flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-                ${this._secName(s) || t({ menu: "e_menu", buttons: "e_cp_buttons" }[s.style] ?? "e_section", this.hass)}
-              </span>
-              <span style="opacity:.6;font-size:12px;">${s.style === "menu" || s.style === "buttons" ? t(s.style === "menu" ? "e_menu" : "e_cp_buttons", this.hass).toLowerCase() : t("e_n_cards", this.hass, { n: (s.cards || []).length })}</span>
-              <button style=${ICON_BTN} title=${t("e_move_up", this.hass)} @click=${(e) => { e.stopPropagation(); this._moveSec(i, -1); }}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
-              <button style=${ICON_BTN} title=${t("e_move_down", this.hass)} @click=${(e) => { e.stopPropagation(); this._moveSec(i, 1); }}><ha-icon icon="mdi:arrow-down"></ha-icon></button>
-              <button style=${ICON_BTN} title=${t("e_edit", this.hass)} @click=${(e) => { e.stopPropagation(); this._secIdx = i; }}><ha-icon icon="mdi:pencil"></ha-icon></button>
-              <button style=${ICON_BTN} title=${t("e_delete", this.hass)} @click=${(e) => { e.stopPropagation(); this._setSecs(this._secs.filter((_, j) => j !== i)); }}><ha-icon icon="mdi:delete"></ha-icon></button>
-            </div>
-          `)}
-          <button style=${ADD_BTN} @click=${() => this._addSec()}>
-            <ha-icon icon="mdi:plus" style="--mdc-icon-size:16px;"></ha-icon>${t("e_add_section", this.hass)}
-          </button>
-        </div>
-      </ha-expansion-panel>
-    `;
-  }
-
-  _renderSectionView() {
-    const i = this._secIdx;
-    const s = this._secs[i];
-    if (!s) {
-      this._secIdx = null;
-      return html``;
-    }
-    const style = ["menu", "buttons"].includes(s.style) ? s.style : "section";
-    const name = (key) => `sec_${i}_${key}`;
-    return html`
-      ${this._back(this._secName(s) || t("e_section_n", this.hass, { n: i + 1 }), () => { this._secIdx = null; })}
-      ${style === "menu"
-        ? html`${this._sel("e_title", { text: {} }, s.title, (v) => this._patchSec(i, { title: v }))}
-          ${this._sel("e_icon", { icon: {} }, s.icon, (v) => this._patchSec(i, { icon: v }))}`
-        : html`${this._renderField({ name: name("title"), label: "e_title", selector: { text: {} }, template: true }, { [name("title")]: s.title })}
-          ${this._renderField({ name: name("icon"), label: "e_icon", selector: { icon: {} }, template: true }, { [name("icon")]: s.icon })}`}
-      ${this._sel("e_style", { select: { mode: "dropdown", options: [
-        { value: "section", label: "e_wallet_sectio_nested" },
-        { value: "menu", label: "e_menu_tap_opens" },
-        { value: "buttons", label: "e_cp_buttons_row" },
-      ] } }, style, (v) => this._patchSec(i, { style: v }))}
-      ${style !== "section" ? this._renderMenuFields(i, s) : this._renderSectionCards(i, s)}
-    `;
-  }
-
-  /** Title and icon have a template toggle; they write into their section. */
-  _setField(name, value) {
-    const own = /^sec_(\d+)_(title|icon)$/.exec(name);
-    if (own) this._patchSec(Number(own[1]), { [own[2]]: value });
-    else super._setField(name, value);
-  }
-
-  /* Menu style: entity options come free; manual options: label/value/icon. */
-  _renderMenuFields(i, s) {
-    const opts = s.options || [];
-    const patchOpt = (oi, patch) => {
-      const next = opts.map((o, j) => (j === oi ? { ...o, ...patch } : o));
-      for (const k of Object.keys(patch)) {
-        if (patch[k] === "" || patch[k] == null) delete next[oi][k];
-      }
-      this._patchSec(i, { options: next });
-    };
-    return html`
-      ${this._sel("e_cp_entity", { entity: {} }, s.entity, (v) => this._patchSec(i, { entity: v }))}
-      ${s.style === "buttons"
-        ? html`${this._sel("e_cp_info", { template: {} }, s.info, (v) => this._patchSec(i, { info: v }))}
-          ${this._sel("e_cp_compact", { boolean: {} }, s.compact === true, (v) => this._patchSec(i, { compact: v || undefined }))}`
-        : this._sel("e_cp_substate", { template: {} }, s.substate, (v) => this._patchSec(i, { substate: v }))}
-      <div style="font-weight:600;font-size:13px;margin:6px 0 8px;">${t("e_manual_opts", this.hass)}</div>
-      ${s.style === "buttons" ? html`<div style="font-size:12px;opacity:.7;margin:-4px 0 8px;">${t("e_cp_buttons_max", this.hass, { n: MAX_BUTTONS })}</div>` : nothing}
-      ${opts.map((o, oi) => html`
-        <div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:8px;">
-          <div style="flex:1;" @value-changed=${(e) => { e.stopPropagation(); patchOpt(oi, { label: e.detail.value }); }}>
-            <ha-selector .hass=${this.hass} .selector=${{ text: {} }} .value=${o.label} .label=${t("e_label", this.hass)}></ha-selector>
-          </div>
-          <div style="flex:1;" @value-changed=${(e) => { e.stopPropagation(); patchOpt(oi, { value: e.detail.value }); }}>
-            <ha-selector .hass=${this.hass} .selector=${{ text: {} }} .value=${o.value} .label=${t("e_value", this.hass)}></ha-selector>
-          </div>
-          <div style="flex:1;" @value-changed=${(e) => { e.stopPropagation(); patchOpt(oi, { icon: e.detail.value }); }}>
-            <ha-selector .hass=${this.hass} .selector=${{ icon: {} }} .value=${o.icon} .label=${t("e_icon", this.hass)}></ha-selector>
-          </div>
-          <button style="${ICON_BTN}margin-top:12px;" title=${t("e_remove_option", this.hass)}
-            @click=${() => this._patchSec(i, { options: opts.filter((_, j) => j !== oi) })}>
-            <ha-icon icon="mdi:delete"></ha-icon>
-          </button>
-        </div>
-        ${this._sel("e_second_text_templa", { template: {} }, o.secondary, (v) => patchOpt(oi, { secondary: v }))}
-      `)}
-      ${s.style === "buttons" && opts.length >= MAX_BUTTONS ? nothing : html`<button style=${ADD_BTN} @click=${() => this._patchSec(i, { options: [...opts, { label: "", value: "" }] })}>
-        <ha-icon icon="mdi:plus" style="--mdc-icon-size:16px;"></ha-icon>${t("e_add_option", this.hass)}
-      </button>`}
-    `;
-  }
-
-  /* Open-bar action chips — a managed list, not a YAML box. */
-  _renderActions(i, s) {
-    const acts = s.actions || [];
-    const patchAct = (ai, patch) => {
-      const next = acts.map((a, j) => (j === ai ? { ...a, ...patch } : a));
-      for (const k of Object.keys(patch)) {
-        if (patch[k] === "" || patch[k] == null) delete next[ai][k];
-      }
-      this._patchSec(i, { actions: next });
-    };
-    return html`
-      <div style="font-weight:600;font-size:13px;margin:6px 0 8px;">${t("e_bar_actions", this.hass)}</div>
-      ${acts.map((a, ai) => html`
-        <div style="border:1px solid var(--md-sys-color-outline-variant, rgba(0,0,0,.15));border-radius:12px;padding:10px;margin-bottom:8px;">
-          <div style="display:flex;gap:6px;align-items:flex-start;">
-            <div style="flex:1;" @value-changed=${(e) => { e.stopPropagation(); patchAct(ai, { label: e.detail.value }); }}>
-              <ha-selector .hass=${this.hass} .selector=${{ text: {} }} .value=${a.label} .label=${t("e_label", this.hass)}></ha-selector>
-            </div>
-            <div style="flex:1;" @value-changed=${(e) => { e.stopPropagation(); patchAct(ai, { icon: e.detail.value }); }}>
-              <ha-selector .hass=${this.hass} .selector=${{ icon: {} }} .value=${a.icon} .label=${t("e_icon", this.hass)}></ha-selector>
-            </div>
-            <button style="${ICON_BTN}margin-top:12px;" title=${t("e_remove_action", this.hass)}
-              @click=${() => this._patchSec(i, { actions: acts.filter((_, j) => j !== ai) })}>
-              <ha-icon icon="mdi:delete"></ha-icon>
-            </button>
-          </div>
-          <div style="margin-top:8px;" @value-changed=${(e) => { e.stopPropagation(); patchAct(ai, { tap_action: e.detail.value }); }}>
-            <materia-action-field .hass=${this.hass} .value=${a.tap_action} .label=${t("sched_action", this.hass)}></materia-action-field>
-          </div>
-        </div>
-      `)}
-      <button style="${ADD_BTN}margin-bottom:12px;" @click=${() => this._patchSec(i, { actions: [...acts, { label: "" }] })}>
-        <ha-icon icon="mdi:plus" style="--mdc-icon-size:16px;"></ha-icon>${t("e_add_action", this.hass)}
-      </button>
-    `;
-  }
-
-  _renderSectionCards(i, s) {
-    return html`
-      ${this._sel("e_cp_info", { template: {} }, s.info, (v) => this._patchSec(i, { info: v }))}
-      ${this._sel("e_cp_info_entity", { entity: {} }, s.info_entity, (v) => this._patchSec(i, { info_entity: v }))}
-      ${this._config.section_mode === "link"
-        ? this._sel("ed_panel_heading", { text: {} }, s.heading, (v) => this._patchSec(i, { heading: v }))
-        : nothing}
-      ${this._renderActions(i, s)}
-      <materia-card-list-editor
-        .hass=${this.hass}
-        .lovelace=${this.lovelace}
-        .label=${t("e_cards", this.hass)}
-        .types=${SECTION_CARDS}
-        .cards=${s.cards}
-        @value-changed=${(e) => { e.stopPropagation(); this._patchSec(i, { cards: e.detail.value }); }}
-      ></materia-card-list-editor>
-    `;
-  }
-
-  /* ---- the regular field groups --------------------------------------------- */
 
   get _sections() {
     return [
-      {
-        title: "e_content",
-        icon: "mdi:card-text-outline",
-        fields: [
-          { name: "entity", required: true, selector: { entity: { domain: ["climate", "humidifier"] } } },
-          { name: "section_mode", label: "ed_cp_section_mode", selector: { select: { mode: "dropdown", options: [
-            { value: "fold", label: "ed_cp_mode_fold" },
-            { value: "link", label: "ed_cp_mode_link" },
-          ] } } },
-          { name: "reserve_height", label: "e_keep_height_talles", selector: { boolean: {} } },
-          { name: "show_modes", label: "ed_climate_show_modes", selector: { boolean: {} } },
-          { name: "mode_size", label: "e_cp_mode_size", selector: { select: { mode: "dropdown", options: [
-            { value: "xs", label: "e_extra_small" },
-            { value: "s", label: "e_small" },
-            { value: "m", label: "e_medium" },
-            { value: "l", label: "e_large" },
-          ] } } },
-          {
-            name: "hvac_modes",
-            label: "ed_climate_hvac_modes",
-            helper: "ed_climate_hvac_modes_help",
-            selector: { select: { multiple: true, mode: "list", options: [
-              { value: "off", label: "ed_mode_off" },
-              { value: "heat", label: "ed_mode_heat" },
-              { value: "cool", label: "ed_mode_cool" },
-              { value: "heat_cool", label: "ed_mode_heat_cool" },
-              { value: "auto", label: "ed_mode_auto" },
-            ] } },
-          },
-        ],
-      },
-      {
-        title: "e_dial",
-        icon: "mdi:thermostat",
-        fields: [
-          { name: "temperature_entity", label: "e_curren_temper_sensor", selector: { entity: { multiple: true, filter: [{ domain: "sensor", device_class: "temperature" }] } } },
-          { name: "humidity_entity", label: "e_curren_humidi_sensor", selector: { entity: { multiple: true, filter: [{ domain: "sensor", device_class: "humidity" }] } } },
-          { name: "show_current", label: "e_cp_show_current", selector: { boolean: {} } },
-          { name: "step", label: "e_target_step", helper: "e_defaul_step_report", selector: { number: { min: 0.1, max: 20, step: 0.1, mode: "box" } } },
-          { name: "min_temp", label: "e_dial_min_defaul", selector: { number: { min: -30, max: 40, step: 0.5, mode: "box" } } },
-          { name: "max_temp", label: "e_dial_max_defaul", selector: { number: { min: 0, max: 60, step: 0.5, mode: "box" } } },
-          { name: "min_humidity", label: "e_humidi_dial_min", selector: { number: { min: 0, max: 100, step: 1, mode: "box", unit_of_measurement: "%" } } },
-          { name: "max_humidity", label: "e_humidi_dial_max", selector: { number: { min: 0, max: 100, step: 1, mode: "box", unit_of_measurement: "%" } } },
-          { name: "dial_size", label: "ed_cp_dial_size", selector: { select: { mode: "dropdown", options: [
-            { value: "default", label: "e_default" },
-            { value: "large", label: "e_large" },
-          ] } } },
-          { name: "steppers", label: "e_steppe_placem", selector: { select: { mode: "dropdown", options: [
-            { value: "side", label: "e_vertic_beside_dial" },
-            { value: "below", label: "e_below_dial" },
-          ] } } },
-          { name: "wave", label: "e_wave_animat", selector: { select: { mode: "dropdown", options: [
-            { value: "auto", label: "e_auto_hvac_action" },
-            { value: "always", label: "e_always_whenev_mode" },
-            { value: "never", label: "e_never" },
-          ] } } },
-        ],
-      },
-      // A dehumidifier's water tank: optional, both parts on their own.
-      ...(this._config?.entity?.startsWith("humidifier.") ? [{
-        title: "ed_cp_tank",
-        icon: "mdi:cup-water",
-        fields: [
-          { name: "tank_entity", label: "ed_cp_tank_level", selector: { entity: { domain: ["sensor", "number", "input_number"] } } },
-          { name: "tank_full_entity", label: "ed_cp_tank_full", helper: "ed_cp_tank_full_help", selector: { entity: { domain: ["binary_sensor", "input_boolean", "switch"] } } },
-          { name: "tank_emptied_action", label: "ed_cp_tank_emptied", helper: "ed_cp_tank_emptied_help", selector: { ui_action: {} } },
-        ],
-      }] : []),
-      // A RoomMind room holds a manual change; how long is the user's choice.
-      ...(roommindRoom(this._config?.entity) ? [{
-        title: "ed_cp_hold",
-        icon: "mdi:hand-back-right-outline",
-        fields: [
-          { name: "hold_default", label: "ed_cp_hold_default", helper: "ed_cp_hold_default_help", selector: { select: { mode: "list", options: [
-            { value: "next", label: "ed_cp_hold_next" },
-            { value: "1", label: "ed_cp_hold_1" },
-            { value: "2", label: "ed_cp_hold_2" },
-            { value: "4", label: "ed_cp_hold_4" },
-          ] } } },
-          { name: "hold_choices", label: "ed_cp_hold_choices", helper: "ed_cp_hold_choices_help", selector: { boolean: {} } },
-        ],
-      }] : []),
+      this._content,
+      { title: "ed_cp_rows", icon: "mdi:view-agenda-outline", fields: this._rows },
+      this._dial,
+      // The tank is between plus and minus, so it needs them beside the dial.
+      ...(this._isHumidifier && this._config?.steppers !== "below" ? [this._tank] : []),
+      ...(roommindRoom(this._config?.entity) ? [this._hold] : []),
+      this._appearance,
     ];
+  }
+
+  get _content() {
+    const temperature = { name: "temperature_entity", label: "ed_cp_temperature", helper: this._isHumidifier ? undefined : "ed_cp_sensor_help", selector: sensors("temperature") };
+    const humidity = { name: "humidity_entity", label: "ed_cp_humidity", helper: this._isHumidifier ? "ed_cp_sensor_help" : undefined, selector: sensors("humidity") };
+    return {
+      title: "e_content",
+      icon: "mdi:card-text-outline",
+      fields: [
+        { name: "entity", required: true, selector: { entity: { domain: ["climate", "humidifier"] } } },
+        ...(this._isHumidifier ? [humidity, temperature] : [temperature, humidity]),
+        { name: "show_current", label: this._isHumidifier ? "ed_cp_show_humidity" : "e_cp_show_current", selector: toggle },
+        ...(this._isHumidifier ? [] : this._modes),
+      ],
+    };
+  }
+
+  /** The mode buttons of a thermostat. A humidifier always shows its modes. */
+  get _modes() {
+    return [
+      { name: "show_modes", label: "ed_climate_show_modes", selector: toggle },
+      ...(this._config?.show_modes === false
+        ? []
+        : [
+            {
+              name: "hvac_modes",
+              sub: true,
+              render: (value) => {
+                const options = modeOptions(this._stateObj, value);
+                return html`<materia-choice-field
+                  multiple
+                  .label=${t("ed_climate_hvac_modes", this.hass)}
+                  .options=${options.map((mode) => ({ value: mode, label: t(MODES[mode], this.hass) }))}
+                  .value=${value?.length ? value : options}
+                  @value-changed=${(e) => {
+                    e.stopPropagation();
+                    const chosen = e.detail.value;
+                    // The card shows all modes when the list is empty, so the last mode stays.
+                    if (chosen.length) this._setField("hvac_modes", chosen.length === options.length ? undefined : chosen);
+                    else this.requestUpdate();
+                  }}
+                ></materia-choice-field>`;
+              },
+            },
+          ]),
+    ];
+  }
+
+  get _rows() {
+    const rows = this._config?.sections ?? [];
+    const settings = rows.some((row) => kindOf(row) === "section");
+    const links = this._config?.section_mode === "link";
+    return [
+      {
+        name: "sections",
+        // Read the rows here: the editor keeps this field after a change of the rows.
+        render: () =>
+          itemListField(this, "sections", this._config.sections, {
+            itemLabel: (row, i) => (row.title && !isTemplate(row.title) ? row.title : t("ed_cp_row_n", this.hass, { n: i + 1 })),
+            itemText: (row) => (kindOf(row) === "section" && row.cards?.length ? t(row.cards.length === 1 ? "ed_cp_one_setting" : "ed_cp_n_settings", this.hass, { n: row.cards.length }) : t(KINDS[kindOf(row)], this.hass)),
+            newItem: () => ({ style: "section", cards: [] }),
+            addText: "ed_cp_add_settings",
+            moreAdds: [
+              { text: "ed_cp_add_menu", icon: "mdi:plus", item: () => ({ style: "menu" }) },
+              { text: "ed_cp_add_buttons", icon: "mdi:plus", item: () => ({ style: "buttons" }) },
+            ],
+            itemBody: (row, update) => html`<materia-climate-row-editor
+              .hass=${this.hass}
+              .lovelace=${this.lovelace}
+              .row=${row}
+              .links=${this._config.section_mode === "link"}
+              @config-changed=${(e) => {
+                e.stopPropagation();
+                update(e.detail.config);
+              }}
+            ></materia-climate-row-editor>`,
+          }),
+      },
+      ...(settings
+        ? [
+            choiceField(this, {
+              name: "section_mode",
+              label: "ed_cp_section_mode",
+              options: [["fold", "ed_cp_mode_fold"], ["link", "ed_cp_mode_link"]],
+              write: (value) => this._setField("section_mode", value),
+            }),
+            ...(links ? [] : [{ name: "reserve_height", label: "ed_cp_keep_height", selector: toggle }]),
+          ]
+        : []),
+    ];
+  }
+
+  get _dial() {
+    const a = this._stateObj?.attributes ?? {};
+    const humidity = humidifierRange(a);
+    const end = (name, label, automatic, selector) => ({ name, label, placeholder: String(automatic), selector });
+    return {
+      title: "e_dial",
+      icon: "mdi:thermostat",
+      fields: [
+        {
+          pair: this._isHumidifier
+            ? [end("min_humidity", "ed_gt_from", humidity.min, number(0, 100, 1, "%")), end("max_humidity", "ed_gt_to", humidity.max, number(0, 100, 1, "%"))]
+            : [end("min_temp", "ed_gt_from", a.min_temp ?? 7, number(-30, 120, 0.5)), end("max_temp", "ed_gt_to", a.max_temp ?? 35, number(-30, 120, 0.5))],
+        },
+        end("step", "ed_cp_step", this._isHumidifier ? humidity.step : a.target_temp_step ?? 0.5, number(0.1, 20, 0.1)),
+      ],
+    };
+  }
+
+  get _tank() {
+    return {
+      title: "ed_cp_tank",
+      icon: "mdi:cup-water",
+      fields: [
+        { name: "tank_entity", label: "ed_cp_tank_level", selector: { entity: { domain: ["sensor", "number", "input_number"] } } },
+        { name: "tank_full_entity", label: "ed_cp_tank_full", helper: "ed_cp_tank_full_help", selector: { entity: { domain: ["binary_sensor", "input_boolean", "switch"] } } },
+        { name: "tank_emptied_action", label: "ed_cp_tank_emptied", helper: "ed_cp_tank_emptied_help", selector: { ui_action: {} } },
+      ],
+    };
+  }
+
+  /** A RoomMind room keeps a manual change for some time. */
+  get _hold() {
+    return {
+      title: "ed_cp_hold",
+      icon: "mdi:hand-back-right-outline",
+      fields: [
+        { name: "hold_default", label: "ed_cp_hold_default", selector: { select: { mode: "list", options: [
+          { value: "next", label: "ed_cp_hold_next" },
+          { value: "1", label: "ed_cp_hold_1" },
+          { value: "2", label: "ed_cp_hold_2" },
+          { value: "4", label: "ed_cp_hold_4" },
+        ] } } },
+        { name: "hold_choices", label: "ed_cp_hold_choices", selector: toggle },
+      ],
+    };
+  }
+
+  get _appearance() {
+    const choice = (name, label, options) => choiceField(this, { name, label, options, write: (value) => this._setField(name, value) });
+    return {
+      title: "e_appearance",
+      icon: "mdi:palette-outline",
+      fields: [
+        choice("dial_size", "ed_cp_dial_size", [["default", "ed_cp_normal"], ["large", "e_large"]]),
+        choice("steppers", "ed_cp_steppers", [["side", "ed_cp_beside_dial"], ["below", "ed_cp_below_dial"]]),
+        ...(this._isHumidifier || this._config?.show_modes !== false ? [choice("mode_size", "e_cp_mode_size", [["xs", "XS"], ["s", "S"], ["m", "M"], ["l", "L"]])] : []),
+        choice("wave", "ed_cp_wave", [["auto", "ed_cp_wave_works"], ["always", "ed_cp_wave_on"], ["never", "e_never"]]),
+      ],
+    };
   }
 }
 

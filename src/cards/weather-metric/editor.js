@@ -1,4 +1,5 @@
 import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { choiceField } from "../../utils/choice-field.js";
 import { itemListField } from "../../utils/item-list.js";
 
 const POLLEN_SCHEMA = [
@@ -101,7 +102,7 @@ class MateriaWeatherMetricEditor extends SmartEditorBase {
     const extras = { title: "e_options", icon: "mdi:tune", fields: [] };
     if (m === "wind") {
       extras.fields.push(
-        { name: "unit", label: "e_unit_conver_from", selector: { select: { mode: "dropdown", options: [
+        { name: "unit", label: "e_unit_option_defaul", selector: { select: { mode: "dropdown", options: [
           { value: "km/h", label: "km/h" },
           { value: "m/s", label: "m/s" },
           { value: "mph", label: "mph" },
@@ -133,26 +134,34 @@ class MateriaWeatherMetricEditor extends SmartEditorBase {
     if (m === "sun") {
       extras.fields.push(
         { name: "sun_entity", label: "e_sun_entity", selector: { entity: { domain: "sun" } } },
-        { name: "moon_entity", label: "e_moon_phase_sensor2", selector: { entity: { domain: "sensor" } } },
+        { name: "moon_entity", label: "e_moon_phase_sensor", helper: "e_moon_help", selector: { entity: { domain: "sensor" } } },
       );
     }
     if (m === "pollen") {
       extras.fields.push(
         { name: "entities", render: () => this._pollenField() },
-        { name: "variant", label: "e_variant", selector: { select: { mode: "dropdown", options: [
-          { value: "gauges", label: "e_gauges_wide" },
-          { value: "small", label: "e_small_dot_list" },
-        ] } } },
-        { name: "max_shown", label: "e_max_specie_shown", selector: { number: { min: 1, max: 6, step: 1, mode: "slider" } } },
+        choiceField(this, {
+          name: "variant",
+          label: "e_style",
+          options: [["gauges", "e_gauges_wide"], ["small", "e_small_dot_list"]],
+          write: (value) => this._setField("variant", value),
+        }),
+        { name: "max_shown", label: "e_max_specie_shown", helper: "e_worst_first", selector: { number: { min: 1, max: 6, step: 1, mode: "slider" } } },
         { name: "hide_inactive", label: "e_hide_specie_at", selector: { boolean: {} } },
-        { name: "max", label: "e_scale_max_for", selector: { number: { min: 1, max: 10, mode: "box" } } },
+        { name: "max", label: "e_scale_max_for", default: 4, selector: { number: { min: 1, max: 10, mode: "box" } } },
       );
+    }
+
+    // For these values the option only changes the text. The card does not convert the value.
+    if (m === "visibility" || m === "pressure" || m === "precipitation") {
+      extras.fields.push({ name: "unit", label: "e_unit_text", helper: "e_unit_text_help", selector: { text: {} } });
     }
 
     const appearance = {
       title: "e_appearance",
       icon: "mdi:palette-outline",
       fields: [
+        { name: "size", helper: "e_size_help_fixed", selector: { number: { min: 1, max: 10, step: 1, mode: "box" } } },
         ...(m === "wind"
           ? [{ name: "shape_color", label: "e_shape_color", color: true, selector: { text: {} } }]
           : []),
