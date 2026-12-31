@@ -79,10 +79,6 @@ export class MateriaCardEditor extends SmartEditorBase {
     return { variant: "default", ...energy, ...vacuum, ...applyCardFormDefaults(this._config) };
   }
 
-  _setField(name, value) {
-    super._setField(name, vacuumValue(name, value));
-  }
-
   _sectionsSignature() {
     return `${this._config?.entity?.split(".")[0] || ""}|${this._config?.variant || ""}`;
   }
@@ -246,7 +242,7 @@ export class MateriaCardEditor extends SmartEditorBase {
   }
 
   _setField(name, value) {
-    super._setField(name, name === "variant" && value === "default" ? undefined : value);
+    super._setField(name, name === "variant" && value === "default" ? undefined : vacuumValue(name, value));
   }
 
   _toggleButton(i) {
