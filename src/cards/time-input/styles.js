@@ -5,6 +5,7 @@ export const styles = css`
   .field {
     position: relative;
     box-sizing: border-box;
+    height: var(--materia-fill, auto);
     min-height: 64px;
     width: 100%;
     padding: 10px 16px;

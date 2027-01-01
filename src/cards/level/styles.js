@@ -18,6 +18,7 @@ export const styles = [
     }
 
     .tile {
+      height: var(--materia-fill, auto);
       background: var(--ha-card-background, var(--card-background-color));
       border-radius: ${corners(20)};
       /* The handle is 44px high: with 14px it stays clear of the corners. */

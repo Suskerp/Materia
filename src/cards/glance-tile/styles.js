@@ -89,25 +89,49 @@ export const styles = [
       max-width: 78%;
     }
 
-    /* Binary: state word + a corner star glyph (precip-glyph pattern) —
-       muted at rest, colored and slowly turning while active. */
+    /* Binary: the name as on a percent tile, a large word and a star in the
+       corner. The star turns while the entity is active. */
+    .rect-tile.left.binary {
+      justify-content: flex-start;
+      gap: 8px;
+      padding: var(--materia-tile-pad, 16px) 16px;
+    }
+
+    /* title-large, emphasized */
+    .binary .big {
+      max-width: 100%;
+      padding: 0;
+      font-size: 22px;
+      font-weight: 500;
+      line-height: 28px;
+      letter-spacing: 0;
+      overflow-wrap: break-word;
+    }
+
     .binary-bottom {
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
       width: 100%;
+      min-height: 0;
+      margin-top: auto;
       gap: 8px;
     }
 
+    /* label-medium, as the last line of a percent tile */
     .binary-bottom .sub {
-      max-width: 62%;
-      line-height: 1.35;
+      min-width: 0;
+      font-size: 12px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      opacity: 1;
     }
 
     .binary-star {
-      width: clamp(36px, 17cqi, 52px);
-      height: clamp(36px, 17cqi, 52px);
-      flex-shrink: 0;
+      width: 28px;
+      max-height: 28px;
+      margin-inline: auto -4px; /* 12px from the edge */
+      flex: none;
     }
 
     .binary-star path {
@@ -115,7 +139,7 @@ export const styles = [
       transition: fill var(--md-sys-motion-default-effects);
     }
 
-    .rect-tile.binary.active .binary-star path {
+    .binary-star.on path {
       fill: var(--ms-accent, currentColor);
     }
 
@@ -178,17 +202,20 @@ export const styles = [
       position: relative;
       background: var(--ms-color, var(--ha-card-background, var(--card-background-color)));
       border-radius: ${corners(28)};
-      padding: clamp(12px, 7cqi, 20px);
+      padding: var(--materia-tile-pad, clamp(12px, 7cqi, 20px)) clamp(12px, 7cqi, 20px);
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: clamp(6px, 4cqi, 14px);
       color: var(--ms-color-on, var(--md-sys-color-on-surface, var(--primary-text-color)));
-      aspect-ratio: 1;
+      /* A joined materia-stack sets --materia-tile-*: two rows high, not square. */
+      aspect-ratio: var(--materia-tile-ratio, 1);
+      min-height: var(--materia-tile-height, 0);
+      height: var(--materia-fill, auto);
       justify-content: center;
       text-align: center;
       box-sizing: border-box;
-      max-width: var(--ms-size, 200px);
+      max-width: var(--materia-fill, var(--ms-size, 200px));
       margin-inline: auto;
       width: 100%;
     }
@@ -211,7 +238,7 @@ export const styles = [
       align-items: stretch;
       justify-content: space-between;
       gap: 8px;
-      padding: 16px;
+      padding: var(--materia-tile-pad, 16px) 16px;
       text-align: start;
     }
 
@@ -239,7 +266,7 @@ export const styles = [
     }
 
     /* title-small */
-    .glass-tile .header {
+    :is(.glass-tile, .binary) .header {
       font-size: 14px;
       font-weight: 500;
       line-height: 20px;
@@ -247,7 +274,7 @@ export const styles = [
       opacity: 1;
     }
 
-    .glass-tile .header ha-icon {
+    :is(.glass-tile, .binary) .header ha-icon {
       --mdc-icon-size: 18px;
     }
 
@@ -335,7 +362,7 @@ export const styles = [
         border-radius: 14px;
       }
 
-      .glass-tile .header ha-icon {
+      :is(.glass-tile, .binary) .header ha-icon {
         display: none;
       }
     }
@@ -361,7 +388,7 @@ export const styles = [
       }
 
       /* label-medium */
-      .glass-tile .header {
+      :is(.glass-tile, .binary) .header {
         grid-area: 1 / 1 / 2 / 3;
         justify-content: flex-start;
         font-size: 12px;
@@ -369,12 +396,18 @@ export const styles = [
         letter-spacing: 0.5px;
       }
 
-      .glass-tile .header span {
+      :is(.glass-tile, .binary) .header span {
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
         white-space: normal;
         overflow-wrap: break-word;
+      }
+
+      /* title-medium: "Not running" on one line */
+      .binary .big {
+        font-size: 16px;
+        line-height: 24px;
       }
 
       /* title-large, emphasized */
@@ -427,7 +460,7 @@ export const styles = [
       }
 
       /* title-medium */
-      .glass-tile .header {
+      :is(.glass-tile, .binary) .header {
         font-size: 16px;
         line-height: 24px;
         letter-spacing: 0.15px;

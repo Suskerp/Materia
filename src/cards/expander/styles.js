@@ -25,6 +25,11 @@ export const styles = [
       background: none;
     }
 
+    /* Beside a higher card in a joined materia-stack, the row fills the height. */
+    .exp > .unfold-head {
+      flex: 1 0 auto;
+    }
+
     ha-card.row.plain {
       --row-bg: var(--ha-card-background, var(--card-background-color));
     }

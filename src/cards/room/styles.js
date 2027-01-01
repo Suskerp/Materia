@@ -3,6 +3,14 @@ import { css } from "lit";
 export const styles = css`
   :host {
     --unfold-outer: 28px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The row fills the height. The cards below it keep theirs. */
+  ha-card {
+    flex: 1 0 auto;
+    height: auto;
   }
 
   .collapsible {

@@ -7,6 +7,8 @@ export const corners = (px) =>
 
 export const haCardReset = css`
   ha-card {
+    /* A joined materia-stack: 100%, so cards beside each other are as high as the highest. */
+    height: var(--materia-fill, auto);
     background: none;
     box-shadow: none;
     border: none;
@@ -68,6 +70,7 @@ export const rowCardStyles = css`
   .container {
     position: relative;
     width: 100%;
+    height: var(--materia-fill, auto);
     min-height: var(--materia-row-height, 88px);
     background-color: var(--ha-card-background, var(--card-background-color));
     border-radius: ${corners(28)};

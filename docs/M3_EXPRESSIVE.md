@@ -835,7 +835,7 @@ foundation for this.
 
 **One rule for groups of cards.** Cards and rows that form one group are a segmented list:
 inner corners 4, gap 2, outer corners those of a card (28). This applies to a joined
-`materia-stack`, the rows of `materia-climate-panel`, and the rooms, presets and devices of
+`materia-stack` (also with `columns`: only the corners of the whole grid are 28), the rows of `materia-climate-panel`, and the rooms, presets and devices of
 `materia-weekly-scheduler` (outer corners 20 and 12). Connected **buttons** keep the inner corners of
 §8.2, which are 8 at S and M. So a row of choices and a list of items stay different components.
 

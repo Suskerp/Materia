@@ -284,7 +284,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
         <div class="overlay">${this._header("mdi:water-percent")}<div class="word">${word}</div>${this.config.label ? html`<div class="sub">${BLANK}</div>` : nothing}</div>
       </div>`;
     }
-    return html`<div class="rect-tile gone ${scale ? "left gauge scale-tile" : wide ? "left row-tile" : ""}">
+    return html`<div class="rect-tile gone ${scale ? "left gauge scale-tile" : wide ? "left row-tile" : this._variant === "binary" ? "left binary" : ""}">
       ${this._header({ percent: "mdi:water-percent", battery: "mdi:battery" }[this._variant] ?? "mdi:help-circle-outline")}
       <div class="word ${named ? "named" : ""}">${word}</div>
       ${scale ? html`${this._scaleMarks(this._scaleMarkers(scale), true)}<div class="ramp"></div>${this._scaleEnds(scale)}` : nothing}
@@ -305,9 +305,12 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     // The status ROW has no business being capped at the square tile's 200px,
     // so it reads a separate var that is only set when a size was asked for.
     const rowSize = size != null ? `--ms-size-row:${sizeVar};` : "";
+    // Also outside the grid, for example in a materia-stack, the tile has the height of its rows.
+    const rows = Number(this.config.grid_options?.rows);
+    const height = rows ? `--materia-tile-height:calc(${rows} * (var(--row-height, 56px) + var(--row-gap, 8px)) - var(--row-gap, 8px));` : "";
     return html`
       <ha-card
-        style="--ms-size:${sizeVar};${rowSize}${bg ? `--ms-color:${bg};` : ""}${fg ? `--ms-color-on:${fg};` : ""}${this._accent ? `--ms-accent:${this._accent};` : ""}"
+        style="--ms-size:${sizeVar};${rowSize}${height}${bg ? `--ms-color:${bg};` : ""}${fg ? `--ms-color-on:${fg};` : ""}${this._accent ? `--ms-accent:${this._accent};` : ""}"
         @click=${() => this._handleAction(this.config.tap_action || { action: "more-info", entity: this.config.entity })}
       >
         ${body}
@@ -1151,12 +1154,12 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const active = configuredActive.some((state) => String(state).toLowerCase() === String(this._stateObj.state).toLowerCase());
     const sunny = roundedPolygonPath(50, 50, 46, { vertices: 8, innerRadius: 0.8, rounding: 0.15, rotate: -Math.PI / 2 });
     return html`
-      <div class="rect-tile left binary ${this._activeClass(active)}">
+      <div class="rect-tile left binary ${this.config.neutral === true ? "" : this._activeClass(active)}">
         ${this._header("mdi:power")}
-        <div class="big small-big">${this._fmtState()}</div>
+        <div class="big">${this._fmtState()}</div>
         <div class="binary-bottom">
-          ${this._label ? html`<div class="sub">${this._label}</div>` : html`<span></span>`}
-          <svg class="binary-star" viewBox="0 0 100 100">
+          ${this._label ? html`<div class="sub">${this._label}</div>` : nothing}
+          <svg class="binary-star ${active ? "on" : ""}" viewBox="0 0 100 100">
             <g class=${active ? "spin" : ""}><path d=${sunny} /></g>
           </svg>
         </div>
@@ -1819,7 +1822,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       return { columns: 12, rows: "auto", min_columns: 6 };
     }
     if (this._variant === "spark") return { columns: 12, rows: "auto", min_columns: 4 };
-    return { columns: 4, rows: "auto", min_columns: 3 };
+    return { columns: 4, rows: "auto", min_columns: 3, min_rows: 2 };
   }
 
   getCardSize() {

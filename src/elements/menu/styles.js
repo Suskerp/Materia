@@ -11,12 +11,12 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
   ha-card {
     container-type: inline-size;
     overflow: visible !important;
-    height: auto;
   }
 
   .trigger {
     position: relative;
     width: 100%;
+    height: var(--materia-fill, auto);
     min-height: 56px;
     background-color: var(--ha-card-background, var(--card-background-color));
     /* extra-large, as the cards around it. A joined materia-stack sets other corners. */

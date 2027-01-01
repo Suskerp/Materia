@@ -7,7 +7,7 @@ import "../../utils/card-list-editor.js";
 /** `grow` is a 0-based card index; the editor shows card numbers from 1. */
 class MateriaStackEditor extends SmartEditorBase {
   _formData() {
-    const c = { direction: "column", gap: 16, joined: false, ...this._config };
+    const c = { direction: "column", gap: 16, joined: false, columns: 1, ...this._config };
     if (Number.isInteger(c.grow)) c.grow += 1;
     return c;
   }
@@ -34,6 +34,9 @@ class MateriaStackEditor extends SmartEditorBase {
             write: (value) => this._setField("direction", value),
           }),
           { name: "joined", label: "ed_ly_joined", selector: { boolean: {} } },
+          ...(this._joined && this._config?.direction !== "row"
+            ? [{ name: "columns", label: "ed_ly_columns", sub: true, selector: { number: { min: 1, max: 4, mode: "box" } } }]
+            : []),
           ...(this._joined ? [] : [{ name: "gap", label: "ed_ph_gap", selector: { number: { min: 0, max: 64, mode: "box", unit_of_measurement: "px" } } }]),
           ...(this._config?.direction === "row" || this._joined
             ? []

@@ -90,6 +90,35 @@ export const TESTS = {
     }
     return faults.join(", ");
   },
+  "joined stack: the corners follow the place, and cards beside each other are as high": async ({ card, wait }) => {
+    const row = { type: "custom:materia-card", entity: "switch.pump" };
+    const tile = { type: "custom:materia-glance-tile", variant: "binary", entity: "binary_sensor.motion" };
+    const gone = { ...row, visibility: [{ condition: "state", entity: "switch.pump", state: "never" }] };
+    const faults = [];
+    const look = async (config) => {
+      const stack = await card({ type: "custom:materia-stack", joined: true, ...config });
+      stack.style.width = "360px";
+      await wait(40);
+      return [...stack.shadowRoot.querySelectorAll("materia-card, materia-glance-tile, materia-switch")].filter((el) => el.offsetHeight).map((el) => {
+        const face = el.shadowRoot.querySelector(".container, .rect-tile, .row");
+        const style = getComputedStyle(face);
+        const { width, height } = face.getBoundingClientRect();
+        return { corners: ["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map((name) => parseInt(style[`border${name}Radius`])).join(" "), width: Math.round(width), height: Math.round(height) };
+      });
+    };
+    const expect = (name, seen, corners) => seen.map((one) => one.corners).join(", ") !== corners && faults.push(`${name}: ${seen.map((one) => one.corners).join(", ")}`);
+    const top = "28 4 4 4, 4 28 4 4";
+    const two = "28 4 4 28, 4 28 28 4";
+    const groups = { 1: "28 28 28 28", 2: two, 3: `${top}, 4 4 28 28`, 4: `${top}, 4 4 4 28, 4 4 28 4`, 5: `${top}, 4 4 4 4, 4 4 4 4, 4 4 28 28` };
+    for (const [n, corners] of Object.entries(groups)) expect(`${n} cards`, await look({ columns: 2, cards: Array(+n).fill(row) }), corners);
+    expect("a hidden card", await look({ columns: 2, cards: [row, gone, row] }), two);
+    expect("a stack inside", await look({ cards: [row] }), "28 28 28 28");
+    const last = (await look({ columns: 2, cards: [row, row, row] })).at(-1);
+    if (last.width !== 360) faults.push(`a last card alone is ${last.width} px wide`);
+    const mixed = await look({ columns: 2, cards: [row, tile, { type: "custom:materia-switch", entity: "switch.pump" }, { ...tile, grid_options: { rows: 3 } }] });
+    if (mixed.map((one) => one.height).join() !== "120,120,184,184") faults.push(`heights ${mixed.map((one) => one.height)}`);
+    return faults.join("; ");
+  },
   "tabs and attention: a card inside keeps its own layout": async ({ card, wait }) => {
     const spacer = { type: "custom:materia-spacer", height: 20 };
     const inner = [{ type: "custom:materia-switcher", items: [{ name: "A", card: spacer }, { name: "B", card: spacer }] }, { type: "custom:materia-toggle-chip", entity: "switch.pump", variant: "switch" }];

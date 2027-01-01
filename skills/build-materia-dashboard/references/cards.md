@@ -62,6 +62,22 @@ https://github.com/Suskerp/Materia. Cards without a table there are in
 | What is coming? | `forecast` |
 | Several facts about one subject | `detail`, `progress_summary` |
 
+A status that nobody operates, such as a pump that runs: choose by the space there is.
+
+- Two rows high: `variant: binary` with `neutral: true`. A colored tile looks like a control that is on.
+- One row high: `materia-card`, with the card color as `color` and the text color as `color_on`.
+
+Two to six of them that belong together are one group. Three tiles: the last one takes the full width.
+
+```yaml
+type: custom:materia-stack
+joined: true
+columns: 2
+cards:            # two or four
+  - { type: custom:materia-glance-tile, variant: binary, neutral: true, entity: binary_sensor.circuit_pump }
+  - { type: custom:materia-glance-tile, variant: binary, neutral: true, entity: binary_sensor.compressor }
+```
+
 `power` counts up to 3000 W unless `max` is set. Tiles that are compared need
 the same `max`. A gauge needs a real minimum and maximum. A history variant asks the recorder
 for data, so use a few per page. `forecast` takes `actual_entity` (what was

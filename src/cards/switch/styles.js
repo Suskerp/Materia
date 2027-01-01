@@ -180,7 +180,18 @@ export const styles = [
       container-type: inline-size;
     }
 
-    @container (max-width: 120px) {
+    /* Two rows beside each other on a phone: less space, and more name. */
+    @container (max-width: 150px) {
+      .row:not(.exp, .bare) > .r-icon {
+        margin-inline-end: -8px;
+      }
+
+      .row:not(.exp, .bare) > .switch-target {
+        margin-inline-start: -10px;
+      }
+    }
+
+    @container (max-width: 135px) {
       .row:not(.exp) > .r-icon {
         display: none;
       }

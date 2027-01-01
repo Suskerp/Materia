@@ -1217,6 +1217,28 @@ battery_entity: sensor.roborock_qrevo_battery
 
 By default, most tiles are square. With a number of `rows` in `grid_options`, a tile fills that height.
 
+A status, such as a pump that runs, has two forms:
+
+- two rows high: `variant: binary`
+- one row high: a [`materia-card`](#materia-card)
+
+To show a few of them as one group, put them in a [`materia-stack`](#materia-stack) with `joined: true`:
+
+```yaml
+type: custom:materia-stack
+joined: true
+columns: 2
+cards:
+  - type: custom:materia-glance-tile
+    entity: binary_sensor.circuit_pump
+    variant: binary
+    neutral: true
+  - type: custom:materia-glance-tile
+    entity: binary_sensor.compressor
+    variant: binary
+    neutral: true
+```
+
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Any entity |
@@ -1226,6 +1248,7 @@ By default, most tiles are square. With a number of `rows` in `grid_options`, a 
 | `show_icon` | boolean | `true` | Show the icon beside the tile heading. Not for `events`, which has no icon |
 | `size` | number | 200 px | Largest width, from `1` to `10`. `10` fills the column |
 | `active_state` / `active_states` | string / list | usual active states | `binary`: the state, or states, that count as active. `active_state` is *templatable* |
+| `neutral` | boolean | `false` | `binary`: keep the color of the tile while the entity is active. The word and the star show the state |
 | `surface` | `wave` \| `still` | by device class | `percent`: show the top of the fill as moving water, or still. By default, humidity and moisture move |
 | `icon` | string | per variant | Another icon. Not for `events` |
 | `precision` | number | at most 1 | Number of decimals. `events` and `progress_summary` use it only in your own texts, for example in `{value}`. Not for `percent`, `battery`, `temperature`, `binary`, `plain` and `vacuum` |
@@ -2443,11 +2466,36 @@ cards:
     entity: light.hallway
 ```
 
+A joined group of four cards, two beside each other. Each card is one row high:
+
+```yaml
+type: custom:materia-stack
+joined: true
+columns: 2
+cards:
+  - type: custom:materia-card
+    entity: binary_sensor.circuit_pump
+  - type: custom:materia-card
+    entity: binary_sensor.compressor
+  - type: custom:materia-card
+    entity: binary_sensor.backup_heater
+  - type: custom:materia-card
+    entity: binary_sensor.outdoor_fan
+```
+
+To keep the color of a `materia-card` the same while it is on, add:
+
+- `color: var(--ha-card-background, var(--card-background-color))`
+- `color_on: var(--primary-text-color)`
+
+A card with `visibility` shows only while its conditions are true.
+
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `cards` | array | **required** | The cards |
 | `direction` | `column` \| `row` | `column` | Below each other, or beside each other |
-| `joined` | boolean | `false` | Show the cards as one group, with 2 px between them and large corners only on the outside. A joined row can be a part of a joined column. `gap` and `grow` then do nothing |
+| `joined` | boolean | `false` | Show the cards as one group, with 2 px between them and large corners only on the outside. A joined stack can be a part of another joined stack. `gap` and `grow` then do nothing. A square `materia-glance-tile` becomes two rows high |
+| `columns` | number | `1` | `column` with `joined`: the number of cards beside each other. If the last row is not full, its cards share the width |
 | `gap` | number | `16` | Space between the cards, in px |
 | `grow` | number | last card | `column`: the card that takes the space that is left. The first card is `0` |
 

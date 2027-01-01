@@ -25,7 +25,10 @@ dashboard, or "None".
   - `modes` selects the modes of a humidifier that get a button.
   - A word such as "Heating" or "Idle" below the name, when the device reports what it does. While the device is idle, the line of the dial is paler.
 - `materia-card`: a rule in `rules` can also have a `subtitle`.
-- `materia-stack`: `joined: true` draws the cards of a column or a row as one group.
+- `materia-stack`:
+  - `joined: true` draws the cards of a column or a row as one group.
+  - `columns` puts the cards of a joined column beside each other.
+- `materia-glance-tile`: `neutral: true` keeps the color of a `binary` tile while the entity is active.
 - `materia-glance-tile`, for a `scale`:
   - `active_band: true` colors only the step of `ramp` that holds the value.
   - `label` of a step of `ramp` says what the value means. The tile shows that text first. `label` of the tile is then the name of the value.
@@ -48,6 +51,7 @@ dashboard, or "None".
   - A `spark` chart of a percentage runs from 0 to 100. A small drop no longer looks empty.
   - The labels of `markers` have their own line above a `scale`, so they do not overlap the texts at the ends.
   - With a number of `rows` in `grid_options`, the tile fills that height.
+  - A `binary` tile has a smaller star, and its name and its state have the same text sizes on each tile.
 - `materia-room` and `materia-expander`: the arrow is a segment of its own, as in an M3 split button. The opened cards attach to the row as one list.
 - `materia-expander`: the switch is before the arrow.
 - `materia-media` with `variant: player`: in a `materia-art-scope` with a header for the same player, the name of the app is only in the header. The title is then in the middle below the cover art.
@@ -84,6 +88,7 @@ dashboard, or "None".
   - The room temperature has the word "Now" below it.
   - The rooms of the overview are one group.
   - The days that are not chosen have a neutral color.
+- `materia-stack`: a card with `visibility` shows only while its conditions are true. Before, it always showed.
 - `materia-climate-panel` and `materia-stack` with `joined: true`: the inner corners are 4 px, as in an M3 segmented list.
 - `materia-card` and `materia-menu`: the icon is 16 px from the edge, as in the other rows.
 - `materia-card`: the second line has the color of the second line in other rows, unless the card has its own text color.

@@ -1,6 +1,9 @@
+import { attachedKind } from "../../primitives/unfold.js";
+import { corners } from "../../styles/card-styles.js";
 import { LitElement, html, css, nothing } from "lit";
 import { updateCards } from "../../utils/child-cards.js";
 import { EditedCard } from "../../utils/edited-card.js";
+import { conditionsMet } from "../../utils/conditions.js";
 import { loadEditors } from "../../utils/load-editors.js";
 
 /**
@@ -13,15 +16,48 @@ import { loadEditors } from "../../utils/load-editors.js";
  *                         the remaining height
  *   gap: 16             — px between cards
  *   joined: true        — one connected group: 2 px between the cards, 4 px
- *                         corners inside and 28 px outside. The cards read the
- *                         corners from --materia-corner-top, -bottom, -start
- *                         and -end. A joined row in a joined column keeps the
- *                         corners of its place in that column.
+ *                         corners inside and 28 px outside. Each card gets the
+ *                         corners of its place as --materia-corner-top, -bottom,
+ *                         -start and -end. A joined stack inside a joined stack
+ *                         keeps the corners of its own place.
+ *   columns: 2          — for a joined column: cards beside each other. The
+ *                         cards of a last row that is not full share the width.
+ *
+ * A card with `visibility` shows only while its conditions are true. A card
+ * that is not visible has no place in the group.
  */
+
+const INSIDE = "4px";
+const SIDES = ["top", "bottom", "start", "end"];
+
+/** For each of `n` cards in `columns`: the corners of its place, and its width in `tracks`.
+ *  A side on the outside of the group has no value here. */
+export function places(n, columns) {
+  const rest = n % columns;
+  const tracks = n < columns ? n : columns * (rest || 1);
+  const full = n - (rest || Math.min(columns, n));
+  return {
+    tracks,
+    cards: Array.from({ length: n }, (_, i) => {
+      const last = i >= full;
+      const inRow = last ? n - full : columns;
+      const col = last ? i - full : i % columns;
+      return {
+        span: tracks / inRow,
+        top: i < columns ? undefined : INSIDE,
+        bottom: last ? undefined : INSIDE,
+        start: col ? INSIDE : undefined,
+        end: col < inRow - 1 ? INSIDE : undefined,
+      };
+    }),
+  };
+}
+
 class MateriaStack extends LitElement {
   static properties = {
     hass: { attribute: false },
     config: { state: true },
+    preview: { type: Boolean },
     _cards: { state: true },
   };
 
@@ -30,11 +66,34 @@ class MateriaStack extends LitElement {
       display: block;
       height: 100%;
     }
+    :host([hidden]) {
+      display: none;
+    }
     .stack {
       display: flex;
       height: 100%;
       min-height: 0;
       box-sizing: border-box;
+      /* The corners of the place of this stack in another joined stack. */
+      --stack-top: var(--materia-corner-top, 28px);
+      --stack-bottom: var(--materia-corner-bottom, 28px);
+      --stack-start: var(--materia-corner-start);
+      --stack-end: var(--materia-corner-end);
+      --materia-row-height: initial;
+      --materia-row-step: initial;
+      --materia-fill: initial;
+      --materia-tile-ratio: initial;
+      --materia-tile-height: initial;
+      --materia-tile-pad: initial;
+    }
+    .stack > .off {
+      display: none;
+    }
+    .stack:not(.joined) > * {
+      --materia-corner-top: initial;
+      --materia-corner-bottom: initial;
+      --materia-corner-start: initial;
+      --materia-corner-end: initial;
     }
     .stack.column {
       flex-direction: column;
@@ -46,45 +105,30 @@ class MateriaStack extends LitElement {
     .stack.column > * {
       flex: none;
     }
-    .stack > * {
-      --materia-corner-start: initial;
-      --materia-corner-end: initial;
-    }
-    .stack:not(.joined) > * {
-      --materia-corner-top: initial;
-      --materia-corner-bottom: initial;
-      --materia-row-height: initial;
-      --materia-row-step: initial;
-    }
-    .stack.joined > * {
-      --materia-row-height: 56px;
-      --materia-row-step: 1;
-    }
-    .stack.column.joined > * {
-      height: auto;
-    }
-    .stack.column.joined > :not(:first-child) {
-      --materia-corner-top: 4px;
-    }
-    .stack.column.joined > :not(:last-child) {
-      --materia-corner-bottom: 4px;
-    }
-    .stack.column.joined > :first-child {
-      --materia-corner-top: 28px;
-    }
-    .stack.column.joined > :last-child {
-      --materia-corner-bottom: 28px;
-    }
-    .stack.row.joined > :not(:first-child) {
-      --materia-corner-start: 4px;
-    }
-    .stack.row.joined > :not(:last-child) {
-      --materia-corner-end: 4px;
-    }
     .stack.column > .grow {
       flex: 1 1 auto;
       /* Never smaller than its content: the space around the stack scrolls. */
       min-height: auto;
+    }
+    .stack.joined {
+      display: grid;
+      --materia-row-height: 56px;
+      --materia-fill: 100%;
+      /* A tile: as high as two rows of the grid. */
+      --materia-tile-ratio: auto;
+      --materia-tile-height: 120px;
+      --materia-tile-pad: 12px;
+    }
+    .stack.column.joined {
+      align-content: start;
+    }
+    .stack.joined > * {
+      height: auto;
+      min-width: 0;
+    }
+    /* A card of Home Assistant or another maker has no corners of its own to read. */
+    .stack.joined > .surface {
+      --ha-card-border-radius: ${corners(28)};
     }
   `;
 
@@ -118,24 +162,79 @@ class MateriaStack extends LitElement {
     });
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    this.addEventListener("card-visibility-changed", this._onCardVisibility);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.removeEventListener("card-visibility-changed", this._onCardVisibility);
+  }
+
+  /** A card inside hides or shows itself. */
+  _onCardVisibility = (e) => {
+    if (e.composedPath()[0] !== this) this.requestUpdate();
+  };
+
   updated(changed) {
     if (changed.has("hass") && this.hass && this._cards) for (const el of this._cards) el.hass = this.hass;
+    const empty = !!this._cards?.length && !this._shown.length;
+    if (empty === this.hidden) return;
+    this.hidden = empty;
+    this.dispatchEvent(new Event("card-visibility-changed", { bubbles: true, composed: true }));
+  }
+
+  /** The cards that have a place now. The preview of the editor shows them all. */
+  get _shown() {
+    return (this._cards ?? []).filter((el, i) => {
+      const { visibility } = this.config.cards[i] ?? {};
+      return this.preview || (!el.hidden && (!visibility?.length || conditionsMet(visibility, this.hass)));
+    });
+  }
+
+  get _columns() {
+    return Math.max(1, Math.round(Number(this.config.columns)) || 1);
+  }
+
+  /** Gives each card the corners and the width of its place. Returns the number of tracks. */
+  _join(cards, columns) {
+    const { tracks, cards: list } = places(cards.length, columns);
+    cards.forEach((el, i) => {
+      el.style.gridColumn = `span ${list[i].span}`;
+      // Beside another card, a name needs the smaller text of a narrow row.
+      el.style.setProperty("--materia-row-step", list[i].span < tracks ? "0" : "1");
+      for (const side of SIDES) el.style.setProperty(`--materia-corner-${side}`, list[i][side] ?? `var(--stack-${side})`);
+    });
+    return tracks;
   }
 
   render() {
     if (!this.config) return nothing;
     const row = this.config.direction === "row";
     const cards = this._cards ?? [];
+    const shown = this._shown;
     const joined = this.config.joined === true;
-    const grow = joined ? -1 : Number.isInteger(this.config.grow) ? this.config.grow : cards.length - 1;
-    if (!row) cards.forEach((el, i) => el.classList.toggle("grow", i === grow));
-    return html`<div class="stack ${row ? "row" : "column"} ${joined ? "joined" : ""}" style="gap:${joined ? 2 : Number(this.config.gap)}px;">${cards}</div>`;
+    const grow = joined || row ? null : Number.isInteger(this.config.grow) ? cards[this.config.grow] : shown.at(-1);
+    cards.forEach((el, i) => {
+      el.classList.toggle("off", !shown.includes(el));
+      el.classList.toggle("grow", el === grow);
+      el.classList.toggle("surface", joined && attachedKind(this.config.cards[i]) === "surface");
+      if (!joined) for (const name of ["grid-column", "--materia-row-step", ...SIDES.map((side) => `--materia-corner-${side}`)]) el.style.removeProperty(name);
+    });
+    const tracks = joined && shown.length ? this._join(shown, row ? shown.length : this._columns) : 1;
+    return html`<div
+      class="stack ${row ? "row" : "column"} ${joined ? "joined" : ""}"
+      style="gap:${joined ? 2 : Number(this.config.gap)}px;${joined ? `grid-template-columns:repeat(${tracks},minmax(0,1fr));` : ""}"
+    >${cards}</div>`;
   }
 
   getCardSize() {
-    const sizes = (this._cards ?? []).map((el) => el.getCardSize?.() ?? 1);
+    const sizes = (this._cards ? this._shown : []).map((el) => el.getCardSize?.() ?? 1);
     if (!sizes.length) return 1;
-    return this.config?.direction === "row" ? Math.max(...sizes) : sizes.reduce((a, b) => a + b, 0);
+    if (this.config.direction === "row") return Math.max(...sizes);
+    const columns = this.config.joined === true ? this._columns : 1;
+    return sizes.reduce((sum, _, i) => (i % columns ? sum : sum + Math.max(...sizes.slice(i, i + columns))), 0);
   }
 
   getGridOptions() {
