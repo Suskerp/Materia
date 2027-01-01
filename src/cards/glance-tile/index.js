@@ -1279,9 +1279,9 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const valueOf = (sensor, i) => (picked ? picked.values[i] : this._chartValue(sensor, slots, i, period));
     const text = (sensor, i) => {
       const gone = this._noValue(sensor.state);
-      if (gone && !picked) return gone;
-      if (pending && sensor.counter) return BLANK;
       const value = valueOf(sensor, i);
+      if (gone && !picked && !(sensor.counter && value != null)) return gone;
+      if (pending && sensor.counter) return BLANK;
       return value == null && !picked && period.past ? "" : this._withUnit(value, sensor.unit);
     };
     const total = (values) => {
@@ -1348,9 +1348,9 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const line = this._variant === "spark";
     const text = (sensor, i) => {
       const gone = this._noValue(sensor.state);
-      if (gone) return gone;
-      if (pending && sensor.counter && !line) return BLANK;
       const value = this._chartValue(sensor, slots, i, period);
+      if (gone && !(sensor.counter && value != null)) return gone;
+      if (pending && sensor.counter && !line) return BLANK;
       return value == null && period.past ? "" : this._withUnit(value, sensor.unit);
     };
     let graph;
@@ -1484,11 +1484,13 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
 
   /* ---- parts: what a whole is made of, as a ring or a track ------------------- */
 
-  /** The amount of an entity in the period, or its value of now. Null: not known. */
+  /** The amount of an entity in the period, or its value of now. Null: not known. A meter that is
+   *  not available now keeps what it counted before, such as a solar inverter at night. */
   _amount(id, source, period) {
     const state = this.hass.states[id];
-    if (!state || this._isUnavailable(state)) return null;
+    if (!state) return null;
     const counter = counterOf(state);
+    if (!counter && this._isUnavailable(state)) return null;
     if (!counter && !this.config.from) return this._num(state.state);
     return measure({ ...source, points: this._pointsOf(source, state), counter }, period.start, period.end - period.start, Date.now());
   }
@@ -1522,7 +1524,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const total = pending ? BLANK : this._withUnit(known ? sum : null, shared);
     const percent = pending ? BLANK : share == null ? "-" : `${share}%`;
     const named = this.config.show_names !== false;
-    const text = (part, i) => this._noValue(part.state) ?? (pending ? BLANK : part.fits ? this._withUnit(amounts[i], part.unit) : this._withUnit(part.own, part.unit));
+    const text = (part, i) => (part.own == null ? this._noValue(part.state) : null) ?? (pending ? BLANK : part.fits ? this._withUnit(amounts[i], part.unit) : this._withUnit(part.own, part.unit));
     const names = named ? html`<div class="part-names">${parts.map((part, i) => html`<span><i style="--sign:${part.color}"></i><em>${part.name}</em><b>${text(part, i)}</b></span>`)}</div>` : nothing;
     const spoken = [this._name, center === "share" && share != null ? [percent, words].filter(Boolean).join(" ") : "", total, ...parts.map((part, i) => `${part.name} ${text(part, i)}`)].filter((one) => one && one !== BLANK).join(", ");
     const head = ring ? (named && center !== "total" ? total : null) : center === "none" ? null : center === "total" ? total : [percent, words].filter(Boolean).join(" ");

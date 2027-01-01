@@ -1423,7 +1423,7 @@ center_label: Own energy
 
 - A sensor that counts shows what it counted in the period. Another sensor shows its current value, or its average when `from` is set.
 - `minus` is an entity to subtract. The result is never below zero.
-- The card leaves out an entity that is not available or that measures something else.
+- The card leaves out an entity that is not available or that measures something else. A sensor that counts keeps what it counted before, such as a solar inverter that is off at night.
 
 ##### Colors by value
 

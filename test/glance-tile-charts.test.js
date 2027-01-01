@@ -353,6 +353,18 @@ test("a meter shows no amount while Home Assistant gives no history", async () =
   assert.match(text(find(slow.drawn(), ".part-center")), /^-/, "no answer after two seconds");
 });
 
+test("a meter that is off now keeps what it counted", async (t) => {
+  atNoon(t);
+  const home = { "sensor.a": KWH("unavailable"), "sensor.b": KWH(52) };
+  const past = { "sensor.a": [[6, 100], [3, 104], [1, "unavailable"]], "sensor.b": [[6, 50], [1, 52]] };
+  const entities = [{ entity: "sensor.a", name: "A" }, { entity: "sensor.b", name: "B" }];
+  const draw = (variant, history = past) => loaded(open({ variant, from: "0 days", whole: true, entities }, home, history));
+  assert.deepEqual(findAll(find(await draw("ring"), ".part-names"), "span").map(text), ["A 4 kWh", "B 2 kWh"]);
+  for (const variant of ["columns", "weekbars"]) assert.deepEqual(legend(await draw(variant)), ["A 4 kWh", "B 2 kWh"], variant);
+  const never = await draw("ring", { ...past, "sensor.a": [[20, "unavailable"]] });
+  assert.equal(text(findAll(find(never, ".part-names"), "span")[0]), "A Unavailable");
+});
+
 test("a forecast of a meter without history shows only what it expects", async () => {
   const forecast = Array.from({ length: 24 }, (_, i) => ({ datetime: new Date(new Date().setHours(i, 0, 0, 0)).toISOString(), value: 1 }));
   const home = { "sensor.f": ["14.2", { unit_of_measurement: "kWh", forecast }], "sensor.a": KWH(812.4) };
