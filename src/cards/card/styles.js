@@ -175,6 +175,7 @@ export const styles = css`
     --materia-button-container: color-mix(in srgb, currentColor 14%, transparent);
     --materia-button-on-container: currentColor;
     --materia-button-label: currentColor;
+    --materia-button-surface: var(--mx-tile-bg, var(--ha-card-background, var(--card-background-color)));
   }
 
   /* On an active (coloured) tile a filled button inverts the tile's pair

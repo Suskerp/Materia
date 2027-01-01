@@ -277,11 +277,11 @@ export const styles = [
 
     materia-drag-confirm {
       width: 100%;
-      /* A tonal well in the surface's own ink, so the track stays legible in
-         both states without a second colour decision. Named explicitly rather
+      /* While unlocked, the container color of the pair. In other states, and
+         with a color of the user, a tint of the text color. Named explicitly rather
          than via currentColor — see the note in index.js on why that resolves
          wrong inside the primitive's shadow DOM. */
-      --mdc-track: color-mix(in srgb, var(--ml-fg) 14%, transparent);
+      --mdc-track: var(--ml-track, color-mix(in srgb, var(--ml-fg) 14%, transparent));
       --mdc-ink: var(--ml-fg);
       --mdc-handle: var(--ml-handle-bg);
       --mdc-handle-ink: var(--ml-handle-fg);
@@ -316,6 +316,16 @@ export const styles = [
       flex: none;
       --materia-button-label: var(--ml-fg);
       --materia-button-outline: var(--ml-fg);
+      --materia-button-surface: var(--ml-bg);
+    }
+
+    /* A narrow card: the text of the button has two lines, without the icon. */
+    @container (max-width: 220px) {
+      .open-btn {
+        --materia-button-icon-display: none;
+        --materia-button-padding: 8px;
+        --materia-button-wrap: normal;
+      }
     }
 
     .pending {

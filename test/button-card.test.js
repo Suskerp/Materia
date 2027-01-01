@@ -37,3 +37,12 @@ test("the menu of a split button has the result of a templated label as its name
   split.updated(new Map([["hass"]]));
   assert.match(name(), /Clean/);
 });
+
+test("a hold shows the text a second time, in the colors of the filled part", () => {
+  const card = openCard("button", { label: "Open", confirm: "hold" }, {});
+  assert.equal(find(card.drawn(), ".commit-fill"), undefined);
+  card._gesture.setProgress(0.5);
+  const face = find(card.drawn(), ".commit-fill");
+  assert.equal(text(face), "Open");
+  assert.equal(face.attrs["aria-hidden"], "true");
+});

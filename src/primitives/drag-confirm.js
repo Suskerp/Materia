@@ -190,22 +190,26 @@ class MateriaDragConfirm extends LitElement {
         touch-action: none;
       }
 
-      /* Hold progress. scaleX rather than width so it composites instead of
-         relayouting every frame. */
+      /* Hold progress: a second face in the colors of the handle, with its own
+         label. The clip shows it from one side, so the text is readable on
+         both parts, as in materia-alarm. */
       .fill {
         position: absolute;
         inset: 0;
-        background: color-mix(in srgb, var(--mdc-handle) 34%, transparent);
-        transform-origin: left center;
-        transform: scaleX(var(--mdc-p, 0));
+        background: var(--mdc-handle);
+        clip-path: inset(0 calc(100% - var(--mdc-p, 0) * 100%) 0 0);
       }
 
-      :host([gesture="hold"]) .fill.backward {
-        transform-origin: right center;
+      .fill.backward {
+        clip-path: inset(0 0 0 calc(100% - var(--mdc-p, 0) * 100%));
       }
 
       .fill.settling {
-        transition: transform var(--md-sys-motion-standard-fast-spatial);
+        transition: clip-path var(--md-sys-motion-standard-fast-spatial);
+      }
+
+      .fill .label {
+        color: var(--mdc-handle-ink);
       }
 
       .label {
@@ -220,7 +224,6 @@ class MateriaDragConfirm extends LitElement {
         font-weight: 600;
         letter-spacing: 0.02em;
         color: var(--mdc-ink);
-        opacity: 0.72;
         text-align: center;
         pointer-events: none;
       }
@@ -231,7 +234,6 @@ class MateriaDragConfirm extends LitElement {
          the track just adds a second thing to read. */
       :host([gesture="hold"]) .label {
         padding: 0 16px;
-        opacity: 1;
       }
 
       .handle {
@@ -400,10 +402,12 @@ class MateriaDragConfirm extends LitElement {
         @pointerdown=${this._onPointerDown}
         @keydown=${this._onKeyDown}
       >
-        ${hold
-          ? html`<div class="fill ${backward ? "backward" : ""} ${settle}"></div>`
-          : nothing}
         <div class="label"><span>${this.label}</span></div>
+        ${hold && (this._p || this._settling)
+          ? html`<div class="fill ${backward ? "backward" : ""} ${settle}" aria-hidden="true">
+              <div class="label"><span>${this.label}</span></div>
+            </div>`
+          : nothing}
         ${hold
           ? nothing
           : html`<div class="handle ${settle}">

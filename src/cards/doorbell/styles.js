@@ -236,7 +236,7 @@ export const styles = [
        Named explicitly, not currentColor — same shadow-DOM resolution trap
        materia-lock documents. */
     .panel.open.done materia-drag-confirm {
-      --mdc-track: color-mix(in srgb, var(--md-sys-cust-color-on-device, var(--md-sys-color-on-primary-container)) 14%, transparent);
+      --mdc-track: var(--md-sys-cust-color-device-container, color-mix(in srgb, var(--md-sys-color-on-primary-container) 14%, transparent));
       --mdc-ink: var(--md-sys-cust-color-on-device, var(--md-sys-color-on-primary-container));
       --mdc-handle: var(--md-sys-cust-color-on-device, var(--md-sys-color-on-primary-container));
       --mdc-handle-ink: var(--md-sys-cust-color-device, var(--md-sys-color-primary-container));

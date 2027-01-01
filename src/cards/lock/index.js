@@ -570,6 +570,7 @@ class MateriaLock extends ActionMixin(LitElement) {
       ? (this.config.locked_icon ?? "m3o:lock")
       : (this.config.unlocked_icon ?? "m3o:lock-open-right");
 
+    const ownPair = !gone && !jammed && !locked && !this.config.unlocked_color && !this.config.unlocked_color_on;
     const style = this._shapeStyle;
 
     // Locking is a backward motion and unlocking a forward one, so the gesture
@@ -585,7 +586,7 @@ class MateriaLock extends ActionMixin(LitElement) {
 
     return html`
       <ha-card
-        style="--ml-bg:${bg};--ml-fg:${fg};--ml-shape-bg:${shapeBg};--ml-shape-fg:${shapeFg};--ml-handle-bg:${handleBg};--ml-handle-fg:${handleFg};"
+        style="--ml-bg:${bg};--ml-fg:${fg};--ml-shape-bg:${shapeBg};--ml-shape-fg:${shapeFg};--ml-handle-bg:${handleBg};--ml-handle-fg:${handleFg};${ownPair ? "--ml-track:var(--md-sys-cust-color-device-container);" : ""}"
       >
         <div class="body">
           ${this.config.shape === false

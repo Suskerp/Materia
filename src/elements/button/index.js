@@ -459,6 +459,16 @@ class MateriaButton extends ActionMixin(LitElement) {
     const accessibleName = this.config.aria_label || label || subtitle ||
       stateObj?.attributes?.friendly_name || this.config.name || this._targetName || t("sched_action", this.hass);
 
+    const content = html`
+      ${icon ? html`<ha-icon .icon=${icon}></ha-icon>` : !ownContent && this.config.entity ? entityIcon(this.hass, stateObj) : nothing}
+      ${label || subtitle
+        ? html`<span class="text">
+            ${label ? html`<span class="label">${label}</span>` : nothing}
+            ${subtitle ? html`<span class="sub">${subtitle}</span>` : nothing}
+          </span>`
+        : nothing}
+    `;
+
     return html`
       <button
         type="button"
@@ -473,14 +483,8 @@ class MateriaButton extends ActionMixin(LitElement) {
         @keydown=${confirm ? this._onConfirmKey : undefined}
       >
         <span class="btn variant-${variant} ${role ? `role-${role}` : ""} shape-${shape} ${active ? "active" : "inactive"} ${this.config.connected ? `connected-${this.config.connected}` : ""} ${iconOnly ? "icon-only" : ""} ${stacked ? "stacked" : ""} ${disabled ? "disabled" : ""} ${unavailable ? "unavailable" : ""} ${confirm ? "confirming" : ""} ${g?.armed ? "armed" : ""} ${g && g.settling && !g.armed ? "settling" : ""}">
-          ${confirm ? html`<span class="commit-fill" aria-hidden="true"></span>` : nothing}
-          ${icon ? html`<ha-icon .icon=${icon}></ha-icon>` : !ownContent && this.config.entity ? entityIcon(this.hass, stateObj) : nothing}
-          ${label || subtitle
-            ? html`<span class="text">
-                ${label ? html`<span class="label">${label}</span>` : nothing}
-                ${subtitle ? html`<span class="sub">${subtitle}</span>` : nothing}
-              </span>`
-            : nothing}
+          ${content}
+          ${confirm && (g.p || g.settling) ? html`<span class="commit-fill" aria-hidden="true">${content}</span>` : nothing}
         </span>
       </button>
     `;
