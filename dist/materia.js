@@ -5375,6 +5375,17 @@ const Sn={CHILD:2},Tn=t=>(...e)=>({_$litDirective$:t,values:e});let An=class{con
       -webkit-tap-highlight-color: transparent;
     }
 
+    /* No room for the icon and the switch beside each other. */
+    ha-card.row:not(.exp) {
+      container-type: inline-size;
+    }
+
+    @container (max-width: 120px) {
+      .row:not(.exp) > .r-icon {
+        display: none;
+      }
+    }
+
     /* A row with a tap_action: a button under the switch, over the whole row. */
     ha-card.row.tappable {
       position: relative;
