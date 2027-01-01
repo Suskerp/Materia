@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { find, homeAssistant, openCard, tree } from "./helpers/card.js";
+import { find, homeAssistant, openCard, text, tree } from "./helpers/card.js";
 await import("../src/elements/split-button/index.js");
 
 const HOME = { "vacuum.robot": ["docked", { friendly_name: "Robot" }] };
