@@ -187,3 +187,11 @@ export function alertForm(alert) {
 export function alertFromForm(alert, value) {
   return dropEmpty(listFromForm(alert, { ...alert, ...value }, "state"), ["entity", "text", "icon", "color", "color_on", "tap_action"]);
 }
+
+/** True when a materia-media-header for `entity` is anywhere in `cards`. That header
+ *  already shows the source and the app. */
+export function hasHeaderFor(cards, entity) {
+  if (!cards || typeof cards !== "object") return false;
+  if (cards.type === "custom:materia-media-header" && cards.entity === entity) return true;
+  return Object.values(cards).some((value) => hasHeaderFor(value, entity));
+}

@@ -82,3 +82,11 @@ test("a card in a tab, a switcher or a panel of an action takes the player of th
   const other = { type: "custom:materia-art-scope", entity: "media_player.b", cards: [card] };
   assert.equal(inheritScopeEntity(other, "media_player.a"), other);
 });
+
+test("a header of the same player is found at any depth", async () => {
+  const { hasHeaderFor } = await import("../src/utils/media-editor-model.js");
+  const cards = [{ type: "custom:materia-stack", cards: [{ type: "custom:materia-media-header", entity: "media_player.a" }] }];
+  assert.equal(hasHeaderFor(cards, "media_player.a"), true);
+  assert.equal(hasHeaderFor(cards, "media_player.b"), false);
+  assert.equal(hasHeaderFor([{ type: "custom:materia-media", entity: "media_player.a" }], "media_player.a"), false);
+});

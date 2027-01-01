@@ -360,7 +360,9 @@ class MateriaMedia extends ActionMixin(LitElement) {
           ? t("state_off", this.hass)
           : np.title;
     const subtitle = this.config.subtitle ? this._subtitle : off ? "" : np.subtitle;
-    const app = this.config.show_app !== false && !off && !same(np.appChip, title) ? np.appChip : null;
+    // The chip only when no header of this player shows the app.
+    const chip = this.config.show_app !== false && !scopeContext(this).hasHeader?.(this.config.entity);
+    const app = chip && !off && !same(np.appChip, title) ? np.appChip : null;
     return html`
       <ha-card>
         <div class="player ${off ? "off" : ""}" @click=${this._tap}>
@@ -372,7 +374,7 @@ class MateriaMedia extends ActionMixin(LitElement) {
               >${off && this.config.off_animation !== false ? html`<materia-shape-morph></materia-shape-morph>` : nothing}</div>`}
           ${this.config.show_titles === false
             ? nothing
-            : html`<div class="titlerow">
+            : html`<div class="titlerow ${!chip && this.config.show_art !== false ? "centered" : ""}">
                 <div class="titles">
                   <div class="pl-title ${this.config.scroll_title === false ? "" : "scroll"}"><span>${title}</span></div>
                   ${subtitle ? html`<div class="pl-sub">${subtitle}</div>` : nothing}

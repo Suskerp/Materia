@@ -25,7 +25,7 @@ function writePaletteCache(key, tokens) {
     /* storage full or blocked: the cache is only a nicety */
   }
 }
-import { inheritScopeEntity } from "../../utils/media-editor-model.js";
+import { hasHeaderFor, inheritScopeEntity } from "../../utils/media-editor-model.js";
 import { availableHeight } from "../../utils/media.js";
 
 /**
@@ -93,6 +93,7 @@ class MateriaArtScope extends PanelHostMixin(LitElement) {
       e.detail.scope = this;
       e.detail.attributes = this.config.attributes;
       e.detail.live = this._live;
+      e.detail.hasHeader = (entity) => hasHeaderFor(inheritScopeEntity(this.config.cards, this.config.entity), entity);
       // From the config, not the measurement: a card that asks before the
       // first ResizeObserver callback must get the same answer as one after.
       e.detail.kiosk = this.config.layout === "kiosk";

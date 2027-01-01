@@ -161,6 +161,11 @@ export const styles = [motionTokens, css`
     );
   }
 
+  /* Without the chip: under the middle of the cover, above the buttons. */
+  .titlerow.centered {
+    text-align: center;
+  }
+
   .titles {
     flex: 1;
     min-width: 0;
