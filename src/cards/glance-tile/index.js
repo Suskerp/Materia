@@ -333,10 +333,10 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     if (dc === "battery") {
       fill = frac > 0.4 ? SCALE.green : frac > 0.15 ? SCALE.orange : SCALE.red;
     } else if (isMoisture) {
-      const zone = this._moistureZone(v);
+      const moisture = this._moistureZone(v);
       // A problem takes the text color of its container pair.
-      fill = zone.problem ? "currentColor" : zone.fill;
-      ({ status, problem = false } = zone);
+      fill = moisture.problem ? "currentColor" : moisture.fill;
+      ({ status, problem = false } = moisture);
     } else if (dc === "humidity") {
       // The color of a humidifier and of cooling on the climate panel.
       fill = "var(--md-sys-cust-color-climate-cool-accent, #205f82)";
