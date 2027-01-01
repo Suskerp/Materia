@@ -1,84 +1,106 @@
 import { css, unsafeCSS } from "lit";
 import { styles as switchStyles } from "../switch/styles.js";
-import { unfoldStyles } from "../../primitives/unfold.js";
+import { corners } from "../../styles/card-styles.js";
 import { WAVE_DEGREES } from "../../utils/progress-ring.js";
 
 /* Deliberately BUILT ON materia-switch's stylesheet rather than a copy of it.
    An expander is a switch row that happens to open, so a column mixing the two
-   has to align to the pixel — same 6/16 padding, same 24px icon, same
+   has to align to the pixel — same 11/14 padding, same 22px icon, same
    name and second line, same M3 SwitchTokens track. Anything
    duplicated here would drift the moment one of them was tuned. */
 export const styles = [
   ...switchStyles,
-  unfoldStyles,
   css`
-    /* The row, the arrow and the cards below are segments of one list, so the
-       card itself has no surface. No switch, no on/off: the plain card color
-       (when nested, a quiet tone). */
-    ha-card.row.exp {
-      --unfold-outer: 20px;
-      --unfold-bg: var(--row-bg);
-      flex-direction: column;
-      align-items: stretch;
-      gap: 0;
-      padding: 0;
-      background: none;
-    }
-
-    /* Beside a higher card in a joined materia-stack, the row fills the height. */
-    .exp > .unfold-head {
-      flex: 1 0 auto;
-    }
-
+    /* The row becomes a column: header on top, disclosed body underneath. The
+       header keeps the padding the row used to own. */
+    /* No switch, no on/off: the plain card colour (transparent when nested). */
     ha-card.row.plain {
       --row-bg: var(--ha-card-background, var(--card-background-color));
     }
 
     ha-card.row.flat.plain {
-      --row-bg: color-mix(in srgb, var(--md-sys-color-on-surface, #444) 3%, transparent);
+      --row-bg: transparent;
     }
 
+    ha-card.row.exp {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      min-height: 48px;
+      padding: 0;
+    }
+
+    /* Beside a higher card in a joined materia-stack, the row fills the height. */
     .head {
+      flex: 1 0 auto;
       display: flex;
       align-items: center;
-      min-height: 56px;
-      background: var(--unfold-bg);
+      min-height: 48px;
     }
 
     .disclosure {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 12px;
       align-self: stretch;
       flex: 1;
       min-width: 0;
-      padding: 6px 16px;
+      padding: 11px 14px;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+      border-radius: inherit;
       -webkit-tap-highlight-color: transparent;
     }
 
-    .disclosure.tappable {
-      cursor: pointer;
+    .disclosure:disabled {
+      cursor: default;
     }
 
-    /* 14 + the 2px inside the 48px target = 16px to the card edge, the same as
-       a materia-switch row, so stacked rows line their switches up. */
+    .disclosure:focus-visible {
+      outline: 3px solid var(--md-sys-color-secondary, currentColor);
+      outline-offset: -3px;
+    }
+
     .switch-target {
       margin: 0;
-      margin-inline-end: 14px;
+      /* 12 + the 2px inside the 48px target = 14px to the card edge, the same as
+         a materia-switch row, so stacked rows line their switches up. */
+      margin-inline-end: 12px;
     }
 
-    /* An open or colored row is not dim. */
-    ha-card.row.exp:is(.open, .colored) {
+    /* M3 expressive shape morph: opening relaxes the corner a notch and drops
+       the dimming, the same gesture the .colored escalation already uses. */
+    ha-card.row.exp.open {
+      border-radius: ${corners(20)};
       opacity: 1;
+    }
+
+    ha-card.row.exp.quiet.open .r-sub {
+      color: var(--md-sys-color-on-surface-variant, inherit);
     }
 
     /* size: large: the metrics of a materia-card row, open or closed. */
     ha-card.row.exp.large {
-      --unfold-outer: 28px;
+      border-radius: ${corners(28)};
     }
 
     .large .head {
       min-height: 88px;
+    }
+
+    .large .disclosure {
+      gap: 16px;
+      padding: 12px 12px 12px 16px;
+    }
+
+    .large .r-icon {
+      --mdc-icon-size: 24px;
+      width: 24px;
+      height: 24px;
     }
 
     /* The ring lies around the icon without taking room, so a row does not
@@ -88,6 +110,11 @@ export const styles = [
       display: grid;
       place-items: center;
       flex: none;
+      width: 22px;
+      height: 22px;
+    }
+
+    .large .lead {
       width: 24px;
       height: 24px;
     }
@@ -154,6 +181,29 @@ export const styles = [
       }
     }
 
+    .chev {
+      --mdc-icon-size: 20px;
+      flex-shrink: 0;
+      opacity: 0.7;
+      transition: transform var(--md-sys-motion-standard-fast-spatial);
+    }
+
+    /* A hairline between the chevron (opens the row) and the switch (its own
+       target), so a switch row that holds settings reads as expandable. */
+    .split {
+      flex: none;
+      width: 1px;
+      height: 28px;
+      /* Breathing room both sides: 10px + the 2px inside the switch's 48px
+         target reads as an even gap to the switch, matching the chevron side. */
+      margin-inline: 8px 10px;
+      background: var(--md-sys-color-outline-variant, var(--divider-color, rgba(127, 127, 127, 0.4)));
+    }
+
+    ha-card.row.exp.open .chev {
+      transform: rotate(180deg);
+    }
+
     /* Expand/collapse: 0fr -> 1fr animates the height without measuring
        (room's pattern), on the standard spring so it does not overshoot,
        with the content fading on the fast effects spring. */
@@ -176,25 +226,45 @@ export const styles = [
       overflow: hidden;
     }
 
-    /* A card without a surface gets one: the color of the row. */
-    .unfold-plain {
-      padding: 8px 12px;
-    }
-
-    .unfold-plain,
-    .unfold-clear {
-      border-radius: 4px 4px var(--unfold-stop) var(--unfold-start);
-      background: var(--unfold-bg);
+    .body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 0 12px 12px;
     }
 
     /* Rows without a surface line up with the large header: icon under icon,
        text under text. */
-    .large .unfold-body {
+    .large .body {
       --materia-row-inset: 7px;
       --materia-row-gap: 19px;
     }
 
+    /* Hairline drawn from currentColor so it survives a templated row color
+       instead of assuming a dark theme. */
+    .sep {
+      height: 1px;
+      flex: none;
+      background: color-mix(in srgb, currentColor 12%, transparent);
+      margin: 0 2px 6px;
+    }
+
+    /* A disclosed child is nested content, not a card on a card. */
+    .body > * {
+      --ha-card-box-shadow: none;
+      /* The corners and the height in a joined materia-stack are for the row itself. */
+      --materia-corner-top: initial;
+      --materia-corner-bottom: initial;
+      --materia-corner-start: initial;
+      --materia-corner-end: initial;
+      --materia-row-height: initial;
+      --materia-fill: initial;
+    }
+
     @media (prefers-reduced-motion: reduce) {
+      .chev,
+      .m3-switch,
+      .m3-switch i,
       ha-card.row.exp,
       .ring-active,
       .ring-track,
@@ -205,14 +275,6 @@ export const styles = [
       .ring-active.waving {
         animation: none;
       }
-    }
-    .m3-switch:not(.on):active i,
-    .m3-switch:not(.on)[data-pressed] i {
-      left: 2px;
-    }
-    .m3-switch.on:active i,
-    .m3-switch.on[data-pressed] i {
-      left: 16px;
     }
   `,
 ];

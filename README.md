@@ -1544,12 +1544,7 @@ The gesture is a separate part, `<materia-drag-confirm>`, so a card for a garage
 
 #### `materia-expander`
 
-A row with a switch, which unfolds to show other cards. The row has two segments:
-
-- The name and the switch. A tap on the name opens or closes the cards. A tap on the switch turns the entity on or off.
-- The arrow, which opens or closes the cards.
-
-The cards attach to the row as one list. A card without a background gets the background of the row.
+A row with a switch. A tap on the row opens or closes the cards below it. A tap on the switch turns the entity on or off.
 
 ```yaml
 type: custom:materia-expander

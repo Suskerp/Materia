@@ -246,6 +246,10 @@ one card, neither stands out.
 
 ### 4.3 Materia specifics
 
+- The text of a row has one size on all cards, at each width. Use `rowName` and `rowSecond`
+  from `src/styles/card-styles.js`:
+  - name: title-small (14/20, 500)
+  - second line: body-small (12/16)
 - There are three fonts:
   - body: **Figtree** (`hostStyles`)
   - display: `--materia-font-display` (Outfit). Use it only for large numbers and titles,
@@ -1135,7 +1139,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Connected button group | `materia-button-group` (default) | ≈ | 2px gaps ✓, selected → pill ✓. Options that do not fit go in a menu behind the last button. No pressed inner-corner morph in single-select. S pressed corner is 8 (spec 4). |
 | Segmented button (deprecated) | `materia-icon-row` → forwards to button group | ✓ | Legacy alias, as intended. |
 | Split button | `materia-split-button` | ≈ | 2px gap ✓, chevron rotation ✓. Inner corners use the button's square radii (12/12/16/28/28; spec 4/4/4/8/12). Trailing icon 20–40 (spec 22–50). |
-| Split button, trailing part | `src/primitives/unfold.js`: `materia-room`, `materia-expander` | ≈ | 48px wide, gap 2, inner corner 4, icon 26. When it is open: round and `secondary-container` (the spec keeps the color). As high as its row. |
+| Split button, trailing part | `src/primitives/unfold.js`: `materia-room` | ≈ | 48px wide, gap 2, inner corner 4, icon 26. When it is open: round and `secondary-container` (the spec keeps the color). As high as its row. |
 | FAB / FAB menu | — | — | Rarely right on a dashboard (§8.4). |
 | Floating toolbar | `materia-button-group` with `bar: true` | ✓ | — |
 | Docked toolbar | — | — | — |
@@ -1157,7 +1161,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Filter chips | `materia-chips` | ≈ | Drawn as toggle buttons of size S (§12). |
 | Menu | `materia-menu`, split-button menu | ≈ | The vibrant style has the M3E colors. The split-button menu selects with `secondary-container` (spec `tertiary-container`). |
 | Carousel | `materia-cards` / `materia-carousel` | ≈ | Equal-tile rail. No multi-browse masks. |
-| List (standard / segmented) | `materia-list` | ≈ | Tonal surface option. No segmented items. The opened cards of `materia-room` and `materia-expander` are a segmented list: gap 2, inner corners 4. |
+| List (standard / segmented) | `materia-list` | ≈ | Tonal surface option. No segmented items. The opened cards of `materia-room` are a segmented list: gap 2, inner corners 4. |
 | Navigation rail / tabs | `materia-tabs` | ≈ | Vertical rail with a growing indicator, inside a card (§12), or a horizontal bar with icon buttons (`buttons`) at its end. |
 | Navigation bar | — | — | Home Assistant itself does the page navigation. |
 | Top app bar (flexible) | `materia-heading`, hero cards | ≈ | Visual role only. |
@@ -1224,7 +1228,7 @@ only in a separate change.
     12 % tint of the text color. The selected button swaps the two colors of the card. A
     theme role does not fit on a color from `color`. A `sidekick` uses `secondary-container`
     and `secondary`.
-13. **Opened rows.** The outer corners are those of the row: 20 or 28px. The segmented
+13. **Opened rows.** The outer corners are those of the row: 28px. The segmented
     list of the spec has 16. A change of corner between the row and its list would show two
     different parts.
 14. **Size of the switch.** `materia-switch` and `materia-expander` draw it at 44 by 26px
@@ -1238,25 +1242,23 @@ only in a separate change.
     that is almost the color of a filled card. While the device is idle, the active part of the
     dial is a tint of 45 %. The reason is the same: in a light theme, `climate-heat` is almost
     as light as a filled card.
-17. **Value of `materia-time-input`.** The button is size S (40px), and its text is
-    title-medium. M3 has label-large. The value has the size of the values in the rows around it.
-18. **Marks on the dial of `materia-climate-panel`.** When the current value is close to the
+17. **Marks on the dial of `materia-climate-panel`.** When the current value is close to the
     target, its mark is 15 degrees from the target, so that the two marks do not touch. The
     number in the dial gives the exact value. The sizes of the marks are not tokens.
-19. **Corners of a card and of a group.** They are 28. M3 has 12 for a card and 16 for a segmented
+18. **Corners of a card and of a group.** They are 28. M3 has 12 for a card and 16 for a segmented
     list, and advises caution with large corners on dense cards. This is a choice: all cards on a
     page have the same corners.
-20. **Colors of a selected button.** The button group goes from `surface-container` (the filled
+19. **Colors of a selected button.** The button group goes from `surface-container` (the filled
     style) to `secondary` (the tonal style) by default. Some other parts use `secondary-container`, which
     is the unselected tonal color in M3. This is a choice: `primary` stays free for one part per card.
-21. **Rail inside a card.** `materia-tabs` stands vertically by default. M3 has a rail only at the
+20. **Rail inside a card.** `materia-tabs` stands vertically by default. M3 has a rail only at the
     edge of the window, and tabs only in a row.
-22. **Joined buttons without a selection.** The open, stop and close buttons of a shutter on
+21. **Joined buttons without a selection.** The open, stop and close buttons of a shutter on
     `materia-card` look like a connected group. M3 uses that group only for buttons that can be
     selected.
-23. **Open trailing part.** In `materia-room` and `materia-expander` it becomes
-    `secondary-container`. M3 changes only its shape and adds a state layer.
-24. **State layers of 12 %.** The disabled fill of `materia-button` is 12 % (spec 10 %). The pressed
+22. **Open trailing part.** In `materia-room` it becomes `secondary-container`. M3 changes
+    only its shape and adds a state layer.
+23. **State layers of 12 %.** The disabled fill of `materia-button` is 12 % (spec 10 %). The pressed
     layer is also 12 %, where M3 has 10 %, in:
     - the tabs
     - the chips
@@ -1265,16 +1267,16 @@ only in a separate change.
     - the menu
     - the split button
     - the shared card styles
-25. **Chips.** `materia-chips` are 40 high, round when unselected, and have corners of 12 when
+24. **Chips.** `materia-chips` are 40 high, round when unselected, and have corners of 12 when
     selected. An M3
     filter chip is 32 high and does the opposite: corners of 12 when
     unselected, and round when selected.
-26. **Text in a card.** M3 allows supporting text in cards and lists, and suggests emphasized
+25. **Text in a card.** M3 allows supporting text in cards and lists, and suggests emphasized
     styles for headlines. Materia has:
     - no explanatory text
     - one emphasized element per card
     - no emphasized headlines
-27. **Reduced motion.** The tokens become 1 ms, so a fade is also instant. M3 keeps a soft fade.
+26. **Reduced motion.** The tokens become 1 ms, so a fade is also instant. M3 keeps a soft fade.
 
 ---
 

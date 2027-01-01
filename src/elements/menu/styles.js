@@ -9,7 +9,6 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
   }
 
   ha-card {
-    container-type: inline-size;
     overflow: visible !important;
   }
 
@@ -73,7 +72,7 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
   }
 
   .label {
-    ${rowName(0)}
+    ${rowName}
     font-weight: 500;
     white-space: nowrap;
     overflow: hidden;
@@ -81,23 +80,13 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
   }
 
   .value {
-    ${rowSecond(0)}
+    ${rowSecond}
     opacity: 0.8;
     white-space: nowrap;
     display: flex;
     align-items: baseline;
     gap: 4px;
     overflow: hidden;
-  }
-
-  @container (min-width: 220px) {
-    .label {
-      ${rowName(1)}
-    }
-
-    .value {
-      ${rowSecond(1)}
-    }
   }
 
   .value-main {

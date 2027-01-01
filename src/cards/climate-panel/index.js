@@ -197,7 +197,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
       { value: "next", label: next ? t("cp_hold_next_chip", this.hass, { time: this._clock(next) }) : t("cp_hold_next_chip_plain", this.hass) },
       ...[1, 2, 4].map((n) => ({ value: n, label: t("cp_hold_hours", this.hass, { n }) })),
     ];
-    const [act, on] = MODE_COLORS[this._accentKey] ?? MODE_COLORS.off;
+    const [act, on] = this._chosenColors;
     return html`
       <div class="seg hold">
         <div class="hold-head">
@@ -216,7 +216,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
             // The entity routes taps to on_select; each option's `active` says what is held.
             entity: this.config.entity,
             size: "s",
-            variant: "tonal",
+            variant: "filled",
             equal_width: false,
             color_active: act,
             color_on_active: on,
@@ -251,6 +251,12 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
 
   /* ---- fragments ------------------------------------------------------------ */
 
+  /** The colors of the chosen button, in each group of the card. */
+  get _chosenColors() {
+    const state = this._entity?.state;
+    return CHOSEN[this._isHumidifier && state !== "off" ? "cool" : state] ?? CHOSEN.off;
+  }
+
   get _modeSize() {
     return modeSize(this.config, this._modes.length + (this._isHumidifier ? 1 : 0));
   }
@@ -281,7 +287,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
     const modes = this._modes;
     if (!modes.length && !this._isHumidifier) return nothing;
     const options = this._isHumidifier ? this._humidifierOptions(modes) : this._climateOptions(modes);
-    const [act, on] = CHOSEN[this._isHumidifier && this._entity?.state !== "off" ? "cool" : this._entity?.state] ?? CHOSEN.off;
+    const [act, on] = this._chosenColors;
     // Three names fit beside their icons. More of them stand below the icons, which needs 56 px.
     const below = options.length > 3;
     const iconsOnly = below && SIZES[this._modeSize].height < 56;

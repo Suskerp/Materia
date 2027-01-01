@@ -40,7 +40,13 @@ export const styles = [hostStyles, motionTokens, css`
   .theme-light, .sheet.theme-light { --k-container: var(--md-sys-cust-color-light, #ffe08b); --k-on-container: var(--md-sys-cust-color-on-light, #3b2f00); --k-accent: var(--md-sys-cust-color-on-light, #745d00); }
   .theme-neutral, .sheet.theme-neutral { --k-container: var(--secondary-container); --k-on-container: var(--on-secondary-container); --k-accent: var(--primary); }
 
-  ha-card { display: block; padding: 4px 0 16px; overflow: hidden; }
+  ha-card { display: block; padding: 4px 0 16px; overflow: var(--materia-page-overflow, hidden); }
+  /* In a panel, the card is the page: only the parts on it have a surface. */
+  ha-card {
+    background: var(--materia-page-surface, var(--ha-card-background, var(--card-background-color, #fff)));
+    box-shadow: var(--materia-page-surface, var(--ha-card-box-shadow, none));
+    border: var(--materia-page-surface, var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, #e0e0e0)));
+  }
   ha-card.untitled { padding-top: min(var(--inset), 12px); }
 
   /* M3 Expressive motion. Shapes and positions move on the spatial springs

@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { hostStyles, haCardReset, rowName, rowSecond, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens, css`
@@ -59,7 +59,6 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
 
   .name-container {
     display: flex;
-    line-height: 18px;
     flex-direction: column;
     justify-content: center;
     flex-grow: 1;
@@ -68,14 +67,14 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
   }
 
   .name {
-    font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
+    ${rowName}
     white-space: nowrap;
   }
 
   .state {
-    font-size: 12px;
     font-weight: normal;
+    ${rowSecond}
     color: var(--md-sys-color-on-surface-variant, inherit);
     white-space: nowrap;
   }

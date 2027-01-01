@@ -117,31 +117,63 @@ export const TESTS = {
     if (last.width !== 360) faults.push(`a last card alone is ${last.width} px wide`);
     const mixed = await look({ columns: 2, cards: [row, tile, { type: "custom:materia-switch", entity: "switch.pump" }, { ...tile, grid_options: { rows: 3 } }] });
     if (mixed.map((one) => one.height).join() !== "120,120,184,184") faults.push(`heights ${mixed.map((one) => one.height)}`);
-    const sizes = async (config) => {
-      const group = await card({ type: "custom:materia-stack", joined: true, ...config });
-      group.style.width = "360px";
-      await wait(40);
-      const seen = new Set();
-      const walk = (root) => {
-        for (const el of root.querySelectorAll("*")) {
-          if (el.matches(".name, .r-name, .binary .header span")) seen.add(getComputedStyle(el).fontSize);
-          if (el.shadowRoot) walk(el.shadowRoot);
-        }
-      };
-      walk(group.shadowRoot);
-      return [...seen].join(" and ");
-    };
+    return faults.join("; ");
+  },
+  "rows: one text size on all cards, at each width": async ({ card, wait }) => {
     const plug = { type: "custom:materia-switch", entity: "switch.pump" };
-    const pair = { type: "custom:materia-stack", joined: true, direction: "row", cards: [row, row] };
-    for (const [name, config, size] of [
-      ["rows", { cards: [row, plug] }, "16px"],
-      ["three tiles", { columns: 2, cards: [tile, tile, tile] }, "14px"],
-      ["three in a row", { columns: 3, cards: [tile, tile, tile, row] }, "14px"],
-      ["a pair in a column", { cards: [row, pair, plug] }, "14px"],
-    ]) {
-      const seen = await sizes(config);
-      if (seen !== size) faults.push(`${name}: names of ${seen}`);
+    const row = { type: "custom:materia-card", entity: "switch.pump" };
+    const group = { type: "custom:materia-stack", joined: true };
+    const cards = [
+      row,
+      plug,
+      { type: "custom:materia-card", variant: "energy", grid_entity: "sensor.power" },
+      { type: "custom:materia-weather-glance", entity: "weather.home" },
+      { type: "custom:materia-weather", entity: "weather.home" },
+      { type: "custom:materia-room", entity: "switch.pump", cards: [] },
+      { type: "custom:materia-menu", entity: "select.mode" },
+      { type: "custom:materia-expander", entity: "switch.pump", cards: [plug] },
+      { ...group, cards: [row, plug] },
+      { ...group, direction: "row", cards: [row, plug] },
+    ];
+    const look = (root, selector) => {
+      const own = [...root.querySelectorAll(selector)].filter((el) => el.offsetHeight).map((el) => {
+        const { fontSize, lineHeight, fontWeight } = getComputedStyle(el);
+        return `${fontSize}/${lineHeight}/${fontWeight}`;
+      });
+      return [...own, ...[...root.querySelectorAll("*")].flatMap((el) => (el.shadowRoot ? look(el.shadowRoot, selector) : []))];
+    };
+    const faults = [];
+    for (const config of cards) {
+      const element = await card(config);
+      for (const width of [170, 400, 1000]) {
+        element.style.width = `${width}px`;
+        await wait(40);
+        for (const [line, selector, size] of [["name", ".name, .r-name, .line1, .text-container > .label", "14px/20px/500"], ["second line", ".state, .r-sub, .line2, .text-container > .value", "12px/16px/400"]]) {
+          const seen = [...new Set(look(element.shadowRoot, selector))].join(" and ");
+          if (seen !== size) faults.push(`${config.type.slice(7)} at ${width} px: ${line} of ${seen || "nothing"}`);
+        }
+      }
+      element.remove();
     }
+    return faults.join("; ");
+  },
+  "switch and expander: the same low row, and the opened cards are on the card of the row": async ({ card, wait }) => {
+    const plug = { type: "custom:materia-switch", entity: "switch.pump" };
+    const faults = [];
+    const heights = [];
+    for (const config of [plug, { type: "custom:materia-expander", entity: "switch.pump", cards: [plug] }]) {
+      const element = await card(config);
+      element.style.width = "400px";
+      await wait(40);
+      heights.push(element.shadowRoot.querySelector("ha-card").offsetHeight);
+      if (!element.shadowRoot.querySelector(".disclosure")) continue;
+      element.shadowRoot.querySelector(".disclosure").click();
+      await wait(700);
+      const face = element.shadowRoot.querySelector("ha-card").getBoundingClientRect();
+      const child = element.shadowRoot.querySelector(".body materia-switch").getBoundingClientRect();
+      if (child.left < face.left + 10 || child.bottom > face.bottom - 10) faults.push("the opened card is not inside the card of the row");
+    }
+    if (heights.join() !== "58,58") faults.push(`heights ${heights}`);
     return faults.join("; ");
   },
   "options menu: the keyboard reaches every option, and the group stays on one line": async ({ card, wait }) => {
@@ -347,6 +379,31 @@ export const TESTS = {
     page();
     expect("the address", location.href, start);
     await back();
+    return faults.join("; ");
+  },
+  "weekly scheduler: no surface of its own in a pop-up, and its own on the page": async ({ card, wait }) => {
+    const faults = [];
+    const room = (name) => ({ name, members: [{ entity: "climate.living" }], schedule: "schedule.heating" });
+    const scheduler = { type: "custom:materia-weekly-scheduler", show_title: false, groups: [room("Bedroom"), room("Office")] };
+    const look = (element) => {
+      const { backgroundColor, boxShadow, borderTopWidth } = getComputedStyle(element.shadowRoot.querySelector("ha-card"));
+      return `${backgroundColor} ${boxShadow} ${borderTopWidth}`;
+    };
+    const root = document.documentElement;
+    root.style.setProperty("--ha-card-background", "rgb(1, 2, 3)");
+    const page = await card(scheduler);
+    if (!look(page).startsWith("rgb(1, 2, 3)")) faults.push(`page: ${look(page)}`);
+    for (const size of [undefined, "fullscreen", "large"]) {
+      const button = await card({ type: "custom:materia-button", label: "Open", tap_action: { action: "materia-panel", heading: "Schedules", size, cards: [scheduler] } });
+      button.shadowRoot.querySelector("button").click();
+      await wait(500);
+      const sheet = document.querySelector("materia-sheet");
+      const inside = sheet.querySelector("materia-weekly-scheduler");
+      if (look(inside) !== "rgba(0, 0, 0, 0) none 0px") faults.push(`${size ?? "sheet"}: ${look(inside)}`);
+      sheet.close();
+      await wait(600);
+    }
+    root.style.removeProperty("--ha-card-background");
     return faults.join("; ");
   },
   "pop-up: a button inside opens another pop-up": async ({ set, card, find, wait }) => {

@@ -407,7 +407,7 @@ export const styles = [
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    /* title-small and body-small. With room: title-medium and body-medium. */
+    /* title-small and body-small, as the rows of other cards. */
     .link-title {
       font-size: 14px;
       font-weight: 500;
@@ -419,18 +419,6 @@ export const styles = [
       line-height: 16px;
       color: var(--md-sys-color-on-surface-variant, inherit);
     }
-    @container (min-width: 220px) {
-      .link-title {
-        font-size: 16px;
-        line-height: 24px;
-        letter-spacing: 0.15px;
-      }
-      .link-sub {
-        font-size: 14px;
-        line-height: 20px;
-      }
-    }
-
     /* buttons style: the same row, with its options below or (compact) beside. */
     .stack > .seg.btn-seg {
       padding: 0 12px 8px;

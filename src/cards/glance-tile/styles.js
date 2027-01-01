@@ -121,7 +121,7 @@ export const styles = [
     /* label-medium, as the last line of a percent tile */
     .binary-bottom .sub {
       min-width: 0;
-      ${rowSecond(0)}
+      ${rowSecond}
       letter-spacing: 0.5px;
       opacity: 1;
     }
@@ -267,7 +267,7 @@ export const styles = [
     /* title-small */
     :is(.glass-tile, .binary) .header {
       font-weight: 500;
-      ${rowName(0)}
+      ${rowName}
       opacity: 1;
     }
 
@@ -304,7 +304,7 @@ export const styles = [
       max-width: 100%;
       margin-top: auto;
       font-weight: 500;
-      ${rowSecond(0)}
+      ${rowSecond}
       letter-spacing: 0.5px;
       opacity: 1;
     }
@@ -387,7 +387,9 @@ export const styles = [
       :is(.glass-tile, .binary) .header {
         grid-area: 1 / 1 / 2 / 3;
         justify-content: flex-start;
-        ${rowName(-1)}
+        font-size: 12px;
+        line-height: 16px;
+        letter-spacing: 0.5px;
       }
 
       :is(.glass-tile, .binary) .header span {
@@ -457,21 +459,10 @@ export const styles = [
         border-radius: 24px;
       }
 
-      /* title-medium */
-      :is(.glass-tile, .binary) .header {
-        ${rowName(1)}
-      }
-
       /* display-medium, emphasized */
       .glass-tile .big {
         font-size: 45px;
         line-height: 52px;
-      }
-
-      /* title-small */
-      .glass-tile .sub {
-        ${rowSecond(1)}
-        letter-spacing: 0.1px;
       }
     }
 

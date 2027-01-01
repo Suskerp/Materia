@@ -5,15 +5,16 @@ import { css, unsafeCSS } from "lit";
 export const corners = (px) =>
   unsafeCSS(["start,top", "end,top", "end,bottom", "start,bottom"].map((corner) => corner.split(",").reduceRight((rest, side) => `var(--materia-corner-${side},${rest})`, `${px}px`)).join(" "));
 
-/** The text sizes of a row. `step` is the size outside a joined materia-stack:
- *  1 (title-medium, body-medium) with room, 0 (title-small, body-small) without,
- *  -1 (label-medium) in a narrow tile. In a joined stack, --materia-row-step gives
- *  all cards the same size. */
-export const rowName = (step) => unsafeCSS(`font-size: calc(14px + 2px * var(--materia-row-step, ${step}));
-    line-height: calc(20px + 4px * var(--materia-row-step, ${step}));
-    letter-spacing: ${step < 0 ? "0.5px" : step ? "0.15px" : "0.1px"};`);
-export const rowSecond = (step) => unsafeCSS(`font-size: calc(12px + 2px * var(--materia-row-step, ${step}));
-    line-height: calc(16px + 4px * var(--materia-row-step, ${step}));`);
+/** The text of a row, the same on each card and at each width: title-small and body-small. */
+export const rowName = css`
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.1px;
+`;
+export const rowSecond = css`
+  font-size: 12px;
+  line-height: 16px;
+`;
 
 export const haCardReset = css`
   ha-card {
@@ -143,10 +144,6 @@ export const rowCardStyles = css`
     color: var(--md-sys-color-on-surface-variant, inherit);
   }
 
-  ha-card {
-    container-type: inline-size;
-  }
-
   /* One row of the grid: 56px, as the rows of a menu and the climate panel. */
   .container.one-row {
     min-height: 56px;
@@ -154,22 +151,12 @@ export const rowCardStyles = css`
 
   .name {
     font-weight: 500;
-    ${rowName(0)}
+    ${rowName}
   }
 
   .state,
   .subtitle {
-    ${rowSecond(0)}
-  }
-
-  @container (min-width: 220px) {
-    .container:not(:has(.sub-buttons, .bar)) .name {
-      ${rowName(1)}
-    }
-
-    .container:not(:has(.sub-buttons, .bar)) :is(.state, .subtitle) {
-      ${rowSecond(1)}
-    }
+    ${rowSecond}
   }
 
   /* Unavailable: the icon dims. The name and the word that says so do not. */

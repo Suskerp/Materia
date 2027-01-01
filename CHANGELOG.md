@@ -8,6 +8,23 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## Unreleased
+
+### Breaking changes
+
+None.
+
+### Changed
+
+- `materia-expander` looks as it did before the last beta. The arrow is in the row, and the opened cards are on the same card.
+- `materia-switch` and `materia-expander`: the row has its earlier height, corners and icon size.
+- The name of a row is 14 px and its second line is 12 px, on a narrow and on a wide card. Before, both were larger on a wide card. The weather cards and the value of `materia-time-input` have the same sizes.
+
+### Fixed
+
+- `materia-weekly-scheduler`: in a full-screen pop-up, the texts and the buttons touched the edge of the card. In a pop-up, the card no longer has a background of its own.
+- `materia-climate-panel`: the chosen time below "Holding" has the same color as the chosen mode. The other times have the color of the other modes.
+
 ## 0.105.0-beta.1 — 2027-01-01
 
 ### Breaking changes
@@ -32,7 +49,6 @@ dashboard, or "None".
 - `materia-stack`:
   - `joined: true` draws the cards of a column or a row as one group.
   - `columns` puts the cards of a joined column beside each other.
-  - In a joined group, all names have the same size.
 - `materia-glance-tile`: `neutral: true` keeps the color of a `binary` tile while the entity is active.
 - `materia-glance-tile`, for a `scale`:
   - `active_band: true` colors only the step of `ramp` that holds the value.
@@ -60,8 +76,7 @@ dashboard, or "None".
   - The labels of `markers` have their own line above a `scale`, so they do not overlap the texts at the ends.
   - With a number of `rows` in `grid_options`, the tile fills that height.
   - A `binary` tile has a smaller star, and its name and its state have the same text sizes on each tile.
-- `materia-room` and `materia-expander`: the arrow is a segment of its own, as in an M3 split button. The opened cards attach to the row as one list.
-- `materia-expander`: the switch is before the arrow.
+- `materia-room`: the arrow is a segment of its own, as in an M3 split button. The opened cards attach to the row as one list.
 - Pop-ups: the Tab key stays in the pop-up. When it closes, the focus goes back to the button that opened it.
 - `materia-media` with `variant: player`: in a `materia-art-scope` with a header for the same player, the name of the app is only in the header. The title is then in the middle below the cover art.
 - `materia-button-group` and `materia-select-hero`: the group stays on one line. Options that do not fit are in a menu behind the last button. The selected option is always in the row.
@@ -93,8 +108,7 @@ dashboard, or "None".
   - In Dutch, "Automatisch" is now "Auto".
   - In Dutch, "Was drogen" is now "Was".
 - `materia-menu`: the corners are 28 px, as on other cards. The default `substate_separator` is `·`, as on other cards.
-- `materia-card`, `materia-room`, `materia-menu`, `materia-switch`, `materia-expander`, `materia-level` and `materia-time-input`: the name has the same text size on each card. On a wide card, the name is 16 px and the second line is 14 px.
-- `materia-switch` and `materia-expander`: a row is 56 px high. The corners are 20 px, as on `materia-level`.
+- `materia-card`, `materia-room`, `materia-menu`, `materia-switch`, `materia-expander`, `materia-level` and `materia-time-input`: the name has the same text size on each card.
 - `materia-room`: the icon is at the same place as on `materia-card`.
 - `materia-level`: with `slider_color` and without `slider_track_color`, the rest of the slider has a tint of the same color.
 - `materia-weekly-scheduler`:
@@ -102,7 +116,7 @@ dashboard, or "None".
   - The rooms of the overview are one group.
   - The days that are not selected have a neutral color.
 - `materia-climate-panel` and `materia-stack` with `joined: true`: the inner corners are 4 px, as in an M3 segmented list.
-- `materia-card` and `materia-menu`: the icon is 16 px from the edge, as in the other rows.
+- `materia-card` and `materia-menu`: the icon is 16 px from the edge.
 - `materia-card`, `materia-switch` and `materia-expander`: the second line has the color of the second line in other rows, unless the card has its own color.
 - The file `materia.js` is 8% smaller, because it has no comments of style sheets.
 - `materia-time-input`: the value looks like a button, and a time has a clock icon.

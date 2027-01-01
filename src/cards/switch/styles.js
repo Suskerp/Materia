@@ -8,19 +8,15 @@ export const styles = [
   unavailableStyles,
   motionTokens,
   css`
-    :host {
-      container-type: inline-size;
-    }
-
     /* Expressive M3: state is a container TONE, no strokes. */
     ha-card.row {
       display: flex;
       align-items: center;
-      gap: 16px;
-      min-height: 56px;
+      gap: 12px;
+      min-height: 50px;
       box-sizing: border-box;
-      padding: 6px 16px;
-      border-radius: ${corners(20)};
+      padding: 11px 14px;
+      border-radius: ${corners(16)};
       background: var(--row-bg);
       transition:
         background-color var(--md-sys-motion-fast-effects),
@@ -37,7 +33,10 @@ export const styles = [
       opacity: 0.75;
     }
 
+    /* A colored row (template escalation, e.g. calling for heat) pops its
+       radius a notch, like the ladder's calling state did. */
     ha-card.row.colored {
+      border-radius: ${corners(20)};
       opacity: 1;
     }
 
@@ -60,7 +59,7 @@ export const styles = [
     }
 
     .r-icon {
-      --mdc-icon-size: 24px;
+      --mdc-icon-size: 22px;
       flex-shrink: 0;
     }
 
@@ -85,27 +84,17 @@ export const styles = [
 
     .r-name {
       font-weight: 500;
-      ${rowName(0)}
+      ${rowName}
     }
 
     .r-sub {
-      ${rowSecond(0)}
+      ${rowSecond}
     }
 
     /* Without a color of its own: the color of the second line of other rows.
        A row that is off is already dim: twice is too light to read. */
     ha-card.row.quiet:not(.off) .r-sub {
       color: var(--md-sys-color-on-surface-variant, inherit);
-    }
-
-    @container (min-width: 220px) {
-      .row:not(.bare) .r-name {
-        ${rowName(1)}
-      }
-
-      .row:not(.bare) .r-sub {
-        ${rowSecond(1)}
-      }
     }
 
     /* M3 switch, per SwitchTokens.kt (scaled from the 52×32 spec track). */
@@ -177,17 +166,6 @@ export const styles = [
     /* No room for the icon and the switch beside each other. */
     ha-card.row:not(.exp) {
       container-type: inline-size;
-    }
-
-    /* Two rows beside each other on a phone: less space, and more name. */
-    @container (max-width: 150px) {
-      .row:not(.exp, .bare) > .r-icon {
-        margin-inline-end: -8px;
-      }
-
-      .row:not(.exp, .bare) > .switch-target {
-        margin-inline-start: -10px;
-      }
     }
 
     @container (max-width: 135px) {

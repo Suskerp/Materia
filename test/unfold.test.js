@@ -33,19 +33,19 @@ test("the left card of the last row is round only at the bottom outside", () => 
   assert.deepEqual(["top", "bottom", "start", "end"].map((side) => set[`--materia-corner-${side}`]), ["4px", "var(--unfold-end)", "", "4px"]);
 });
 
-test("expander: one button opens the row, and it is not the switch", () => {
+test("expander: the row has one button to open it, with the arrow inside, and then the switch", () => {
   const card = openCard("expander", { entity: "switch.a", name: "Coffee", cards: [CARD] }, { "switch.a": "on" });
-  const arrow = () => find(card.drawn(), ".unfold");
-  assert.equal(findAll(card.drawn(), "button").filter((b) => b.attrs["aria-expanded"]).length, 1);
-  assert.deepEqual([arrow().attrs["aria-expanded"], arrow().attrs["aria-label"]], ["false", "Coffee: Expand"]);
-  click(arrow(), card);
-  assert.deepEqual([arrow().attrs["aria-expanded"], arrow().attrs["aria-label"]], ["true", "Coffee: Collapse"]);
-  click(find(card.drawn(), ".disclosure"), card);
-  assert.equal(arrow().attrs["aria-expanded"], "false", "a tap on the name works too");
+  const row = () => find(card.drawn(), ".disclosure");
+  const buttons = findAll(card.drawn(), "button");
+  assert.deepEqual(buttons.map((b) => b.attrs.class), ["disclosure", "switch-target"]);
+  assert.ok(find(row(), ".chev"), "the arrow is in the row");
+  assert.deepEqual([row().attrs["aria-expanded"], row().attrs["aria-label"]], ["false", "Coffee: Expand"]);
+  click(row(), card);
+  assert.deepEqual([row().attrs["aria-expanded"], row().attrs["aria-label"]], ["true", "Coffee: Collapse"]);
   assert.equal(card.calls.length, 0);
 });
 
 test("expander: no arrow when the cards always show", () => {
   const card = openCard("expander", { name: "Coffee", collapsible: false, cards: [CARD] }, {});
-  assert.equal(find(card.drawn(), ".unfold"), undefined);
+  assert.equal(find(card.drawn(), ".chev"), undefined);
 });

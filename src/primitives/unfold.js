@@ -1,9 +1,8 @@
 import { css, html } from "lit";
 import { t } from "../utils/i18n.js";
 
-/* The sign for "this opens", shared by materia-room and materia-expander: the
-   trailing segment of an M3 split button. Open, the cards below attach to the
-   row as a segmented list. */
+/* The sign that a materia-room opens: the trailing segment of an M3 split button.
+   Open, the cards below attach to the row as a segmented list. */
 
 /** The segment with the arrow. `name` is the name of the row. */
 export const unfoldButton = ({ open, name, hass, onClick }) => html`<button

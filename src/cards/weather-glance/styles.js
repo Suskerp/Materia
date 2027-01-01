@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { hostStyles, haCardReset, rowName, rowSecond, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [
@@ -46,11 +46,11 @@ export const styles = [
     }
 
     /* The icon and text columns of the materia-card family: the middle of the
-       icon at 29 px, the text at 60 px. */
+       icon at 28 px, the text at 56 px. */
     .glyph {
       width: 36px;
       height: 36px;
-      margin-inline: 11px 13px;
+      margin-inline: 10px;
       flex-shrink: 0;
     }
 
@@ -59,7 +59,6 @@ export const styles = [
       min-width: 0;
       display: flex;
       flex-direction: column;
-      line-height: 18px;
       margin-inline-end: 16px;
     }
 
@@ -67,8 +66,8 @@ export const styles = [
       display: flex;
       align-items: center;
       gap: 7px;
-      font-size: 13px;
-      font-weight: 600;
+      font-weight: 500;
+      ${rowName}
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -83,8 +82,8 @@ export const styles = [
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: 12px;
       font-weight: normal;
+      ${rowSecond}
       color: var(--wg-fg, var(--md-sys-color-on-surface-variant, inherit));
       white-space: nowrap;
       overflow: hidden;

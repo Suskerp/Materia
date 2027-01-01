@@ -272,6 +272,10 @@ class MateriaSheet extends LitElement {
       ::slotted(*) {
         --materia-inset: 0px;
         --materia-row-inset: 4px;
+        /* A card that is a page by itself uses these for its background, border and
+           shadow, and does not cut off what is at its edge. */
+        --materia-page-surface: none;
+        --materia-page-overflow: visible;
       }
       /* A small card melts into the sheet. One that fills a large sheet keeps the
          theme's surface: its own overlays are often painted with it. */

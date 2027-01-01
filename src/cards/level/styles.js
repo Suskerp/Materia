@@ -91,15 +91,14 @@ export const styles = [
       opacity: 0.9;
     }
 
-    /* The name and the value are both title-medium, as the name of other rows. The
-       value has the accent. */
+    /* The name and the value have the size of the name of other rows. The value has
+       the accent. */
 
-    /* M3 title-medium: 16sp / 500 / 24sp line / +0.15px tracking. */
     .label {
       flex: 1;
       min-width: 0;
       font-weight: 500;
-      ${rowName(1)}
+      ${rowName}
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -111,7 +110,7 @@ export const styles = [
       flex: none;
       font-family: var(--materia-font-display, inherit);
       font-weight: 500;
-      ${rowName(1)}
+      ${rowName}
       color: var(--ml-accent);
       white-space: nowrap;
       font-variant-numeric: tabular-nums;

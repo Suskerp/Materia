@@ -56,14 +56,14 @@ export const styles = css`
     flex: 1 0 auto;
     max-width: 100%;
     font-weight: 500;
-    ${rowName(1)}
+    ${rowName}
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   /* The value looks like a button: M3 tonal, size S (40 px, full corners). Its
-     text is title-medium, as the value of other rows. */
+     text is label-large, the size of the name. */
   .value,
   .field > .unset {
     box-sizing: border-box;
@@ -79,8 +79,8 @@ export const styles = css`
     border-radius: 20px;
     background: var(--md-sys-color-secondary-container, var(--secondary-background-color));
     color: var(--md-sys-color-on-secondary-container, var(--primary-text-color));
-    font: 500 16px / 24px var(--materia-font-display, inherit);
-    letter-spacing: 0.15px;
+    font: 500 14px / 20px var(--materia-font-display, inherit);
+    letter-spacing: 0.1px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     --mdc-icon-size: 20px;

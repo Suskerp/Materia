@@ -30,13 +30,6 @@ import { loadEditors } from "../../utils/load-editors.js";
 /** Whether a card shows now. */
 const visible = (card, hass) => !card?.visibility?.length || conditionsMet(card.visibility, hass);
 
-/** Whether a joined stack, or a joined stack inside it, has cards beside each other. */
-function hasPairs(config, hass) {
-  if (config?.type !== "custom:materia-stack" || config.joined !== true) return false;
-  const cards = (config.cards ?? []).filter((card) => visible(card, hass));
-  return (cards.length > 1 && (config.direction === "row" || columnsOf(config) > 1)) || cards.some((card) => hasPairs(card, hass));
-}
-
 const columnsOf = (config) => Math.max(1, Math.round(Number(config.columns)) || 1);
 
 const INSIDE = "4px";
@@ -77,7 +70,6 @@ class MateriaStack extends LitElement {
     :host {
       display: block;
       height: 100%;
-      --stack-step: var(--materia-row-step, 1);
     }
     :host([hidden]) {
       display: none;
@@ -93,7 +85,6 @@ class MateriaStack extends LitElement {
       --stack-start: var(--materia-corner-start);
       --stack-end: var(--materia-corner-end);
       --materia-row-height: initial;
-      --materia-row-step: initial;
       --materia-fill: initial;
       --materia-tile-ratio: initial;
       --materia-tile-height: initial;
@@ -228,12 +219,10 @@ class MateriaStack extends LitElement {
       el.classList.toggle("surface", joined && attachedKind(this.config.cards[i]) === "surface");
       if (!joined) for (const name of ["grid-column", ...SIDES.map((side) => `--materia-corner-${side}`)]) el.style.removeProperty(name);
     });
-    // All names in a group have one size: the small one, when two cards are beside each other.
-    const small = hasPairs({ ...this.config, type: "custom:materia-stack", cards: this.config.cards.filter((_, i) => shown.includes(cards[i])) }, this.hass);
     const tracks = joined && shown.length ? this._join(shown, row ? shown.length : columnsOf(this.config)) : 1;
     return html`<div
       class="stack ${row ? "row" : "column"} ${joined ? "joined" : ""}"
-      style="gap:${joined ? 2 : Number(this.config.gap)}px;${joined ? `grid-template-columns:repeat(${tracks},minmax(0,1fr));--materia-row-step:${small ? 0 : "var(--stack-step)"};` : ""}"
+      style="gap:${joined ? 2 : Number(this.config.gap)}px;${joined ? `grid-template-columns:repeat(${tracks},minmax(0,1fr));` : ""}"
     >${cards}</div>`;
   }
 
