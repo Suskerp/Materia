@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { actedOn, click, find, openCard } from "./helpers/card.js";
+import { actedOn, click, find, openCard, text } from "./helpers/card.js";
 await import("../src/cards/glance-tile/index.js");
 
 const day = new Date().setHours(0, 0, 0, 0);
@@ -31,4 +31,17 @@ test("a scale with the same ends still draws its bar", () => {
 test("a size between two sizes", () => {
   const tile = openCard("glance-tile", { variant: "plain", entity: "sensor.energy", size: 2.5 }, HOME);
   assert.doesNotMatch(find(tile.drawn(), "ha-card").attrs.style, /undefined/);
+});
+
+test("a plant with a problem has a warning, and a healthy plant does not", () => {
+  const tile = (moisture, config) => openCard("glance-tile", { variant: "percent", entity: "sensor.plant", ...config }, { "sensor.plant": [moisture, { device_class: "moisture", unit_of_measurement: "%" }] }).drawn();
+  for (const [moisture, word, problem] of [["5", "Needs water now", true], ["15", "Water soon", true], ["40", "Optimal", false], ["92", "Overwatered", true]]) {
+    const drawn = tile(moisture);
+    assert.equal(!!find(drawn, ".problem"), problem, word);
+    assert.equal(text(find(drawn, ".sub")), word);
+    assert.equal(!!find(find(drawn, ".sub"), "ha-icon"), problem, word);
+  }
+  const own = tile("92", { color: "red" });
+  assert.equal(find(own, ".problem"), undefined, "a configured color wins");
+  assert.ok(find(find(own, ".sub"), "ha-icon"));
 });

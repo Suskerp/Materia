@@ -40,9 +40,8 @@ export const styles = [
       transition: color var(--md-sys-motion-default-effects);
     }
 
-    /* Always a translucent wash — the level should tint the card, not bury it. */
     .level-fill {
-      fill: color-mix(in srgb, var(--ms-accent, var(--md-sys-color-primary, #6750a4)) 30%, transparent);
+      fill: var(--level);
       transition: d var(--md-sys-motion-standard-default-spatial);
     }
 
@@ -194,10 +193,6 @@ export const styles = [
       width: 100%;
     }
 
-    .rect-tile.clip {
-      overflow: hidden;
-    }
-
     .fill-bg {
       position: absolute;
       inset: 0;
@@ -207,6 +202,187 @@ export const styles = [
 
     .rect-tile .overlay {
       max-width: 100%;
+    }
+
+    /* ---- percent: the text on the left, and a glass with the level on the
+       right. The water never runs through a word. */
+    .rect-tile.glass-tile {
+      flex-direction: row-reverse;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 16px;
+      text-align: start;
+    }
+
+    .glass {
+      position: relative;
+      flex: none;
+      width: 36px;
+      border-radius: 18px; /* half the width */
+      overflow: hidden;
+      /* The level, and a tint of its color, as the ring of the climate panel. */
+      --level: var(--ms-accent, var(--md-sys-color-primary, #6750a4));
+      background: color-mix(in srgb, var(--level) 20%, transparent);
+    }
+
+    .gone .glass {
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+
+    .glass-tile .overlay {
+      flex: 1;
+      min-width: 0;
+      align-items: flex-start;
+      gap: 0;
+      text-align: start;
+    }
+
+    /* title-small */
+    .glass-tile .header {
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      letter-spacing: 0.1px;
+      opacity: 1;
+    }
+
+    .glass-tile .header ha-icon {
+      --mdc-icon-size: 18px;
+    }
+
+    .gone .header ha-icon {
+      opacity: 0.38;
+    }
+
+    /* display-small, emphasized */
+    .glass-tile .big {
+      margin-top: 4px;
+      padding: 0;
+      font-size: 36px;
+      font-weight: 500;
+      line-height: 44px;
+      letter-spacing: 0;
+    }
+
+    /* title-medium */
+    .glass-tile .big .unit {
+      margin-inline-start: 2px;
+      font-size: 16px;
+      font-weight: 500;
+      opacity: 1;
+    }
+
+    /* label-medium, at the bottom. The number is at the same height with or without it. */
+    .glass-tile .sub {
+      display: flex;
+      gap: 4px;
+      max-width: 100%;
+      margin-top: auto;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      opacity: 1;
+    }
+
+    .glass-tile .sub span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .glass-tile .sub ha-icon {
+      --mdc-icon-size: 16px;
+      flex: none;
+    }
+
+    .glass-tile .big .unit,
+    .glass-tile .sub,
+    .glass-tile .word {
+      color: var(--ms-color-on, var(--md-sys-color-on-surface-variant, currentColor));
+    }
+
+    /* title-small, in the middle of the line of the number */
+    .glass-tile .word {
+      margin-top: 16px;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      letter-spacing: 0.1px;
+    }
+
+    /* A problem: the warning container pair, for the tile and all its text. */
+    .rect-tile.problem {
+      background: var(--md-sys-cust-color-warning-container, var(--md-sys-color-tertiary-container));
+    }
+
+    .rect-tile.problem,
+    .problem .overlay,
+    .problem :is(.big .unit, .sub) {
+      color: var(--md-sys-cust-color-on-warning-container, var(--md-sys-color-on-tertiary-container));
+    }
+
+    /* Two tiles beside each other on a small phone, and in a narrow column. */
+    @container (max-width: 140px) {
+      .glass {
+        width: 28px;
+        border-radius: 14px;
+      }
+
+      .glass-tile .header ha-icon {
+        display: none;
+      }
+    }
+
+    @container (max-width: 110px) {
+      .glass {
+        width: 20px;
+        border-radius: 10px;
+      }
+
+      /* headline-medium, emphasized */
+      .glass-tile .big {
+        font-size: 28px;
+        line-height: 36px;
+      }
+
+      /* One line. The color of the tile shows a problem. */
+      .glass-tile .sub ha-icon {
+        display: none;
+      }
+
+      .glass-tile .sub span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+
+    @container (min-width: 200px) {
+      .glass {
+        width: 48px;
+        border-radius: 24px;
+      }
+
+      /* title-medium */
+      .glass-tile .header {
+        font-size: 16px;
+        line-height: 24px;
+        letter-spacing: 0.15px;
+      }
+
+      /* display-medium, emphasized */
+      .glass-tile .big {
+        font-size: 45px;
+        line-height: 52px;
+      }
+
+      /* title-small */
+      .glass-tile .sub {
+        font-size: 14px;
+        line-height: 20px;
+        letter-spacing: 0.1px;
+      }
     }
 
     .rect-tile.left {

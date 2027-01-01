@@ -56,7 +56,7 @@ const SPARK_DEFAULT_DAYS = 3;
  * for ANY entity. One entity per card; `variant` is an explicit, required
  * category — like weather-metric's `metric` field, never inferred:
  *
- *   percent      — the square tile FILLS bottom-up with the value (humidity,
+ *   percent      — a glass beside the number FILLS with the value (humidity,
  *                  valve position, any 0–100%); humidity gets a gently
  *                  drifting liquid surface; moisture gets sweet-spot zones.
  *   battery      — value + a vertical bar, battery-tiered green→orange→red.
@@ -235,6 +235,12 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     // A solar inverter goes offline every night; the days it measured are still known.
     const pastOnly = this._variant === "detail" && this._hist?.length > 0;
     if (!st || (this._isUnavailable(st) && !pastOnly)) {
+      if (st && this._variant === "percent") {
+        return this._surface(html`<div class="rect-tile glass-tile gone">
+          <div class="glass"></div>
+          <div class="overlay">${this._header("mdi:water-percent")}<div class="word">${t("unavailable", this.hass)}</div></div>
+        </div>`);
+      }
       return html`<ha-card><div class="rect-tile unavailable">
         <div class="header"><ha-icon icon=${this._icon("mdi:help-circle-outline")}></ha-icon><span>${this._name}</span></div>
         <div class="sub hint">${st ? this._fmtState() : t("entity_not_found", this.hass)}</div>
@@ -266,7 +272,11 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     };
     // A variant typo used to throw straight out of render() and blank the
     // card with no clue why; the plain tile at least shows the entity.
-    const body = (bodies[this._variant] || bodies.plain)();
+    return this._surface((bodies[this._variant] || bodies.plain)());
+  }
+
+  /** The card around a body, with its size and its colors. */
+  _surface(body) {
     const bg = this._isTemplate(this.config.color) ? this._resolvedColor : this.config.color;
     const fg = this._isTemplate(this.config.color_on) ? this._resolvedColorOn : this.config.color_on;
     // Unset `size` keeps a fixed, consistent tile width (200px) regardless of
@@ -296,22 +306,20 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     </div>`;
   }
 
-  /** Soil moisture is a SWEET SPOT, not a monotonic scale (unlike battery) —
-   *  too little AND too much are both bad, for different reasons, so they
-   *  get different hues: red (critical dry) → orange (water soon) → green
-   *  (optimal) → blue (overwatered). Thresholds are plant-specific and
-   *  configurable; defaults suit a typical houseplant. */
+  /** Soil moisture has an ideal range: too little and too much are both a
+   *  problem. The word and the level tell which one. The limits depend on the
+   *  plant and are configurable. The defaults fit a common houseplant. */
   _moistureZone(v) {
     const critDry = this.config.critical_dry ?? 10;
     const dryBelow = this.config.dry_below ?? 20;
     const soggyAbove = this.config.soggy_above ?? 60;
-    if (v <= critDry) return { fill: SCALE.red, status: this.config.dry_label ?? t("gt_needs_water_now", this.hass) };
-    if (v <= dryBelow) return { fill: SCALE.orange, status: this.config.soon_label ?? t("gt_water_soon", this.hass) };
+    if (v <= critDry) return { problem: true, status: this.config.dry_label ?? t("gt_needs_water_now", this.hass) };
+    if (v <= dryBelow) return { problem: true, status: this.config.soon_label ?? t("gt_water_soon", this.hass) };
     if (v <= soggyAbove) return { fill: SCALE.green, status: this.config.optimal_label ?? t("gt_optimal", this.hass) };
-    return { fill: SCALE.blue, status: this.config.wet_label ?? t("gt_overwatered", this.hass) };
+    return { problem: true, status: this.config.wet_label ?? t("gt_overwatered", this.hass) };
   }
 
-  /* ---- percent: cookie that fills with the value -------------------------- */
+  /* ---- percent: a glass that fills with the value, beside the text --------- */
   _percent() {
     const v = this._num(this._stateObj.state);
     if (v == null) return this._plain();
@@ -319,21 +327,21 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const dc = this._stateObj.attributes.device_class;
     const isMoisture = dc === "moisture";
     // Battery drains through the severity scale; everything else stays accent.
-    // Always a translucent WASH (like the weather humidity wave) — a solid
-    // fill drowns the card and the text sitting in it.
     let fill = null;
     let status = null;
+    let problem = false;
     if (dc === "battery") {
       fill = frac > 0.4 ? SCALE.green : frac > 0.15 ? SCALE.orange : SCALE.red;
     } else if (isMoisture) {
       const zone = this._moistureZone(v);
-      fill = zone.fill;
-      status = zone.status;
+      // A problem takes the text color of its container pair.
+      fill = zone.problem ? "currentColor" : zone.fill;
+      ({ status, problem = false } = zone);
     } else if (dc === "humidity") {
-      fill = SCALE.blue;
+      // The color of a humidifier and of cooling on the climate panel.
+      fill = "var(--md-sys-cust-color-climate-cool-accent, #205f82)";
     }
-    if (fill) fill = `color-mix(in srgb, ${fill} 30%, transparent)`;
-    const y = 100 - frac * 100; // square tile: the fill level maps edge to edge
+    const y = 100 - frac * 100; // the level maps edge to edge in the glass
     // Liquid surface. Water-like values (humidity/moisture) get a gentle wave
     // that drifts almost imperceptibly; everything else (battery…) stays a
     // still soft dome. Deliberately calmer than the weather tile's scallops.
@@ -354,18 +362,20 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       surface = `M-2 ${y + 2.5} Q 50 ${y - 2.5} 102 ${y + 2.5} V102 H-2 Z`;
     }
     const icon = dc === "battery" ? "mdi:battery" : isMoisture ? "mdi:sprout" : "mdi:water-percent";
+    const line = this._label ?? status;
     return html`
-      <div class="rect-tile clip">
-        <svg class="fill-bg" viewBox="0 0 100 100" preserveAspectRatio="none">
-          ${frac > 0.005
-            ? svg`<path d=${surface}
-                class="level-fill ${liquid ? "drift" : ""}" style=${fill ? `fill:${fill}` : ""} />`
-            : ""}
-        </svg>
+      <div class="rect-tile glass-tile ${problem && !this._ownColors ? "problem" : ""}">
+        <div class="glass" style=${fill ? `--level:${fill}` : ""}>
+          <svg class="fill-bg" viewBox="0 0 100 100" preserveAspectRatio="none">
+            ${frac > 0.005 ? svg`<path d=${surface} class="level-fill ${liquid ? "drift" : ""}" />` : ""}
+          </svg>
+        </div>
         <div class="overlay">
           ${this._header(icon)}
           <div class="big">${Math.round(v)}<span class="unit">%</span></div>
-          ${(this._label ?? status) ? html`<div class="sub">${this._label ?? status}</div>` : ""}
+          ${line || problem
+            ? html`<div class="sub">${problem ? html`<ha-icon icon="m3o:warning"></ha-icon>` : nothing}<span>${line}</span></div>`
+            : nothing}
         </div>
       </div>
     `;
@@ -1045,12 +1055,17 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     `;
   }
 
+  /** The tile has a configured background or text color. */
+  get _ownColors() {
+    const color = this._isTemplate(this.config.color) ? this._resolvedColor : this.config.color;
+    const colorOn = this._isTemplate(this.config.color_on) ? this._resolvedColorOn : this.config.color_on;
+    return !!(color || colorOn);
+  }
+
   /** An active tile takes the device pair, unless its colors are configured. */
   _activeClass(active) {
     if (!active) return "";
-    const color = this._isTemplate(this.config.color) ? this._resolvedColor : this.config.color;
-    const colorOn = this._isTemplate(this.config.color_on) ? this._resolvedColorOn : this.config.color_on;
-    return this._accent || color || colorOn ? "active tinted" : "active";
+    return this._accent || this._ownColors ? "active tinted" : "active";
   }
 
   /* ---- binary: square tile; the sunny star is a corner glyph that takes
