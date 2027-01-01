@@ -46,7 +46,7 @@ const ARROW = svg`<path
  *
  * MOTION — the handle uses `standard-fast-spatial`, deliberately NOT the
  * expressive spring, in both directions. The expressive curve peaks at 1.1476,
- * a ~15% overshoot, and this handle travels to a hard stop inside a clipping
+ * a ~9% overshoot, and this handle travels to a hard stop inside a clipping
  * track: the overshoot has nowhere to go and simply vanishes under the edge,
  * which reads as a glitch rather than as bounce. Overshoot belongs on the shape
  * morph outside the track, which has room for it.

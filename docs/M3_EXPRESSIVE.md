@@ -377,7 +377,7 @@ three options:
 
 1. Resample both outlines to the same number of cubic segments in JS, as
    `androidx.graphics.shapes.Morph` does. Then animate `d` frame by frame with
-   `requestAnimationFrame` and `springAt()` from `motion.js`.
+   `requestAnimationFrame` and `springSamples()` from `motion.js`.
 2. Crossfade two shapes and rotate them together. This needs little work, and the
    rotation hides the change.
 3. Choose shapes built by the same `roundedPolygonPath` call with the same
@@ -473,7 +473,8 @@ static styles = [motionTokens, css`
 ```
 
 For WAAPI, import `MOTION` and use `{ duration: MOTION[k].ms, easing:
-MOTION[k].easing }`. For canvas or SVG frame loops, use `springAt(t, k, zeta)`.
+MOTION[k].easing }`. For the keyframes of a shape, `springSamples(k)` gives the curve as
+31 numbers.
 
 Rules:
 
@@ -508,12 +509,12 @@ Rules:
 - M3 no longer maintains this system, but its own transitions between views still use it **[P]**.
   A common transition, such as a sheet that enters, has no overshoot.
 
-> **Materia:** large surfaces, such as sheets, must use the standard and effects tokens in
-> `motion.js`. These tokens are the curves that M3 publishes for the web (§6.3).
+> **Materia:** all tokens in `motion.js` are the curves that M3 publishes for the web (§6.3).
+> Large surfaces, such as sheets, must use the standard and effects tokens.
 >
-> Safari runs a `cubic-bezier` on `transform` and `opacity` outside the page. It runs `linear()`
-> in the page, so a busy page stops the movement. Low power mode also limits it to 30 frames per
-> second. The expressive tokens are still `linear()` and overshoot too much (§12).
+> Do not add a `linear()` token. Safari runs a `cubic-bezier` on `transform` and `opacity`
+> outside the page. It runs `linear()` in the page, so a busy page stops the movement. Low
+> power mode also limits a `linear()` movement to 30 frames per second.
 
 ### 6.4 Reduced motion
 
@@ -1169,7 +1170,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Expressive shapes library | `src/utils/shapes.js` | ≈ | Subset of the 35, drawn as SVG. No `Morph` port. |
 | Date / time pickers | `materia-calendar` primitive, `materia-time-input` | ≈ | Time input uses the native platform picker. |
 | Badge | `materia-badge` | ≈ | Home Assistant header badge, not the M3 notification badge. |
-| Motion schemes | `src/utils/motion.js` | ≈ | Token names ✓. Values diverge (§12). |
+| Motion schemes | `src/utils/motion.js` | ≈ | Token names and curves ✓. CSS curves, not real springs. |
 
 ---
 
@@ -1178,14 +1179,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 This is a list of places where Materia differs from the spec. Do not copy them. Fix each one
 only in a separate change.
 
-1. **Expressive springs of `motion.js`.** The expressive spatial curves peak at about 15, 12 and
-   8 %. M3 has 9.5, 1.5 and 1.5 %. Fix: take the curves of the M3 page (§6.3), then look again at:
-   - the humidifier
-   - the button group
-   - the lock
-
-   The defaults of `springAt()` (560 / 0.56) are not a token either.
-2. **Hand-written curves.** Do not write `cubic-bezier` by hand. Hand-written curves
+1. **Hand-written curves.** Do not write `cubic-bezier` by hand. Hand-written curves
    remain in:
    - lock and alarm
    - bar-select and select-hero
@@ -1194,14 +1188,14 @@ only in a separate change.
 
    Doorbell also pairs a spring easing with a `0.3s` duration
    (§6.3).
-3. **Connected button group.** Only the single-select group has the corner morph of the
+2. **Connected button group.** Only the single-select group has the corner morph of the
    spec. In multi-select mode, the pressed corner of every size comes from
    `SIZES.pressedCorner`.
-4. **Standard button group.** It has no 15 % width morph on press and
+3. **Standard button group.** It has no 15 % width morph on press and
    defaults to an 8px gap (spec S: 12).
-5. **Split button.** Its inner corners reuse button square radii instead of
+4. **Split button.** Its inner corners reuse button square radii instead of
    the split-button tokens (§8.3).
-6. **Slider.** XS and S are correct. The handle height of M is **open** (§8.8);
+5. **Slider.** XS and S are correct. The handle height of M is **open** (§8.8);
    `materia-climate-panel` uses 52. `materia-slider` has no:
    - sizes L and XL
    - inset icon
@@ -1209,31 +1203,31 @@ only in a separate change.
 
    `materia-slider` centers the stop indicators in the cap. It does not place them at the
    4 dp trailing space [T].
-7. **Focus rings.** Several elements use `primary`, and some are 2px wide. The spec ring is
+6. **Focus rings.** Several elements use `primary`, and some are 2px wide. The spec ring is
    `secondary` and 3px, either 2px outward or as an inner ring at −3px [T].
-8. **Radii off the scale.** The data-state placeholder uses 24px. The `materia-level`
+7. **Radii off the scale.** The data-state placeholder uses 24px. The `materia-level`
    control's "on" shape uses 18px. Neither is a token (nearest: 20 or 28, and 16).
-9. **Wavy media progress.** The compact variant uses amplitude 2 and wavelength
+8. **Wavy media progress.** The compact variant uses amplitude 2 and wavelength
    32, the player variant 3 and 36. The spec has 3 and 40.
-10. **Energy bar of `materia-card`.** The gaps are 2px (spec 4), and the ends at a
+9. **Energy bar of `materia-card`.** The gaps are 2px (spec 4), and the ends at a
     gap have the 2px inside corners of the slider. The track is a tint of `primary`.
     In a light theme, `secondary-container` is almost the color of a filled card.
     `materia-bars` has the same track.
-11. **Level tube of `materia-glance-tile`.** M3 has no such part. The widths are 20, 28, 36
+10. **Level tube of `materia-glance-tile`.** M3 has no such part. The widths are 20, 28, 36
     and 48px, by the width of the tile. The ends are full corners. The empty part is a tint
     of the level color.
-12. **Buttons of `materia-select-hero`.** On the colored card, an unselected button is a
+11. **Buttons of `materia-select-hero`.** On the colored card, an unselected button is a
     12 % tint of the text color. The selected button swaps the two colors of the card. A
     theme role does not fit on a color from `color`. A `sidekick` uses `secondary-container`
     and `secondary`.
-13. **Opened rows.** The outer corners are those of the row: 28px. The segmented
+12. **Opened rows.** The outer corners are those of the row: 28px. The segmented
     list of the spec has 16. A change of corner between the row and its list would show two
     different parts.
-14. **Size of the switch.** `materia-switch` and `materia-expander` draw it at 44 by 26px
+13. **Size of the switch.** `materia-switch` and `materia-expander` draw it at 44 by 26px
     (spec 52 by 32). Its touch target is 48px.
-15. **Modes of `materia-climate-panel`.** With more than four modes, the card has a toggle
+14. **Modes of `materia-climate-panel`.** With more than four modes, the card has a toggle
     button for the power and a button that opens a menu.
-16. **Track and buttons of `materia-climate-panel`, and the track of `materia-level` with a
+15. **Track and buttons of `materia-climate-panel`, and the track of `materia-level` with a
     `slider_color`.** The inactive track is a tint of 24 % of the active color, and the minus
     and plus buttons use `surface-container`. M3 has `secondary-container` for both. In a light
     theme, that is almost the color of a filled card. While the device is idle, the active part
@@ -1242,24 +1236,24 @@ only in a separate change.
     `surface-container-lowest`, because a dark theme can have black there. A button below the
     mouse is halfway. M3 has a state layer in the content color. With that layer, these buttons
     get almost the color of the card (contrast 1.07 in a dark theme).
-17. **Touch on the slider of `materia-climate-panel`.** Only a drag of the handle changes the
+16. **Touch on the slider of `materia-climate-panel`.** Only a drag of the handle changes the
     target. M3 also changes it with a tap on the track. On a phone that stays on this page, a
     stray touch must not change the target. The slider also has no stop indicator at its end,
     because the ends of the range have no meaning for a target.
-18. **Corners of a card and of a group.** They are 28. M3 has 12 for a card and 16 for a segmented
+17. **Corners of a card and of a group.** They are 28. M3 has 12 for a card and 16 for a segmented
     list, and advises caution with large corners on dense cards. This is a choice: all cards on a
     page have the same corners.
-19. **Colors of a selected button.** The button group goes from `surface-container` (the filled
+18. **Colors of a selected button.** The button group goes from `surface-container` (the filled
     style) to `secondary` (the tonal style) by default. Some other parts use `secondary-container`, which
     is the unselected tonal color in M3. This is a choice: `primary` stays free for one part per card.
-20. **Rail inside a card.** `materia-tabs` stands vertically by default. M3 has a rail only at the
+19. **Rail inside a card.** `materia-tabs` stands vertically by default. M3 has a rail only at the
     edge of the window, and tabs only in a row.
-21. **Joined buttons without a selection.** The open, stop and close buttons of a shutter on
+20. **Joined buttons without a selection.** The open, stop and close buttons of a shutter on
     `materia-card` look like a connected group. M3 uses that group only for buttons that can be
     selected.
-22. **Open trailing part.** In `materia-room` it becomes `secondary-container`. M3 changes
+21. **Open trailing part.** In `materia-room` it becomes `secondary-container`. M3 changes
     only its shape and adds a state layer.
-23. **State layers of 12 %.** The disabled fill of `materia-button` is 12 % (spec 10 %). The pressed
+22. **State layers of 12 %.** The disabled fill of `materia-button` is 12 % (spec 10 %). The pressed
     layer is also 12 %, where M3 has 10 %, in:
     - the tabs
     - the chips
@@ -1268,16 +1262,16 @@ only in a separate change.
     - the menu
     - the split button
     - the shared card styles
-24. **Chips.** `materia-chips` are 40 high, round when unselected, and have corners of 12 when
+23. **Chips.** `materia-chips` are 40 high, round when unselected, and have corners of 12 when
     selected. An M3
     filter chip is 32 high and does the opposite: corners of 12 when
     unselected, and round when selected.
-25. **Text in a card.** M3 allows supporting text in cards and lists, and suggests emphasized
+24. **Text in a card.** M3 allows supporting text in cards and lists, and suggests emphasized
     styles for headlines. Materia has:
     - no explanatory text
     - one emphasized element per card
     - no emphasized headlines
-26. **Reduced motion.** The tokens become 1 ms, so a fade is also instant. M3 keeps a soft fade.
+25. **Reduced motion.** The tokens become 1 ms, so a fade is also instant. M3 keeps a soft fade.
 
 ---
 

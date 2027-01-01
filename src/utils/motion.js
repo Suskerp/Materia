@@ -1,16 +1,14 @@
-// The expressive springs come from a damped-spring sampler (mass = 1). Do not edit their
-// values by hand. They overshoot, and a cubic curve cannot show their small second swing.
-//
-// Use the standard and effects tokens for large surfaces. They are the curves that M3
-// publishes for the web. Safari runs a cubic curve outside the page, and linear() in the
-// page. On a busy page, or a phone in low power mode, a linear() sheet does not move smoothly.
+// The motion tokens of M3 Expressive, as the curves that M3 publishes for the web. The
+// expressive spatial tokens overshoot. The standard and effects tokens do not.
+// Safari runs a cubic curve outside the page, and linear() in the page. On a busy page, or a
+// phone in low power mode, a linear() animation does not move smoothly.
 import { css } from "lit";
 
-/** Raw token table: easing = CSS linear() spring, ms = natural settle duration. */
+/** The token table: the easing in CSS, and the duration in ms. */
 export const MOTION = {
-  "expressive-fast-spatial": { ms: 342, easing: "linear(0, 0.0731, 0.247, 0.463, 0.6769, 0.8602, 0.9987, 1.089, 1.1357, 1.1476, 1.1353, 1.1088, 1.0767, 1.0453, 1.0187, 0.9989, 0.9861, 0.9796, 0.9782, 0.9803, 0.9843, 0.9891, 0.9937, 0.9975, 1.0004, 1.0022, 1.003, 1.0032, 1.0029, 1.0023, 1.0016, 1)" },
-  "expressive-default-spatial": { ms: 533, easing: "linear(0, 0.0339, 0.121, 0.2417, 0.3793, 0.5204, 0.6552, 0.7764, 0.88, 0.9639, 1.028, 1.0733, 1.1019, 1.1163, 1.1195, 1.1141, 1.1028, 1.0879, 1.0712, 1.0544, 1.0385, 1.0244, 1.0124, 1.0028, 0.9955, 0.9905, 0.9874, 0.9859, 0.9858, 0.9866, 0.988, 0.9898, 0.9918, 0.9938, 0.9957, 0.9974, 0.9987, 0.9998, 1.0007, 1.0012, 1.0016, 1.0017, 1.0017, 1.0016, 1.0014, 1.0012, 1)" },
-  "expressive-slow-spatial": { ms: 637, easing: "linear(0, 0.0227, 0.0824, 0.1675, 0.2681, 0.3762, 0.4852, 0.5902, 0.6876, 0.775, 0.851, 0.9151, 0.9673, 1.0084, 1.0391, 1.0607, 1.0744, 1.0816, 1.0835, 1.0813, 1.0761, 1.0689, 1.0604, 1.0514, 1.0423, 1.0335, 1.0255, 1.0182, 1.012, 1.0067, 1.0024, 0.9991, 0.9966, 0.9948, 0.9937, 0.9932, 0.993, 0.9932, 0.9937, 0.9943, 0.995, 0.9958, 0.9965, 0.9973, 0.9979, 0.9985, 1)" },
+  "expressive-fast-spatial": { ms: 350, easing: "cubic-bezier(0.42, 1.67, 0.21, 0.9)" },
+  "expressive-default-spatial": { ms: 500, easing: "cubic-bezier(0.38, 1.21, 0.22, 1)" },
+  "expressive-slow-spatial": { ms: 650, easing: "cubic-bezier(0.39, 1.29, 0.35, 0.98)" },
   "standard-fast-spatial": { ms: 350, easing: "cubic-bezier(0.27, 1.06, 0.18, 1)" },
   "standard-default-spatial": { ms: 500, easing: "cubic-bezier(0.27, 1.06, 0.18, 1)" },
   "standard-slow-spatial": { ms: 750, easing: "cubic-bezier(0.27, 1.06, 0.18, 1)" },
@@ -26,15 +24,15 @@ export const MOTION = {
  *  Each var packs <duration> <easing> so it drops straight into shorthand. */
 export const motionTokens = css`
   :host {
-    --md-sys-motion-expressive-fast-spatial: 342ms linear(0, 0.0731, 0.247, 0.463, 0.6769, 0.8602, 0.9987, 1.089, 1.1357, 1.1476, 1.1353, 1.1088, 1.0767, 1.0453, 1.0187, 0.9989, 0.9861, 0.9796, 0.9782, 0.9803, 0.9843, 0.9891, 0.9937, 0.9975, 1.0004, 1.0022, 1.003, 1.0032, 1.0029, 1.0023, 1.0016, 1);
-    --md-sys-motion-expressive-fast-spatial-duration: 342ms;
-    --md-sys-motion-expressive-fast-spatial-easing: linear(0, 0.0731, 0.247, 0.463, 0.6769, 0.8602, 0.9987, 1.089, 1.1357, 1.1476, 1.1353, 1.1088, 1.0767, 1.0453, 1.0187, 0.9989, 0.9861, 0.9796, 0.9782, 0.9803, 0.9843, 0.9891, 0.9937, 0.9975, 1.0004, 1.0022, 1.003, 1.0032, 1.0029, 1.0023, 1.0016, 1);
-    --md-sys-motion-expressive-default-spatial: 533ms linear(0, 0.0339, 0.121, 0.2417, 0.3793, 0.5204, 0.6552, 0.7764, 0.88, 0.9639, 1.028, 1.0733, 1.1019, 1.1163, 1.1195, 1.1141, 1.1028, 1.0879, 1.0712, 1.0544, 1.0385, 1.0244, 1.0124, 1.0028, 0.9955, 0.9905, 0.9874, 0.9859, 0.9858, 0.9866, 0.988, 0.9898, 0.9918, 0.9938, 0.9957, 0.9974, 0.9987, 0.9998, 1.0007, 1.0012, 1.0016, 1.0017, 1.0017, 1.0016, 1.0014, 1.0012, 1);
-    --md-sys-motion-expressive-default-spatial-duration: 533ms;
-    --md-sys-motion-expressive-default-spatial-easing: linear(0, 0.0339, 0.121, 0.2417, 0.3793, 0.5204, 0.6552, 0.7764, 0.88, 0.9639, 1.028, 1.0733, 1.1019, 1.1163, 1.1195, 1.1141, 1.1028, 1.0879, 1.0712, 1.0544, 1.0385, 1.0244, 1.0124, 1.0028, 0.9955, 0.9905, 0.9874, 0.9859, 0.9858, 0.9866, 0.988, 0.9898, 0.9918, 0.9938, 0.9957, 0.9974, 0.9987, 0.9998, 1.0007, 1.0012, 1.0016, 1.0017, 1.0017, 1.0016, 1.0014, 1.0012, 1);
-    --md-sys-motion-expressive-slow-spatial: 637ms linear(0, 0.0227, 0.0824, 0.1675, 0.2681, 0.3762, 0.4852, 0.5902, 0.6876, 0.775, 0.851, 0.9151, 0.9673, 1.0084, 1.0391, 1.0607, 1.0744, 1.0816, 1.0835, 1.0813, 1.0761, 1.0689, 1.0604, 1.0514, 1.0423, 1.0335, 1.0255, 1.0182, 1.012, 1.0067, 1.0024, 0.9991, 0.9966, 0.9948, 0.9937, 0.9932, 0.993, 0.9932, 0.9937, 0.9943, 0.995, 0.9958, 0.9965, 0.9973, 0.9979, 0.9985, 1);
-    --md-sys-motion-expressive-slow-spatial-duration: 637ms;
-    --md-sys-motion-expressive-slow-spatial-easing: linear(0, 0.0227, 0.0824, 0.1675, 0.2681, 0.3762, 0.4852, 0.5902, 0.6876, 0.775, 0.851, 0.9151, 0.9673, 1.0084, 1.0391, 1.0607, 1.0744, 1.0816, 1.0835, 1.0813, 1.0761, 1.0689, 1.0604, 1.0514, 1.0423, 1.0335, 1.0255, 1.0182, 1.012, 1.0067, 1.0024, 0.9991, 0.9966, 0.9948, 0.9937, 0.9932, 0.993, 0.9932, 0.9937, 0.9943, 0.995, 0.9958, 0.9965, 0.9973, 0.9979, 0.9985, 1);
+    --md-sys-motion-expressive-fast-spatial: 350ms cubic-bezier(0.42, 1.67, 0.21, 0.9);
+    --md-sys-motion-expressive-fast-spatial-duration: 350ms;
+    --md-sys-motion-expressive-fast-spatial-easing: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+    --md-sys-motion-expressive-default-spatial: 500ms cubic-bezier(0.38, 1.21, 0.22, 1);
+    --md-sys-motion-expressive-default-spatial-duration: 500ms;
+    --md-sys-motion-expressive-default-spatial-easing: cubic-bezier(0.38, 1.21, 0.22, 1);
+    --md-sys-motion-expressive-slow-spatial: 650ms cubic-bezier(0.39, 1.29, 0.35, 0.98);
+    --md-sys-motion-expressive-slow-spatial-duration: 650ms;
+    --md-sys-motion-expressive-slow-spatial-easing: cubic-bezier(0.39, 1.29, 0.35, 0.98);
     --md-sys-motion-standard-fast-spatial: 350ms cubic-bezier(0.27, 1.06, 0.18, 1);
     --md-sys-motion-standard-fast-spatial-duration: 350ms;
     --md-sys-motion-standard-fast-spatial-easing: cubic-bezier(0.27, 1.06, 0.18, 1);
@@ -90,18 +88,6 @@ export const motionTokens = css`
   }
 `;
 
-/** Runtime spring sampler for canvas/SVG animation (e.g. the wavy thermostat).
- *  Returns normalized position 0..1 at time t (seconds) for a unit step,
- *  mass=1, given stiffness k and damping ratio zeta. */
-export function springAt(t, k = 560, zeta = 0.56) {
-  const wn = Math.sqrt(k);
-  if (zeta < 1) {
-    const wd = wn * Math.sqrt(1 - zeta * zeta);
-    return 1 - Math.exp(-zeta * wn * t) * (Math.cos(wd * t) + (zeta / Math.sqrt(1 - zeta * zeta)) * Math.sin(wd * t));
-  }
-  return 1 - Math.exp(-wn * t) * (1 + wn * t);
-}
-
 /** True when the user asked the OS for less motion (JS animations and timers check this). */
 export const reducedMotion = () => !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
 
@@ -126,10 +112,8 @@ function curveAt([x1, y1, x2, y2], x) {
   return at(y1, y2, (low + high) / 2);
 }
 
-/** The easing of a token as numbers at equal times, for WAAPI keyframes.
- *  Older Android WebViews reject linear() as a WAAPI easing. */
+/** The easing of a token as 31 numbers at equal times, for the keyframes of a shape. */
 export function springSamples(name) {
-  const { easing } = MOTION[name];
-  const numbers = easing.slice(easing.indexOf("(") + 1, -1).split(",").map(Number);
-  return easing.startsWith("linear") ? numbers : Array.from({ length: 31 }, (_, i) => curveAt(numbers, i / 30));
+  const curve = MOTION[name].easing.slice(13, -1).split(",").map(Number);
+  return Array.from({ length: 31 }, (_, i) => curveAt(curve, i / 30));
 }

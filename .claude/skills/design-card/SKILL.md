@@ -150,8 +150,8 @@ recommend one. Their choice wins. Record it as a divergence in §12.
   `surface` and `surface-container-lowest` are for the page, not for a part on a card.
 - **Judge a sheet on a phone with touch**: swipe on the scrim, on a part that does not
   scroll, and at both ends of the content. The page behind it stays still. Large
-  surfaces move with the standard tokens, because Safari stops `linear()` while the
-  page is busy.
+  surfaces move with the standard tokens, without overshoot. Never add a
+  `linear()` token: Safari stops it while the page is busy.
 - **A large card with an arrow is navigation, for the first page.** Prefer not to
   use it on a subview: a tonal button S beside the title opens what belongs to
   the page, and a joined row opens what belongs to one device.

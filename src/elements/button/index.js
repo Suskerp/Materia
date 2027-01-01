@@ -286,14 +286,8 @@ class MateriaButton extends ActionMixin(LitElement) {
     const el = this.shadowRoot?.querySelector(".btn");
     if (!el?.animate) return;
 
-    /* CSS transitions using the M3 linear() token are the lightweight path,
-       but older Android WebViews can reject linear() wholesale and snap to the
-       pressed shape. Sample that same token into ordinary linear WAAPI
-       keyframes so the expressive overshoot survives on every HA client. */
     const spring = MOTION["expressive-fast-spatial"];
-    const sampleText = spring.easing.match(/^linear\((.*)\)$/)?.[1];
-    const samples = sampleText?.split(",").map((value) => Number(value.trim())).filter(Number.isFinite);
-    if (!samples?.length) return;
+    const samples = springSamples("expressive-fast-spatial");
 
     const css = getComputedStyle(el);
     const height = el.getBoundingClientRect().height || parseFloat(css.height) || 56;

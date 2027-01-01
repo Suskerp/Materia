@@ -216,7 +216,7 @@ class MateriaCards extends DisabledMixin(ActionMixin(LitElement)) {
       const d = Math.min(...origins.map((o) => Math.abs(o - i)));
       if (d > 2) return;
       // Origin pushes outward; neighbours give way, faintly and later.
-      // The spec's spatial spring ALREADY overshoots — its curve peaks at ~1.15
+      // The spec's spatial spring ALREADY overshoots — its curve peaks at ~1.09
       // of the value change. Adding an exaggerated keyframe peak on top of a
       // hand-rolled bouncy bezier double-counted that, which is what made it
       // aggressive. Modest targets, two keyframes, and the androidx token

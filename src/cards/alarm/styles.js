@@ -31,7 +31,7 @@ import { motionTokens } from "../../utils/motion.js";
    * Motion: src/utils/motion.js tokens only. The sweep springs back with
      standard-fast-spatial, NOT the expressive spring — same reasoning
      materia-drag-confirm documents, since the fill travels to a hard stop
-     inside a clipping box where a 15% overshoot has nowhere to go.
+     inside a clipping box where a 9% overshoot has nowhere to go.
    * Colours: --md-sys-color-* plus the repo custom roles from
      dist/custom_colors.json (warning / on-warning / warning-container /
      on-warning-container). No literal colour values anywhere. */
@@ -179,7 +179,7 @@ export const styles = [
 
          On the expressive spring, deliberately. The sweep on the mode buttons
          does NOT use it, because that fill travels to a hard stop inside a
-         clipping box where a 15% overshoot has nowhere to go; this shape is
+         clipping box where a 9% overshoot has nowhere to go; this shape is
          free-standing with room to bounce, which is what the spring is for. */
       transform: rotate(0deg);
       transition: border-radius var(--md-sys-motion-expressive-default-spatial),

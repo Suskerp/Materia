@@ -8,6 +8,20 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.6 — 2027-01-01
+
+### Breaking changes
+
+None.
+
+### Changed
+
+- In all cards, parts that move or change shape bounce less. They now go at most 9 % past their end position. Before, this was 15 %. The expressive motion tokens use the curves that M3 publishes for the web.
+
+### Fixed
+
+- On an iPhone, movements with an expressive token stay smooth while the page is busy.
+
 ## 1.0.0-beta.5 — 2027-01-01
 
 ### Breaking changes
