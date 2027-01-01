@@ -44,7 +44,7 @@ export const unfoldStyles = css`
   .unfold-body {
     display: grid;
     gap: 8px;
-    padding: 8px 4px 4px;
+    padding: 8px 0 4px;
   }
 
   .unfold-body > * {

@@ -8,6 +8,20 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 0.105.0-beta.4 — 2027-01-01
+
+### Breaking changes
+
+None.
+
+### Changed
+
+- `materia-room`: the opened cards are as wide as the room.
+
+### Fixed
+
+- `materia-glance-tile`: the `spark` and `sparkline` variants with `precision` keep the line of the past hours while the sensor is unavailable.
+
 ## 0.105.0-beta.3 — 2027-01-01
 
 ### Breaking changes

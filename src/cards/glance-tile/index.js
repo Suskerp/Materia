@@ -1577,7 +1577,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       // A filled chart shows an amount: the bottom is empty and the top is full.
       ? this._sparkPaths(pts, W, H, 2, [0, 100])
       : this._sparkPaths(pts, W, H, opts.area ? 6 : 3);
-    const display = this._fmtNum(v);
+    const display = gone ? "" : this._fmtNum(v);
     const caption = this.config.caption
       ? this._interpolate(
           this._isTemplate(this.config.caption) ? this._resolvedCaption ?? (this._firstLoad.late ? "" : BLANK) : this.config.caption,
