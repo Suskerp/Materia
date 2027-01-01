@@ -76,7 +76,7 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
   .state {
     font-size: 12px;
     font-weight: normal;
-    opacity: 0.7;
+    color: var(--md-sys-color-on-surface-variant, inherit);
     white-space: nowrap;
   }
 `];

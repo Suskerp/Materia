@@ -116,7 +116,6 @@ export const rowCardStyles = css`
   .subtitle {
     font-size: 12px;
     font-weight: normal;
-    opacity: 0.7;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -125,11 +124,16 @@ export const rowCardStyles = css`
   .state {
     font-size: 12px;
     font-weight: normal;
-    opacity: 0.7;
     white-space: nowrap;
   }
 
-  /* M3 list trailing icon: 24 px, 16 px from the edge, toned like the state line. */
+  /* A row without a color of its own: the quiet text color of M3. On a color,
+     the second line keeps the full text color: with less, it is hard to read. */
+  .neutral :is(.subtitle, .state) {
+    color: var(--md-sys-color-on-surface-variant, inherit);
+  }
+
+  /* M3 list trailing icon: 24 px, 16 px from the edge. */
   .chevron {
     --mdc-icon-size: 24px;
     opacity: 0.7;

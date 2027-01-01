@@ -87,7 +87,6 @@ export const styles = [
 
     .r-sub {
       font-size: 12px;
-      opacity: 0.75;
     }
 
     /* M3 switch, per SwitchTokens.kt (scaled from the 52×32 spec track). */

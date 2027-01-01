@@ -126,7 +126,7 @@ class MateriaPill extends RulesMixin(ActionMixin(LitElement)) {
     return html`
       <ha-card>
         <div
-          class="container ${unavailable ? "unavailable" : ""} ${noBg ? "no-bg" : ""}"
+          class="container ${color || colorOn ? "" : "neutral"} ${unavailable ? "unavailable" : ""} ${noBg ? "no-bg" : ""}"
           style="background-color: ${noBg ? "transparent" : containerBg}; color: ${textColor};"
           @click=${this._handleTap}
         >

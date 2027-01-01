@@ -5,7 +5,7 @@ import { WAVE_DEGREES } from "../../utils/progress-ring.js";
 /* Deliberately BUILT ON materia-switch's stylesheet rather than a copy of it.
    An expander is a switch row that happens to open, so a column mixing the two
    has to align to the pixel — same 12/14 padding, same 22px icon, same 14/600
-   name over a 12px 0.75-opacity subtitle, same M3 SwitchTokens track. Anything
+   name over a 12px subtitle, same M3 SwitchTokens track. Anything
    duplicated here would drift the moment one of them was tuned. */
 export const styles = [
   ...switchStyles,

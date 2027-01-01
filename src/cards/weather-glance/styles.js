@@ -85,13 +85,9 @@ export const styles = [
       gap: 6px;
       font-size: 12px;
       font-weight: normal;
+      color: var(--wg-fg, var(--md-sys-color-on-surface-variant, inherit));
       white-space: nowrap;
       overflow: hidden;
-    }
-
-    .line2 .m,
-    .line2 .dot {
-      opacity: 0.7;
     }
 
     .m {
@@ -103,10 +99,6 @@ export const styles = [
     .m ha-icon {
       --mdc-icon-size: 14px;
       opacity: 0.85;
-    }
-
-    .dot {
-      opacity: 0.55;
     }
 
     /* Quieter numerals — the pill should sit at the same visual volume as

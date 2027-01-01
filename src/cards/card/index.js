@@ -24,6 +24,9 @@ import { evalCustomStyles, applyCustomStyles } from "../../utils/custom-styles.j
 import { formatNumber, timeAgo } from "../../utils/locale.js";
 import { DOMAIN_ACTIVE } from "./active.js";
 
+/** The background of a row without a color. */
+export const NEUTRAL = "var(--ha-card-background, var(--card-background-color))";
+
 /* ------------------------------------------------------------------ */
 /*  Domain configuration map                                          */
 /* ------------------------------------------------------------------ */
@@ -436,7 +439,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
       }
       return this._domainConfig.colorActive;
     }
-    return "var(--ha-card-background, var(--card-background-color))";
+    return NEUTRAL;
   }
 
   _getTextColor() {
@@ -911,7 +914,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
     return html`
       <ha-card>
         <div
-          class="container ${unavailable ? "unavailable" : ""} ${showSlider ? "slider-active" : ""}"
+          class="container ${containerBg === NEUTRAL ? "neutral" : ""} ${unavailable ? "unavailable" : ""} ${showSlider ? "slider-active" : ""}"
           style="background-color: ${containerBg}; color: ${textColor};"
           @pointerdown=${showSlider ? this._onPointerDown : undefined}
           @click=${showSlider ? undefined : () => this._handleTap()}

@@ -38,3 +38,11 @@ test("room: the arrow tells its name and state, and a closed room hides its card
   assert.equal(find(card.drawn(), ".collapsible").attrs.inert, undefined);
   assert.equal(card.calls.length, 0);
 });
+
+test("the second line has the quiet text color only on a row without a color", () => {
+  const classOf = (name, config, state) => find(openCard(name, { entity: "light.a", ...config }, { "light.a": state }).drawn(), ".container").attrs.class;
+  for (const name of ["card", "room"]) {
+    assert.match(classOf(name, {}, "off"), /neutral/);
+    assert.doesNotMatch(classOf(name, {}, "on"), /neutral/);
+  }
+});

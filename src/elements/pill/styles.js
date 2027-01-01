@@ -97,8 +97,11 @@ export const styles = [
     .state {
       font-size: 12px;
       font-weight: normal;
-      opacity: 0.7;
       white-space: nowrap;
+    }
+
+    .neutral .state {
+      color: var(--md-sys-color-on-surface-variant, inherit);
     }
 
     .chevron {
