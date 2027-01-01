@@ -163,6 +163,12 @@ class MateriaLock extends ActionMixin(LitElement) {
     return settledLockState(this._rawState, this._lastFamily, this._lockedState);
   }
 
+  /** The lock does not answer, so its position is not known. */
+  get _gone() {
+    const st = this._stateObj;
+    return !!st && (this._isUnavailable(st) || this._rawState === "unknown");
+  }
+
   /** The state string that counts as locked, per domain. `switch` defaults to
    *  "off" because a relay strike is energised to RELEASE the door — a card
    *  reading "Locked" while the door stands open is the dangerous failure, so
@@ -177,14 +183,14 @@ class MateriaLock extends ActionMixin(LitElement) {
    *  read, which is what puts the card in self-contained mode. */
   get _entityLocked() {
     const st = this._stateObj;
-    if (!st || this._isUnavailable(st)) return null;
+    if (!st || this._gone) return null;
     return this._effectiveState === this._lockedState;
   }
 
   get _locked() {
     if (this._selfContained) return this._local ?? (this.config.initial_locked !== false);
-    const st = this._stateObj;
-    if (!st || this._isUnavailable(st)) return this._local ?? true;
+    // The pose of the shape only. render() shows no position then.
+    if (!this._stateObj || this._gone) return true;
     // IN-FLIGHT DISPLAYS THE ORIGIN. A genuine "unlocking" (locked heading to
     // unlocked) hasn't arrived yet, so the surface stays locked until the
     // machine ARRIVES — `_effectiveState` has already dropped anything that
@@ -197,7 +203,7 @@ class MateriaLock extends ActionMixin(LitElement) {
   /** In-flight states are worth showing: a lock that takes three seconds should
    *  say so rather than look like nothing happened. */
   get _transitioning() {
-    if (this._selfContained) return null;
+    if (this._selfContained || this._gone) return null;
     const s = this._effectiveState;
     if (s === "locking" || s === "unlocking" || s === "jammed") return s;
     return this._pending != null ? (this._pending ? "locking" : "unlocking") : null;
@@ -219,7 +225,7 @@ class MateriaLock extends ActionMixin(LitElement) {
       // getter just resolved (opening, jammed, a genuine locking/unlocking)
       // never does, or the memory of "where we came from" would be
       // overwritten by the very transition it exists to judge.
-      if (!this._selfContained) {
+      if (!this._selfContained && !this._gone) {
         const eff = this._effectiveState;
         if (!isLockBusy(eff)) {
           this._lastFamily = eff === this._lockedState ? "locked" : "unlocked";
@@ -492,7 +498,7 @@ class MateriaLock extends ActionMixin(LitElement) {
       </div></ha-card>`;
     }
 
-    const unavailable = !!st && this._isUnavailable(st);
+    const gone = this._gone;
     const locked = this._locked;
     const busy = this._transitioning;
     const inFlight = busy === "locking" || busy === "unlocking";
@@ -501,12 +507,16 @@ class MateriaLock extends ActionMixin(LitElement) {
     // Colour: the flooded pair while unlocked, a quiet surface while locked —
     // EXCEPT jammed, which overrides both with an error tint regardless of
     // lock state, since a jam is a fault, not a resting position.
-    const bg = jammed
+    const bg = gone
+      ? "var(--md-sys-color-surface-container-low, var(--card-background-color))"
+      : jammed
       ? (this.config.jammed_color ?? "var(--md-sys-color-error-container)")
       : locked
       ? (this.config.locked_color ?? "var(--md-sys-color-surface-container-low, var(--card-background-color))")
       : (this.config.unlocked_color ?? "var(--md-sys-cust-color-device, var(--md-sys-color-primary-container))");
-    const fg = jammed
+    const fg = gone
+      ? "var(--md-sys-color-on-surface)"
+      : jammed
       ? (this.config.jammed_color_on ?? "var(--md-sys-color-on-error-container)")
       : locked
       ? (this.config.locked_color_on ?? "var(--md-sys-color-on-surface)")
@@ -527,7 +537,8 @@ class MateriaLock extends ActionMixin(LitElement) {
     // resolve against their own glyph colour and paint the glyph invisible
     // against an identically-coloured block.
     const shapeBg = jammed ? bg : locked ? `color-mix(in srgb, ${fg} 12%, transparent)` : fg;
-    const shapeFg = jammed ? fg : locked ? accent : bg;
+    // Without an answer: the disabled content color of M3.
+    const shapeFg = gone ? `color-mix(in srgb, ${fg} 38%, transparent)` : jammed ? fg : locked ? accent : bg;
     const handleBg = jammed ? fg : locked ? accent : fg;
     const handleFg = jammed ? bg : locked ? accentOn : bg;
 
@@ -537,9 +548,11 @@ class MateriaLock extends ActionMixin(LitElement) {
     // LITERALLY open/opening. The moment that stops being true (the bogus
     // post-relatch "unlocking" among them) the icon reverts to the plain
     // unlocked glyph, same as the colour already does.
-    const open = !this._selfContained
+    const open = !this._selfContained && !gone
       && (this._openPending || this._effectiveState === "open" || this._effectiveState === "opening");
-    const icon = jammed
+    const icon = gone
+      ? "mdi:help-circle-outline"
+      : jammed
       ? (this.config.jammed_icon ?? "m3o:warning")
       : open
       ? (this.config.open_icon ?? "m3o:door-open")
@@ -562,7 +575,6 @@ class MateriaLock extends ActionMixin(LitElement) {
 
     return html`
       <ha-card
-        class=${unavailable ? "unavailable" : ""}
         style="--ml-bg:${bg};--ml-fg:${fg};--ml-shape-bg:${shapeBg};--ml-shape-fg:${shapeFg};--ml-handle-bg:${handleBg};--ml-handle-fg:${handleFg};"
       >
         <div class="body">
@@ -591,28 +603,29 @@ class MateriaLock extends ActionMixin(LitElement) {
                 </div>
               </div>`}
 
-          <materia-drag-confirm
-            .gesture=${isHold ? "hold" : "slide"}
-            .label=${inFlight
-              ? (busy === "locking"
-                  ? (this.config.locking_label ?? t("lock_locking", this.hass))
-                  : (this.config.unlocking_label ?? t("lock_unlocking", this.hass)))
-              : isHold
-              ? holdHint
-              : hint}
-            .pending=${inFlight}
-            .direction=${locked ? "forward" : "backward"}
-            .threshold=${this.config.threshold ?? 0.55}
-            .holdMs=${this.config.hold_ms ?? 800}
-            ?disabled=${unavailable}
-            @confirm=${this._confirm}
-          ></materia-drag-confirm>
+          ${gone
+            ? html`<div class="gone">${t("unavailable", this.hass)}</div>`
+            : html`<materia-drag-confirm
+                .gesture=${isHold ? "hold" : "slide"}
+                .label=${inFlight
+                  ? (busy === "locking"
+                      ? (this.config.locking_label ?? t("lock_locking", this.hass))
+                      : (this.config.unlocking_label ?? t("lock_unlocking", this.hass)))
+                  : isHold
+                  ? holdHint
+                  : hint}
+                .pending=${inFlight}
+                .direction=${locked ? "forward" : "backward"}
+                .threshold=${this.config.threshold ?? 0.55}
+                .holdMs=${this.config.hold_ms ?? 800}
+                @confirm=${this._confirm}
+              ></materia-drag-confirm>`}
 
           ${this.config.open_action
             ? html`
                 <button
                   class="open-btn"
-                  ?disabled=${locked || unavailable}
+                  ?disabled=${locked || gone}
                   @click=${this._openTap}
                 >
                   <ha-icon .icon=${this.config.open_button_icon ?? "m3o:door-open"}></ha-icon>

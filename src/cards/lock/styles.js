@@ -1,11 +1,10 @@
 import { css } from "lit";
-import { hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { hostStyles, haCardReset } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [
   hostStyles,
   haCardReset,
-  unavailableStyles,
   motionTokens,
   css`
     ha-card {
@@ -286,6 +285,26 @@ export const styles = [
       --mdc-ink: var(--ml-fg);
       --mdc-handle: var(--ml-handle-bg);
       --mdc-handle-ink: var(--ml-handle-fg);
+    }
+
+    /* The lock does not answer: a word in the place of the gesture. It has the
+       height and the corners of materia-drag-confirm, and the disabled container
+       color of M3. The text is title-medium. */
+    .gone {
+      box-sizing: border-box;
+      width: 100%;
+      height: 96px;
+      padding-inline: 16px;
+      text-align: center;
+      border-radius: 28px;
+      background: color-mix(in srgb, var(--ml-fg) 12%, transparent);
+      color: var(--md-sys-color-on-surface-variant, var(--ml-fg));
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 24px;
+      letter-spacing: 0.15px;
     }
 
     /* ---- the open button ---- */
