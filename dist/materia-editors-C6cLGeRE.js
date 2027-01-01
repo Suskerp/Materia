@@ -576,7 +576,7 @@ const{S:e,p:t,N:n,e:a,i:o,t:i,M:l,u:s,v:r,h:_,E:d,a:c,b:h,c:m,d:u,s:p,f:b,g:g,A:
         background: var(--md-sys-color-primary, var(--primary-color));
         color: var(--md-sys-color-on-primary, var(--text-primary-color));
       }
-      /* Several choices: M3 filter chips, 32 px high with a touch area of 48 px. */
+      
       .group.multiple {
         flex-wrap: wrap;
         gap: 16px 8px;
@@ -710,7 +710,7 @@ const{S:e,p:t,N:n,e:a,i:o,t:i,M:l,u:s,v:r,h:_,E:d,a:c,b:h,c:m,d:u,s:p,f:b,g:g,A:
       flex-shrink: 0;
       border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.25));
     }
-    /* A colour that brings its own text colour shows the two together. */
+    
     .swatch.pair {
       display: inline-flex;
       align-items: center;
@@ -847,8 +847,7 @@ const{S:e,p:t,N:n,e:a,i:o,t:i,M:l,u:s,v:r,h:_,E:d,a:c,b:h,c:m,d:u,s:p,f:b,g:g,A:
       gap: 4px;
     }
 
-    /* HA's ui_action selector ignores the label property, so action fields
-       rendered nameless — this caption is ours, above the control. */
+    
     .field-caption {
       font-size: 12px;
       font-weight: 500;
@@ -876,7 +875,7 @@ const{S:e,p:t,N:n,e:a,i:o,t:i,M:l,u:s,v:r,h:_,E:d,a:c,b:h,c:m,d:u,s:p,f:b,g:g,A:
       align-items: start;
     }
 
-    /* A field that belongs to the field above it. */
+    
     .sub {
       padding-inline-start: 16px;
       border-inline-start: 2px solid var(--divider-color);

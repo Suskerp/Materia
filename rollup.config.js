@@ -14,6 +14,16 @@ const injectVersion = {
   },
 };
 
+/** The comments in the css templates are for the source. Terser keeps them, because they
+ *  are text in a string. */
+const dropCssComments = {
+  name: "drop-css-comments",
+  transform(code, id) {
+    if (!id.includes("/src/")) return null;
+    return { code: code.replace(/\bcss`[^`]*`/g, (template) => template.replace(/\/\*[\s\S]*?\*\//g, "")), map: null };
+  },
+};
+
 /** materia.js plus every hashed chunk the build writes next to it. */
 const isBundleFile = (name) => /^materia(-.+)?\.js(\.gz)?$/.test(name);
 
@@ -129,5 +139,5 @@ export default {
     // a chunk's name.
     chunkFileNames: "materia-[name]-[hash].js",
   },
-  plugins: [cleanDist, injectVersion, resolve(), linkEditorsToEntry, terser(), copyCustomColors, deployToHA],
+  plugins: [cleanDist, injectVersion, dropCssComments, resolve(), linkEditorsToEntry, terser(), copyCustomColors, deployToHA],
 };
