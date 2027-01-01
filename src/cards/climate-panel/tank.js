@@ -22,6 +22,13 @@ export const tankFull = (hass, config) => {
   return tankLevel(hass, config) === 100;
 };
 
+/** What to say below "Tank full": the device has stopped, if it says so. */
+export const tankAdvice = (stateObj) => {
+  const stopped = stateObj?.state === "off" || ["off", "idle"].includes(stateObj?.attributes?.action);
+  if (!stopped) return "cp_tank_empty";
+  return stateObj.attributes?.device_class === "dehumidifier" ? "cp_tank_stopped" : "cp_tank_stopped_device";
+};
+
 /** True when the card has a tank to show at all. */
 export const hasTank = (config) =>
   !!(config?.entity?.startsWith("humidifier.") && (config.tank_entity || config.tank_full_entity));

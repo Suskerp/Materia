@@ -31,7 +31,8 @@ it adds.
     example for a tank, or a battery with a charge limit.
   - `scale`: shows a position between reference marks.
   - `forecast`: draws a bar per hour from a forecast attribute, for example solar
-    production or electricity prices. It also shows the measured values.
+    production or electricity prices. It also shows the measured values. For a weather
+    entity, it draws the coming hours, and `compare_entity` names the best hour.
     `show_y_axis` adds values at the side. `show_x_axis: false` hides the hours.
   - `auto_unit`, on `energy`, `detail` and `forecast`: switches between Wh and kWh, or W
     and kW, by the size of the number.

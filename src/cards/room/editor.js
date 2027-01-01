@@ -45,6 +45,7 @@ class MateriaRoomEditor extends SmartEditorBase {
             selector: { icon: {} },
             context: { icon_entity: "entity" },
           },
+          { name: "icon_color", label: "ed_mn_icon_color", color: true, template: true, selector: { text: {} } },
           ...colorFields(this),
         ],
       },

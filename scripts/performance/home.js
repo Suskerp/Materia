@@ -78,6 +78,8 @@ add("sensor.more_warnings", 3, {
 });
 add("vacuum.docked", "docked", { battery_level: 100, fan_speed: "balanced", fan_speed_list: ["quiet", "balanced", "max"], supported_features: 16383 });
 
+add("sensor.full", 100, { unit_of_measurement: "%" });
+
 /** No card uses this entity. It is the last one, so the picker examples do not find it. */
 export const UNUSED = "sensor.not_used";
 add(UNUSED, 0);

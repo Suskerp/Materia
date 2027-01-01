@@ -55,6 +55,7 @@ export class MateriaCardEditor extends SmartEditorBase {
             selector: { icon: {} },
             context: { icon_entity: "entity" },
           },
+          { name: "icon_color", label: "ed_mn_icon_color", color: true, template: true, selector: { text: {} } },
           { name: "image", label: "e_picture", template: true, selector: { text: {} } },
           ...(this._config?.image || this._config?.fallback_image
             ? [{ name: "fallback_image", label: "e_picture_missing", sub: true, selector: { text: {} } }]

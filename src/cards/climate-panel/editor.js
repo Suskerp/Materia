@@ -43,7 +43,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
     const lists = Object.fromEntries(["temperature_entity", "humidity_entity"]
       .filter((key) => this._config?.[key] != null)
       .map((key) => [key, sensorIds(this._config[key])]));
-    return { steppers: "side", dial_size: "default", section_mode: "fold", wave: "auto", show_modes: true, show_current: true, mode_size: modeSize(this._config ?? {}, this._modeCount), hold_choices: true, ...this._config, hold_default: String(this._config?.hold_default ?? "next"), ...lists };
+    return { steppers: "side", dial_size: "default", section_mode: "fold", wave: "auto", show_modes: true, show_current: true, mode_layout: "auto", mode_size: modeSize(this._config ?? {}, this._modeCount), hold_choices: true, ...this._config, hold_default: String(this._config?.hold_default ?? "next"), ...lists };
   }
 
   get _sections() {
@@ -197,7 +197,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
       fields: [
         choice("dial_size", "ed_cp_dial_size", [["small", "e_small"], ["default", "ed_cp_normal"], ["large", "e_large"]]),
         choice("steppers", "ed_cp_steppers", [["side", "ed_cp_beside_dial"], ["below", "ed_cp_below_dial"]]),
-        ...(this._isHumidifier || this._config?.show_modes !== false ? [choice("mode_size", "e_cp_mode_size", [["xs", "XS"], ["s", "S"], ["m", "M"], ["l", "L"]])] : []),
+        ...(this._isHumidifier || this._config?.show_modes !== false ? [choice("mode_layout", "ed_cp_mode_layout", [["auto", "ed_gt_auto"], ["buttons", "e_cp_buttons"], ["menu", "e_menu"]]), choice("mode_size", "e_cp_mode_size", [["xs", "XS"], ["s", "S"], ["m", "M"], ["l", "L"]])] : []),
         choice("wave", "ed_cp_wave", [["auto", "ed_cp_wave_works"], ["always", "ed_cp_wave_on"], ["never", "e_never"]]),
       ],
     };

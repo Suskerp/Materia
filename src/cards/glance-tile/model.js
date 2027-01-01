@@ -165,6 +165,60 @@ export function forecastBars(points, { series = null, counter = false, energy = 
   return bars.slice(first, last + 1);
 }
 
+/** The dew point in °C (Magnus), or null. */
+function dewPoint(celsius, humidity) {
+  if (celsius == null || !(humidity > 0)) return null;
+  const a = Math.log(Math.min(100, humidity) / 100) + (17.625 * celsius) / (243.04 + celsius);
+  return (243.04 * a) / (17.625 - a);
+}
+
+/** A temperature in another unit. Any other unit stays as it is. */
+export function inUnit(value, from, to) {
+  if (value == null || from === to) return value;
+  if (from === "°F" && to === "°C") return ((value - 32) * 5) / 9;
+  if (from === "°C" && to === "°F") return (value * 9) / 5 + 32;
+  return value;
+}
+
+const TEMPERATURES = ["temperature", "apparent_temperature", "dew_point", "templow"];
+const UNIT_OF = { precipitation: "precipitation_unit", wind_speed: "wind_speed_unit", wind_gust_speed: "wind_speed_unit", pressure: "pressure_unit" };
+const PERCENT = ["humidity", "precipitation_probability", "cloud_coverage"];
+
+/** The unit of a field of the forecast, from the weather entity. */
+export function weatherUnit(key, attributes = {}) {
+  if (TEMPERATURES.includes(key)) return attributes.temperature_unit ?? "°C";
+  return PERCENT.includes(key) ? "%" : attributes[UNIT_OF[key]] ?? "";
+}
+
+/** One field of an hour of the forecast. Few weather services give the dew point, so it is
+ *  calculated from the temperature and the humidity. */
+function weatherValue(hour, key, unit) {
+  const value = num(hour[key]);
+  if (value != null || key !== "dew_point") return value;
+  return inUnit(dewPoint(inUnit(num(hour.temperature), unit, "°C"), num(hour.humidity)), "°C", unit);
+}
+
+/**
+ * The bars of an hourly weather forecast, from the hour of now. With `compare`, the value of a
+ * sensor, a bar is that value minus the forecast, not below zero.
+ * `best`: the hour that gets the full color. That is the highest hour with `compare`, and else
+ * the first hour. Null: no hour is better than zero.
+ */
+export function weatherBars(list, { key = "temperature", unit, compare, compareUnit = unit, hours = 24, now = Date.now() } = {}) {
+  const start = localHour(now);
+  const bars = [];
+  for (const hour of Array.isArray(list) ? list : []) {
+    const t = readTime(hour?.datetime);
+    if (t == null || t < start || t >= start + hours * HOUR) continue;
+    const value = inUnit(weatherValue(hour, key, unit), unit, compareUnit);
+    if (value != null) bars.push({ t, v: compare === undefined ? value : Math.max(0, compare - value) });
+  }
+  bars.sort((a, b) => a.t - b.t);
+  if (compare === undefined) return { bars, best: bars[0] ?? null };
+  const best = bars.reduce((top, bar) => (bar.v > (top?.v ?? 0) ? bar : top), null);
+  return { bars, best };
+}
+
 /** Round values for a vertical axis from zero to just past `top`: two or three
  *  steps, highest first. `digits` is what every value needs to look alike. */
 export function valueAxis(top) {

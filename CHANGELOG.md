@@ -8,14 +8,28 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## Unreleased
+## 0.105.0-beta.2 — 2027-01-01
 
 ### Breaking changes
 
 None.
 
+### Added
+
+- `materia-glance-tile` with `variant: forecast`:
+  - `entity` can be a weather entity. The tile shows a bar for each of the coming `hours`.
+  - `forecast_key` is a field of the forecast, for example `dew_point`.
+  - `compare_entity` shows the value of a sensor minus the forecast, and names the best hour.
+- `materia-climate-panel`: `mode_layout` shows the modes as buttons or in a menu.
+- `materia-card` and `materia-room`: `icon_color` sets the color of the icon.
+
 ### Changed
 
+- `materia-climate-panel`:
+  - The selected mode has the strong color of the mode, so it stands out on the card. A selected "Off" has the color `secondary`.
+  - With more than four modes, there is a button for the power and a button that opens a menu with the modes.
+  - The water tank has a row of its own below the modes. When the tank is full, the row is red and keeps its height.
+  - The button "Emptied" is in the row of the tank. A tap on the level no longer does anything.
 - `materia-expander` looks as it did before the last beta. The arrow is in the row, and the opened cards are on the same card.
 - `materia-switch` and `materia-expander`: the row has its earlier height, corners and icon size.
 - The name of a row is 14 px and its second line is 12 px, on a narrow and on a wide card. Before, both were larger on a wide card. The weather cards and the value of `materia-time-input` have the same sizes.
@@ -23,7 +37,7 @@ None.
 ### Fixed
 
 - `materia-weekly-scheduler`: in a full-screen pop-up, the texts and the buttons touched the edge of the card. In a pop-up, the card no longer has a background of its own.
-- `materia-climate-panel`: the chosen time below "Holding" has the same color as the chosen mode. The other times have the color of the other modes.
+- `materia-climate-panel`: the chosen time below "Holding" has the same color as the chosen mode. The other times also have the color of the other modes.
 
 ## 0.105.0-beta.1 — 2027-01-01
 

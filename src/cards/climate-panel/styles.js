@@ -76,53 +76,17 @@ export const styles = [
       margin-top: -8px;
     }
 
-    /* A button of 32 px keeps clear of the steppers below it. */
-    .hero:not(.tucked) .head:has(.tank) {
-      margin-bottom: 8px;
-    }
-
-    /* A reading. With an action it is an M3 assist chip: 32 px high, 8 px corners,
-       an outline, label-large and an 18 px icon. */
-    .tank {
-      position: relative;
-      flex: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      height: 32px;
-      box-sizing: border-box;
-      padding: 0;
-      border: 0;
-      border-radius: 8px;
-      background: none;
-      color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
-      font: 500 14px / 20px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
-      letter-spacing: 0.1px;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      --mdc-icon-size: 18px;
-    }
-
-    button.tank {
-      padding: 0 16px 0 8px;
-      border: 1px solid var(--md-sys-color-outline-variant, currentColor);
-    }
-
     .press {
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition: border-radius var(--md-sys-motion-expressive-fast-spatial);
     }
 
-    /* A target of 48 px. Below the name, the steppers start 4 px lower. */
+    /* A target of 48 px. */
     .press::before {
       content: "";
       position: absolute;
-      inset: -8px 0;
-    }
-
-    .tucked .tank::before {
-      inset: -12px 0 -4px;
+      inset: -4px 0;
     }
 
     .press::after {
@@ -156,28 +120,31 @@ export const styles = [
       outline-offset: 2px;
     }
 
-    /* A full tank stops the device: a row of its own in the error color. */
-    .stack > .seg.tank-full {
+    /* The water tank: a row like the other rows. When the tank is full, only the colors
+       change, so nothing moves. */
+    .stack > .seg.tank {
       display: flex;
       align-items: center;
-      gap: 16px;
-      min-height: 56px;
-      padding: 4px 16px; /* the columns of the rows */
+      height: 56px;
+      padding: 0 12px 0 16px;
+      transition: background-color var(--md-sys-motion-default-effects);
+    }
+
+    .stack > .seg.tank.full {
       background: var(--md-sys-color-error-container);
       color: var(--md-sys-color-on-error-container);
-      font-size: 16px;
-      font-weight: 500;
-      line-height: 24px;
-      letter-spacing: 0.15px;
-      --mdc-icon-size: 24px;
     }
 
-    .tank-full span {
-      flex: 1;
-      min-width: 0;
+    .tank.full .link-sub {
+      color: inherit;
     }
 
-    /* M3 filled button, size S: 40 px high, full corners, label-large. */
+    .tank .link-text {
+      margin-inline-end: 8px;
+    }
+
+    /* M3 filled button, size S: 40 px high, full corners, label-large. Until the tank is
+       full, it has the color of a mode that is not chosen. */
     .emptied {
       position: relative;
       flex: none;
@@ -185,8 +152,8 @@ export const styles = [
       padding: 0 16px;
       border: 0;
       border-radius: 20px;
-      background: var(--md-sys-color-error);
-      color: var(--md-sys-color-on-error);
+      background: var(--md-sys-color-surface-container, var(--card-background-color));
+      color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
       font: 500 14px / 20px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
       letter-spacing: 0.1px;
     }
@@ -196,8 +163,9 @@ export const styles = [
       border-radius: 8px;
     }
 
-    .emptied::before {
-      inset: -4px 0;
+    .tank.full .emptied {
+      background: var(--md-sys-color-error);
+      color: var(--md-sys-color-on-error);
     }
 
     /* M3 title-medium */
@@ -248,6 +216,78 @@ export const styles = [
       --bg-label: 500 12px / 16px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
     }
 
+    /* Many modes: a toggle button and a button with a menu, as high as the group. */
+    .modes.menu {
+      display: flex;
+      gap: 8px;
+    }
+
+    .power,
+    .mode {
+      position: relative;
+      box-sizing: border-box;
+      height: var(--bg-height, var(--mode-height));
+      border: 0;
+      border-radius: calc(var(--bg-height, var(--mode-height)) / 2);
+      background: var(--md-sys-color-surface-container, var(--ha-card-background, var(--card-background-color)));
+      color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
+      --mdc-icon-size: 24px;
+    }
+
+    .power {
+      flex: none;
+      width: max(48px, var(--bg-height, var(--mode-height)));
+      padding: 0;
+      transition:
+        border-radius var(--md-sys-motion-expressive-fast-spatial),
+        background-color var(--md-sys-motion-default-effects);
+    }
+
+    /* M3: a toggle button that is on is square. */
+    .power.on {
+      border-radius: 16px;
+      background: var(--mode-on);
+      color: var(--mode-on-text);
+    }
+
+    .pick {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mode {
+      width: 100%;
+      padding: 0 16px 0 24px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font: 500 16px / 24px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
+      letter-spacing: 0.15px;
+      text-align: start;
+    }
+
+    .mode span {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mode ha-icon {
+      flex: none;
+    }
+
+    .power:is(:active, [data-pressed]),
+    .mode:is(:active, [data-pressed]) {
+      border-radius: 12px;
+    }
+
+    .modes.menu button[disabled] {
+      opacity: 0.38;
+      pointer-events: none;
+    }
+
     @container (max-width: 300px) {
       .modes:not(.below) {
         --bg-inset: 8px;
@@ -260,10 +300,6 @@ export const styles = [
         margin-top: 16px;
       }
 
-      .tank-word {
-        display: none;
-      }
-
       /* No room for four names: the dial names the chosen mode. */
       .modes.below {
         --bg-label-display: none;
@@ -271,7 +307,7 @@ export const styles = [
     }
 
     @container (max-width: 240px) {
-      .modes:not(.below) {
+      .modes:not(.below, .menu) {
         margin-block: 16px 0;
         --bg-height: 56px;
         --bg-direction: column;

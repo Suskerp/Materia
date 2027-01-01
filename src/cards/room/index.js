@@ -125,6 +125,7 @@ class MateriaRoom extends MateriaCard {
 
     const containerBg = this._getContainerBg();
     const textColor = this._getTextColor();
+    const iconColor = this._getIconColor(textColor, unavailable);
     // Mirror materia-card: don't gate on _isActive, or a cover in the transient
     // opening/closing state snaps the fill to 0 while its position still moves.
     const fillPct = showSlider ? this._fillPercent : 0;
@@ -159,8 +160,8 @@ class MateriaRoom extends MateriaCard {
 
           <div class="icon-container">
             ${icon
-              ? html`<ha-icon .icon=${icon} style="color: ${textColor};"></ha-icon>`
-              : html`<ha-state-icon .hass=${this.hass} .stateObj=${stateObj} style="color: ${textColor};"></ha-state-icon>`}
+              ? html`<ha-icon .icon=${icon} style="color: ${iconColor};"></ha-icon>`
+              : html`<ha-state-icon .hass=${this.hass} .stateObj=${stateObj} style="color: ${iconColor};"></ha-state-icon>`}
           </div>
 
           <div class="name-container">

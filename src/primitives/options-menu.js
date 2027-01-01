@@ -1,7 +1,7 @@
 import { html, css, nothing } from "lit";
 import { MenuButton } from "../elements/menu-list/index.js";
+import { menuPlacement } from "../elements/menu-list/model.js";
 
-const WIDTH = 248;
 const ROW = 48;
 
 /**
@@ -9,10 +9,11 @@ const ROW = 48;
  * group (see utils/overflow.js). Not a dashboard card. The group draws the button.
  *
  *   items: { label, icon, active, disabled, pick }
+ *   width: the width of the menu, by default 248 px. At least 112 px
  *   owner: the card with the button, so that a tap on it does not close the menu first
  */
 class MateriaOptionsMenu extends MenuButton {
-  static properties = { items: { attribute: false } };
+  static properties = { items: { attribute: false }, width: { attribute: false } };
 
   static styles = [
     MenuButton.styles,
@@ -45,6 +46,7 @@ class MateriaOptionsMenu extends MenuButton {
     this._from = e.currentTarget;
     const height = Math.min(this.items.length * ROW + 12, innerHeight * 0.6, 432);
     this._toggleMenu(e);
+    if (this._menu && this.width) this._menu = menuPlacement(e.currentTarget.getBoundingClientRect(), innerWidth, Math.max(112, this.width));
     if (this._menu && bottom + 8 + height > innerHeight && top > innerHeight - bottom) this._menu = { ...this._menu, top: Math.max(8, top - 8 - height), above: true };
     // A long menu scrolls itself. Only a scroll of the page closes it.
     if (this._menu) {

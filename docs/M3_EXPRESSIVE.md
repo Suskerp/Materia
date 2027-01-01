@@ -1233,7 +1233,8 @@ only in a separate change.
     different parts.
 14. **Size of the switch.** `materia-switch` and `materia-expander` draw it at 44 by 26px
     (spec 52 by 32). Its touch target is 48px.
-15. **Modes of `materia-climate-panel`.** With four or more modes, or in a card under
+15. **Modes of `materia-climate-panel`.** With more than four modes, the card has a toggle
+    button for the power and a button that opens a menu. With four modes, or in a card under
     300px, the name stands below the icon (label-medium). M3 puts it beside the icon, and
     that does not fit.
 16. **Dial track and stepper buttons of `materia-climate-panel`, and the track of

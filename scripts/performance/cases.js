@@ -28,6 +28,7 @@ export const cases = {
   "glance-tile spark": spark,
   "glance-tile weekbars": glance("weekbars", "sensor.energy", { days: 7 }),
   "glance-tile detail": glance("detail", "sensor.energy", { days: 7, metrics: [{ entity: "sensor.power" }, { entity: "sensor.battery" }] }),
+  "glance-tile weather forecast": glance("forecast", "weather.home", { forecast_key: "dew_point", compare_entity: "sensor.temperature" }),
   "glance-tile forecast": glance("forecast", "sensor.solar_forecast", { actual_entity: "sensor.energy", show_y_axis: true }),
   "card light": c("card", { entity: "light.living" }),
   "card last changed": c("card", { entity: "sensor.power", show_last_changed: true }),

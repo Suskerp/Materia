@@ -321,6 +321,7 @@ icon: mdi:sofa
 | `subtitle` | string | | Secondary line. *Templatable* |
 | `subtitle_inline` | boolean | `true` | Show the subtitle on the state line, as `State · Subtitle`. `false` puts it on its own line |
 | `icon` | string | domain / entity default | Icon to show. *Templatable* |
+| `icon_color` | string | text color | Color of the icon, in each state. *Color picker / templatable* |
 | `color` | string | domain color | Background color when active. *Templatable* |
 | `color_on` | string | domain color | Text/icon color when active. *Templatable* |
 | `show_state` | boolean | `true` | Show the entity state text |
@@ -681,7 +682,8 @@ The full climate card, for `climate` and `humidifier` entities. From top to bott
 - the device on one surface, with:
   - its name
   - a dial for the temperature or humidity
-  - its modes, as a connected button group
+  - its modes, as buttons or in a menu
+- a row for the water tank of a humidifier, with `tank_entity` or `tank_full_entity`
 - rows that you set up yourself, with `sections`
 
 When the device reports what it does (`hvac_action`, or `action` of a humidifier), a word such as
@@ -748,6 +750,7 @@ sections:
 | `hvac_modes` | list | all | The modes of a thermostat that get a button: `off`, `heat`, `cool`, `heat_cool`, `auto` |
 | `modes` | list | all | The modes of a humidifier that get a button, such as `auto` or `night`. The button to switch it off is always there. While the humidifier is unavailable, the card can show only these modes |
 | `mode_size` | `xs` \| `s` \| `m` \| `l` | see description | Size of the mode buttons. The default is `m`. With `dial_size: small` and at most three buttons, it is `s` on a phone and `m` on a wide card. With more than three buttons, `xs` and `s` show only the icons |
+| `mode_layout` | `auto` \| `buttons` \| `menu` | `auto` | `buttons`: a button for each mode. `menu`: a button for the power, and a button that opens a menu with the modes. `auto`: a menu with more than four modes, Off included |
 | `temperature_entity` | string \| list | entity | Sensor for the current temperature, a mark on the dial. With more sensors, the card uses the average |
 | `humidity_entity` | string \| list | entity | Sensor for the current humidity, a mark on a humidity dial. With more sensors, the card uses the average |
 | `show_current` | boolean | `true` | Show the current temperature or humidity in the dial |
@@ -757,9 +760,9 @@ sections:
 | `steppers` | `side` \| `below` | `side` | Place of the minus and plus buttons |
 | `dial_size` | `small` \| `default` \| `large` | `default` | `small` shows two thermostats on one phone screen, and is slightly larger on a wide card. `large` lets the dial fill its width, for a wall panel |
 | `wave` | `auto` \| `always` \| `never` | `auto` | Wave animation on the dial |
-| `tank_entity` | string | | Humidifier: sensor for the water level in the tank, from 0 to 100 %. The level is beside the name |
-| `tank_full_entity` | string | | Humidifier: entity that is on when the tank is full. Without it, the tank is full at 100 %. A full tank shows a red row below the modes |
-| `tank_emptied_action` | action | see description | Humidifier: action of the button "Emptied" on a full tank. If you set this option, a tap on the level asks first, then does the same. By default, it turns off an `input_boolean` in `tank_full_entity`, or presses a button entity. `none` removes the button |
+| `tank_entity` | string | | Humidifier: sensor for the water level in the tank, from 0 to 100 %. The card shows it in a row below the modes |
+| `tank_full_entity` | string | | Humidifier: entity that is on when the tank is full. Without it, the tank is full at 100 %. When the tank is full, the row is red. It says that the device has stopped, if the device reports that |
+| `tank_emptied_action` | action | see description | Humidifier: action of the button "Emptied" in the row of the tank. With this option, the button also shows before the tank is full, and then asks first. By default, it turns off an `input_boolean` in `tank_full_entity`, or presses a button entity. `none` removes the button |
 | `hold_default` | `next` \| `1` \| `2` \| `4` | `next` | RoomMind room: how long a change on this card stays. `next` is until the schedule changes, a number is in hours |
 | `hold_choices` | boolean | `true` | RoomMind room: show buttons to keep a change for another time |
 
@@ -1275,13 +1278,14 @@ cards:
 | `status_entity` | string | | `vacuum` only: a more detailed status sensor for the state in the center. Default: the entity's own state |
 | `room_entity` | string | | `vacuum` only: the sensor for the current room, shown at the bottom while cleaning |
 | `metrics` | array | | `detail` and `forecast`: up to three extra values, `{ entity, label, value, unit, tap_action }`. `unit` is for `detail`. By default, a tap on a value with an entity opens the more-info dialog of that entity. `tap_action` also acts on that entity |
-| `hours` | number | `24` | `spark` / `sparkline`: hours of history to show |
+| `hours` | number | `24` | `spark` / `sparkline`: hours of history to show. `forecast` of a weather entity: hours ahead |
 | `points` | number | `48` | `spark` / `sparkline`: number of points in the line |
 | `history_refresh` | number | `5` | Minutes between two readings of the history |
 | `show_delta` | boolean | `true` / `false` | Show the change over the period. `true` by default for `spark`, `false` for `scale` |
 | `delta_label` | string | the change | Your own text for the change. Supports `{delta}`, `{delta_pct}`, `{from}`, `{to}`, `{unit}`, `{hours}` and `{days}`. *Templatable* |
 | `summary_period` | `current_month` | | `weekbars` and `events`: calculate the change of this month. `caption` can show it with `{summary_delta}`, `{summary_delta_signed}` or `{summary_delta_pct}` |
-| `forecast_attribute` / `forecast_key` | string | detected | `forecast`: the attribute with the forecast, and the key of its values |
+| `forecast_attribute` / `forecast_key` | string | detected | `forecast`: the attribute with the forecast, and the key of its values. For a weather entity, `forecast_key` is a field of the hourly forecast, by default `temperature`. `dew_point` also works when the weather service does not give it |
+| `compare_entity` | string | | `forecast` of a weather entity: a sensor. Each bar is the value of this sensor minus the forecast, and not below 0. The tile names the best hour |
 | `actual_entity` | string | | `forecast`: the entity that measures the real value. It fills the bars |
 | `show_x_axis` / `show_y_axis` | boolean | `true` / `false` | `forecast`: show the hours below the bars, and the scale beside them |
 | `days` / `aggregate` | number / string | 7 / `delta` | `detail`: the number of bars from the recorded history, and how each day is calculated |
@@ -1290,6 +1294,21 @@ cards:
 | `accent` | string | | Color of the drawing, such as the bars, the ring or the line. Not for `battery`, `temperature`, `plain` and `scale`. Also not for `percent` with a battery, humidity or moisture sensor: there the value sets the color. *Color picker / templatable* |
 | `color` / `color_on` | string | | Background and text color. *Color picker / templatable* |
 | `tap_action` | object | more-info | Tap |
+
+##### Forecast of a weather entity
+
+With `variant: forecast` and a weather entity, the tile shows a bar for each of the coming hours. With `compare_entity`, it shows when the difference with your own sensor is largest. This example shows how well opening a window dries a room:
+
+```yaml
+type: custom:materia-glance-tile
+variant: forecast
+entity: weather.home
+name: Best hour to air
+forecast_key: dew_point
+compare_entity: sensor.living_room_dew_point
+```
+
+The top of the tile shows the best hour and its value. A tap on a bar shows that hour.
 
 ---
 

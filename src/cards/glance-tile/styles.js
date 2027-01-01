@@ -1183,6 +1183,11 @@ export const styles = [
       opacity: 0.75;
     }
 
+    /* The same height with one size in the reading, with two sizes, and without a reading. */
+    .hourly .row-head {
+      height: 28px;
+    }
+
     .row-chevron {
       flex: none;
       --mdc-icon-size: 24px;
@@ -1198,6 +1203,11 @@ export const styles = [
       .row-reading {
         font-size: 16px;
         line-height: 24px;
+      }
+
+      /* Room for the first and the last hour. */
+      .axis-labels:not(.values) span:not(:first-child, :last-child) {
+        display: none;
       }
     }
 
@@ -1254,6 +1264,14 @@ export const styles = [
       display: flex;
       align-items: flex-end;
       height: 72px;
+    }
+
+    /* No data: the word is at the place of the bars. body-medium */
+    .hours .empty {
+      margin: auto;
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--md-sys-color-on-surface-variant, inherit);
     }
 
     /* The whole column is the target, seams included, however low its bar is. */

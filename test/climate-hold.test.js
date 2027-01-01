@@ -11,5 +11,6 @@ test("the held time and the chosen mode have the same colors", () => {
     assert.equal(groups.length, 2, mode);
     const [modes, hold] = groups.map(({ variant, color_active, color_on_active }) => ({ variant, color_active, color_on_active }));
     assert.deepEqual(hold, modes, mode);
+    assert.match(modes.color_active, /-accent/, "the strong color of the mode");
   }
 });

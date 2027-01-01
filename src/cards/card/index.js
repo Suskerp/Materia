@@ -101,6 +101,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
     _resolvedColor: { state: true },
     _resolvedColorOn: { state: true },
     _resolvedIcon: { state: true },
+    _resolvedIconColor: { state: true },
     _resolvedImage: { state: true },
     _resolvedName: { state: true },
     _resolvedSubtitle: { state: true },
@@ -454,12 +455,19 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
     return "var(--primary-text-color)";
   }
 
+  /** The color of the icon: its own, or the color of the text. */
+  _getIconColor(textColor, unavailable) {
+    const own = this._isTemplate(this.config.icon_color) ? this._resolvedIconColor : this.config.icon_color;
+    return (!unavailable && own) || textColor;
+  }
+
   /* ---- Jinja2 template support ---------------------------------- */
 
   get _templatesReady() {
     const c = this.config;
     if (this._isTemplate(c?.color) && this._resolvedColor === undefined) return false;
     if (this._isTemplate(c?.color_on) && this._resolvedColorOn === undefined) return false;
+    if (this._isTemplate(c?.icon_color) && this._resolvedIconColor === undefined) return false;
     if (this._isTemplate(c?.icon) && this._resolvedIcon === undefined) return false;
     if (this._isTemplate(c?.image) && this._resolvedImage === undefined) return false;
     if (this._isTemplate(c?.name) && this._resolvedName === undefined) return false;
@@ -489,6 +497,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
     this._resolveField("color", "_resolvedColor");
     this._resolveField("color_on", "_resolvedColorOn");
     this._resolveField("icon", "_resolvedIcon");
+    this._resolveField("icon_color", "_resolvedIconColor");
     this._resolveField("image", "_resolvedImage");
     this._resolveField("name", "_resolvedName");
     this._resolveField("subtitle", "_resolvedSubtitle");
@@ -873,6 +882,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
 
     const containerBg = this._getContainerBg();
     const textColor = this._getTextColor();
+    const iconColor = this._getIconColor(textColor, unavailable);
 
     // Fill reflects the live level (cover position / light brightness), which is
     // already 0 when closed/off — do NOT gate it on _isActive, or a cover stuck
@@ -933,16 +943,16 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
             ${layers
               ? html`<div class="thumb-wrap">
                   ${icon
-                    ? html`<ha-icon class="thumb-fallback" .icon=${icon} style="color: ${textColor};"></ha-icon>`
-                    : html`<ha-state-icon class="thumb-fallback" .hass=${this.hass} .stateObj=${stateObj} style="color: ${textColor};"></ha-state-icon>`}
+                    ? html`<ha-icon class="thumb-fallback" .icon=${icon} style="color: ${iconColor};"></ha-icon>`
+                    : html`<ha-state-icon class="thumb-fallback" .hass=${this.hass} .stateObj=${stateObj} style="color: ${iconColor};"></ha-state-icon>`}
                   <div class="thumb" style="background-image: ${layers};"></div>
                 </div>`
               : icon
-                ? html`<ha-icon .icon=${icon} style="color: ${textColor};"></ha-icon>`
+                ? html`<ha-icon .icon=${icon} style="color: ${iconColor};"></ha-icon>`
                 : html`<ha-state-icon
                     .hass=${this.hass}
                     .stateObj=${stateObj}
-                    style="color: ${textColor};"
+                    style="color: ${iconColor};"
                   ></ha-state-icon>`}
           </div>
 

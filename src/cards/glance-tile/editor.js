@@ -27,6 +27,8 @@ const SCALED = ["temperature", "power", "fill", "bar", "ladder", "ring", "scale"
 const FIXED_DECIMALS = ["percent", "battery", "temperature", "binary", "plain", "vacuum"];
 /** The looks that do not show the unit of the entity. */
 const NO_UNIT = ["percent", "battery", "binary", "vacuum", "power"];
+/** What a weather service can say per hour. */
+const FORECAST_VALUES = ["temperature", "apparent_temperature", "dew_point", "humidity", "precipitation", "precipitation_probability", "wind_speed", "cloud_coverage", "uv_index"];
 const AUTO_UNIT = ["energy", "detail", "forecast"];
 
 const number = (min, max, rest) => ({ number: { ...(min == null ? {} : { min }), ...(max == null ? {} : { max }), mode: "box", ...rest } });
@@ -104,7 +106,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
       ...(v === "zones" ? { show_value: true } : {}),
       ...(v === "scale" ? { active_band: false } : {}),
       ...(v === "binary" ? { neutral: false } : {}),
-      ...(v === "forecast" ? { show_x_axis: true } : {}),
+      ...(v === "forecast" ? { show_x_axis: true, ...(this._weather ? { forecast_key: "temperature", hours: 24 } : {}) } : {}),
       ...(v === "vacuum" ? { ...vacuumDefaults(this._config), use_vacuum_card: this._followsVacuum } : {}),
       summary_period: "",
       ...this._config,
@@ -364,7 +366,31 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
     };
   }
 
+  get _weather() {
+    return !!this._config?.entity?.startsWith("weather.");
+  }
+
+  /** The hourly forecast of a weather entity. */
+  get _weatherForecast() {
+    return {
+      title: "ed_gt_forecast",
+      icon: "mdi:chart-bar",
+      fields: [
+        {
+          name: "forecast_key",
+          label: "ed_gt_forecast_value",
+          selector: { select: { mode: "dropdown", custom_value: true, options: FORECAST_VALUES.map((value) => ({ value, label: t(`ed_gt_fc_${value}`, this.hass) })) } },
+        },
+        { name: "compare_entity", label: "ed_gt_compare", helper: "ed_gt_compare_help", selector: { entity: { domain: ["sensor", "input_number", "number"] } } },
+        { name: "hours", label: "ed_gt_hours", selector: number(1, 240) },
+        { name: "show_x_axis", label: "e_show_x_axis", selector: toggle },
+        { name: "show_y_axis", label: "e_show_y_axis", selector: toggle },
+      ],
+    };
+  }
+
   get _forecast() {
+    if (this._weather) return this._weatherForecast;
     return {
       title: "ed_gt_forecast",
       icon: "mdi:chart-bar",
@@ -420,12 +446,12 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
   /** What people seldom need. */
   get _more() {
     const v = this._config?.variant;
-    const reads = LINES.includes(v) || DAYS.includes(v) || (v === "scale" && this._config?.show_delta) || (v === "forecast" && this._config?.actual_entity);
+    const reads = LINES.includes(v) || DAYS.includes(v) || (v === "scale" && this._config?.show_delta) || (v === "forecast" && !this._weather && this._config?.actual_entity);
     return {
       title: "e_advanced",
       fields: [
         ...(NO_UNIT.includes(v) || !usesNumberOption("unit", this._config) ? [] : [{ name: "unit", label: "f_unit", helper: "e_unit_help", selector: text }]),
-        ...(AUTO_UNIT.includes(v) ? [{ name: "auto_unit", label: "e_auto_unit", helper: "e_auto_unit_hint", selector: toggle }] : []),
+        ...(AUTO_UNIT.includes(v) && !(v === "forecast" && this._weather) ? [{ name: "auto_unit", label: "e_auto_unit", helper: "e_auto_unit_hint", selector: toggle }] : []),
         ...(v === "binary" ? [{ name: "active_state", label: "ed_gt_on_template", template: true, selector: stateSelector(this._config.entity) }] : []),
         ...(LINES.includes(v) ? [{ name: "points", label: "ed_gt_points", selector: number(2, 400) }] : []),
         ...(reads ? [REFRESH] : []),

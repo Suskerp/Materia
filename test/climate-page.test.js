@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { find, findAll, openCard, text, tree } from "./helpers/card.js";
+import { click, find, findAll, openCard, text, tree } from "./helpers/card.js";
 import { targetLabels } from "../src/cards/weekly-scheduler/view-model.js";
 for (const name of ["climate-panel", "card", "stack", "glance-tile"]) await import(`../src/cards/${name}/index.js`);
 
@@ -54,16 +54,16 @@ test("the card says what the device does, only when the device does", () => {
   assert.equal(word(dryer("72")), "");
 });
 
-test("five modes have the same width, and the chosen one is a container", () => {
+test("modes have the same width, and the chosen one has the strong color of the mode", () => {
   const group = (home) => {
     const drawn = openCard("climate-panel", { entity: Object.keys(home)[0] }, home).drawn();
     return { row: find(drawn, ".modes").attrs.class, config: find(drawn, "materia-button-group").props.config };
   };
   assert.match(group(heater("heat")).row, /even/);
-  assert.match(group(heater("heat")).config.color_active, /color-climate-heat\)/);
-  assert.match(group(heater("heat")).config.color_on_active, /color-on-climate-heat\)/);
-  assert.match(group(heater("off")).config.color_active, /secondary-container\)/);
-  assert.match(group(dryer("72")).config.color_active, /color-climate-cool\)/);
+  assert.match(group(heater("heat")).config.color_active, /color-climate-heat-accent/);
+  assert.match(group(heater("heat")).config.color_on_active, /color-climate-heat-container/);
+  assert.match(group(heater("off")).config.color_active, /color-secondary\)/);
+  assert.match(group(dryer("72")).config.color_active, /color-climate-cool-accent/);
 });
 
 test("a rule of a card can change its second line", () => {
@@ -110,22 +110,36 @@ test("without a target the large number is the current value, with its name", ()
 
 const TANK = { entity: "humidifier.home", name: "Dryer", tank_entity: "sensor.tank", tank_full_entity: "input_boolean.full" };
 
-test("the level of the tank is beside the name, and a full tank has a row with a button", () => {
-  const level = openCard("climate-panel", TANK, dryer("72")).drawn();
-  assert.match(text(find(level, ".tank")), /Tank\s+72/);
-  assert.equal(find(level, ".tank-full"), undefined);
+const tankRow = (config, home) => find(openCard("climate-panel", { ...TANK, ...config }, home).drawn(), ".tank");
+
+test("the water tank is one row below the modes, and a full tank only changes its texts and color", () => {
+  const row = tankRow({}, dryer("72"));
+  assert.match(text(row), /^Water tank 72\s%$/);
+  assert.doesNotMatch(row.attrs.class, /full/);
 
   const card = openCard("climate-panel", TANK, dryer("100", "on"));
-  const row = find(card.drawn(), ".tank-full");
-  assert.match(text(row), /Tank full.*Emptied/);
-  assert.equal(find(card.drawn(), ".tank"), undefined);
-  find(row, ".emptied").on.click.call(card, {});
+  const full = find(card.drawn(), ".tank");
+  assert.match(full.attrs.class, /full/);
+  assert.equal(text(full), "Tank full Empty the tank Emptied");
+  find(full, ".emptied").on.click.call(card, {});
   assert.deepEqual(card.calls.map((call) => call.service), ["input_boolean.turn_off"]);
 });
 
+test("a full tank says that the device has stopped only when the device says so", () => {
+  const second = (state, attributes) => text(find(tankRow({}, { ...dryer("100", "on"), "humidifier.home": [state, { available_modes: ["auto"], ...attributes }] }), ".link-sub"));
+  assert.equal(second("off", { device_class: "dehumidifier" }), "The dehumidifier has stopped");
+  assert.equal(second("on", { device_class: "dehumidifier", action: "idle" }), "The dehumidifier has stopped");
+  assert.equal(second("off", {}), "The device has stopped");
+  assert.equal(second("on", { device_class: "dehumidifier", action: "drying" }), "Empty the tank");
+});
+
+test("a tank without a level keeps its row", () => {
+  assert.equal(text(find(tankRow({ tank_entity: undefined }, dryer("72")), ".link-sub")), "Not full");
+  assert.equal(text(find(tankRow({}, dryer("unknown")), ".link-sub")), "Unavailable");
+});
+
 test("a full tank without an action has no button", () => {
-  const drawn = openCard("climate-panel", { ...TANK, tank_emptied_action: { action: "none" } }, dryer("100", "on")).drawn();
-  assert.equal(text(find(drawn, ".tank-full")), "Tank full");
+  assert.equal(find(tankRow({ tank_emptied_action: { action: "none" } }, dryer("100", "on")), ".emptied"), undefined);
 });
 
 test("an unavailable card shows no old second line, and still opens its page", () => {
@@ -137,10 +151,52 @@ test("an unavailable card shows no old second line, and still opens its page", (
   assert.equal(find(card("unavailable", { tap_action: { action: "toggle" } }), ".opens"), undefined);
 });
 
-test("a full tank can be marked as emptied, a tank that is not full cannot", () => {
-  assert.equal(find(openCard("climate-panel", TANK, dryer("72")).drawn(), ".tank").tag, "div");
+test("a tank that is not full can be marked as emptied only with an own action", () => {
+  assert.equal(find(tankRow({}, dryer("72")), ".emptied"), undefined);
   const action = { action: "perform-action", perform_action: "script.tank" };
-  assert.equal(find(openCard("climate-panel", { ...TANK, tank_emptied_action: action }, dryer("72")).drawn(), ".tank").tag, "button");
+  assert.ok(find(tankRow({ tank_emptied_action: action }, dryer("72")), ".emptied"));
+});
+
+const HEAT = ["off", "heat", "cool", "heat_cool", "auto"];
+const heatPump = (state, attributes) => ({ "climate.home": [state, { hvac_modes: HEAT, current_temperature: 19, temperature: 21, ...attributes }] });
+const panel = (home, config) => openCard("climate-panel", { entity: "climate.home", ...config }, home);
+
+test("more than four modes are in a menu, unless the config says otherwise", () => {
+  const inMenu = (home, config) => !!find(panel(home, config).drawn(), "materia-options-menu");
+  assert.equal(inMenu(heatPump("heat")), true);
+  assert.equal(inMenu(heatPump("heat", { hvac_modes: HEAT.slice(0, 4) })), false);
+  assert.equal(inMenu(heatPump("heat"), { mode_layout: "buttons" }), false);
+  assert.equal(inMenu(heatPump("heat", { hvac_modes: ["off", "heat"] }), { mode_layout: "menu" }), true);
+});
+
+test("the menu has the modes without Off, and the button shows the mode of now", () => {
+  const card = panel(heatPump("heat"));
+  const drawn = card.drawn();
+  const { items } = find(drawn, "materia-options-menu").props;
+  assert.deepEqual(items.map((item) => item.active), [true, false, false, false]);
+  assert.equal(find(drawn, ".mode").attrs["aria-haspopup"], "menu");
+  assert.match(text(find(drawn, ".mode")), /heat/i);
+  card.renderRoot = { querySelector: () => ({ focus() {} }) };
+  items[1].pick();
+  assert.deepEqual(card.calls[0].data, { hvac_mode: "cool" });
+  assert.deepEqual(find(card.drawn(), "materia-options-menu").props.items.map((item) => item.active), [false, true, false, false], "the choice shows at once");
+});
+
+test("the power button goes back to the last mode", () => {
+  const card = panel(heatPump("cool"));
+  const power = () => find(card.drawn(), ".power");
+  assert.equal(power().attrs["aria-pressed"], "true");
+  click(power(), card);
+  assert.equal(card.calls.at(-1).data.hvac_mode, "off");
+  card.hass = { ...card.hass, states: { "climate.home": { ...card.hass.states["climate.home"], state: "off" } } };
+  card._optimisticReconcile();
+  assert.equal(power().attrs["aria-pressed"], "false");
+  click(power(), card);
+  assert.equal(card.calls.at(-1).data.hvac_mode, "cool");
+
+  const unseen = panel(heatPump("off", { supported_features: 128 }));
+  click(find(unseen.drawn(), ".power"), unseen);
+  assert.equal(unseen.calls[0].service, "climate.turn_on");
 });
 
 test("an unavailable humidifier shows the modes of the config", () => {
@@ -189,4 +245,14 @@ test("targets below the periods do not overlap", () => {
   const labels = targetLabels([block("00:00", "01:00", 18), block("01:00", "02:00", 19), block("17:00", "22:00", 20.5)]);
   assert.deepEqual(labels.map((label) => label.value), [18, 20.5]);
   assert.equal(labels[0].at, 5);
+});
+
+test("the icon of a card and of a room can have its own color", async () => {
+  await import("../src/cards/room/index.js");
+  for (const name of ["card", "room"]) {
+    const color = (state, icon_color) => find(openCard(name, { entity: "sensor.a", icon: "mdi:window-open", icon_color, cards: [] }, { "sensor.a": state }).drawn(), "ha-icon").attrs.style;
+    assert.match(color("5", "green"), /color: green;/, name);
+    assert.match(color("5"), /--primary-text-color/, name);
+    assert.doesNotMatch(color("unavailable", "green"), /green/, name);
+  }
 });

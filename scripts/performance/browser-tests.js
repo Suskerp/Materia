@@ -214,6 +214,59 @@ export const TESTS = {
     }
     return faults.join("; ");
   },
+  "climate panel: a mode menu and a full tank keep the height, and the keyboard reaches the menu": async ({ card, wait }) => {
+    const faults = [];
+    const base = { type: "custom:materia-climate-panel", entity: "climate.living" };
+    const heights = [];
+    for (const mode_layout of ["buttons", "menu"]) {
+      const element = await card({ ...base, mode_layout, mode_size: "m" });
+      element.style.width = "380px";
+      await wait(60);
+      heights.push(element.offsetHeight);
+    }
+    if (heights[0] !== heights[1]) faults.push(`buttons ${heights[0]} px and menu ${heights[1]} px`);
+    const tank = { type: "custom:materia-climate-panel", entity: "humidifier.dryer", tank_emptied_action: { action: "perform-action", perform_action: "script.x" } };
+    const tanks = [];
+    for (const entity of ["sensor.humidity", "sensor.full"]) {
+      const element = await card({ ...tank, tank_entity: entity });
+      element.style.width = "380px";
+      await wait(60);
+      tanks.push(element.shadowRoot.querySelector(".tank").offsetHeight);
+    }
+    if (tanks.join() !== "56,56") faults.push(`tank rows of ${tanks} px`);
+
+    const element = await card({ ...base, mode_layout: "menu" });
+    await wait(60);
+    const root = element.shadowRoot;
+    const button = root.querySelector(".mode");
+    const key = (at, name) => at.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, composed: true, cancelable: true }));
+    button.focus();
+    await wait(200); // a scroll of the page closes the menu
+    key(button, "ArrowDown");
+    await wait(60);
+    const menu = root.querySelector("materia-options-menu");
+    const rows = [...menu.shadowRoot.querySelectorAll(".prow")];
+    if (!rows.length || menu.shadowRoot.activeElement !== rows[0]) faults.push("the focus is not on the first mode");
+    if (button.getAttribute("aria-expanded") !== "true") faults.push("the button does not say that the menu is open");
+    if (rows.length) key(rows[0], "Escape");
+    await wait(60);
+    if (menu.open || root.activeElement !== button) faults.push("Escape does not go back to the button");
+    button.click();
+    await wait(60);
+    element.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
+    if (menu.open) faults.push("a tap next to the menu does not close it");
+    return faults.join("; ");
+  },
+  "glance tile: a weather forecast has one height, with data and without": async ({ card, wait }) => {
+    const heights = [];
+    for (const compare_entity of [undefined, "sensor.temperature", "sensor.nothing"]) {
+      const element = await card({ type: "custom:materia-glance-tile", variant: "forecast", entity: "weather.home", forecast_key: "dew_point", compare_entity });
+      element.style.width = "360px";
+      await wait(80);
+      heights.push(element.offsetHeight);
+    }
+    return new Set(heights).size === 1 ? "" : `heights ${heights}`;
+  },
   "tabs and attention: a card inside keeps its own layout": async ({ card, wait }) => {
     const spacer = { type: "custom:materia-spacer", height: 20 };
     const inner = [{ type: "custom:materia-switcher", items: [{ name: "A", card: spacer }, { name: "B", card: spacer }] }, { type: "custom:materia-toggle-chip", entity: "switch.pump", variant: "switch" }];

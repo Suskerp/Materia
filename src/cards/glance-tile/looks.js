@@ -43,7 +43,7 @@ export function looksFor(stateObj) {
     fill: r.limited,
     ladder: r.number && !r.temperature,
     progress_summary: r.number && !r.temperature,
-    forecast: findForecast(stateObj.attributes).length > 0,
+    forecast: r.domain === "weather" || findForecast(stateObj.attributes).length > 0,
   };
   return all.filter((look) => fits[look] ?? r.number);
 }

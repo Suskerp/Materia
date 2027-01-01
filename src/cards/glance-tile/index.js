@@ -1,3 +1,5 @@
+import { placeholderForecast } from "../../utils/first-load.js";
+import { HourlyForecastController } from "../../utils/forecast.js";
 import { LitElement, html, svg, nothing } from "lit";
 import { t } from "../../utils/i18n.js";
 import { vacuumReading } from "../../utils/vacuum-status.js";
@@ -5,7 +7,7 @@ import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { RulesMixin } from "../../utils/rules.js";
 import { roundedPolygonPath } from "../../utils/shapes.js";
 import { fetchNumericHistory, resample, segments, bucketDays, fillDays, delta, withLiveSample, lastDistinctChange } from "../../utils/history.js";
-import { layoutZones, findForecast, forecastBars, unitFactor, valueAxis, ACTIVE_STATES, configuredMetrics } from "./model.js";
+import { layoutZones, findForecast, forecastBars, unitFactor, weatherBars, weatherUnit, valueAxis, ACTIVE_STATES, configuredMetrics } from "./model.js";
 import { autoUnit } from "../../utils/units.js";
 import { rampStep } from "../../utils/ramp.js";
 import { styles } from "./styles.js";
@@ -111,7 +113,8 @@ const SPARK_DEFAULT_DAYS = 3;
  *
  *   forecast     — a bar per hour of a forecast attribute (solar production,
  *                  electricity prices), with what really happened filled in
- *                  when `actual_entity` is set.
+ *                  when `actual_entity` is set. Or a bar per hour of the
+ *                  forecast of a weather entity.
  *
  * View only: tap opens more-info (or any configured tap_action).
  */
@@ -141,6 +144,8 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
 
   static styles = styles;
 
+  _hourly = new HourlyForecastController(this, () => this._weather && this.config.entity);
+
   static async getConfigElement() {
     await loadEditors();
     return document.createElement("materia-glance-tile-editor");
@@ -159,6 +164,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     if (!config.entity) throw new Error("Materia Glance Tile: entity is required");
     if (!config.variant) throw new Error("Materia Glance Tile: variant is required — pick the value category");
     this.config = { ...config };
+    this._hourly.reset();
     this.toggleAttribute("fixed-height", typeof config.grid_options?.rows === "number");
   }
 
@@ -201,6 +207,11 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     return this._isTemplate(this.config.label) ? this._resolvedLabel : this.config.label;
   }
 
+  /** The tile shows the hourly forecast of a weather entity. */
+  get _weather() {
+    return this._variant === "forecast" && !!this.config.entity?.startsWith("weather.");
+  }
+
   get _stateObj() {
     return this.hass?.states[this.config.entity];
   }
@@ -239,7 +250,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const st = this._stateObj;
     // A solar inverter goes offline every night; the days it measured are still known.
     const pastOnly = this._variant === "detail" && this._hist?.length > 0;
-    if (!st || (this._isUnavailable(st) && !pastOnly)) {
+    if (!st || (this._isUnavailable(st) && !pastOnly && !this._weather)) {
       return this._surface(this._gone(st ? t("unavailable", this.hass) : t("entity_not_found", this.hass)));
     }
     const bodies = {
@@ -254,7 +265,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       ring: () => this._ring(),
       scale: () => this._scale(),
       zones: () => this._zones(),
-      forecast: () => this._forecast(),
+      forecast: () => (this._weather ? this._weatherForecast() : this._forecast()),
       spark: () => this._spark({ area: true }),
       sparkline: () => this._spark({ area: false }),
       weekbars: () => this._bucketBars({ events: false }),
@@ -1032,10 +1043,8 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const top = axis ? axis.max / day.factor : highest;
     const expected = state == null ? this._fmtState() : day.fmt(state);
     const reading = this._dataPending ? BLANK : sum == null ? expected : `${day.fmt(sum)} / ${expected}`;
-    const locale = this.hass?.locale?.language || "en";
-    const clock = (ms) => new Date(ms).toLocaleTimeString(locale, clockOptions(this.hass, { hour: "2-digit", minute: "2-digit" }));
+    const clock = (ms) => this._clock(ms);
     const height = (v) => (top > 0 ? Math.max(0, (v / top) * 100) : 0);
-    const facts = this._configuredMetrics().slice(0, 3);
     // An hour is a fraction of the day: 0.13 at the tile's one decimal says 0.1.
     const hourUnit = (b) => this._scaled(Math.max(b.v, b.actual ?? 0));
     const hourText = (b) => {
@@ -1043,65 +1052,141 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       const fine = (n) => formatNumber(n * factor, this.hass, { maximumFractionDigits: small ? 0 : 2 });
       return b.actual == null ? fine(b.v) : `${fine(b.actual)} / ${fine(b.v)}`;
     };
-    // A tapped bar takes over the reading and lets go by itself, as in `detail`.
     const picked = bars.find((b) => b.t === this._pickedHour) ?? null;
-    const pick = (ev, b) => {
-      ev.stopPropagation();
-      clearTimeout(this._pickedHourTimer);
-      this._pickedHour = b === picked ? null : b.t;
-      if (this._pickedHour != null) this._pickedHourTimer = setTimeout(() => { this._pickedHour = null; }, 10000);
-    };
     return html`
       <div class="rect-tile left row-tile">
         ${picked
           ? this._rowHead("m3of:bar-chart", hourText(picked), [hourUnit(picked).unit, clock(picked.t)].filter(Boolean).join(" · "))
           : this._rowHead("m3of:bar-chart", reading, this._dataPending ? BLANK : state == null ? "" : day.unit)}
         ${bars.length
-          ? html`<div class="plot ${this._dataPending ? "first-load" : ""}">
-              <div class="hours ${picked ? "picking" : ""}" style="--g-accent:${this._accent || "var(--md-sys-color-primary, #6750a4)"}"
-                role="group" aria-label=${`${this._name}, ${reading} ${day.unit}`}>
-                ${bars.map((b) => {
-                  const full = Math.max(b.v, b.actual ?? 0);
-                  const share = full > 0 && b.actual != null ? (b.actual / full) * 100 : !actual && b.current ? 100 : 0;
-                  const beaten = b.v > 0 && b.actual > b.v;
-                  return html`<button
-                    type="button"
-                    aria-pressed=${b === picked ? "true" : "false"}
-                    aria-label=${`${clock(b.t)}: ${hourText(b)} ${hourUnit(b).unit}`}
-                    @click=${(ev) => pick(ev, b)}
-                  ><i class=${beaten ? "beaten" : ""} style="height:${height(full).toFixed(1)}%;--at:${beaten ? ((b.v / full) * 100).toFixed(1) : 0}%"><b style="height:${share.toFixed(1)}%"></b></i></button>`;
-                })}
-              </div>
-              ${axis
-                ? html`<div class="axis-labels values" aria-hidden="true">
-                    ${axis.values.map((n) => html`<span>${formatNumber(n, this.hass, n ? { minimumFractionDigits: axis.digits, maximumFractionDigits: axis.digits } : {})}</span>`)}
-                  </div>`
-                : nothing}
-              ${this.config.show_x_axis === false
-                ? nothing
-                : html`<div class="axis-labels">
-                    ${[0, 1, 2, 3].map((i) => html`<span>${clock(bars[Math.round((i * (bars.length - 1)) / 3)].t)}</span>`)}
-                  </div>`}
-            </div>`
+          ? this._hourPlot(bars, {
+              picked,
+              axis,
+              summary: `${reading} ${day.unit}`,
+              spoken: (b) => `${hourText(b)} ${hourUnit(b).unit}`,
+              shape: (b) => {
+                const full = Math.max(b.v, b.actual ?? 0);
+                const beaten = b.v > 0 && b.actual > b.v;
+                return {
+                  height: height(full),
+                  share: full > 0 && b.actual != null ? (b.actual / full) * 100 : !actual && b.current ? 100 : 0,
+                  beaten: beaten ? (b.v / full) * 100 : null,
+                };
+              },
+            })
           : nothing}
-        ${facts.length
-          ? html`<div class="facts">
-              ${facts.map((m, i) => {
-                const s = m.entity ? this.hass.states[m.entity] : null;
-                const label = this._isTemplate(m.label) ? this._tplResults?.[`metric_label_${i}`] : m.label;
-                const value = this._isTemplate(m.value) ? this._tplResults?.[`metric_value_${i}`] : m.value;
-                const time = s?.attributes?.device_class === "timestamp" ? Date.parse(s.state) : NaN;
-                return this._extraValue(
-                  "fact",
-                  m,
-                  label || s?.attributes?.friendly_name || "",
-                  value || (Number.isFinite(time) ? clock(time) : s ? this.hass.formatEntityState?.(s) ?? s.state : "-")
-                );
-              })}
-            </div>`
-          : nothing}
+        ${this._facts()}
       </div>
     `;
+  }
+
+  /** The forecast of a weather entity. The hour that counts has the full color: the best hour
+   *  with `compare_entity`, and else the hour of now. */
+  _weatherForecast() {
+    const { forecast_key: key = "temperature", compare_entity: other } = this.config;
+    const st = this._stateObj;
+    const measured = other ? this.hass.states[other] : null;
+    const compare = other ? this._num(measured?.state) : undefined;
+    const unit = weatherUnit(key, st.attributes);
+    const compareUnit = measured?.attributes?.unit_of_measurement ?? unit;
+    const pending = this._dataPending;
+    const hours = Math.max(1, Math.min(240, Math.round(this._num(this.config.hours) ?? 24)));
+    const gone = compare === null || this._isUnavailable(st);
+    const { bars, best } = weatherBars(pending ? placeholderForecast(hours) : gone ? [] : this._hourly.list, { key: pending ? "temperature" : key, unit, compare, compareUnit, hours });
+    const shown = this.config.unit ?? (other ? compareUnit : unit);
+    const text = (b) => `${this._fmtNum(b.v)}${shown === "%" ? "%" : shown ? ` ${shown}` : ""}`;
+    const clock = (ms) => this._clock(ms, hours > 24);
+    const highest = Math.max(0, ...bars.map((b) => b.v));
+    const lowest = Math.min(0, ...bars.map((b) => b.v));
+    const axis = this.config.show_y_axis && lowest === 0 ? valueAxis(highest) : null;
+    const top = axis?.max ?? highest;
+    const picked = bars.find((b) => b.t === this._pickedHour) ?? null;
+    const named = picked ?? (other ? best : null);
+    // No hour is better than zero: then the tile says zero, without an hour.
+    const value = named ?? bars[0];
+    const head = pending ? [BLANK] : !value ? [null] : named ? [clock(named.t), text(named)] : [text(value)];
+    return html`
+      <div class="rect-tile left row-tile hourly">
+        ${this._rowHead("m3of:bar-chart", ...head)}
+        ${this._hourPlot(bars, {
+          picked,
+          axis,
+          clock,
+          empty: bars.length ? "" : t("data_not_available", this.hass),
+          summary: head.filter(Boolean).join(", "),
+          spoken: text,
+          shape: (b) => ({ height: top > lowest ? ((b.v - lowest) / (top - lowest)) * 100 : 0, share: b === best ? 100 : 0, beaten: null }),
+        })}
+        ${this._facts()}
+      </div>
+    `;
+  }
+
+  _clock(ms, day = false) {
+    const locale = this.hass?.locale?.language || "en";
+    return new Date(ms).toLocaleTimeString(locale, clockOptions(this.hass, { ...(day && { weekday: "short" }), hour: "2-digit", minute: "2-digit" }));
+  }
+
+  /** A tapped bar takes over the reading and lets go by itself, as in `detail`. */
+  _pickHour(ev, hour) {
+    ev.stopPropagation();
+    clearTimeout(this._pickedHourTimer);
+    this._pickedHour = hour === this._pickedHour ? null : hour;
+    if (this._pickedHour != null) this._pickedHourTimer = setTimeout(() => { this._pickedHour = null; }, 10000);
+  }
+
+  /**
+   * A bar per hour, with the hours below it and the values at the side.
+   *   shape(bar): its height, the part with the full color, and where the forecast was (all %)
+   *   spoken(bar): its value for a screen reader
+   *   empty: the word in place of the bars. The plot keeps its height.
+   */
+  _hourPlot(bars, { picked, axis, summary, spoken, shape, empty = "", clock = (ms) => this._clock(ms) }) {
+    return html`<div class="plot ${this._dataPending ? "first-load" : ""}">
+      <div class="hours ${picked ? "picking" : ""}" style="--g-accent:${this._accent || "var(--md-sys-color-primary, #6750a4)"}"
+        role="group" aria-label=${[this._name, summary].filter(Boolean).join(", ")}>
+        ${empty ? html`<span class="empty">${empty}</span>` : nothing}
+        ${bars.map((b) => {
+          const { height, share, beaten } = shape(b);
+          return html`<button
+            type="button"
+            aria-pressed=${b === picked ? "true" : "false"}
+            aria-label=${`${clock(b.t)}: ${spoken(b)}`}
+            @click=${(ev) => this._pickHour(ev, b.t)}
+          ><i class=${beaten == null ? "" : "beaten"} style="height:${height.toFixed(1)}%;--at:${(beaten ?? 0).toFixed(1)}%"><b style="height:${share.toFixed(1)}%"></b></i></button>`;
+        })}
+      </div>
+      ${axis
+        ? html`<div class="axis-labels values" aria-hidden="true">
+            ${axis.values.map((n) => html`<span>${formatNumber(n, this.hass, n ? { minimumFractionDigits: axis.digits, maximumFractionDigits: axis.digits } : {})}</span>`)}
+          </div>`
+        : nothing}
+      ${this.config.show_x_axis === false
+        ? nothing
+        : html`<div class="axis-labels">
+            ${bars.length ? [0, 1, 2, 3].map((i) => html`<span>${clock(bars[Math.round((i * (bars.length - 1)) / 3)].t)}</span>`) : BLANK}
+          </div>`}
+    </div>`;
+  }
+
+  /** The extra values below a forecast. */
+  _facts() {
+    const facts = this._configuredMetrics().slice(0, 3);
+    if (!facts.length) return nothing;
+    return html`<div class="facts">
+      ${facts.map((m, i) => {
+        const s = m.entity ? this.hass.states[m.entity] : null;
+        const label = this._isTemplate(m.label) ? this._tplResults?.[`metric_label_${i}`] : m.label;
+        const value = this._isTemplate(m.value) ? this._tplResults?.[`metric_value_${i}`] : m.value;
+        const time = s?.attributes?.device_class === "timestamp" ? Date.parse(s.state) : NaN;
+        return this._extraValue(
+          "fact",
+          m,
+          label || s?.attributes?.friendly_name || "",
+          value || (Number.isFinite(time) ? this._clock(time) : s ? this.hass.formatEntityState?.(s) ?? s.state : "-")
+        );
+      })}
+    </div>`;
   }
 
   /* ---- energy: value + quiet bolt glyph ------------------------------------ */
@@ -1302,7 +1387,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
    *  so it cannot exist without one, and no other variant should be costing
    *  the recorder a fetch it will not draw. */
   get _needsHistory() {
-    if (this._variant === "forecast") return !!this.config.actual_entity;
+    if (this._variant === "forecast") return !this._weather && !!this.config.actual_entity;
     return SPARK_VARIANTS.has(this._variant) || this.config?.show_delta === true;
   }
 
@@ -1310,7 +1395,9 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
    *  chart and keeps its space, because a chart of the live value alone shows
    *  wrong bars first. */
   get _dataPending() {
-    return this._needsHistory && this._hist === undefined && !this._firstLoad.late;
+    if (this._firstLoad.late) return false;
+    if (this._weather) return !this._hourly.list && !this._hourly.failed && !this._isUnavailable(this._stateObj);
+    return this._needsHistory && this._hist === undefined;
   }
 
   /** Whose past is read: the tile's own entity, except for a forecast, where

@@ -31,6 +31,21 @@ const SIZES = ["xs", "s", "m", "l"];
  *  three names stand below their icons, and need the height of size M. */
 export const modeSize = ({ mode_size, dial_size }, count) => (SIZES.includes(mode_size) ? mode_size : dial_size === "small" && count <= 3 ? "s" : "m");
 
+/** More options than this, with Off, become a menu. */
+const MOST_BUTTONS = 4;
+
+/** True when the modes are in a menu. */
+export const modesInMenu = ({ mode_layout }, count) => mode_layout === "menu" || (mode_layout !== "buttons" && count > MOST_BUTTONS);
+
+/** The bit of ClimateEntityFeature for the action climate.turn_on. */
+const TURN_ON = 128;
+
+/** The mode for "on again": the last one that the card saw. Null: the device chooses, with turn_on. */
+export function lastMode(stateObj, seen, modes) {
+  if (modes.includes(seen)) return seen;
+  return stateObj?.attributes?.supported_features & TURN_ON ? null : modes[0] ?? null;
+}
+
 const normalized = (mode) => String(mode).toLowerCase().replace(/[^a-z0-9]+/g, "_");
 
 /** The modes of a thermostat that have a button. */
