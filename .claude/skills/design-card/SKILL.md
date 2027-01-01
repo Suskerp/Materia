@@ -254,37 +254,24 @@ cause of slow cards gets a new check.
 
 ## 9. The visual editor is part of the card
 
-An option without an editor field does not exist. Nobody should need YAML.
+**Before any change to an editor, and before any new option, use the
+`design-editor` skill** ([SKILL.md](../design-editor/SKILL.md)). It has the order
+of the fields, the control for each setting, the words, and a list for adding one
+option. The rules that always hold:
 
-- Every option, nested cards included, in English and Dutch.
-  `npm run check:options` fails for an option of the card without a field. Never
-  add to its `KNOWN` list: add the field. It finds the options of an item in a
-  list only when the variable of the item has a name from `ITEM` in that script.
-- Use pickers: entity, icon, colour, action, condition. No free text where a
-  choice exists, no code field, no backend names.
-- The common case first and short, the rest in closed groups.
-  `src/utils/editor-sections.js` gives each editor the same sections in the same
-  order. Use its titles, and `top: true` for a choice that decides which other
-  fields there are.
-- `{ heading }` stands above a group of fields. `sub: true` marks a field that
-  belongs to the field above it. Show it only when it has an effect.
-  `{ pair: [field, field] }` puts two short fields on one row.
-- `placeholder` shows the value that the card calculates when the field is empty.
-- Two to four options, or a set of states: `choiceField` or
-  `materia-choice-field` (`src/utils/choice-field.js`), so that all options are
-  in sight.
-- A color or an icon by state: `RulesMixin` (`src/utils/rules.js`) in the card and
-  `rulesField` (`src/utils/rules-editor.js`) after its colors in the editor.
-- The editor shows the value that is really in use. A switch that is on by
-  default shows on. Do not save a default that means "work it out".
-- A list of items uses `itemListField` or `materia-item-list-editor`
-  (`src/utils/item-list.js`), never a list of its own.
-- Typing does not collapse a section or close a row. The preview shows the
-  part that is being edited.
-- If only some cards make sense in a slot, offer only those and refuse the
-  rest with a clear error. Do this only when the slot has one purpose; a
-  general stack may hold anything.
-- An empty card says how to start.
+- What can be configured has a field, in English and Dutch. An option that
+  nobody uses and nobody can explain is removed.
+- A card that is about a list starts with that list.
+- No two labels with nearly the same words. Options that depend on each other are
+  one choice, and impossible combinations cannot be chosen.
+- Choices of two to four options are all in sight.
+- Cards and items have a name in the editor, never a number.
+- The editor shows the value in use and never writes a default by itself. What
+  the user chose stays.
+- The preview shows the part that is being edited.
+- Use the shared parts. Look at the whole editor in the browser, before and after.
+
+An empty card says how to start.
 
 ## 10. Check it like a critic
 
@@ -298,7 +285,7 @@ Look at real pictures of the result, not at the code:
 - [ ] Icon column, text column and right edge measured, not guessed.
 - [ ] First load: record the height before and after the templates arrive.
 - [ ] Tap, hold, quick double tap, swipe over it, keyboard focus.
-- [ ] The editor: add, change, save, open again.
+- [ ] The editor: section 9 of the `design-editor` skill.
 - [ ] The checklist in §10 of M3_EXPRESSIVE.
 - [ ] `npm run check:performance` is green, with a case for the new part.
 - [ ] Each repaired fault has a unit test in `test/` that failed before the repair. A pattern that other cards can have is a general check (`docs/PERFORMANCE.md`).

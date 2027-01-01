@@ -62,6 +62,8 @@ docs, examples, code comments, tests and commit messages. Use generic names.
 ## Skills
 
 - `.claude/skills/design-card`: for work on this library.
+- `.claude/skills/design-editor`: for the visual editors. **Use it before any
+  change to an `editor.js`, and before any new option.**
 - `.claude/skills/test-release`: how to test a large change before a final
   release.
 - `skills/build-materia-dashboard`: for people who build a dashboard with
@@ -72,7 +74,7 @@ docs, examples, code comments, tests and commit messages. Use generic names.
 
 **Before any visual change, use the `design-card` skill**
 ([.claude/skills/design-card/SKILL.md](.claude/skills/design-card/SKILL.md)).
-It holds the way of working and the layout and editor rules. **Then read §10–§12 of
+It holds the way of working and the layout rules. **Then read §10–§12 of
 [docs/M3_EXPRESSIVE.md](docs/M3_EXPRESSIVE.md)** (checklist, Materia mapping,
 known divergences) and use the rest as reference. Look a value up there or in
 the spec. Never improvise one.
