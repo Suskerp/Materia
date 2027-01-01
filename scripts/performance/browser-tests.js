@@ -116,6 +116,8 @@ export const TESTS = {
     const last = (await look({ columns: 2, cards: [row, row, row] })).at(-1);
     if (last.width !== 360) faults.push(`a last card alone is ${last.width} px wide`);
     const mixed = await look({ columns: 2, cards: [row, tile, { type: "custom:materia-switch", entity: "switch.pump" }, { ...tile, grid_options: { rows: 3 } }] });
+    const grid = await look({ joined: false, gap: 10, columns: 2, cards: [row, row, row] });
+    if (grid.map((one) => one.width).join() !== "175,175,360") faults.push(`a grid without a group has widths ${grid.map((one) => one.width)}`);
     if (mixed.map((one) => one.height).join() !== "120,120,184,184") faults.push(`heights ${mixed.map((one) => one.height)}`);
     return faults.join("; ");
   },

@@ -25,8 +25,8 @@ class MateriaConfirmEditor extends SmartEditorBase {
     super._setField(...(secondsChange(name, value) ?? slideChange(name, value) ?? [name, value]));
   }
 
-  _choice(name, label, options) {
-    return choiceField(this, { name, label, options, write: (value) => this._setField(name, value) });
+  _choice(name, label, options, more) {
+    return choiceField(this, { name, label, ...more, options, write: (value) => this._setField(name, value) });
   }
 
   /** A text field that shows the text that the card uses without it. */
@@ -58,7 +58,7 @@ class MateriaConfirmEditor extends SmartEditorBase {
         title: "e_gesture",
         icon: "mdi:gesture-tap-hold",
         fields: [
-          this._choice("gesture", "e_gesture", [["hold", "e_press_hold"], ["slide", "ed_lk_slide"]]),
+          this._choice("gesture", undefined, [["hold", "e_press_hold"], ["slide", "ed_lk_slide"]], { groupName: "e_gesture" }),
           slide
             ? slideField("threshold")
             : secondsField("hold_ms", "ed_al_hold", 0.3, 5, { step: 0.05, helper: "e_keep_above_500ms", sub: true }),

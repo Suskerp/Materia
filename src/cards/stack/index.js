@@ -5,6 +5,7 @@ import { updateCards } from "../../utils/child-cards.js";
 import { EditedCard } from "../../utils/edited-card.js";
 import { conditionsMet } from "../../utils/conditions.js";
 import { loadEditors } from "../../utils/load-editors.js";
+import { arrangementOf, columnsOf } from "./layout.js";
 
 /**
  * materia-stack — cards in a row or a column that FILL the space they get.
@@ -20,8 +21,9 @@ import { loadEditors } from "../../utils/load-editors.js";
  *                         corners of its place as --materia-corner-top, -bottom,
  *                         -start and -end. A joined stack inside a joined stack
  *                         keeps the corners of its own place.
- *   columns: 2          — for a joined column: cards beside each other. The
- *                         cards of a last row that is not full share the width.
+ *   columns: 2          — for a column: a grid, with so many cards beside each
+ *                         other. The cards of a last row that is not full
+ *                         share the width. `grow` then does nothing.
  *
  * A card with `visibility` shows only while its conditions are true. A card
  * that is not visible has no place in the group.
@@ -29,8 +31,6 @@ import { loadEditors } from "../../utils/load-editors.js";
 
 /** Whether a card shows now. */
 const visible = (card, hass) => !card?.visibility?.length || conditionsMet(card.visibility, hass);
-
-const columnsOf = (config) => Math.max(1, Math.round(Number(config.columns)) || 1);
 
 const INSIDE = "4px";
 const SIDES = ["top", "bottom", "start", "end"];
@@ -114,8 +114,11 @@ class MateriaStack extends LitElement {
       /* Never smaller than its content: the space around the stack scrolls. */
       min-height: auto;
     }
+    .stack.grid,
     .stack.joined {
       display: grid;
+    }
+    .stack.joined {
       --materia-row-height: 56px;
       --materia-fill: 100%;
       /* A tile: as high as two rows of the grid. */
@@ -123,9 +126,11 @@ class MateriaStack extends LitElement {
       --materia-tile-height: 120px;
       --materia-tile-pad: 12px;
     }
+    .stack.grid,
     .stack.column.joined {
       align-content: start;
     }
+    .stack.grid > *,
     .stack.joined > * {
       height: auto;
       min-width: 0;
@@ -196,33 +201,36 @@ class MateriaStack extends LitElement {
     });
   }
 
-  /** Gives each card the corners and the width of its place. Returns the number of tracks. */
-  _join(cards, columns) {
+  /** Gives each card the width of its place, and in a joined stack the corners. Returns the number of tracks. */
+  _place(cards, columns, joined) {
     const { tracks, cards: list } = places(cards.length, columns);
     cards.forEach((el, i) => {
       el.style.gridColumn = `span ${list[i].span}`;
-      for (const side of SIDES) el.style.setProperty(`--materia-corner-${side}`, list[i][side] ?? `var(--stack-${side})`);
+      if (joined) for (const side of SIDES) el.style.setProperty(`--materia-corner-${side}`, list[i][side] ?? `var(--stack-${side})`);
     });
     return tracks;
   }
 
   render() {
     if (!this.config) return nothing;
-    const row = this.config.direction === "row";
+    const arrangement = arrangementOf(this.config);
+    const row = arrangement === "row";
+    const grid = arrangement === "grid";
     const cards = this._cards ?? [];
     const shown = this._shown;
     const joined = this.config.joined === true;
-    const grow = joined || row ? null : Number.isInteger(this.config.grow) ? cards[this.config.grow] : shown.at(-1);
+    const grow = joined || row || grid ? null : Number.isInteger(this.config.grow) ? cards[this.config.grow] : shown.at(-1);
     cards.forEach((el, i) => {
       el.classList.toggle("off", !shown.includes(el));
       el.classList.toggle("grow", el === grow);
       el.classList.toggle("surface", joined && attachedKind(this.config.cards[i]) === "surface");
-      if (!joined) for (const name of ["grid-column", ...SIDES.map((side) => `--materia-corner-${side}`)]) el.style.removeProperty(name);
+      if (!joined) for (const side of SIDES) el.style.removeProperty(`--materia-corner-${side}`);
+      if (!joined && !grid) el.style.removeProperty("grid-column");
     });
-    const tracks = joined && shown.length ? this._join(shown, row ? shown.length : columnsOf(this.config)) : 1;
+    const tracks = (joined || grid) && shown.length ? this._place(shown, row ? shown.length : columnsOf(this.config), joined) : 1;
     return html`<div
-      class="stack ${row ? "row" : "column"} ${joined ? "joined" : ""}"
-      style="gap:${joined ? 2 : Number(this.config.gap)}px;${joined ? `grid-template-columns:repeat(${tracks},minmax(0,1fr));` : ""}"
+      class="stack ${row ? "row" : "column"} ${grid ? "grid" : ""} ${joined ? "joined" : ""}"
+      style="gap:${joined ? 2 : Number(this.config.gap)}px;${joined || grid ? `grid-template-columns:repeat(${tracks},minmax(0,1fr));` : ""}"
     >${cards}</div>`;
   }
 
@@ -230,7 +238,7 @@ class MateriaStack extends LitElement {
     const sizes = (this._cards ? this._shown : []).map((el) => el.getCardSize?.() ?? 1);
     if (!sizes.length) return 1;
     if (this.config.direction === "row") return Math.max(...sizes);
-    const columns = this.config.joined === true ? columnsOf(this.config) : 1;
+    const columns = columnsOf(this.config);
     return sizes.reduce((sum, _, i) => (i % columns ? sum : sum + Math.max(...sizes.slice(i, i + columns))), 0);
   }
 
@@ -245,6 +253,6 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "materia-stack",
   name: "Materia Stack",
-  description: "Cards in a row or column that fill the available space (mixers, panels).",
+  description: "Cards in a row, a column or a grid that fill the available space (mixers, panels).",
   preview: true,
 });

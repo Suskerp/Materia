@@ -34,6 +34,12 @@ class MateriaCarouselEditor extends SmartEditorBase {
                 { name: "multi_select", label: "e_multi_select_state", top: true, sub: true, selector: { boolean: {} } },
               ]
             : []),
+        ],
+      },
+      {
+        title: "e_behavior",
+        icon: "mdi:sort",
+        fields: [
           { name: "sort_by_history", label: "ed_ca_sort", selector: { boolean: {} } },
           ...(sorted
             ? [{ name: "sort_history_days", label: "ed_ca_days", sub: true, selector: { number: { min: 1, max: 365, mode: "box", unit_of_measurement: t("ed_ca_days_unit", this.hass) } } }]
@@ -45,7 +51,7 @@ class MateriaCarouselEditor extends SmartEditorBase {
         fields: [
           choiceField(this, {
             name: "carousel",
-            label: "ed_ca_tiles",
+            label: "ed_ly_arrangement",
             options: [[false, "ed_ca_grid"], [true, "ed_ca_scroll"]],
             write: (value) => this._setCarousel(value),
           }),

@@ -11,7 +11,7 @@ import "./i18n-editor.js";
  *   <materia-choice-field multiple .label .options .value>
  *       several choices; value-changed { value: [] }
  *
- * `options`: [{ value, label }]
+ * `options`: [{ value, label, icon? }]
  */
 class MateriaChoiceField extends LitElement {
   static properties = {
@@ -65,6 +65,7 @@ class MateriaChoiceField extends LitElement {
         font-size: 14px;
         font-weight: 500;
         cursor: pointer;
+        --mdc-icon-size: 20px;
         transition: border-radius var(--md-sys-motion-expressive-fast-spatial), background-color var(--md-sys-motion-fast-effects);
       }
       button[aria-pressed="true"] {
@@ -127,10 +128,10 @@ class MateriaChoiceField extends LitElement {
     return html`
       ${this.label ? html`<div class="label">${this.label}</div>` : ""}
       <div class="group ${this.multiple ? "multiple" : ""} ${this.wrap ? "wrap" : ""}" role="group" aria-label=${this.label || this.name || nothing}>
-        ${(this.options ?? []).map(({ value, label }) => {
+        ${(this.options ?? []).map(({ value, label, icon }) => {
           const on = this._isOn(value);
           return html`<button type="button" aria-pressed=${on} @click=${() => this._choose(value)}>
-            ${this.multiple && on ? html`<ha-icon icon="mdi:check"></ha-icon>` : ""}${label}
+            ${this.multiple && on ? html`<ha-icon icon="mdi:check"></ha-icon>` : icon ? html`<ha-icon .icon=${icon}></ha-icon>` : ""}${label}
           </button>`;
         })}
       </div>
@@ -140,7 +141,7 @@ class MateriaChoiceField extends LitElement {
 
 customElements.define("materia-choice-field", MateriaChoiceField);
 
-/** A field with a few options. `options`: [[value, label]]. `write` saves the choice.
+/** A field with a few options. `options`: [[value, label, icon?]]. `write` saves the choice.
  *  `groupName`: the name for a screen reader, for a field without a label. */
 export const choiceField = (editor, { name, label, groupName, options, write, wrap, ...field }) => ({
   name,
@@ -148,7 +149,7 @@ export const choiceField = (editor, { name, label, groupName, options, write, wr
   render: (value) => html`<materia-choice-field
     .label=${label ? t(label, editor.hass) : ""}
     .name=${groupName ? t(groupName, editor.hass) : ""}
-    .options=${options.map(([option, text]) => ({ value: option, label: tr(text, editor.hass) }))}
+    .options=${options.map(([option, text, icon]) => ({ value: option, label: tr(text, editor.hass), icon }))}
     .wrap=${!!wrap}
     .value=${value}
     @value-changed=${(e) => {

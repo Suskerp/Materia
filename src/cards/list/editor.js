@@ -21,7 +21,7 @@ class MateriaListEditor extends SmartEditorBase {
         fields: [
           { name: "title", top: true, label: "e_title", template: true, selector: { text: {} } },
           // The card shows this icon beside the title.
-          ...(title ? [{ name: "icon", label: "ed_li_title_icon", template: true, selector: { icon: {} } }] : []),
+          ...(title ? [{ name: "icon", top: true, sub: true, label: "ed_li_title_icon", template: true, selector: { icon: {} } }] : []),
           { name: "rows", render: () => this._rowList() },
         ],
       },

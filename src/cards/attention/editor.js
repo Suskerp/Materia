@@ -86,7 +86,7 @@ function itemPage(editor, form, page) {
     { name: "action", label: "ed_att_action", selector: none },
     ...(form.action ? [{ name: "action_label", label: "ed_att_action_label", placeholder: t("attention_do", editor.hass), sub: true, selector: text }] : []),
     ...(form.action || form.action2 ? [{ name: "action2", label: "ed_att_action2", selector: none }] : []),
-    ...(form.action2 ? [{ name: "action2_label", label: "ed_att_action_label", placeholder: t("attention_do", editor.hass), sub: true, selector: text }] : []),
+    ...(form.action2 ? [{ name: "action2_label", label: "ed_att_action2_label", placeholder: t("attention_do", editor.hass), sub: true, selector: text }] : []),
     ...later,
   ];
 }
@@ -241,10 +241,10 @@ class MateriaAttentionEditor extends SmartEditorBase {
                       this._setField("card", e.detail.value || undefined);
                     }}
                   ></materia-card-slot-editor>` },
-                { name: "return_seconds", label: "ed_att_return", helper: "ed_att_return_help", selector: number(0, 600, "s") },
               ]
             : []),
           ...(own ? [{ name: "items", render: (value) => this._itemsField(value) }] : []),
+          ...(frame ? [{ name: "return_seconds", label: "ed_att_return", helper: "ed_att_return_help", selector: number(0, 600, "s") }] : []),
           {
             name: "rules_from",
             label: "ed_att_rules_from",

@@ -52,7 +52,7 @@ and `materia-glance-tile`. `use_vacuum_card: false` turns this off.
 |---|---|
 | `materia-tabs` | `items` (each `label`, `value`, `icon`, `count`, `cards`), `vertical: false` for a horizontal bar, `variant`, `selected` T, `buttons` (icon buttons at the end), `fill` (tabs take the space beside the buttons), `entity` (only when the choice must be shared) |
 | `materia-switcher` | `items` (each `name`, `value` T, `card`), `bar: connected`, `size`, `remember` with `key` |
-| `materia-stack` | `cards`, `direction` (`row` or `column`), `joined` (one group), `columns` (with `joined`: cards beside each other), `gap`, `grow` |
+| `materia-stack` | `cards`, `direction` (`row` or `column`), `columns` (a grid, with `direction: column`), `joined` (one connected group), `gap` (without `joined`), `grow` (only a column without `joined`) |
 | `materia-panel-host` | `cards`, `panels` (by name: `heading`, `actions`, `cards`), `mode` (`inline` or `sheet`), `timeout`, `gap` |
 
 ## Media

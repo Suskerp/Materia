@@ -61,6 +61,17 @@ const cardType = (c) => {
   return type.charAt(0).toUpperCase() + type.slice(1).replace(/-/g, " ");
 };
 
+/** What the card is about: its own name, its title or its entity. */
+const cardSubject = (card, hass) => [card?.name, card?.title, hass?.states?.[card?.entity]?.attributes?.friendly_name, card?.entity].find((text) => text && !(typeof text === "string" && /\{[{%]/.test(text)));
+
+/** A name for each card, to refer to it in a field. Cards with the same name also get their type, and then a number. */
+export function cardNames(cards, hass) {
+  const same = (names, i) => names.filter((name) => name === names[i]).length > 1;
+  const short = cards.map((card) => String(cardSubject(card, hass) ?? cardType(card)));
+  const long = short.map((name, i) => (same(short, i) && name !== cardType(cards[i]) ? `${name}, ${cardType(cards[i])}` : name));
+  return long.map((name, i) => (same(long, i) ? `${name} ${long.slice(0, i + 1).filter((other) => other === name).length}` : name));
+}
+
 const styles = css`
   :host {
     display: block;
@@ -242,7 +253,7 @@ class MateriaCardListEditor extends HuiHost {
         .hass=${h}
         .items=${this._cards}
         .itemLabel=${cardType}
-        .itemText=${(card) => card?.name || card?.title || h?.states?.[card?.entity]?.attributes?.friendly_name || card?.entity}
+        .itemText=${(card) => cardSubject(card, h)}
         .itemBody=${(card, update) => this._editor(card, update)}
         .addLabel=${this.label}
         noAdd

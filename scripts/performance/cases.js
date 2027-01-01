@@ -73,6 +73,7 @@ export const cases = {
   expander: c("expander", { entity: "automation.morning", cards: [c("switch", { entity: "switch.fan" }), spark] }),
   stack: c("stack", { cards: [c("switch", { entity: "switch.pump" }), daily] }),
   "stack joined": c("stack", { joined: true, columns: 2, cards: [glance("binary", "binary_sensor.motion"), glance("percent", "sensor.humidity"), c("card", { entity: "light.living" })] }),
+  "stack grid": c("stack", { columns: 2, cards: [glance("binary", "binary_sensor.motion"), c("card", { entity: "light.living" }), c("switch", { entity: "switch.pump" })] }),
   tabs: c("tabs", {
     items: [
       { label: "A", value: "a", cards: [spark, daily] },

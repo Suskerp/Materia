@@ -68,6 +68,19 @@ test("only a card that cannot read its corners gets them in another way", () => 
   assert.deepEqual(card._cards.map((el) => el.classes.has("surface")), [true, false]);
 });
 
+test("a grid without a group has the same places, its own space and no inside corners", () => {
+  const cards = [{ type: "a" }, { type: "b" }, { type: "c" }];
+  const card = stack({ cards, joined: false, gap: 8 });
+  const { class: names, style } = find(card.drawn(), ".stack").attrs;
+  assert.match(names, /\bgrid\b/);
+  assert.match(style, /gap:8px;.*repeat\(2,/);
+  assert.deepEqual(card._cards.map((el) => el.style.gridColumn), ["span 1", "span 1", "span 2"]);
+  assert.equal(bottom(card._cards[0]), undefined);
+  assert.deepEqual(card._cards.map((el) => el.classes.has("grow")), [false, false, false]);
+  const row = stack({ cards, joined: false, direction: "row" });
+  assert.doesNotMatch(find(row.drawn(), ".stack").attrs.class, /\bgrid\b/, "a row does not read `columns`");
+});
+
 const tile = (state, config) => find(openCard("glance-tile", { variant: "binary", entity: "binary_sensor.a", ...config }, { "binary_sensor.a": state }).drawn(), ".rect-tile");
 
 test("a status tile with `neutral` keeps its color, and the word and the star show the state", () => {

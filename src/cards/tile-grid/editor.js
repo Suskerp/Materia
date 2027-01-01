@@ -29,7 +29,6 @@ class MateriaTileGridEditor extends SmartEditorBase {
         fields: [
           { name: "entity", label: "ed_power_player", helper: "ed_tg_player_help", selector: { entity: { domain: "media_player" } } },
           { name: "name", label: "e_title", selector: { text: {} } },
-          { name: "close_on_select", label: "ed_tg_close", selector: { boolean: {} } },
         ],
       },
       {
@@ -54,6 +53,7 @@ class MateriaTileGridEditor extends SmartEditorBase {
           { name: "flat", label: "e_flat_no_card", selector: { boolean: {} } },
         ],
       },
+      { title: "e_actions", fields: [{ name: "close_on_select", label: "ed_tg_close", selector: { boolean: {} } }] },
     ];
   }
 

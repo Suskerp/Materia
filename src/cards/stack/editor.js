@@ -2,45 +2,87 @@ import { html } from "lit";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { choiceField } from "../../utils/choice-field.js";
 import { t } from "../../utils/i18n.js";
-import "../../utils/card-list-editor.js";
+import { cardNames } from "../../utils/card-list-editor.js";
+import { arrangementOf, columnsOf, followGrow, withArrangement } from "./layout.js";
 
-/** `grow` is a 0-based card index; the editor shows card numbers from 1. */
+const LAST = "last";
+
 class MateriaStackEditor extends SmartEditorBase {
+  /** What an earlier arrangement used, for when the user goes back to it. */
+  _kept = {};
+
   _formData() {
-    const c = { direction: "column", gap: 16, joined: false, columns: 1, ...this._config };
-    if (Number.isInteger(c.grow)) c.grow += 1;
-    return c;
+    const { grow, ...config } = this._config;
+    return {
+      gap: 16,
+      joined: false,
+      ...config,
+      arrangement: arrangementOf(config),
+      columns: columnsOf(config),
+      // The card uses the last card for all other values.
+      grow: Number.isInteger(grow) ? String(grow) : LAST,
+    };
   }
 
   _setField(name, value) {
-    if (name === "grow" && typeof value === "number") value = Math.max(0, Math.round(value) - 1);
+    if (name === "grow") value = value === LAST || value == null ? undefined : Number(value);
     super._setField(name, value);
   }
 
-  get _joined() {
-    return this._config?.joined === true;
+  _arrange(value) {
+    const { columns, grow } = this._config;
+    if (columnsOf(this._config) > 1) this._kept.columns = columns;
+    if (grow !== undefined) this._kept.grow = grow;
+    this._commit(withArrangement(this._config, value, this._kept));
+  }
+
+  get _cards() {
+    return Array.isArray(this._config.cards) ? this._config.cards : [];
   }
 
   get _sections() {
+    const { arrangement, columns, joined } = this._formData();
     return [
       {
         title: "ed_layout",
-        icon: "mdi:view-split-horizontal",
+        icon: "mdi:view-dashboard-outline",
+        belowList: true,
         fields: [
           choiceField(this, {
-            name: "direction",
-            label: "ed_ly_cards",
-            options: [["column", "ed_ly_below"], ["row", "ed_ly_beside"]],
-            write: (value) => this._setField("direction", value),
+            name: "arrangement",
+            label: "ed_ly_arrangement",
+            options: [["column", "e_stack", "mdi:view-sequential"], ["row", "e_row", "mdi:view-column"], ["grid", "e_grid", "mdi:view-grid"]],
+            write: (value) => this._arrange(value),
           }),
-          { name: "joined", label: "ed_ly_joined", selector: { boolean: {} } },
-          ...(this._joined && this._config?.direction !== "row"
-            ? [{ name: "columns", label: "ed_ly_columns", sub: true, selector: { number: { min: 1, max: 4, mode: "box" } } }]
+          ...(arrangement === "grid"
+            ? [
+                choiceField(this, {
+                  name: "columns",
+                  label: "f_columns",
+                  sub: true,
+                  // A number from YAML can be higher.
+                  options: [...new Set([2, 3, 4, columns])].map((n) => [n, String(n)]),
+                  write: (value) => this._setField("columns", value),
+                }),
+              ]
             : []),
-          ...(this._joined ? [] : [{ name: "gap", label: "ed_ph_gap", selector: { number: { min: 0, max: 64, mode: "box", unit_of_measurement: "px" } } }]),
-          ...(this._config?.direction === "row" || this._joined
-            ? []
-            : [{ name: "grow", label: "ed_ly_grow", helper: "ed_ly_grow_help", selector: { number: { min: 1, max: 20, mode: "box" } } }]),
+          { name: "joined", label: "ed_ly_connect", selector: { boolean: {} } },
+          ...(joined ? [] : [{ name: "gap", label: "ed_ly_gap", sub: true, selector: { number: { min: 0, max: 64, mode: "box", unit_of_measurement: "px" } } }]),
+          ...(arrangement === "column" && !joined
+            ? [
+                {
+                  name: "grow",
+                  label: "ed_ly_grow",
+                  required: true,
+                  selector: {
+                    select: {
+                      mode: "dropdown",
+                      options: [{ value: LAST, label: "ed_ly_last" }, ...cardNames(this._cards, this.hass).map((label, i) => ({ value: String(i), label }))],
+                    },
+                  },
+                },
+              ]
+            : []),
         ],
       },
     ];
@@ -50,11 +92,16 @@ class MateriaStackEditor extends SmartEditorBase {
     return html`<materia-card-list-editor
       .hass=${this.hass}
       .lovelace=${this.lovelace}
-      .cards=${Array.isArray(this._config.cards) ? this._config.cards : []}
+      .cards=${this._cards}
       .label=${t("ed_cards", this.hass)}
       @value-changed=${(e) => {
         e.stopPropagation();
-        this._commit({ ...this._config, cards: e.detail.value });
+        const cards = e.detail.value;
+        const next = { ...this._config, cards };
+        delete this._kept.grow;
+        if (Number.isInteger(next.grow)) next.grow = followGrow(next.grow, this._cards, cards);
+        if (next.grow === undefined) delete next.grow;
+        this._commit(next);
       }}
     ></materia-card-list-editor>`;
   }

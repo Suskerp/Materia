@@ -206,3 +206,11 @@ test("the periods of a preset return with \"This card\"", () => {
   assert.equal(helper.periods, undefined);
   assert.deepEqual(fromForm(helper, { ...helper, kind: "card" }).periods, preset.periods);
 });
+
+test("weekly-scheduler: a preset without a name can get its periods from this card", async () => {
+  const { openEditor, pagesOf, send } = await import("./helpers/editor.js");
+  const editor = await openEditor("materia-weekly-scheduler-editor", { groups: [{ schedule: "schedule.a", presets: [{}] }] }, { language: "en", states: {} });
+  const kind = pagesOf(editor).flatMap((page) => page.fields).find((field) => field.options?.some((option) => option.value === "helper"));
+  send(kind.above, "value-changed", { value: "card" });
+  assert.deepEqual(editor.saved.at(-1).groups[0].presets, [{ periods: [] }]);
+});

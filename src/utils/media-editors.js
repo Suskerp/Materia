@@ -86,7 +86,7 @@ export function stationsField(editor, value, key = "stations", tiles = false) {
     .toForm=${tiles ? tileItemForm : stationFormData}
     .fromForm=${tiles ? tileItemFromForm : stationFromForm}
     .newItem=${() => ({ name: "" })}
-    addLabel=${key === "stations" ? "media_stations" : "e_items"}
+    .addLabel=${tiles ? "e_items" : undefined}
     addText=${key === "stations" ? "ed_add_station" : "ed_add_item"}
     @value-changed=${(e) => {
       e.stopPropagation();

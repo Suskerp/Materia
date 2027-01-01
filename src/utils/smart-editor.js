@@ -452,7 +452,7 @@ export const DISABLED_TEMPLATE_FIELD = { ...DISABLED_FIELD, template: true };
 /*  SmartEditorBase                                                    */
 /*                                                                     */
 /*  Subclasses provide `get _sections()` returning:                    */
-/*    [{ title, icon?, secondary?, fields: [field] }]                  */
+/*    [{ title, icon?, secondary?, belowList?, fields: [field] }]      */
 /*  arrangeSections (editor-sections.js) gives them their order.       */
 /*  where each field is:                                               */
 /*    { name, label?, helper?, required?, top?,                        */

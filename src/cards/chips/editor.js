@@ -32,12 +32,6 @@ class MateriaChipsEditor extends SmartEditorBase {
                 { name: "multi_select", label: "e_multi_select_state", top: true, sub: true, selector: { boolean: {} } },
               ]
             : []),
-        ],
-      },
-      {
-        title: "e_chips",
-        icon: "mdi:format-list-bulleted",
-        fields: [
           {
             name: "chips",
             render: (value) =>

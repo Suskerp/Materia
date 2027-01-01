@@ -24,6 +24,9 @@ const ICONS = {
  * `top: true` also goes above the sections: a choice that decides which other
  * fields there are. With `top: false`, the name stays in its section.
  *
+ * With `belowList: true`, an only section keeps its heading and stands below the
+ * list of the editor: a card that is a list starts with that list.
+ *
  * Returns { top, sections, listAt }. `listAt`: the number of sections above the
  * list of the editor.
  */
@@ -53,7 +56,7 @@ export function arrangeSections(own) {
   const sections = [...standard("e_content"), ...parts.own, ...standard("e_appearance"), ...standard("e_interactions"), ...standard("e_more")];
 
   // One short section does not need a heading.
-  if (sections.length === 1 && !parts.e_more.length) return { top: [...top, ...sections[0].fields], sections: [], listAt: 0 };
+  if (sections.length === 1 && !parts.e_more.length && !own[0].belowList) return { top: [...top, ...sections[0].fields], sections: [], listAt: 0 };
 
   return {
     top,

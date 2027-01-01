@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { tabNames } from "../src/cards/tabs/model.js";
+import { followGrow } from "../src/cards/stack/layout.js";
 
 globalThis.window ??= globalThis;
 const CARDS = ["confirm", "tabs", "stack", "tile-grid", "switcher", "expander", "carousel"];
@@ -162,11 +163,36 @@ test("the entity of the tiles stays visible while it is set", () => {
   assert.ok(fields({}).includes("value") && !fields({}).includes("match"));
 });
 
-test("the number of the card that fills the height starts at 1", () => {
-  const editor = open("stack", { grow: 0 });
-  assert.equal(editor._formData().grow, 1);
-  editor._setField("grow", 2);
-  assert.equal(saved(editor).grow, 1);
+test("the arrangement of a stack is one choice, without the options of the old one", () => {
+  const cards = [{ type: "tile", entity: "light.a" }];
+  const choose = (config, ...values) => {
+    const editor = open("stack", { cards, ...config });
+    for (const value of values) shown(editor).find(({ name }) => name === "arrangement").render().values.at(-1)({ stopPropagation() {}, detail: { value } });
+    const { cards: _, type, ...rest } = saved(editor);
+    return rest;
+  };
+  assert.deepEqual(["column", "row", "grid"].map((value) => open("stack", { cards, direction: value === "row" ? "row" : "column", columns: value === "grid" ? 3 : 1 })._formData().arrangement), ["column", "row", "grid"]);
+  assert.equal(open("stack", { cards, direction: "row", columns: 2 })._formData().arrangement, "row", "the card does not read `columns` in a row");
+  assert.deepEqual(choose({ grow: 0 }, "grid"), { direction: "column", columns: 2 });
+  assert.deepEqual(choose({ columns: 3, gap: 8 }, "row"), { direction: "row", gap: 8 });
+  assert.deepEqual(choose({ columns: 3, joined: true }, "column"), { direction: "column", joined: true });
+  assert.deepEqual(choose({ columns: 3 }, "row", "grid"), { direction: "column", columns: 3 }, "back to the grid");
+  assert.deepEqual(choose({ grow: 0 }, "row", "column"), { direction: "column", grow: 0 }, "back to the column");
+});
+
+test("the card that fills the height has a name, and stays the same card", () => {
+  const cards = [{ type: "tile", entity: "light.a", name: "Lamp" }, { type: "tile", name: "Lamp" }, { type: "custom:materia-stack", cards: [] }, { type: "tile", name: "{{ 1 }}", entity: "light.b" }];
+  const editor = open("stack", { cards, grow: 1 });
+  const { options } = editor._sections[0].fields.find(({ name }) => name === "grow").selector.select;
+  assert.deepEqual(options.map(({ label }) => label), ["ed_ly_last", "Lamp, Tile 1", "Lamp, Tile 2", "materia-stack", "light.b"]);
+  assert.equal(editor._formData().grow, "1");
+  editor._setField("grow", "0");
+  assert.equal(saved(editor).grow, 0);
+  editor._setField("grow", "last");
+  assert.ok(!("grow" in saved(editor)));
+  assert.equal(followGrow(1, cards, [cards[1], cards[0]]), 0);
+  assert.equal(followGrow(1, cards, [cards[0], { ...cards[1], name: "B" }, cards[2], cards[3]]), 1, "a change of the card itself");
+  assert.equal(followGrow(1, cards, [cards[0], cards[2], cards[3]]), undefined, "the card is gone");
 });
 
 test("a tile that is only a text has a name and a page", () => {

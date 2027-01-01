@@ -31,6 +31,11 @@ test("one section shows without a heading, but More keeps its own", () => {
   assert.deepEqual(short(arrangeSections([])), ["", 0]);
 });
 
+test("an only section stays below the list of a card that is a list", () => {
+  const { top, sections, listAt } = arrangeSections([{ ...section("ed_layout", "joined"), belowList: true }]);
+  assert.deepEqual([top, sections.map(({ title, expanded }) => [title, expanded]), listAt], [[], [["ed_layout", true]], 0]);
+});
+
 test("no field gets lost, and the first section is open only without fields above it", () => {
   const own = [section("e_scale", "max"), section("e_appearance", "color")];
   assert.deepEqual(arrangeSections(own).sections.map((s) => s.expanded), [true, false]);

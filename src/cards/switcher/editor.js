@@ -26,7 +26,8 @@ class MateriaSwitcherEditor extends SmartEditorBase {
     const { bar, remember } = this._config ?? {};
     return [
       {
-        title: "e_content",
+        title: "e_behavior",
+        icon: "mdi:history",
         fields: [
           { name: "remember", label: "ed_sw_remember", selector: { boolean: {} } },
           ...(remember ? [{ name: "key", label: "ed_sw_key", helper: "ed_sw_key_help", required: true, sub: true, selector: { text: {} } }] : []),

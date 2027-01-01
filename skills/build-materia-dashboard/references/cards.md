@@ -163,7 +163,7 @@ the colours from the scope.
 | `materia-heading` | A section title (`title`) or a smaller one inside a card (`subtitle`) | |
 | `materia-tabs` | Pages about the same subject. Keeps the height of the tallest | A tab holds something very tall: put that in a pop-up |
 | `materia-switcher` | One place, several cards, such as volume per zone | |
-| `materia-stack` | A row or column of cards inside a pop-up or tab. With `joined: true`: a few devices and their row that belong together | It is a page section: put the cards in the section |
+| `materia-stack` | A row, column or grid (`columns`) of cards inside a pop-up or tab. With `joined: true`: a few devices and their row that belong together | It is a page section: put the cards in the section |
 | `materia-panel-host` | Buttons that share named pop-ups | One card opens one pop-up: `tap_action` with `cards` |
 | `materia-toggle-chip` | A small switch, for example in the title of a pop-up | It is a row in a list: `materia-switch` |
 | `materia-spacer` | An exact gap | The gap repairs a wrong layout |

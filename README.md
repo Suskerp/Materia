@@ -215,7 +215,7 @@ For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#ex
 |  | [`materia-lock`](#materia-lock) | Slide, or press and hold, to lock and unlock |
 |  | [`materia-doorbell`](#materia-doorbell) | Ring countdown, buzz and unlock |
 | **Vacuum** | [`materia-vacuum-hero`](#materia-vacuum-hero) | Robot status, progress and maintenance warnings |
-| **Layout** | [`materia-stack`](#materia-stack) | Cards in a row or column |
+| **Layout** | [`materia-stack`](#materia-stack) | Cards in a column, a row or a grid |
 |  | [`materia-tabs`](#materia-tabs) | Tabs, each with its own cards |
 |  | [`materia-switcher`](#materia-switcher) | Segmented bar over one card slot |
 |  | [`materia-panel-host`](#materia-panel-host) | Buttons that open named panels, in the card or in a bottom sheet |
@@ -2475,7 +2475,7 @@ The default of `no_progress_states` is:
 
 #### `materia-stack`
 
-Cards in a column or a row, where one card of a column takes the space that is left.
+Cards in a column, a row or a grid. In a column, one card takes the space that is left.
 
 ```yaml
 type: custom:materia-stack
@@ -2487,7 +2487,7 @@ cards:
     entity: light.hallway
 ```
 
-A joined group of four cards, two beside each other. Each card is one row high:
+A grid of four cards, connected as one group. Each card is one row high:
 
 ```yaml
 type: custom:materia-stack
@@ -2514,11 +2514,11 @@ A card with `visibility` shows only while its conditions are true.
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `cards` | array | **required** | The cards |
-| `direction` | `column` \| `row` | `column` | Below each other, or beside each other |
+| `direction` | `column` \| `row` | `column` | Below each other, or beside each other. For a grid, use `column` with `columns` |
 | `joined` | boolean | `false` | Show the cards as one group, with 2 px between them and large corners only on the outside. A joined stack can be a part of another joined stack. `gap` and `grow` then do nothing. A square `materia-glance-tile` becomes two rows high |
-| `columns` | number | `1` | `column` with `joined`: the number of cards beside each other. If the last row is not full, its cards share the width |
+| `columns` | number | `1` | `column`: with 2 or more, the cards are in a grid with this number of columns. If the last row is not full, its cards share the width |
 | `gap` | number | `16` | Space between the cards, in px |
-| `grow` | number | last card | `column`: the card that takes the space that is left. The first card is `0` |
+| `grow` | number | last card | `column` without `columns`: the card that takes the space that is left. The first card is `0` |
 
 ---
 

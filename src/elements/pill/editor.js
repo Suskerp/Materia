@@ -41,7 +41,7 @@ class MateriaPillEditor extends SmartEditorBase {
               itemListField(this, "ranges", value, {
                 schema: RANGE_SCHEMA,
                 itemLabel: (r) => [r.label, r.max != null ? `≤ ${r.max}` : ""].filter(Boolean).join(" "),
-                addLabel: "e_ranges", addText: "ed_add_range",
+                addText: "ed_add_range",
               }),
           },
         ],

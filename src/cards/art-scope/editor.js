@@ -26,7 +26,7 @@ class MateriaArtScopeEditor extends SmartEditorBase {
           choiceField(this, {
             name: "layout",
             top: true,
-            label: "f_layout",
+            label: "ed_ly_arrangement",
             wrap: true,
             options: [["stack", "e_stack"], ["row", "e_row"], ["grid", "e_grid"], ["kiosk", "e_kiosk"]],
             write: (value) => this._setField("layout", value),

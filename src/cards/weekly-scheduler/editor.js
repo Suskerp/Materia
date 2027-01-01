@@ -76,7 +76,7 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
   }
 
   get _sections() {
-    return [{ title: "e_content", icon: "mdi:calendar-clock", fields: [
+    return [{ title: "e_appearance", belowList: true, fields: [
       { name: "show_title", label: "ed_ws_show_title", selector: { boolean: {} } },
       ...(this._config?.show_title === false ? [] : [{ name: "title", sub: true, label: "ed_ws_title", helper: "ed_ws_title_help", selector: { text: {} } }]),
     ] }];
@@ -179,7 +179,7 @@ class MateriaWeeklySchedulerEditor extends SmartEditorBase {
             return next;
           }
           if (next.periods) return next;
-          if (!next.schedule) return { ...next, periods: this._keptPeriods?.name === next.name ? this._keptPeriods.periods : [] };
+          if (!next.schedule) return { ...next, periods: this._keptPeriods && this._keptPeriods.name === next.name ? this._keptPeriods.periods : [] };
           const week = this._weeks?.[next.schedule];
           return week ? presetFromWeek(next, week) : next;
         },

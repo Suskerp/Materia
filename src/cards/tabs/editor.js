@@ -31,16 +31,23 @@ class MateriaTabsEditor extends SmartEditorBase {
         title: "e_content",
         fields: [
           { name: "entity", label: "ed_tb_entity", helper: "ed_tb_entity_help", selector: { entity: { domain: ["input_select", "select", "input_text"] } } },
-          entity
-            ? { name: "attribute", top: true, sub: true, helper: "ed_btn_attribute_help", selector: { attribute: { entity_id: entity } } }
-            : {
+          ...(entity ? [{ name: "attribute", top: true, sub: true, helper: "ed_btn_attribute_help", selector: { attribute: { entity_id: entity } } }] : []),
+        ],
+      },
+      {
+        title: "e_behavior",
+        icon: "mdi:tab",
+        fields: entity
+          ? []
+          : [
+              {
                 name: "selected",
                 label: "ed_tb_first",
                 helper: "ed_tb_first_help",
                 template: true,
                 selector: { select: { mode: "dropdown", custom_value: true, options: tabNames(tabs).map((value, i) => ({ value, label: tabs[i].label || tabValue(tabs[i]) || t("e_tab_n", this.hass, { n: i + 1 }) })) } },
               },
-        ],
+            ],
       },
       {
         title: "e_appearance",
