@@ -10,6 +10,11 @@ export const styles = [
   css`
     /* ---- connected stack: 2px seams, 4px inner corners, 28px outers ------- */
     .stack {
+      /* The buttons on this card use a color with more contrast, not a state layer. With a
+         state layer in the content color, they get almost the color of the card. */
+      --bg-layer: 0;
+      --bg-pressed: var(--md-sys-color-surface-container-lowest, var(--primary-background-color));
+      --bg-hover: color-mix(in srgb, var(--bg-pressed) 50%, var(--md-sys-color-surface-container, var(--card-background-color)));
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -47,7 +52,9 @@ export const styles = [
     .press {
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
-      transition: border-radius var(--md-sys-motion-expressive-fast-spatial);
+      transition:
+        border-radius var(--md-sys-motion-expressive-fast-spatial),
+        background-color var(--md-sys-motion-fast-effects);
     }
 
     /* A target of 48 px. */
@@ -69,7 +76,7 @@ export const styles = [
 
     @media (hover: hover) {
       .press:hover::after {
-        opacity: 0.08;
+        opacity: var(--layer, 0.08);
       }
     }
 
@@ -80,7 +87,7 @@ export const styles = [
 
     .press:active::after,
     .press[data-pressed]::after {
-      opacity: 0.1;
+      opacity: var(--layer, 0.1);
     }
 
     .press:focus-visible {
@@ -131,7 +138,24 @@ export const styles = [
       border-radius: 8px;
     }
 
-    .tank.full .emptied {
+    .emptied,
+    .power:not(.on),
+    .mode {
+      --layer: var(--bg-layer);
+    }
+
+    @media (hover: hover) {
+      :is(.emptied, .power:not(.on), .mode):hover {
+        background: var(--bg-hover);
+      }
+    }
+
+    :is(.emptied, .power:not(.on), .mode):is(:active, [data-pressed], [aria-expanded="true"]) {
+      background: var(--bg-pressed);
+    }
+
+    .stack .tank.full .emptied {
+      --layer: initial;
       background: var(--md-sys-color-error);
       color: var(--md-sys-color-on-error);
     }

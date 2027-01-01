@@ -172,6 +172,23 @@ export const styles = [
       color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
     }
 
+    /* On a filled card, a state layer gives this button almost the color of the card. A card
+       that builds the group can set a color with more contrast, in place of the layer. */
+    @media (hover: hover) {
+      button:hover .button-surface.inactive.filled {
+        background: var(--bg-hover, var(--md-sys-color-surface-container, var(--card-background-color)));
+      }
+      button:hover .button-surface.inactive.filled::before {
+        opacity: var(--bg-layer, 0.08);
+      }
+    }
+    button:is(:active, [data-pressed], [aria-expanded="true"]) .button-surface.inactive.filled {
+      background: var(--bg-pressed, var(--md-sys-color-surface-container, var(--card-background-color)));
+    }
+    button:is(:active, [data-pressed], [aria-expanded="true"]) .button-surface.inactive.filled::before {
+      opacity: var(--bg-layer, 0.1);
+    }
+
     .button-surface.inactive.tonal {
       background: var(--md-sys-color-secondary-container, var(--ha-card-background));
       color: var(--md-sys-color-on-secondary-container, var(--primary-text-color));

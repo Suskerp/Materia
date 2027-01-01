@@ -153,7 +153,9 @@ export const styles = [
       background: var(--md-sys-color-surface-container, var(--secondary-background-color));
       color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
       --mdc-icon-size: 24px;
-      transition: border-radius var(--md-sys-motion-expressive-fast-spatial);
+      transition:
+        border-radius var(--md-sys-motion-expressive-fast-spatial),
+        background-color var(--md-sys-motion-fast-effects);
     }
 
     /* A touch target of 48 px. */
@@ -163,30 +165,16 @@ export const styles = [
       inset: -4px;
     }
 
-    .step::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      background: currentColor;
-      opacity: 0;
-      transition: opacity var(--md-sys-motion-fast-effects);
-    }
-
     @media (hover: hover) {
-      .step:hover::after {
-        opacity: 0.08;
+      .step:hover {
+        background: var(--bg-hover);
       }
     }
 
     .step:active,
     .step[data-pressed] {
       border-radius: 8px;
-    }
-
-    .step:active::after,
-    .step[data-pressed]::after {
-      opacity: 0.1;
+      background: var(--bg-pressed);
     }
 
     .step:focus-visible,

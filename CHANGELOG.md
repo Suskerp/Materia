@@ -8,6 +8,16 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.3 — 2027-01-01
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- `materia-climate-panel`: a pressed button stays visible. Before, it got almost the color of the card. This also applies to a button below the mouse.
+
 ## 1.0.0-beta.2 — 2027-01-01
 
 ### Breaking changes

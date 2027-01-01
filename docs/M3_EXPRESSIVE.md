@@ -1241,6 +1241,9 @@ only in a separate change.
     and plus buttons use `surface-container`. M3 has `secondary-container` for both. In a light
     theme, that is almost the color of a filled card. While the device is idle, the active part
     is a tint of 55 %. While it is off, the slider has the color `outline`.
+    A pressed button becomes `surface-container-lowest`. A button below the mouse is halfway
+    to that color. M3 has a state layer in the content color. With that layer, these buttons
+    get almost the color of the card (contrast 1.07 in a dark theme).
 17. **Touch on the slider of `materia-climate-panel`.** Only a drag of the handle changes the
     target. M3 also changes it with a tap on the track. On a phone that stays on this page, a
     stray touch must not change the target. The slider also has no stop indicator at its end,

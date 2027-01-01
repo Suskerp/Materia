@@ -8543,6 +8543,22 @@ const Va={CHILD:2},Wa=t=>(...e)=>({_$litDirective$:t,values:e});let Ka=class{con
       color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
     }
 
+    
+    @media (hover: hover) {
+      button:hover .button-surface.inactive.filled {
+        background: var(--bg-hover, var(--md-sys-color-surface-container, var(--card-background-color)));
+      }
+      button:hover .button-surface.inactive.filled::before {
+        opacity: var(--bg-layer, 0.08);
+      }
+    }
+    button:is(:active, [data-pressed], [aria-expanded="true"]) .button-surface.inactive.filled {
+      background: var(--bg-pressed, var(--md-sys-color-surface-container, var(--card-background-color)));
+    }
+    button:is(:active, [data-pressed], [aria-expanded="true"]) .button-surface.inactive.filled::before {
+      opacity: var(--bg-layer, 0.1);
+    }
+
     .button-surface.inactive.tonal {
       background: var(--md-sys-color-secondary-container, var(--ha-card-background));
       color: var(--md-sys-color-on-secondary-container, var(--primary-text-color));
@@ -8656,6 +8672,10 @@ const Va={CHILD:2},Wa=t=>(...e)=>({_$litDirective$:t,values:e});let Ka=class{con
   `],fc=[Ut,Lt,Ht,_t,r`
     
     .stack {
+      
+      --bg-layer: 0;
+      --bg-pressed: var(--md-sys-color-surface-container-lowest, var(--primary-background-color));
+      --bg-hover: color-mix(in srgb, var(--bg-pressed) 50%, var(--md-sys-color-surface-container, var(--card-background-color)));
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -8693,7 +8713,9 @@ const Va={CHILD:2},Wa=t=>(...e)=>({_$litDirective$:t,values:e});let Ka=class{con
     .press {
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
-      transition: border-radius var(--md-sys-motion-expressive-fast-spatial);
+      transition:
+        border-radius var(--md-sys-motion-expressive-fast-spatial),
+        background-color var(--md-sys-motion-fast-effects);
     }
 
     
@@ -8715,7 +8737,7 @@ const Va={CHILD:2},Wa=t=>(...e)=>({_$litDirective$:t,values:e});let Ka=class{con
 
     @media (hover: hover) {
       .press:hover::after {
-        opacity: 0.08;
+        opacity: var(--layer, 0.08);
       }
     }
 
@@ -8726,7 +8748,7 @@ const Va={CHILD:2},Wa=t=>(...e)=>({_$litDirective$:t,values:e});let Ka=class{con
 
     .press:active::after,
     .press[data-pressed]::after {
-      opacity: 0.1;
+      opacity: var(--layer, 0.1);
     }
 
     .press:focus-visible {
@@ -8775,7 +8797,24 @@ const Va={CHILD:2},Wa=t=>(...e)=>({_$litDirective$:t,values:e});let Ka=class{con
       border-radius: 8px;
     }
 
-    .tank.full .emptied {
+    .emptied,
+    .power:not(.on),
+    .mode {
+      --layer: var(--bg-layer);
+    }
+
+    @media (hover: hover) {
+      :is(.emptied, .power:not(.on), .mode):hover {
+        background: var(--bg-hover);
+      }
+    }
+
+    :is(.emptied, .power:not(.on), .mode):is(:active, [data-pressed], [aria-expanded="true"]) {
+      background: var(--bg-pressed);
+    }
+
+    .stack .tank.full .emptied {
+      --layer: initial;
       background: var(--md-sys-color-error);
       color: var(--md-sys-color-on-error);
     }
@@ -9647,7 +9686,9 @@ const Va={CHILD:2},Wa=t=>(...e)=>({_$litDirective$:t,values:e});let Ka=class{con
       background: var(--md-sys-color-surface-container, var(--secondary-background-color));
       color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
       --mdc-icon-size: 24px;
-      transition: border-radius var(--md-sys-motion-expressive-fast-spatial);
+      transition:
+        border-radius var(--md-sys-motion-expressive-fast-spatial),
+        background-color var(--md-sys-motion-fast-effects);
     }
 
     
@@ -9657,30 +9698,16 @@ const Va={CHILD:2},Wa=t=>(...e)=>({_$litDirective$:t,values:e});let Ka=class{con
       inset: -4px;
     }
 
-    .step::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      background: currentColor;
-      opacity: 0;
-      transition: opacity var(--md-sys-motion-fast-effects);
-    }
-
     @media (hover: hover) {
-      .step:hover::after {
-        opacity: 0.08;
+      .step:hover {
+        background: var(--bg-hover);
       }
     }
 
     .step:active,
     .step[data-pressed] {
       border-radius: 8px;
-    }
-
-    .step:active::after,
-    .step[data-pressed]::after {
-      opacity: 0.1;
+      background: var(--bg-pressed);
     }
 
     .step:focus-visible,
@@ -18788,4 +18815,4 @@ const{I:Zh}=rt,Jh=t=>t,Qh=t=>void 0===t.strings,td=()=>document.createComment(""
         aria-expanded=${"volume"===this._openPanel?"true":"false"}
         @click=${this._open}
       >${Jp(t,this._attributeMap())}</button>
-    </ha-card>`}getGridOptions(){return{columns:3,rows:1,min_columns:1}}getCardSize(){return 1}}customElements.define("materia-volume-ring",Ym),window.customCards=window.customCards||[],window.customCards.push({type:"materia-volume-ring",name:"Materia Volume Ring",description:"48 px volume button (thin arc + number) that opens the volume knob in a bottom sheet.",preview:!0}),function(t=globalThis){t.customIcons=t.customIcons||{},t.customIcons.materia={getIcon:async t=>mt[t]?{path:mt[t],viewBox:"0 0 24 24"}:{path:""},getIconList:async()=>gt.map(t=>({name:t,keywords:["blind","slats","tilt"]}))}}(),function(){if(!0!==window.MATERIA_LOAD_REMOTE_FONTS)return;if(document.querySelector("#materia-fonts"))return;const t=document.createElement("style");t.id="materia-fonts",t.textContent="\n    /* latin-ext */\n    @font-face {\n      font-family: 'Figtree';\n      font-style: italic;\n      font-weight: 300 900;\n      font-display: swap;\n      src: url(https://fonts.gstatic.com/s/figtree/v8/_Xmu-HUzqDCFdgfMm4GNAa5o7Cqcs8-2.woff2) format('woff2');\n      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;\n    }\n    /* latin */\n    @font-face {\n      font-family: 'Figtree';\n      font-style: italic;\n      font-weight: 300 900;\n      font-display: swap;\n      src: url(https://fonts.gstatic.com/s/figtree/v8/_Xmu-HUzqDCFdgfMm4GND65o7Cqcsw.woff2) format('woff2');\n      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;\n    }\n    /* latin-ext */\n    @font-face {\n      font-family: 'Figtree';\n      font-style: normal;\n      font-weight: 300 900;\n      font-display: swap;\n      src: url(https://fonts.gstatic.com/s/figtree/v8/_Xms-HUzqDCFdgfMm4q9DaRvziissg.woff2) format('woff2');\n      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;\n    }\n    /* latin */\n    @font-face {\n      font-family: 'Figtree';\n      font-style: normal;\n      font-weight: 300 900;\n      font-display: swap;\n      src: url(https://fonts.gstatic.com/s/figtree/v8/_Xms-HUzqDCFdgfMm4S9DaRvzig.woff2) format('woff2');\n      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;\n    }\n    /* Display voice: Outfit VARIABLE (true wght 100-900 axis) — hero\n       numerals & titles via --materia-font-display; the weight axis\n       interpolates smoothly, which flavor C's morphs animate. */\n    @font-face {\n      font-family: 'Outfit';\n      font-style: normal;\n      font-weight: 100 900;\n      font-display: swap;\n      src: url(https://fonts.gstatic.com/s/outfit/v15/QGYvz_MVcBeNP4NJuktqUYLkn8BJ.woff2) format('woff2');\n      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;\n    }\n    @font-face {\n      font-family: 'Outfit';\n      font-style: normal;\n      font-weight: 100 900;\n      font-display: swap;\n      src: url(https://fonts.gstatic.com/s/outfit/v15/QGYvz_MVcBeNP4NJtEtqUYLknw.woff2) format('woff2');\n      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;\n    }\n    /* Accent voice: Fraunces italic — ONE personality moment (clock date). */\n    @font-face {\n      font-family: 'Fraunces';\n      font-style: italic;\n      font-weight: 500;\n      font-display: swap;\n      src: url(https://fonts.gstatic.com/s/fraunces/v38/6NVf8FyLNQOQZAnv9ZwNjucMHVn85Ni7emAe9lKqZTnbB-gzTK0K1ChJdt9vIVYX9G37lvd9sPEKsxx664UJf1h5Tc7frU9kMz3lR27gVA.woff2) format('woff2');\n      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;\n    }\n    @font-face {\n      font-family: 'Fraunces';\n      font-style: italic;\n      font-weight: 500;\n      font-display: swap;\n      src: url(https://fonts.gstatic.com/s/fraunces/v38/6NVf8FyLNQOQZAnv9ZwNjucMHVn85Ni7emAe9lKqZTnbB-gzTK0K1ChJdt9vIVYX9G37lvd9sPEKsxx664UJf1h5Tc7RrU9kMz3lR24.woff2) format('woff2');\n      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;\n    }\n  ",document.head.appendChild(t)}();console.info("%c MATERIA %c v1.0.0-beta.2 ","color: white; background: #6750A4; font-weight: bold; padding: 2px 6px; border-radius: 4px 0 0 4px;","color: #6750A4; background: #E8DEF8; font-weight: bold; padding: 2px 6px; border-radius: 0 4px 4px 0;");export{Bo as $,K as A,Un as B,Zs as C,Tn as D,W as E,jn as F,na as G,Fn as H,kn as I,Aa as J,Da as K,Kr as L,ad as M,Ml as N,to as O,yo as P,io as Q,fo as R,Ct as S,eo as T,Co as U,Gr as V,Jr as W,ko as X,$o as Y,tl as Z,el as _,nd as a,V as a0,Zo as a1,Jo as a2,bh as a3,xh as a4,wl as a5,im as a6,tc as a7,ec as a8,rc as a9,dp as aA,up as aB,Ri as aC,Oh as aD,ms as aE,Lp as aF,Hp as aG,Bp as aH,Up as aI,sh as aJ,nh as aK,ah as aL,rh as aM,eh as aN,vh as aO,lh as aP,yh as aQ,ch as aR,ph as aS,mh as aT,nm as aU,am as aV,xm as aW,Tm as aX,Hc as aa,Oa as ab,dc as ac,Qh as ad,In as ae,Zc as af,pc as ag,xd as ah,bd as ai,gu as aj,_u as ak,uu as al,Ad as am,lu as an,pu as ao,mu as ap,Vd as aq,Rd as ar,Id as as,$m as at,Iu as au,ju as av,Vu as aw,pp as ax,hp as ay,bp as az,Pt as b,At as c,I as d,Wa as e,ht as f,r as g,rd as h,Ka as i,Lh as j,Ya as k,Ft as l,pt as m,Hh as n,Uh as o,Pl as p,qh as q,jh as r,ua as s,Va as t,id as u,ed as v,Kh as w,_t as x,Tt as y,Vh as z};
+    </ha-card>`}getGridOptions(){return{columns:3,rows:1,min_columns:1}}getCardSize(){return 1}}customElements.define("materia-volume-ring",Ym),window.customCards=window.customCards||[],window.customCards.push({type:"materia-volume-ring",name:"Materia Volume Ring",description:"48 px volume button (thin arc + number) that opens the volume knob in a bottom sheet.",preview:!0}),function(t=globalThis){t.customIcons=t.customIcons||{},t.customIcons.materia={getIcon:async t=>mt[t]?{path:mt[t],viewBox:"0 0 24 24"}:{path:""},getIconList:async()=>gt.map(t=>({name:t,keywords:["blind","slats","tilt"]}))}}(),function(){if(!0!==window.MATERIA_LOAD_REMOTE_FONTS)return;if(document.querySelector("#materia-fonts"))return;const t=document.createElement("style");t.id="materia-fonts",t.textContent="\n    /* latin-ext */\n    @font-face {\n      font-family: 'Figtree';\n      font-style: italic;\n      font-weight: 300 900;\n      font-display: swap;\n      src: url(https://fonts.gstatic.com/s/figtree/v8/_Xmu-HUzqDCFdgfMm4GNAa5o7Cqcs8-2.woff2) format('woff2');\n      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;\n    }\n    /* latin */\n    @font-face {\n      font-family: 'Figtree';\n      font-style: italic;\n      font-weight: 300 900;\n      font-display: swap;\n      src: url(https://fonts.gstatic.com/s/figtree/v8/_Xmu-HUzqDCFdgfMm4GND65o7Cqcsw.woff2) format('woff2');\n      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;\n    }\n    /* latin-ext */\n    @font-face {\n      font-family: 'Figtree';\n      font-style: normal;\n      font-weight: 300 900;\n      font-display: swap;\n      src: url(https://fonts.gstatic.com/s/figtree/v8/_Xms-HUzqDCFdgfMm4q9DaRvziissg.woff2) format('woff2');\n      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;\n    }\n    /* latin */\n    @font-face {\n      font-family: 'Figtree';\n      font-style: normal;\n      font-weight: 300 900;\n      font-display: swap;\n      src: url(https://fonts.gstatic.com/s/figtree/v8/_Xms-HUzqDCFdgfMm4S9DaRvzig.woff2) format('woff2');\n      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;\n    }\n    /* Display voice: Outfit VARIABLE (true wght 100-900 axis) — hero\n       numerals & titles via --materia-font-display; the weight axis\n       interpolates smoothly, which flavor C's morphs animate. */\n    @font-face {\n      font-family: 'Outfit';\n      font-style: normal;\n      font-weight: 100 900;\n      font-display: swap;\n      src: url(https://fonts.gstatic.com/s/outfit/v15/QGYvz_MVcBeNP4NJuktqUYLkn8BJ.woff2) format('woff2');\n      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;\n    }\n    @font-face {\n      font-family: 'Outfit';\n      font-style: normal;\n      font-weight: 100 900;\n      font-display: swap;\n      src: url(https://fonts.gstatic.com/s/outfit/v15/QGYvz_MVcBeNP4NJtEtqUYLknw.woff2) format('woff2');\n      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;\n    }\n    /* Accent voice: Fraunces italic — ONE personality moment (clock date). */\n    @font-face {\n      font-family: 'Fraunces';\n      font-style: italic;\n      font-weight: 500;\n      font-display: swap;\n      src: url(https://fonts.gstatic.com/s/fraunces/v38/6NVf8FyLNQOQZAnv9ZwNjucMHVn85Ni7emAe9lKqZTnbB-gzTK0K1ChJdt9vIVYX9G37lvd9sPEKsxx664UJf1h5Tc7frU9kMz3lR27gVA.woff2) format('woff2');\n      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;\n    }\n    @font-face {\n      font-family: 'Fraunces';\n      font-style: italic;\n      font-weight: 500;\n      font-display: swap;\n      src: url(https://fonts.gstatic.com/s/fraunces/v38/6NVf8FyLNQOQZAnv9ZwNjucMHVn85Ni7emAe9lKqZTnbB-gzTK0K1ChJdt9vIVYX9G37lvd9sPEKsxx664UJf1h5Tc7RrU9kMz3lR24.woff2) format('woff2');\n      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;\n    }\n  ",document.head.appendChild(t)}();console.info("%c MATERIA %c v1.0.0-beta.3 ","color: white; background: #6750A4; font-weight: bold; padding: 2px 6px; border-radius: 4px 0 0 4px;","color: #6750A4; background: #E8DEF8; font-weight: bold; padding: 2px 6px; border-radius: 0 4px 4px 0;");export{Bo as $,K as A,Un as B,Zs as C,Tn as D,W as E,jn as F,na as G,Fn as H,kn as I,Aa as J,Da as K,Kr as L,ad as M,Ml as N,to as O,yo as P,io as Q,fo as R,Ct as S,eo as T,Co as U,Gr as V,Jr as W,ko as X,$o as Y,tl as Z,el as _,nd as a,V as a0,Zo as a1,Jo as a2,bh as a3,xh as a4,wl as a5,im as a6,tc as a7,ec as a8,rc as a9,dp as aA,up as aB,Ri as aC,Oh as aD,ms as aE,Lp as aF,Hp as aG,Bp as aH,Up as aI,sh as aJ,nh as aK,ah as aL,rh as aM,eh as aN,vh as aO,lh as aP,yh as aQ,ch as aR,ph as aS,mh as aT,nm as aU,am as aV,xm as aW,Tm as aX,Hc as aa,Oa as ab,dc as ac,Qh as ad,In as ae,Zc as af,pc as ag,xd as ah,bd as ai,gu as aj,_u as ak,uu as al,Ad as am,lu as an,pu as ao,mu as ap,Vd as aq,Rd as ar,Id as as,$m as at,Iu as au,ju as av,Vu as aw,pp as ax,hp as ay,bp as az,Pt as b,At as c,I as d,Wa as e,ht as f,r as g,rd as h,Ka as i,Lh as j,Ya as k,Ft as l,pt as m,Hh as n,Uh as o,Pl as p,qh as q,jh as r,ua as s,Va as t,id as u,ed as v,Kh as w,_t as x,Tt as y,Vh as z};
