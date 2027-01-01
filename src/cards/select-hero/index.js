@@ -5,6 +5,7 @@ import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.j
 import { HeroShellMixin } from "../hero/shell.js";
 import { OptimisticMixin } from "../../utils/optimistic.js";
 import { t } from "../../utils/i18n.js";
+import { TwoRowsController, outerCorners, rowBreak, sizer } from "../../utils/two-rows.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 
@@ -56,6 +57,8 @@ class MateriaSelectHero extends OptimisticMixin(DisabledMixin(HeroShellMixin(Act
       .find((e) => e.startsWith("select.") || e.startsWith("input_select.")) || "";
     return { entity };
   }
+
+  _rows = new TwoRowsController(this);
 
   setConfig(config) {
     if (!config.entity) throw new Error("Materia Select Hero: entity is required");
@@ -174,6 +177,8 @@ class MateriaSelectHero extends OptimisticMixin(DisabledMixin(HeroShellMixin(Act
     const active = options.find((o) => String(o.value) === cur) || null;
     const described = options.some((o) => o.secondary);
     const alert = this._activeAlert;
+    const label = (o) => o.short ?? o.label ?? o.value;
+    const first = this._rows.first < options.length ? this._rows.first : 0;
 
     // Two emphasis tiers, straight from the shell: HERO is the filled device
     // block — the loudest thing on its panel. SIDEKICK is its quiet companion
@@ -215,22 +220,25 @@ class MateriaSelectHero extends OptimisticMixin(DisabledMixin(HeroShellMixin(Act
                 </div>
               </div>
               <div
-                class="pills"
+                class="pills ${first ? "two-rows" : ""}"
                 role="radiogroup"
                 aria-label=${this.config.name ?? st?.attributes?.friendly_name ?? this.config.entity}
                 @keydown=${this._onKeydown}
               >
-                ${options.map((o) => {
+                ${options.map((o, i) => {
                   const on = String(o.value) === cur;
-                  return html`<button
+                  const corners = outerCorners(i, options.length, first).map((outer) => `var(--${outer ? "full" : "inner"})`).join(" ");
+                  return html`${first && i === first ? rowBreak : nothing}<button
                     class="pill ${on ? "on" : ""}"
+                    style="--corners:${corners}"
                     role="radio"
                     aria-checked=${on ? "true" : "false"}
                     tabindex=${on ? "0" : "-1"}
                     @click=${() => this._select(o)}
-                  >${o.short ?? o.label ?? o.value}</button>`;
+                  >${label(o)}</button>`;
                 })}
               </div>
+              ${sizer(options.map((o) => html`<span class="pill">${label(o)}</span>`))}
             </div>
           </div>
           ${this._renderAlertStrip(alert, this.config.entity)}

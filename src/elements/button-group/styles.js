@@ -210,6 +210,34 @@ export const styles = [
       }
     }
 
+    .sizer .button-surface {
+      width: auto;
+      white-space: nowrap;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    /* A small button is less high than its target of 48px. The targets are
+       larger at the outside, so the rows are 2px from each other. */
+    .group.two-rows {
+      --target: max(0px, 48px - var(--visual-height));
+      padding-block: var(--target);
+    }
+
+    .group.two-rows button {
+      height: var(--visual-height);
+    }
+
+    .group.two-rows button::before {
+      content: "";
+      position: absolute;
+      inset: calc(-1 * var(--target)) 0 0;
+    }
+
+    .group.two-rows .row-break ~ button::before {
+      inset: 0 0 calc(-1 * var(--target));
+    }
+
     .group.multi {
       flex-wrap: wrap;
       gap: 4px;

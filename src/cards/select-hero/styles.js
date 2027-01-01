@@ -1,3 +1,4 @@
+import { twoRowsStyles } from "../../utils/two-rows.js";
 import { css } from "lit";
 import { heroShellStyles } from "../hero/shell.js";
 
@@ -8,6 +9,7 @@ import { heroShellStyles } from "../hero/shell.js";
  * them, as its own copy of the shell used to. */
 export const styles = [
   heroShellStyles,
+  twoRowsStyles,
   css`
     /* The head row: the glyph and the decision, side by side. */
     .head {
@@ -107,7 +109,7 @@ export const styles = [
          the space back: the buttons are 8px below the text. */
       padding: 5px;
       margin: 3px -5px -5px;
-      /* A select with many options scrolls. The labels keep their width. */
+      /* When two rows are also too narrow, the group scrolls. */
       overflow-x: auto;
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
@@ -143,22 +145,12 @@ export const styles = [
       cursor: pointer;
       color: inherit;
       background: color-mix(in srgb, currentColor 12%, transparent);
-      border-radius: var(--inner);
+      border-radius: var(--corners, var(--inner));
       white-space: nowrap;
       -webkit-tap-highlight-color: transparent;
       transition: border-radius var(--md-sys-motion-expressive-fast-spatial),
         background-color var(--md-sys-motion-fast-effects),
         color var(--md-sys-motion-fast-effects);
-    }
-
-    .pill:first-child {
-      border-start-start-radius: var(--full);
-      border-end-start-radius: var(--full);
-    }
-
-    .pill:last-child {
-      border-start-end-radius: var(--full);
-      border-end-end-radius: var(--full);
     }
 
     :host([variant="sidekick"]) .pill {
@@ -170,6 +162,20 @@ export const styles = [
       content: "";
       position: absolute;
       inset: min(0px, (var(--h) - 48px) / 2) 0;
+    }
+
+    /* In two rows, the touch areas are larger at the outside of the group. */
+    .two-rows .pill::before {
+      inset: min(0px, var(--h) - 48px) 0 0;
+    }
+
+    .two-rows .row-break ~ .pill::before {
+      inset: 0 0 min(0px, var(--h) - 48px);
+    }
+
+    :host([variant="sidekick"]) .two-rows {
+      padding-block: 8px;
+      margin-block: 0 -8px;
     }
 
     /* State layer */

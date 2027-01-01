@@ -124,9 +124,9 @@ const expander = c("expander", { name: "A", cards: [button] });
 /** Cards that the user opens in the preview. `tap`: what the user taps, and which one. `more`: the
  *  config with another card inside, which must also open the card. */
 export const OPENED = {
-  room: { config: room, tap: [".room-expand"], more: { ...room, cards: [button, button] } },
-  "room in an expander": { config: { ...expander, cards: [button, room] }, tap: [".room-expand"], more: { ...expander, cards: [button, { ...room, cards: [button, button] }] } },
-  "second room in a stack": { config: c("stack", { cards: [room, room] }), tap: [".room-expand", 1] },
+  room: { config: room, tap: [".unfold"], more: { ...room, cards: [button, button] } },
+  "room in an expander": { config: { ...expander, cards: [button, room] }, tap: [".unfold"], more: { ...expander, cards: [button, { ...room, cards: [button, button] }] } },
+  "second room in a stack": { config: c("stack", { cards: [room, room] }), tap: [".unfold", 1] },
   "expander that closes": { config: expander, tap: [".disclosure"] },
   "expander in a stack": { config: c("stack", { cards: [expander] }), tap: [".disclosure"], more: c("stack", { cards: [{ ...expander, cards: [button, button] }] }) },
   "climate-panel": { config: c("climate-panel", { entity: "climate.living", sections: [{ title: "A", cards: [button] }, { title: "B", cards: [button] }] }), tap: [".acc-bar", 1] },
@@ -142,7 +142,6 @@ export const OPENED = {
 
 /** Cases that may fail a check, with the reason. */
 export const ALLOWED = {
-  fits: { "button-group": "three texts with icons need more width; the user chooses the texts" },
   "no-layout-read": {
     "media-progress player": "reads the width of its bar once, because the observer can miss the last size",
     "art-scope (picker example)": "holds a media-progress player",
