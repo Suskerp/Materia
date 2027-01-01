@@ -37,6 +37,7 @@ None.
 ### Fixed
 
 - `materia-weekly-scheduler`: in a full-screen pop-up, the texts and the buttons touched the edge of the card. In a pop-up, the card no longer has a background of its own.
+- `materia-weekly-scheduler`: after the last period of today, the card shows "Nothing more today". Before, it showed "Nothing scheduled today".
 - `materia-climate-panel`: the chosen time below "Holding" has the same color as the chosen mode. The other times also have the color of the other modes.
 
 ## 0.105.0-beta.1 — 2027-01-01

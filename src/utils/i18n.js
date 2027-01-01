@@ -222,6 +222,7 @@ export const STRINGS = {
   ws_status_from: { en: "{what} from {from}", nl: "{what} vanaf {from}" },
   ws_status_from_outside: { en: "{outside} · {what} from {from}", nl: "{outside} · {what} vanaf {from}" },
   ws_status_outside: { en: "{outside} for the rest of today", nl: "{outside} voor de rest van vandaag" },
+  ws_status_done: { en: "Nothing more today", nl: "Vandaag niets meer" },
   ws_status_none: { en: "Nothing scheduled today", nl: "Vandaag niets gepland" },
   ws_new_period: { en: "New period", nl: "Nieuwe periode" },
   ws_edit_period: { en: "Edit period", nl: "Periode bewerken" },

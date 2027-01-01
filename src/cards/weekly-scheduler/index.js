@@ -187,7 +187,8 @@ class MateriaWeeklyScheduler extends LitElement {
       const b = blocks[next];
       return this._label(outside ? "status_from_outside" : "status_from", { what: this._blockLabel(b, group), from: clock(b.from), outside });
     }
-    return outside ? this._label("status_outside", { outside }) : this._label("status_none");
+    if (outside) return this._label("status_outside", { outside });
+    return this._label(blocks.length ? "status_done" : "status_none");
   }
 
   _theme(group = this._group) {

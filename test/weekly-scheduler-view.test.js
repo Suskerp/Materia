@@ -51,3 +51,18 @@ test("sameOnDays finds the days that share a period", async () => {
   assert.deepEqual(sameOnDays(week, p, 0), [0, 1]);
   assert.deepEqual(sameOnDays(week, p, 3), [0, 1, 3]);
 });
+
+test("after the last period of today, the status does not say that today had none", async () => {
+  globalThis.window ??= globalThis;
+  await import("../src/cards/weekly-scheduler/index.js");
+  const status = (blocks, language) => {
+    const card = new (customElements.get("materia-weekly-scheduler"))();
+    card.hass = { language, states: {} };
+    card._blocks = () => blocks;
+    card._outside = () => null;
+    return card._status({ members: [] });
+  };
+  // A period that ends at midnight is over at each time of the day.
+  const over = [b("00:00", "00:00")];
+  assert.deepEqual([status([], "en"), status(over, "en"), status(over, "nl")], ["Nothing scheduled today", "Nothing more today", "Vandaag niets meer"]);
+});
