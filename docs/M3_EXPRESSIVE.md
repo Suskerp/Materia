@@ -1031,6 +1031,12 @@ only in a separate change.
 10. **Energy bar of `materia-card`.** The gaps are 2px (spec 4), and the ends at a
     gap have the 2px inside corners of the slider. The track is a tint of `primary`.
     In a light theme, `secondary-container` is almost the color of a filled card.
+11. **Modes of `materia-climate-panel`.** With four or more modes, or in a card under
+    300px, the name stands below the icon (label-medium). M3 puts it beside the icon, and
+    that does not fit.
+12. **Dial track and stepper buttons of `materia-climate-panel`.** The track is a tint of the
+    active color, and the steppers use `surface-container`. M3 has `secondary-container` for
+    both. In a light theme, that is almost the color of a filled card.
 
 ---
 

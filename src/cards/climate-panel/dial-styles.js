@@ -12,6 +12,7 @@ export const styles = [
       container-type: inline-size;
       border-radius: 28px;
       /* Overridable when embedded (climate panel tightens the bottom). */
+      /* The panel gives its own padding and sets 0 here. */
       padding: var(--th-padding, clamp(12px, 5cqi, 24px));
       display: flex;
       flex-direction: column;
@@ -20,9 +21,12 @@ export const styles = [
     }
 
     .dial-wrap {
+      --dial: min(100cqi, 340px);
       position: relative;
-      width: min(100%, 340px);
+      width: var(--dial);
       aspect-ratio: 1;
+      /* The ring is open at the bottom: nothing is drawn in the last 15%. */
+      margin-bottom: calc(var(--dial) * -0.12);
       display: grid;
       place-items: center;
     }
@@ -49,7 +53,9 @@ export const styles = [
 
     .track {
       fill: none;
-      stroke: var(--md-sys-color-secondary-container, var(--md-sys-color-surface-variant, rgba(0, 0, 0, 0.08)));
+      /* M3 uses secondary-container. In a light theme that is almost the color of
+         a filled card. The track takes a tint of the active color instead. */
+      stroke: color-mix(in srgb, var(--th-accent, currentColor) 20%, transparent);
       stroke-width: 5;
       stroke-linecap: round;
     }
@@ -67,7 +73,7 @@ export const styles = [
     }
 
     .current-knob {
-      stroke: var(--md-sys-color-surface, #fff);
+      stroke: var(--ha-card-background, var(--card-background-color));
       stroke-width: 1.4;
     }
 
@@ -78,7 +84,7 @@ export const styles = [
     }
 
     .thumb-cookie {
-      fill: var(--md-sys-color-surface, #fff);
+      fill: var(--ha-card-background, var(--card-background-color));
     }
 
     /* Off: setpoint still visible, just quiet. */
@@ -146,7 +152,6 @@ export const styles = [
     .nudge {
       display: flex;
       gap: 2px; /* connected-group spec seam */
-      margin-top: calc(-1 * clamp(8px, 4cqi, 20px));
     }
 
     /* Side layout: dial and a LARGE vertical +/- column side by side. */
@@ -162,16 +167,52 @@ export const styles = [
     }
 
     .dial-row.side .dial-wrap {
-      width: min(72%, 300px);
+      --dial: min(72cqi, 300px);
+    }
+
+    /* dial_size: small: two devices fit on one phone screen. */
+    .dial-row.small .dial-wrap {
+      --dial: min(100cqi, 200px);
+    }
+
+    .dial-row.small.side .dial-wrap {
+      --dial: min(100cqi - 68px, 200px);
+    }
+
+    .dial-row.small .mode-label {
+      font-size: 14px;
+    }
+
+    .dial-row.small .target {
+      font-size: 45px; /* display-medium */
+    }
+
+    .dial-row.small .current-label {
+      font-size: 12px;
+    }
+
+    .dial-row.small .nudge.vertical,
+    .dial-row.small .nudge.tank-col {
+      width: 56px;
+      height: 176px;
+    }
+
+    .dial-row.small .nudge.tank-col {
+      gap: 4px;
+    }
+
+    .dial-row.small .tank-pill {
+      min-height: 56px;
+      border-radius: 28px;
     }
 
     /* dial_size: large: the dial takes the width it is given, for a wall panel. */
     .dial-row.large .dial-wrap {
-      width: 100%;
+      --dial: 100cqi;
     }
 
     .dial-row.side.large .dial-wrap {
-      width: 75%;
+      --dial: 75cqi;
     }
 
     /* M3 Expressive connected pair: outer corners pill, inner corners small
@@ -183,14 +224,14 @@ export const styles = [
       width: min(72%, 280px);
     }
 
-    /* Matches materia-button-group "tonal" segments exactly — the steppers
+    /* Matches materia-button-group "filled" segments exactly — the steppers
        and the mode row below read as one component family. */
     .nudge .seg {
       flex: 1 1 0;
       height: clamp(48px, 16cqi, 58px);
       border: none;
-      background: var(--md-sys-color-secondary-container, var(--ha-card-background));
-      color: var(--md-sys-color-on-secondary-container, var(--primary-text-color));
+      background: var(--md-sys-color-surface-container, var(--ha-card-background));
+      color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
       display: grid;
       place-items: center;
       cursor: pointer;
@@ -218,7 +259,7 @@ export const styles = [
     .nudge .seg:active,
     .nudge .seg[data-pressed] {
       border-radius: 999px;
-      background: color-mix(in srgb, currentColor 12%, var(--md-sys-color-secondary-container));
+      background: color-mix(in srgb, currentColor 12%, var(--md-sys-color-surface-container));
     }
 
     /* Vertical column (steppers: side) — MUST come after the generic .nudge
@@ -401,9 +442,34 @@ export const styles = [
       }
     }
 
-    materia-button-group {
-      width: 100%;
-      margin-top: clamp(4px, 2cqi, 10px);
+    /* Unavailable: the controls dim, the word that says so does not. */
+    ha-card.gone .nudge {
+      opacity: 0.38;
+      filter: grayscale(80%);
+      pointer-events: none;
+    }
+
+    ha-card.gone .tank-pill {
+      background: var(--md-sys-color-surface-container, var(--ha-card-background));
+    }
+
+    ha-card.gone .hit-ring {
+      pointer-events: none;
+    }
+
+    ha-card.gone .mode-label {
+      font-size: 16px;
+      color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
+      opacity: 1;
+    }
+
+    ha-card.gone .track {
+      stroke: color-mix(in srgb, var(--md-sys-color-on-surface, currentColor) 12%, transparent);
+    }
+
+    .nudge .seg:focus-visible {
+      outline: 3px solid var(--md-sys-color-secondary);
+      outline-offset: -3px;
     }
   `,
 ];

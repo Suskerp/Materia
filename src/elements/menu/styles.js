@@ -18,7 +18,7 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
     width: 100%;
     min-height: 56px;
     background-color: var(--ha-card-background, var(--card-background-color));
-    border-radius: 16px;
+    border-radius: 28px; /* extra-large, as the cards around it */
     display: flex;
     align-items: center;
     box-sizing: border-box;
@@ -28,11 +28,20 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
   }
 
   .trigger.open-below {
-    border-radius: 16px 16px 8px 8px;
+    border-radius: 28px 28px 8px 8px;
   }
 
   .trigger.open-above {
-    border-radius: 8px 8px 16px 16px;
+    border-radius: 8px 8px 28px 28px;
+  }
+
+  /* Unavailable: the icons dim. The name and the word that says so do not. */
+  .trigger.unavailable {
+    cursor: default;
+  }
+
+  .trigger.unavailable :is(.icon-container, .chevron-btn) {
+    opacity: 0.38;
   }
 
   .icon-container {

@@ -1,5 +1,6 @@
 import { LitElement, html, render } from "lit";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
+import { t } from "../../utils/i18n.js";
 import { entityOptions, selectCall } from "../../utils/entity-options.js";
 import { motionTiming } from "../../utils/motion.js";
 import { styles } from "./styles.js";
@@ -95,6 +96,7 @@ class MateriaMenu extends ActionMixin(LitElement) {
   }
 
   _toggle() {
+    if (!this._open && this._isUnavailable(this.hass?.states[this.config.entity])) return;
     if (!this._open) this._effPos = this._computeEffPos();
     this._open = !this._open;
   }
@@ -406,8 +408,9 @@ class MateriaMenu extends ActionMixin(LitElement) {
     const unavailable = this._isUnavailable(stateObj);
     const currentValue = this._currentValue;
     const options = this._resolvedOptions;
-    const currentLabel = options.find((o) => o.value === currentValue)?.label || this._capitalize(currentValue);
-    const substate = this._substate;
+    const currentLabel = unavailable ? t("unavailable", this.hass) : options.find((o) => o.value === currentValue)?.label || this._capitalize(currentValue);
+    // The second text belongs to a reading that is gone too.
+    const substate = unavailable ? "" : this._substate;
     const name = this._isTemplate(this.config.name)
       ? this._resolvedName
       : (this.config.name || stateObj?.attributes?.friendly_name || "");

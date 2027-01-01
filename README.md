@@ -336,6 +336,8 @@ icon: mdi:sofa
 | `styles` | string | | Your own CSS for this card. `${ }` can hold JavaScript, with `hass`, `entity`, `state`, `stateObj`, `active` and `card` |
 | `tap_action` | object | toggle | Tap action. `navigate` and `materia-panel` add a chevron |
 
+With `rows: 1` in `grid_options`, the card is 56 px high, as the rows of a menu. Otherwise it is 88 px.
+
 See [Domain-aware active states](#domain-aware-active-states) for the active state of each type.
 
 A sub-button can have a `type`:
@@ -671,8 +673,7 @@ buttons:
 
 The full climate card, for `climate` and `humidifier` entities. From top to bottom it has:
 
-- a large dial for the temperature or humidity
-- the modes of the device, as a connected button group
+- the device on one surface: its name, a dial for the temperature or humidity, and its modes as a connected button group
 - rows that you set up yourself, with `sections`
 
 A row is one of three kinds. `style` sets the kind:
@@ -728,12 +729,13 @@ sections:
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Climate, humidifier, or dehumidifier entity |
+| `name` | string | | Name of the device, shown above the dial. *Templatable* |
 | `section_mode` | `fold` \| `link` | `fold` | Sections unfold in the card, or each open a pop-up |
 | `sections` | list | `[]` | The rows below the dial, see below |
 | `reserve_height` | boolean | `false` | Always keep the height of the tallest section |
 | `show_modes` | boolean | `true` | Show the mode buttons of a thermostat. A humidifier always shows them |
 | `hvac_modes` | list | all | The modes of a thermostat that get a button: `off`, `heat`, `cool`, `heat_cool`, `auto` |
-| `mode_size` | `xs` \| `s` \| `m` \| `l` | `m` | Size of the mode buttons |
+| `mode_size` | `xs` \| `s` \| `m` \| `l` | `m` | Size of the mode buttons. With more than three buttons, `xs` and `s` show only the icons |
 | `temperature_entity` | string \| list | entity | Sensor for the current temperature, a mark on the dial. With more sensors, the card uses the average |
 | `humidity_entity` | string \| list | entity | Sensor for the current humidity, a mark on a humidity dial. With more sensors, the card uses the average |
 | `show_current` | boolean | `true` | Show the current temperature or humidity in the dial |
@@ -741,7 +743,7 @@ sections:
 | `min_temp` / `max_temp` | number | entity | Temperature dial scale |
 | `min_humidity` / `max_humidity` | number | entity | Humidity dial scale |
 | `steppers` | `side` \| `below` | `side` | Place of the minus and plus buttons |
-| `dial_size` | `default` \| `large` | `default` | `large` lets the dial fill its width, for a wall panel |
+| `dial_size` | `small` \| `default` \| `large` | `default` | `small` shows two thermostats on one phone screen. `large` lets the dial fill its width, for a wall panel |
 | `wave` | `auto` \| `always` \| `never` | `auto` | Wave animation on the dial |
 | `tank_entity` | string | | Humidifier: sensor for the water level in the tank, from 0 to 100 %. The tank shows only with `steppers: side` |
 | `tank_full_entity` | string | | Humidifier: entity that is on when the tank is full. Without it, the tank is full at 100 % |
@@ -755,7 +757,7 @@ sections:
 |--------|------|---------|-------------|
 | `style` | `section` \| `menu` \| `buttons` | `section` | Kind of row |
 | `title` / `icon` | string | `Section 1`, and so on | Title and icon of the row. *Templatable* |
-| `info` | string | | `section`: text when closed, or below the title with `section_mode: link`. `buttons`: second line, by default the chosen option. *Templatable* |
+| `info` | string | see description | `section`: text when closed, or below the title with `section_mode: link`. A row with only `materia-switch` cards shows by default which switches are on. `buttons`: second line, by default the chosen option. *Templatable* |
 | `info_entity` | string | | The state of this entity, in place of `info` |
 | `cards` | list | | `section`: the cards for settings |
 | `actions` | list | | `section`: buttons in the open row or at the top of the pop-up, `{label, icon, tap_action}` |
@@ -952,6 +954,7 @@ plans:
 |--------|------|---------|-------------|
 | `groups` | list | **required** | The schedule groups, see below |
 | `title` | string | `Schedules` | Title of the overview, shown with two or more groups |
+| `show_title` | boolean | `true` | Show the title of the overview. Set it to `false` in a pop-up that has its own title |
 | `plans` | list | | `{name, groups: [{schedule, preset}]}`: per group, the name of the preset to copy. For a preset in a helper: `{schedule, source, source_day}` with `source` its helper |
 
 **Group**
@@ -1205,6 +1208,8 @@ room_entity: sensor.roborock_qrevo_current_room
 battery_entity: sensor.roborock_qrevo_battery
 ```
 
+By default, most tiles are square. With a number of `rows` in `grid_options`, a tile fills that height.
+
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Any entity |
@@ -1225,7 +1230,7 @@ battery_entity: sensor.roborock_qrevo_battery
 | `dry_label` / `soon_label` / `optimal_label` / `wet_label` | string | translated | `percent` + `device_class: moisture`: the text for each level |
 | `ramp` | array | | Colors by value, `{ below, color }`, with `below` in percent of the scale. For a gauge |
 | `good` | `low` \| `high` | | `scale`: which end is green. Without `good` and `ramp`, the scale has one color |
-| `markers` | array | | `scale`: marks on the scale, `{ value, label, color }`. `value` is a number or an entity. `label` is *templatable* |
+| `markers` | array | | `scale`: marks on the scale, `{ value, label, color }`. `value` is a number or an entity. `label` is *templatable* and has its own line below the scale |
 | `min_label` / `max_label` | string | the number | `scale`: your own text at the ends. Supports `{bound}` and `{unit}`. *Templatable* |
 | `zones` | array | | `zones`: the parts of the scale, `{ label, to, entity }`. Each part ends at the number `to` or at the value of `entity` |
 | `battery_entity` | string | | `plain` / `vacuum`: a battery sensor, shown as a vertical bar |

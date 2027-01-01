@@ -238,9 +238,9 @@ class MateriaWeeklyScheduler extends LitElement {
     const today = dayIndex();
     const lookup = this._lookup;
     return html`
-      <header class="appbar">
+      ${this.config.show_title === false ? nothing : html`<header class="appbar">
         <h2 class="title">${this.config.title || this._label("title")}</h2>
-      </header>
+      </header>`}
       ${this.config.plans?.length ? html`
         <div class="plan-entry">
           ${(() => {

@@ -82,7 +82,7 @@ large ones in kWh, and the same for W and kW.
 | Card | Role | Use something else when |
 |---|---|---|
 | `materia-climate` | One thermostat, compact | It has zones, a schedule or many settings |
-| `materia-climate-panel` | A thermostat or humidity dial with settings sections | There are several rooms on one page: `materia-climate` for each |
+| `materia-climate-panel` | A thermostat or humidity dial with settings sections | The page has many rooms: `materia-climate` for each. For two or three, use `dial_size: small` and a `name` |
 | `materia-humidifier` | A humidifier or dehumidifier | |
 
 ## Schedules

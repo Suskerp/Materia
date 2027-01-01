@@ -770,6 +770,7 @@ export const EDITOR_STRINGS = {
   ed_sc_add_action: { en: "Add action", nl: "Actie toevoegen" },
   ed_ws_quick_help: { en: "Empty: four usual temperatures.", nl: "Leeg: vier gebruikelijke temperaturen." },
   /* ---- materia-weekly-scheduler editor ------------------------------ */
+  ed_ws_show_title: { en: "Show the title of the overview", nl: "Titel van het overzicht tonen" },
   ed_ws_title: { en: "Overview title", nl: "Titel van het overzicht" },
   ed_ws_title_help: { en: "Shows above the groups when there is more than one. Empty: \"Schedules\".", nl: "Staat boven de groepen als er meer dan één is. Leeg: \"Planningen\"." },
   ed_ws_groups: { en: "Schedule groups", nl: "Planningsgroepen" },

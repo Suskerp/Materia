@@ -8,6 +8,40 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## Unreleased
+
+### Breaking changes
+
+None.
+
+### Added
+
+- `materia-climate-panel`:
+  - `name` shows the name of the device above the dial.
+  - `dial_size: small` shows two thermostats on one phone screen.
+- `materia-weekly-scheduler`: `show_title: false` hides the title of the overview, for a pop-up that has its own title.
+
+### Changed
+
+- `materia-climate-panel`:
+  - The dial, the buttons and the modes are on one surface, with the same corners as other cards.
+  - Each mode shows its name, and no two modes have the same icon. Four or more modes show the name below the icon.
+  - While the device is off, the dial shows the current value in large and the target below it.
+  - A row with only switches shows which ones are on, unless it has its own `info`.
+- `materia-menu`: the corners are 28 px, as on other cards.
+- `materia-glance-tile`:
+  - The labels of `markers` have their own line below a `scale`, so they do not overlap the texts at the ends.
+  - With a number of `rows` in `grid_options`, the tile fills that height.
+- `materia-card`: with `rows: 1` in `grid_options`, the card is 56 px high.
+
+### Fixed
+
+- Unavailable entities: the name and the word "Unavailable" stay readable in `materia-climate-panel`, `materia-card`, `materia-menu` and `materia-glance-tile`.
+- `materia-climate-panel`: an unavailable humidifier does not show "Off", and the modes of an unavailable thermostat keep their place.
+- `materia-climate-panel`: `show_modes: false` does not leave an empty strip.
+- `materia-menu`: an unavailable entity does not show its last `substate` and does not open.
+- `materia-glance-tile`: an unavailable tile keeps the width of its variant.
+
 ## 0.104.0 — 2026-12-31
 
 ### Breaking changes

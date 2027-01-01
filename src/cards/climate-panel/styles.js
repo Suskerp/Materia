@@ -8,13 +8,7 @@ export const styles = [
   unavailableStyles,
   motionTokens,
   css`
-    ha-card.panel {
-      display: flex;
-      flex-direction: column;
-      gap: 4px; /* hero sits close to its stack — one tight menu-style gap */
-    }
-
-    /* ---- connected stack: 2px seams, 8px inner corners, 24px outers ------- */
+    /* ---- connected stack: 2px seams, 8px inner corners, 28px outers ------- */
     .stack {
       display: flex;
       flex-direction: column;
@@ -29,15 +23,69 @@ export const styles = [
     }
 
     .stack > .seg:first-child {
-      border-radius: 24px 24px 8px 8px;
+      border-radius: 28px 28px 8px 8px;
     }
 
     .stack > .seg:last-child {
-      border-radius: 8px 8px 24px 24px;
+      border-radius: 8px 8px 28px 28px;
     }
 
     .stack > .seg:only-child {
-      border-radius: 24px;
+      border-radius: 28px;
+    }
+
+    /* The device: its name, its dial and its modes on one surface. */
+    .stack > .seg.hero {
+      container-type: inline-size;
+      padding: 16px;
+    }
+
+    /* M3 title-medium */
+    .name {
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 24px;
+      letter-spacing: 0.15px;
+      color: var(--md-sys-color-on-surface, var(--primary-text-color));
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .modes {
+      margin-top: 12px;
+    }
+
+    /* Unavailable without known modes: the dial takes the middle of the same height. */
+    .hero.no-modes materia-climate-dial {
+      margin-block: calc((var(--modes) + 12px) / 2);
+    }
+
+    /* The names stand below the icons: an M3 connected group has them beside
+       the icon, but four or more names do not fit there. */
+    .modes.below {
+      --bg-direction: column;
+      --bg-gap: 2px;
+      --bg-inset: 4px;
+      --bg-flex: 1 1 auto;
+      --bg-icon: 20px;
+      --bg-label: 500 12px / 16px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
+    }
+
+    @container (max-width: 300px) {
+      /* No room for four names: the dial names the chosen mode. */
+      .modes.below {
+        --bg-label-display: none;
+      }
+
+      .modes {
+        --bg-direction: column;
+        --bg-gap: 2px;
+        --bg-inset: 4px;
+        --bg-flex: 1 1 auto;
+        --bg-icon: 20px;
+        --bg-label: 500 12px / 16px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
+      }
     }
 
     /* RoomMind hold: what is held, until when, and how long to hold it. */
@@ -93,13 +141,8 @@ export const styles = [
 
     materia-climate-dial {
       display: block;
-      /* Trim the embedded dial's padding — halved top edge, the panel's own
-         gap is the hero/stack separation; stacking both read as a hole. */
-      --th-padding: clamp(4px, 2cqi, 9px) clamp(12px, 5cqi, 24px) 2px;
-    }
-
-    materia-climate-dial.large {
-      --th-padding: 9px 8px 2px;
+      /* The segment around it has the padding. */
+      --th-padding: 0;
     }
 
     /* Menu-style section: the seg provides the group silhouette, the embedded
@@ -209,7 +252,7 @@ export const styles = [
     }
 
     /* ---- wallet accordion INSIDE the connected stack ------------------------
-       The sections keep the group silhouette (2px seams, positional 8/24px
+       The sections keep the group silhouette (2px seams, positional 8/28px
        corners from the .seg first/last rules). Wallet cues: closed bars are
        compact and slightly muted; the open one grows tall on the standard
        spring and carries the full card tone. */

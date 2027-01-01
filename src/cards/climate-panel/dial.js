@@ -2,6 +2,7 @@ import { LitElement, html, svg } from "lit";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { materialCookiePath } from "../../utils/shapes.js";
 import { t } from "../../utils/i18n.js";
+import { humidifierModeLabel } from "./modes.js";
 import { humidifierAction, humidifierRange, humidifierTarget } from "../humidifier/model.js";
 import { styles } from "./dial-styles.js";
 import { PressController } from "../../utils/press.js";
@@ -18,34 +19,26 @@ const INNER_RADIUS = 0.36; // the handle's inner edge, as a share of the dial's 
 // touch elsewhere on the ring does nothing.
 const HANDLE_SLACK = 25;
 
-// Per-mode palette:
-//   color        — strong accent (sweep, knobs, active-mode pill bg)
-//   on           — content color ON that accent
-//   container    — soft tonal fill (nudge buttons)
-//   onContainer  — content color ON the container
-// Icons stick to long-established Material Symbols names — newer ids like
-// mode-cool / thermostat-auto are missing from older icon-pack builds.
-const AUTO_ACCENT = "var(--md-sys-cust-color-climate-auto-accent, var(--md-sys-color-primary))";
-const AUTO_CONTAINER = "var(--md-sys-cust-color-climate-auto-container, var(--md-sys-color-primary-container))";
-const MODE_META = {
-  auto: { icon: "mdi:thermostat-auto", color: AUTO_ACCENT, on: AUTO_CONTAINER, container: AUTO_CONTAINER, onContainer: AUTO_ACCENT },
-  heat_cool: { icon: "mdi:thermostat-auto", color: AUTO_ACCENT, on: AUTO_CONTAINER, container: AUTO_CONTAINER, onContainer: AUTO_ACCENT },
-  heat: { icon: "m3o:mode-heat", color: "var(--md-sys-cust-color-climate-heat-accent, #a14614)", on: "var(--md-sys-cust-color-climate-heat-container, #ffeee9)", container: "var(--md-sys-cust-color-climate-heat-container, #ffeee9)", onContainer: "var(--md-sys-cust-color-climate-heat-accent, #a14614)" },
-  cool: { icon: "mdi:snowflake", color: "var(--md-sys-cust-color-climate-cool-accent, #327ea7)", on: "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)", container: "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)", onContainer: "var(--md-sys-cust-color-climate-cool-accent, #327ea7)" },
-  dry: { icon: "mdi:water-percent", color: AUTO_ACCENT, on: AUTO_CONTAINER, container: AUTO_CONTAINER, onContainer: AUTO_ACCENT },
-  fan_only: { icon: "mdi:fan", color: "var(--md-sys-color-secondary)", on: "var(--md-sys-color-on-secondary)", container: "var(--md-sys-color-secondary-container)", onContainer: "var(--md-sys-color-on-secondary-container)" },
-  // Off: selection needs a real color. Standard M3 selected-toggle family:
-  // secondary fill (the mauve) — clearly chosen, no climate hue implied.
-  // Steppers keep the lighter secondary-container so they read as controls.
-  off: { icon: "m3o:power-settings-new", color: "var(--md-sys-color-secondary)", on: "var(--md-sys-color-on-secondary)", container: "var(--md-sys-color-secondary-container)", onContainer: "var(--md-sys-color-on-secondary-container)" },
-  humidity: { icon: "mdi:water-percent", color: "var(--md-sys-cust-color-climate-cool-accent, #205f82)", on: "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)", container: "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)", onContainer: "var(--md-sys-cust-color-climate-cool-accent, #205f82)" },
+// The color of the sweep and its handles, by mode.
+const AUTO = "var(--md-sys-cust-color-climate-auto-accent, var(--md-sys-color-primary))";
+const COOL = "var(--md-sys-cust-color-climate-cool-accent, #327ea7)";
+const OFF = "var(--md-sys-color-secondary)";
+const ACCENTS = {
+  auto: AUTO,
+  heat_cool: AUTO,
+  heat: "var(--md-sys-cust-color-climate-heat-accent, #a14614)",
+  cool: COOL,
+  dry: AUTO,
+  fan_only: OFF,
+  off: OFF,
+  humidity: "var(--md-sys-cust-color-climate-cool-accent, #205f82)",
 };
 
 /**
  * The climate panel's dial (INTERNAL element, not a card): the classic
  * circular dial, but the active sweep is an M3-Expressive wavy line. While actively heating the wave travels toward
  * the target; while cooling it travels away; idle/off is a calm flat arc.
- * Modes render as a connected button group; -/+ nudge by `step`.
+ * -/+ nudge by `step`. The panel draws the modes.
  */
 class MateriaClimateDial extends ActionMixin(LitElement) {
   /** Holds the pressed shape on touch (see utils/press.js). */
@@ -173,14 +166,7 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
       return t(`humidifier_action_${action}`, this.hass);
     }
     const mode = stateObj?.attributes?.mode;
-    if (mode) {
-      const key = `humidifier_mode_${String(mode).toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
-      const translated = t(key, this.hass);
-      if (translated !== key) return translated;
-      return String(mode)
-        .replace(/[_-]+/g, " ")
-        .replace(/\b\w/g, (letter) => letter.toUpperCase());
-    }
+    if (mode) return humidifierModeLabel(this.hass, mode);
     return t("humidifier_action_idle", this.hass);
   }
 
@@ -314,34 +300,6 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
         }
       }
     }
-  }
-
-  /** Memoized config for the embedded mode button-group — a fresh object per
-   *  render would force a child re-render on every parent update. */
-  _modeGroupConfig(modes, accent, accentOn) {
-    const key = `${this.config.entity}|${modes.join()}|${accent}|${accentOn}|${this.config.mode_size ?? "m"}`;
-    if (this._mgKey !== key) {
-      this._mgKey = key;
-      this._mgConfig = {
-        entity: this.config.entity,
-        size: this.config.mode_size ?? "m",
-        variant: "tonal",
-        active_shape: "square", // M3 Expressive: selected toggles morph square
-        color_active: accent,
-        color_on_active: accentOn,
-        options: modes.map((m) => ({
-          icon: MODE_META[m].icon,
-          value: m,
-          tap_action: {
-            action: "perform-action",
-            perform_action: "climate.set_hvac_mode",
-            data: { hvac_mode: m },
-            target: { entity_id: this.config.entity },
-          },
-        })),
-      };
-    }
-    return this._mgConfig;
   }
 
   /* ---- Geometry ----------------------------------------------------------- */
@@ -504,8 +462,8 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     const current = this._current;
     const mode = this._mode;
     const action = this._waveAction;
-    const meta = this._isHumidifier && mode !== "off" ? MODE_META.humidity : MODE_META[mode] || MODE_META.off;
-    const active = mode !== "off" && target != null;
+    const own = this._isHumidifier && mode !== "off" ? ACCENTS.humidity : ACCENTS[mode] || ACCENTS.off;
+    const active = !unavailable && mode !== "off" && target != null;
 
     const R = 42;
     const endDeg = active ? this._angleFor(target, min, max) : DIAL_START;
@@ -533,26 +491,30 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     }
 
     // Wave/accent color follows the *action* when running, else the mode.
-    const accentMeta =
-      action === "heating" ? MODE_META.heat
-      : action === "cooling" || action === "drying" ? MODE_META.cool
-      : action === "humidifying" ? MODE_META.humidity
-      : meta;
-    const accent = accentMeta.color;
-    const accentOn = accentMeta.on;
+    const accent =
+      action === "heating" ? ACCENTS.heat
+      : action === "cooling" || action === "drying" ? ACCENTS.cool
+      : action === "humidifying" ? ACCENTS.humidity
+      : own;
 
     const modeLabel = this._isHumidifier
       ? this._humidifierLabel(stateObj)
       : this.hass.formatEntityState?.(stateObj) ?? mode;
     const unit = this._isHumidifier ? "%" : this.hass.config?.unit_system?.temperature ?? "°C";
 
-    const modes = (this.config.hvac_modes ?? stateObj.attributes.hvac_modes ?? [])
-      .filter((m) => MODE_META[m]);
-
     // Stash wave geometry for the rAF loop (which mutates the path directly).
     this._waveGeom = active && waveEnd != null && waveEnd > waveStart + 0.5
       ? { start: waveStart, end: waveEnd, r: R }
       : null;
+
+    // Off: the room is what counts, so the current value takes the big number
+    // and the saved target the small line.
+    const resting = mode === "off" && current != null && this.config.show_current !== false;
+    const round = (value) => Math.round(value * 10) / 10;
+    const big = resting ? current : target ?? current;
+    const small = resting
+      ? target != null && html`${t("cp_target", this.hass)} ${round(target)}${unit}`
+      : current != null && this.config.show_current !== false && html`${t("cp_currently", this.hass)} ${round(current)}${unit}`;
 
     const side = this.config.steppers === "side";
     // The tank lives between + and −, so it needs the side column.
@@ -560,10 +522,10 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
 
     return html`
       <ha-card
-        class="${unavailable ? "unavailable" : ""}"
-        style="--th-container:${accentMeta.container};--th-on-container:${accentMeta.onContainer};"
+        class=${unavailable ? "gone" : ""}
+        style="--th-accent:${accent};"
       >
-        <div class="dial-row ${side ? "side" : ""} ${this.config.dial_size === "large" ? "large" : ""}">
+        <div class="dial-row ${side ? "side" : ""} ${["small", "large"].includes(this.config.dial_size) ? this.config.dial_size : ""}">
         <div class="dial-wrap">
           <svg class="dial" viewBox="0 0 100 100">
             <!-- Invisible wide stroke along the track: the ONLY interactive
@@ -616,23 +578,23 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
                 : ""}
           </svg>
           <div class="center" @click=${() => this._fireMoreInfo(this.config.entity)}>
-            <div class="mode-label">${modeLabel}</div>
-            <div class="target ${this._adjusting ? "adjusting" : ""}">
-              ${target != null ? Math.round(target * 10) / 10 : current != null ? Math.round(current * 10) / 10 : "—"}<span class="deg">${unit}</span>
-            </div>
-            ${current != null && this.config.show_current !== false
-              ? html`<div class="current-label">${t("cp_currently", this.hass)} ${Math.round(current * 10) / 10}${unit}</div>`
-              : ""}
+            <div class="mode-label">${unavailable ? t("unavailable", this.hass) : modeLabel}</div>
+            ${unavailable
+              ? ""
+              : html`<div class="target ${this._adjusting ? "adjusting" : ""}">
+                  ${big != null ? round(big) : "—"}<span class="deg">${unit}</span>
+                </div>`}
+            ${small ? html`<div class="current-label">${small}</div>` : ""}
           </div>
         </div>
         ${tank
           ? this._tankColumn(tank)
           : side
           ? html`<div class="nudge vertical">
-              <button class="seg plus" @click=${() => this._nudge(this._step)}>
+              <button class="seg plus" ?disabled=${unavailable} aria-label=${t(this._isHumidifier ? "humidifier_increase" : "cp_increase", this.hass)} @click=${() => this._nudge(this._step)}>
                 <ha-icon icon="mdi:plus"></ha-icon>
               </button>
-              <button class="seg minus" @click=${() => this._nudge(-this._step)}>
+              <button class="seg minus" ?disabled=${unavailable} aria-label=${t(this._isHumidifier ? "humidifier_decrease" : "cp_decrease", this.hass)} @click=${() => this._nudge(-this._step)}>
                 <ha-icon icon="mdi:minus"></ha-icon>
               </button>
             </div>`
@@ -642,20 +604,13 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
         ${this.config.steppers === "side"
           ? ""
           : html`<div class="nudge">
-              <button class="seg minus" @click=${() => this._nudge(-this._step)}>
+              <button class="seg minus" ?disabled=${unavailable} aria-label=${t(this._isHumidifier ? "humidifier_decrease" : "cp_decrease", this.hass)} @click=${() => this._nudge(-this._step)}>
                 <ha-icon icon="mdi:minus"></ha-icon>
               </button>
-              <button class="seg plus" @click=${() => this._nudge(this._step)}>
+              <button class="seg plus" ?disabled=${unavailable} aria-label=${t(this._isHumidifier ? "humidifier_increase" : "cp_increase", this.hass)} @click=${() => this._nudge(this._step)}>
                 <ha-icon icon="mdi:plus"></ha-icon>
               </button>
             </div>`}
-
-        ${this.config.show_modes !== false && modes.length
-          ? html`<materia-button-group
-              .hass=${this.hass}
-              .config=${this._modeGroupConfig(modes, accent, accentOn)}
-            ></materia-button-group>`
-          : ""}
       </ha-card>
     `;
   }

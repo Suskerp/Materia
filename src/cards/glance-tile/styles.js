@@ -787,18 +787,53 @@ export const styles = [
       max-width: var(--ms-size-row, none);
     }
 
-    /* Narrow enough and they collide anyway, so the reference labels drop to
-       their own line rather than overprinting the bounds. Costs 16dp, and only
-       where it is needed — the bounds define the scale and the references are
-       the point of the variant, so neither can simply be dropped. */
-    @container (max-width: 320px) {
-      .scale-labels {
-        height: 32px;
-      }
+    /* The texts of the marks come first, next to their marks. The ends of the
+       scale are on the line below. */
+    .scale-labels.two {
+      height: 32px;
+    }
 
-      .scale-labels .ref-label {
-        top: 16px;
-      }
+    .scale-labels.two :is(.lo, .hi) {
+      top: 16px;
+    }
+
+    /* No reading: the name and the word stay readable, the rest is quiet. */
+    .rect-tile.gone .word {
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
+    }
+
+    /* As high as the number that stands here. */
+    .rect-tile.scale-tile.gone .word {
+      line-height: calc(clamp(24px, 19cqi, 36px) * 1.28);
+    }
+
+    .rect-tile.gone .header ha-icon {
+      opacity: 0.38;
+    }
+
+    .rect-tile.gone .ramp {
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+
+    /* A number of rows in the grid: the tile has that height and is not square. */
+    :host([fixed-height]),
+    :host([fixed-height]) ha-card {
+      height: 100%;
+    }
+
+    :host([fixed-height]) .rect-tile {
+      aspect-ratio: auto;
+      height: 100%;
+      padding-block: 12px;
+    }
+
+    :host([fixed-height]) .overlay > .big {
+      font-size: clamp(28px, 24cqi, 36px);
+      line-height: 44px;
+      padding-top: 0;
     }
 
     /* ---- zones and forecast: full-width tiles with a head row ----------- */

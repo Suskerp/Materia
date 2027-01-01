@@ -91,6 +91,8 @@ export const STRINGS = {
   humidifier_mode_home: { en: "Home", nl: "Thuis" },
   humidifier_mode_laundry: { en: "Laundry", nl: "Was drogen" },
   humidifier_mode_normal: { en: "Normal", nl: "Normaal" },
+  humidifier_mode_night: { en: "Night", nl: "Nacht" },
+  humidifier_mode_continuous: { en: "Continuous", nl: "Continu" },
   humidifier_mode_sleep: { en: "Sleep", nl: "Slapen" },
 
   /* ---- materia-badge ------------------------------------------------- */
@@ -119,6 +121,12 @@ export const STRINGS = {
 
   /* ---- materia-climate-panel ----------------------------------------- */
   cp_currently: { en: "Currently", nl: "Nu" },
+  cp_target: { en: "Target", nl: "Doel" },
+  cp_increase: { en: "Increase target temperature", nl: "Doeltemperatuur verhogen" },
+  cp_decrease: { en: "Decrease target temperature", nl: "Doeltemperatuur verlagen" },
+  cp_all_on: { en: "All on", nl: "Alles aan" },
+  cp_all_off: { en: "All off", nl: "Alles uit" },
+  cp_on: { en: "{names} on", nl: "{names} aan" },
   cp_tank: { en: "Water tank", nl: "Watertank" },
   cp_tank_full: { en: "Full", nl: "Vol" },
   cp_tank_emptied: { en: "Tank emptied", nl: "Tank geleegd" },

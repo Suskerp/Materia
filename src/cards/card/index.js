@@ -911,7 +911,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
     return html`
       <ha-card>
         <div
-          class="container ${unavailable ? "unavailable" : ""} ${showSlider ? "slider-active" : ""}"
+          class="container ${this.config.grid_options?.rows === 1 ? "one-row" : ""} ${unavailable ? "unavailable" : ""} ${showSlider ? "slider-active" : ""}"
           style="background-color: ${containerBg}; color: ${textColor};"
           @pointerdown=${showSlider ? this._onPointerDown : undefined}
           @click=${showSlider ? undefined : () => this._handleTap()}

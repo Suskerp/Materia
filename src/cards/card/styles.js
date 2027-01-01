@@ -1,6 +1,36 @@
 import { css } from "lit";
 
 export const styles = css`
+  /* One row of the grid: 56px, as the rows of a menu and the climate panel.
+     The text starts at the same place as in those rows. */
+  .container.one-row {
+    min-height: 56px;
+  }
+
+  .state {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .container.one-row .icon-container {
+    margin-inline-end: 4px;
+  }
+
+  /* Unavailable: the icon dims. The name and the word that says so do not. */
+  .container.unavailable {
+    opacity: 1;
+    filter: none;
+  }
+
+  .container.unavailable .icon-container {
+    opacity: 0.38;
+  }
+
+  .container.unavailable .state {
+    opacity: 1;
+    color: var(--md-sys-color-on-surface-variant, inherit);
+  }
+
   /* Artwork in the icon slot. Sized to fill .icon-container's own 42px
      footprint exactly (see rowCardStyles) so a row that switches between icon
      and thumbnail never changes height — it's a same-box swap, not a layout

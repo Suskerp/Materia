@@ -60,6 +60,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
       icon: "mdi:card-text-outline",
       fields: [
         { name: "entity", required: true, selector: { entity: { domain: ["climate", "humidifier"] } } },
+        { name: "name", template: true },
         ...(this._isHumidifier ? [humidity, temperature] : [temperature, humidity]),
         { name: "show_current", label: this._isHumidifier ? "ed_cp_show_humidity" : "e_cp_show_current", selector: toggle },
         ...(this._isHumidifier ? [] : this._modes),
@@ -190,7 +191,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
       title: "e_appearance",
       icon: "mdi:palette-outline",
       fields: [
-        choice("dial_size", "ed_cp_dial_size", [["default", "ed_cp_normal"], ["large", "e_large"]]),
+        choice("dial_size", "ed_cp_dial_size", [["small", "e_small"], ["default", "ed_cp_normal"], ["large", "e_large"]]),
         choice("steppers", "ed_cp_steppers", [["side", "ed_cp_beside_dial"], ["below", "ed_cp_below_dial"]]),
         ...(this._isHumidifier || this._config?.show_modes !== false ? [choice("mode_size", "e_cp_mode_size", [["xs", "XS"], ["s", "S"], ["m", "M"], ["l", "L"]])] : []),
         choice("wave", "ed_cp_wave", [["auto", "ed_cp_wave_works"], ["always", "ed_cp_wave_on"], ["never", "e_never"]]),
