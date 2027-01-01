@@ -66,3 +66,10 @@ for (const [name, card] of [["weather-tile", open("weather-tile", { size: 2.5 })
     assert.doesNotMatch(style, /-size:\s*(undefined|;)/);
   });
 }
+
+test("the daily forecast tells which day is selected", () => {
+  const card = openCard("forecast-daily", { entity: "weather.home" }, { "weather.home": "sunny" });
+  card._forecast = [1, 2, 3].map((day) => ({ datetime: `2026-01-0${day}T12:00:00Z`, temperature: 5, templow: 1, condition: "sunny" }));
+  card._selected = 1;
+  assert.deepEqual(findAll(card.drawn(), ".pill").map((pill) => pill.attrs["aria-pressed"]), ["false", "true", "false"]);
+});

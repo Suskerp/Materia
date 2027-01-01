@@ -288,6 +288,7 @@ class MateriaForecastDaily extends ActionMixin(LitElement) {
             return html`
               <button
                 class="pill ${selected ? "selected" : ""} ${expandable ? "" : "static"}"
+                aria-pressed=${selected ? "true" : "false"}
                 @click=${expandable ? () => this._select(i, day) : undefined}
               >
                 <span class="hi">${hi != null ? `${hi}°` : "—"}</span>

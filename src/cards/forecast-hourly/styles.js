@@ -33,9 +33,12 @@ export const hourlyRowStyles = css`
     padding: 8px 4px;
   }
 
+  /* title-small */
   .h-temp {
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
+    line-height: 20px;
+    letter-spacing: 0.1px;
   }
 
   .h-glyph {
@@ -43,21 +46,22 @@ export const hourlyRowStyles = css`
     height: 26px;
   }
 
+  /* label-medium */
+  .h-precip,
+  .h-time {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+    letter-spacing: 0.5px;
+    color: var(--md-sys-color-on-surface-variant, var(--secondary-text-color));
+  }
+
   .h-precip {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--md-sys-cust-color-weather-rain, #5fa8f5);
-    min-height: 14px;
+    min-height: 16px;
   }
 
   .h-precip.empty {
     visibility: hidden;
-  }
-
-  .h-time {
-    font-size: 12px;
-    font-weight: 500;
-    opacity: 0.75;
   }
 `;
 
