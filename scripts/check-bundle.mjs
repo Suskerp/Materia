@@ -56,7 +56,8 @@ const limits = {
   // 0.104.0: colors and icons by state on eight cards: +2.5 KB / +1 KB gzip (last 1_292_000 / 329_500).
   // 0.104.0: cards that keep the cards inside them after a change, and follow the editor: +5 KB / +2.5 KB gzip (last 1_293_000 / 330_500).
   // 0.104.0: about 60 repairs after a test of every option of every card: +9.5 KB / +3.5 KB gzip (last 1_298_000 / 333_000).
-  main: { size: 1_307_500, gzipSize: 336_500 },
+  // The level tube and the warning of a percent tile, a lock that does not answer, its open button with a hold, and the targets of the switch: +7.5 KB / +1.5 KB gzip (last 1_307_500 / 336_500).
+  main: { size: 1_315_000, gzipSize: 338_000 },
   // +1.5 KB / +0.5 KB gzip for the climate panel's hold option.
   // 0.79.0: +1.5 KB / +0.5 KB gzip for its water tank fields (last 329_000 / 78_000).
   // 0.80.0: +1.5 KB / +0.5 KB gzip for the attention card's layout and rules source fields (last 330_500 / 78_500).
