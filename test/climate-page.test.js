@@ -117,9 +117,9 @@ test("a thermostat with two targets has two handles that do not pass each other"
 
 test("the slider has dots or an icon only when the config says so", () => {
   const room = (config) => top(heater("heat", { ...SCALE, temperature: 20 }), config);
-  const inside = (config) => [findAll(room(config), ".dots").length, findAll(find(room(config), ".track"), "ha-icon").map((icon) => icon.attrs.icon).join()];
+  const inside = (config) => [findAll(find(room(config), ".track"), "i").length / 2, findAll(find(room(config), ".inside") ?? room({}), "ha-icon").map((icon) => icon.attrs.icon).filter((icon) => !/plus|minus/.test(icon)).join()];
   assert.deepEqual(inside({}), [0, ""]);
-  assert.deepEqual(inside({ look: "dots" }), [2, ""]);
+  assert.deepEqual(inside({ look: "dots" }), [21, ""]);
   assert.deepEqual(inside({ look: "icon" }), [0, "mdi:thermometer"]);
   assert.deepEqual(inside({ look: "icon", slider_icon: "mdi:sofa" }), [0, "mdi:sofa"]);
   assert.equal(find(room({}), ".lead"), undefined);

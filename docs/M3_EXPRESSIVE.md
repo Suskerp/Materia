@@ -1149,7 +1149,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Determinate ring | glance-tile and select-hero rings, doorbell countdown | ≈ | glance-tile and select-hero use `pathLength="100"`. Check the doorbell ring before reusing it. |
 | Slider XS / S / M | `materia-slider` (primitive), `materia-level` | ✓ | Tokens cited in source. The handle height of M is open (§8.8). |
 | Slider L / XL | — | — | Handle height must grow to 68 / 108. |
-| Slider inset icon | `materia-climate-panel` with `slider: icon` | ✓ | Size M, standard configuration only, never with stops. Hidden when the active part is too narrow. |
+| Slider inset icon | `materia-climate-panel` with `slider: icon` | ✓ | Size M, standard configuration only, never with stops. It moves to the inactive part when the active part has no room. |
 | Slider stops / value indicator | `materia-slider` `ticks`, `show-label` | ✓ | — |
 | Centered slider | — | — | Needed for signed offsets. |
 | Slider of a target | `materia-climate-panel` | ≈ | Size S, and M with an icon. No stop indicator at the end, and only the handle takes a touch (§12). |

@@ -59,11 +59,13 @@ class MateriaHeading extends ActionMixin(LitElement) {
     const sub = this.config.heading_style === "subtitle";
     const secondary = this._secondary;
     const tappable = !!this.config.tap_action;
+    // Less wide than the section: another card, such as a button, can be beside it.
+    const beside = this.config.grid_options?.columns < 12;
 
     return html`
       <ha-card>
         <div
-          class="row ${sub ? "subtitle" : ""} ${tappable ? "tappable" : ""}"
+          class="row ${beside ? "beside" : ""} ${sub ? "subtitle" : ""} ${tappable ? "tappable" : ""}"
           @click=${tappable ? () => this._handleAction(this.config.tap_action) : undefined}
         >
           ${this.config.icon ? html`<ha-icon .icon=${this.config.icon}></ha-icon>` : nothing}

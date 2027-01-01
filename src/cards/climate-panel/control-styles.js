@@ -238,35 +238,32 @@ export const styles = [
       border-end-end-radius: var(--corner);
     }
 
-    .part ha-icon {
-      position: absolute;
-      left: 8px;
-      top: 8px;
-      width: 24px;
-      height: 24px;
-      color: var(--on-accent);
-      --mdc-icon-size: 24px;
-    }
-
-    /* No room for the whole icon. */
-    .thick .part.on {
-      container-type: inline-size;
-    }
-
-    @container (max-width: 39px) {
-      .part ha-icon {
-        display: none;
-      }
-    }
-
-    .dots {
+    /* The dots and the icon are drawn once per part, each in the color for that part. */
+    .inside {
       position: absolute;
       inset: 0;
       pointer-events: none;
       transition: clip-path var(--md-sys-motion-default-effects);
     }
 
-    .dots i {
+    /* At the start of the track. An active part without room for the icon (8 + 24 + 8 px, and
+       8 px to the handle) makes the second value of min() large: the icon is then behind
+       the handle, on the inactive part. */
+    .inside ha-icon {
+      position: absolute;
+      left: max(8px, min(var(--place) + 16px, (48px - var(--place)) * 9999));
+      top: calc(50% - 12px);
+      width: 24px;
+      height: 24px;
+      color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
+      --mdc-icon-size: 24px;
+    }
+
+    .inside.on ha-icon {
+      color: var(--on-accent);
+    }
+
+    .inside i {
       position: absolute;
       top: calc(50% - 2px);
       width: 4px;
@@ -276,7 +273,7 @@ export const styles = [
       background: var(--accent);
     }
 
-    .dots.on i {
+    .inside.on i {
       background: var(--on-accent);
     }
 
@@ -328,7 +325,7 @@ export const styles = [
     }
 
     /* The handle stays below the finger. */
-    .dragging :is(.part, .grip, .dots) {
+    .dragging :is(.part, .grip, .inside) {
       transition: none;
     }
   `,

@@ -8,6 +8,17 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.2 — 2027-01-01
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- `materia-climate-panel` with `slider: icon`: the icon stays visible when the target is near the lowest value.
+- `materia-heading`: a heading that is less wide than the section is on one line with a button beside it.
+
 ## 1.0.0-beta.1 — 2027-01-01
 
 This is the first beta of Materia 1.0. It follows 0.105.0-beta.4, and 1.0 replaces 0.105.

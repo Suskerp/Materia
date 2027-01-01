@@ -224,7 +224,9 @@ class MateriaClimateControl extends ActionMixin(LitElement) {
     const parts = trackParts(places);
     const { look } = this.config;
     // M3 has an icon only in a slider with one handle and without dots.
-    const icon = look === "icon" && targets.length === 1;
+    const icon = look === "icon" && targets.length === 1
+      ? this.config.slider_icon || (this._isHumidifier ? "mdi:water-percent" : "mdi:thermometer")
+      : null;
     const dots = look === "dots" ? dotPlaces(scale) : [];
     const edge = (place) => (place == null ? "0px" : `calc(${place}% + 8px)`);
     const end = (place) => (place == null ? "0px" : `calc(${100 - place}% + 8px)`);
@@ -233,9 +235,10 @@ class MateriaClimateControl extends ActionMixin(LitElement) {
       ${parts.map(([from, to, on]) => html`<div
         class="part ${on ? "on" : ""} ${from == null ? "first" : ""} ${to == null ? "last" : ""}"
         style="left:${edge(from)};right:${end(to)};"
-      >${on && icon ? html`<ha-icon icon=${this.config.slider_icon || (this._isHumidifier ? "mdi:water-percent" : "mdi:thermometer")}></ha-icon>` : nothing}</div>`)}
-      ${dots.length
-        ? parts.map(([from, to, on]) => html`<div class="dots ${on ? "on" : ""}" style="clip-path:inset(0 ${end(to)} 0 ${edge(from)});">
+      ></div>`)}
+      ${icon || dots.length
+        ? parts.map(([from, to, on]) => html`<div class="inside ${on ? "on" : ""}" style="clip-path:inset(0 ${end(to)} 0 ${edge(from)});">
+            ${icon ? html`<ha-icon icon=${icon} style="--place:${places[0]}%;"></ha-icon>` : nothing}
             ${dots.map((place) => html`<i style="left:calc(8px + ${place / 100} * (100% - 16px));"></i>`)}
           </div>`)
         : nothing}

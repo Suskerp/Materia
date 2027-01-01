@@ -27,6 +27,14 @@ export const styles = [
       padding-inline-start: var(--materia-row-inset, 6px);
     }
 
+    /* As high as a button beside it, so their texts are on one line. */
+    .row.beside {
+      align-items: center;
+      height: 48px;
+      box-sizing: border-box;
+      padding-block: 0;
+    }
+
     .row.tappable {
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
