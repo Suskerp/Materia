@@ -912,7 +912,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
     return html`
       <ha-card>
         <div
-          class="container ${this.config.grid_options?.rows === 1 ? "one-row" : ""} ${unavailable ? "unavailable" : ""} ${this._hasNavigateAction ? "opens" : ""} ${showSlider ? "slider-active" : ""}"
+          class="container ${this.config.grid_options?.rows === 1 ? "one-row" : ""} ${unavailable ? "unavailable" : ""} ${this._hasNavigateAction ? "opens" : ""} ${showSlider ? "slider-active" : ""} ${/--(primary-text-color|md-sys-color-on-surface)\)/.test(textColor) ? "neutral" : ""}"
           style="background-color: ${containerBg}; color: ${textColor};"
           @pointerdown=${showSlider ? this._onPointerDown : undefined}
           @click=${showSlider ? undefined : () => this._handleTap()}

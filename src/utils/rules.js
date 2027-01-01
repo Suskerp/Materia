@@ -1,6 +1,6 @@
 /**
- * The option `rules` of a card: a color and an icon for a state. The card uses
- * the first rule that fits.
+ * The option `rules` of a card: a color, an icon and (materia-card) a second line
+ * for a state. The card uses the first rule that fits.
  *
  *   { below: 18, … }             the number is lower than 18
  *   { above: 24, … }             the number is higher than 24
@@ -61,6 +61,7 @@ export function withRule(config, rule) {
   if (!rule) return config;
   const next = { ...config };
   if (rule.icon) next.icon = rule.icon;
+  if (rule.subtitle) next.subtitle = rule.subtitle;
   if (rule.color) {
     next.color = rule.color;
     next.color_on = inkOn(rule.color);
@@ -68,7 +69,7 @@ export function withRule(config, rule) {
   return next;
 }
 
-const FIELDS = { color: "_resolvedColor", color_on: "_resolvedColorOn", icon: "_resolvedIcon" };
+const FIELDS = { color: "_resolvedColor", color_on: "_resolvedColorOn", icon: "_resolvedIcon", subtitle: "_resolvedSubtitle" };
 
 /**
  * Gives a card the option `rules`. During an update, `config` holds the color

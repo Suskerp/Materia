@@ -52,7 +52,7 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
     justify-content: center;
     min-width: 42px;
     min-height: 42px;
-    margin: 6px 4px 6px 8px;
+    margin: 6px 3px 6px 7px;
     border-radius: 50%;
     background-color: transparent;
     flex-shrink: 0;

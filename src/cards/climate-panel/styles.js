@@ -8,7 +8,7 @@ export const styles = [
   unavailableStyles,
   motionTokens,
   css`
-    /* ---- connected stack: 2px seams, 8px inner corners, 28px outers ------- */
+    /* ---- connected stack: 2px seams, 4px inner corners, 28px outers ------- */
     .stack {
       display: flex;
       flex-direction: column;
@@ -17,7 +17,7 @@ export const styles = [
 
     .stack > .seg {
       background: var(--ha-card-background, var(--card-background-color));
-      border-radius: 8px;
+      border-radius: 4px;
       padding: 10px 14px;
       box-sizing: border-box;
     }
@@ -39,6 +39,7 @@ export const styles = [
 
     /* The device: its name, its dial and its modes on one surface. */
     .stack > .seg.hero {
+      position: relative;
       container-type: inline-size;
       padding: 16px;
     }
@@ -50,22 +51,29 @@ export const styles = [
       height: 24px;
     }
 
-    .stack > .seg.hero.small {
-      padding: 12px;
+    /* What the device does now: body-medium, below the name, in the corner that the
+       ring leaves empty. So the card keeps its height. */
+    .doing {
+      position: absolute;
+      inset-inline-start: 16px;
+      top: 16px;
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--md-sys-color-on-surface-variant);
     }
 
-    /* The steppers start beside the name. The top 8 px of the drawing of the dial
-       are empty, so they are behind the name. */
+    .head + .doing {
+      top: 40px;
+    }
+
+    /* The top 8 px of the drawing of the dial are empty, so they are behind the
+       name. The steppers start below it. */
     .tucked {
       --th-head: 16px;
     }
 
     .tucked materia-climate-dial {
       margin-top: -8px;
-    }
-
-    .tucked .head {
-      margin-inline: 4px 64px;
     }
 
     /* A button of 32 px keeps clear of the steppers below it. */
@@ -106,11 +114,15 @@ export const styles = [
       transition: border-radius var(--md-sys-motion-expressive-fast-spatial);
     }
 
-    /* A target of 48 px. */
+    /* A target of 48 px. Below the name, the steppers start 4 px lower. */
     .press::before {
       content: "";
       position: absolute;
       inset: -8px 0;
+    }
+
+    .tucked .tank::before {
+      inset: -12px 0 -4px;
     }
 
     .press::after {
@@ -148,9 +160,9 @@ export const styles = [
     .stack > .seg.tank-full {
       display: flex;
       align-items: center;
-      gap: 17px;
+      gap: 16px;
       min-height: 56px;
-      padding: 4px 16px 4px 17px; /* the columns of the rows */
+      padding: 4px 16px; /* the columns of the rows */
       background: var(--md-sys-color-error-container);
       color: var(--md-sys-color-on-error-container);
       font-size: 16px;
@@ -203,22 +215,22 @@ export const styles = [
     }
 
     .modes {
-      margin-top: 12px;
+      margin-top: 16px;
     }
 
-    .small .modes {
-      margin-top: 8px;
+    .modes.even {
+      --bg-flex: 1 1 0;
     }
 
     /* M3 button, size S: 40 px in a target of 48 px. A wide card has size M. */
     .modes.auto {
-      margin-block: 4px -4px;
+      margin-block: 12px -4px;
       --bg-icon: 20px;
     }
 
     @container (min-width: 420px) {
       .modes.auto {
-        margin-block: 8px 0;
+        margin-block: 16px 0;
         --bg-height: 56px;
         --bg-icon: 24px;
         --bg-label: 500 16px / 24px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
@@ -230,36 +242,22 @@ export const styles = [
     .modes.below {
       --bg-direction: column;
       --bg-gap: 2px;
-      --bg-inset: 4px;
-      --bg-flex: 1 1 auto;
+      --bg-inset: 2px;
+      --bg-flex: 1 1 0;
       --bg-icon: 20px;
       --bg-label: 500 12px / 16px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
     }
 
     @container (max-width: 300px) {
-      .modes:not(.auto) {
-        --bg-direction: column;
-        --bg-gap: 2px;
-        --bg-inset: 4px;
-        --bg-flex: 1 1 auto;
-        --bg-icon: 20px;
-        --bg-label: 500 12px / 16px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
-      }
-
-      .modes.auto {
+      .modes:not(.below) {
         --bg-inset: 8px;
       }
     }
 
     @container (max-width: 280px) {
-      /* The name needs the whole width. */
-      .tucked .head {
-        margin-inline-end: 4px;
-      }
-
       .tucked materia-climate-dial {
         --th-head: 0px;
-        margin-top: 8px;
+        margin-top: 16px;
       }
 
       .tank-word {
@@ -273,8 +271,8 @@ export const styles = [
     }
 
     @container (max-width: 240px) {
-      .modes.auto {
-        margin-block: 8px 0;
+      .modes:not(.below) {
+        margin-block: 16px 0;
         --bg-height: 56px;
         --bg-direction: column;
         --bg-gap: 2px;
@@ -361,7 +359,7 @@ export const styles = [
       align-items: center;
       width: 100%;
       height: 56px;
-      padding: 0 16px 0 17px;
+      padding: 0 16px;
       border: 0;
       color: inherit;
       font: inherit;
@@ -393,13 +391,16 @@ export const styles = [
     .link-chev {
       opacity: 0.7;
     }
+    .gone :is(.link-icon, .link-chev) {
+      opacity: 0.38;
+    }
     .link-text {
       flex: 1;
       min-width: 0;
       display: flex;
       flex-direction: column;
       line-height: 18px;
-      margin-inline: 17px;
+      margin-inline: 16px;
     }
     .link-text > span {
       overflow: hidden;
@@ -438,7 +439,7 @@ export const styles = [
       display: flex;
       align-items: center;
       height: 56px;
-      padding-inline-start: 5px; /* + the seg's 12 = the rows' icon column */
+      padding-inline-start: 4px; /* + the seg's 12 = the rows' icon column */
     }
     .stack > .seg.btn-seg.compact {
       display: flex;

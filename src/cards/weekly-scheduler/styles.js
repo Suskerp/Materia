@@ -53,7 +53,7 @@ export const styles = [hostStyles, motionTokens, css`
   .assist-chip:active, .filter-chip:active, .assist-chip[data-pressed], .filter-chip[data-pressed] { border-radius: 4px; }
   .fab:active, .fab[data-pressed] { border-radius: 12px; }
   .week-row:active, .week-row[data-pressed] { border-radius: 8px; }
-  .group-card:active, .group-card[data-pressed] { border-radius: 8px; }
+  .group-card:active, .group-card[data-pressed] { background: color-mix(in srgb, var(--on-surface) 10%, var(--s-high)); }
   .radio-item:active, .device-head:active, .radio-item[data-pressed], .device-head[data-pressed] { background: color-mix(in srgb, var(--on-surface) 10%, transparent); }
   .list-item:active, .list-item[data-pressed] { background: color-mix(in srgb, var(--on-surface) 10%, transparent); }
   /* State layers: hover 8 %, pressed 10 % of the content colour. */
@@ -96,9 +96,11 @@ export const styles = [hostStyles, motionTokens, css`
   .filter-chip[aria-pressed="true"] { padding-left: 8px; border-color: transparent; background: var(--secondary-container); color: var(--on-secondary-container); }
   .filter-chip ha-icon { --mdc-icon-size: 18px; }
 
-  /* Overview: one filled card per group. */
-  .groups { display: grid; gap: 8px; padding: 0 var(--inset); }
-  .group-card { display: block; width: 100%; text-align: start; padding: 8px 16px 12px; border-radius: 20px; background: var(--s-high); }
+  /* Overview: one connected group of rows, as the presets and plans. */
+  .groups { display: grid; gap: 2px; padding: 0 var(--inset); }
+  .group-card { display: block; width: 100%; text-align: start; padding: 8px 16px 12px; border-radius: 4px; background: var(--s-high); }
+  .group-card:first-child { border-start-start-radius: 20px; border-start-end-radius: 20px; }
+  .group-card:last-child { border-end-start-radius: 20px; border-end-end-radius: 20px; }
   .group-card:hover { background: color-mix(in srgb, var(--on-surface) 8%, var(--s-high)); }
   .group-card .now { box-shadow: 0 0 0 2px var(--s-high); }
   .row { display: flex; align-items: center; gap: 16px; min-height: 56px; }
@@ -278,5 +280,6 @@ export const styles = [hostStyles, motionTokens, css`
   .radio.on { border-color: var(--primary); }
   .radio.on::after { content: ""; width: 10px; height: 10px; border-radius: 5px; background: var(--primary); }
 
-  materia-button-group { display: block; }
+  /* Unselected days: one level above the sheet, as the rows below them. */
+  materia-button-group { display: block; --md-sys-color-surface-container: var(--s-high); }
 `];

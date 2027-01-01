@@ -63,6 +63,22 @@ export function humidifierModeIcons(modes) {
   });
 }
 
+/** What the device does now, and only when it says so itself. Null: not known. */
+export function reportedAction(stateObj) {
+  const { hvac_action, action } = stateObj?.attributes ?? {};
+  const reported = hvac_action ?? action;
+  if (!reported || ["unavailable", "unknown"].includes(stateObj.state)) return null;
+  if (stateObj.state === "off") return "off";
+  return reported === "off" ? "idle" : String(reported);
+}
+
+/** The word for that, for example "Heating". Empty for a word that Materia does not know. */
+export function actionWord(hass, action) {
+  const key = `cp_action_${action}`;
+  const word = action ? t(key, hass) : "";
+  return word === key ? "" : word;
+}
+
 /** What a row with only switches says by itself: the names of the switches that
  *  are on. Empty when the row holds another card for settings too. */
 export function switchesInfo(hass, cards) {

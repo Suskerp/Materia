@@ -65,8 +65,8 @@ export function ruleName(rule, hass, state) {
   return t("ed_rule_custom", hass);
 }
 
-/** The field for `rules`: a color and an icon for a state. */
-export const rulesField = (editor) => ({
+/** The field for `rules`: a color and an icon for a state. `subtitle`: also a second line. */
+export const rulesField = (editor, { subtitle = false } = {}) => ({
   name: "rules",
   render: (value) => {
     const state = editor.hass?.states?.[editor._config?.entity];
@@ -74,13 +74,14 @@ export const rulesField = (editor) => ({
     return itemListField(editor, "rules", value, {
       addLabel: "ed_rules",
       addText: "ed_rule_add",
-      schema: (rule) => ruleSchema(rule, state),
+      schema: (rule) => [...ruleSchema(rule, state), ...(subtitle ? [{ name: "subtitle", label: "e_subtitle", selector: { text: {} } }] : [])],
       toForm: (rule) => ({ ...rule, kind: ruleKind(rule) }),
       fromForm: (rule, { kind, icon, color, ...form }) => {
         if (kind !== ruleKind(rule)) return changeKind(rule, kind, now);
         // An empty field stays in the rule: it says what the rule tests.
         const next = { ...rule };
         for (const name of ["state", "above", "below", "template"]) if (name in rule) next[name] = form[name] ?? null;
+        if (subtitle) next.subtitle = form.subtitle || undefined;
         return next;
       },
       newItem: () => changeKind({}, !state ? "custom" : isNumber(state) ? "below" : "is", now),

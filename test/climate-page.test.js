@@ -16,20 +16,70 @@ const dial = (home, config) => {
   return tree(el.render());
 };
 
-test("the large number is the target, and the current value while the device is off", () => {
+test("the name of the large number is always above it, and the other value below it", () => {
   const on = dial(heater("heat"));
   assert.equal(text(find(on, ".mode-label")), "Target");
   assert.match(text(find(on, ".target")), /^20\.5/);
   assert.match(text(find(on, ".current-label")), /^Now 19\.2/);
 
   const off = dial(heater("off"));
-  assert.match(text(find(off, ".mode-label")), /^Target 20\.5/);
+  assert.equal(text(find(off, ".mode-label")), "Now");
   assert.match(text(find(off, ".target")), /^19\.2/);
-  assert.equal(text(find(off, ".current-label")), "Now");
+  assert.match(text(find(off, ".current-label")), /^Target 20\.5/);
 
   const alone = dial(heater("off"), { show_current: false });
   assert.equal(text(find(alone, ".mode-label")), "Target");
   assert.match(text(find(alone, ".target")), /^20\.5/);
+});
+
+test("the card says what the device does, only when the device does", () => {
+  const word = (home) => {
+    const line = find(openCard("climate-panel", { entity: Object.keys(home)[0] }, home).drawn(), ".doing");
+    return line ? text(line) : "";
+  };
+  const resting = (home) => !!find(dial(home), ".resting");
+  assert.equal(word(heater("heat", { hvac_action: "heating" })), "Heating");
+  assert.equal(resting(heater("heat", { hvac_action: "heating" })), false);
+  for (const hvac_action of ["idle", "off"]) {
+    assert.equal(word(heater("heat", { hvac_action })), "Idle");
+    assert.equal(resting(heater("heat", { hvac_action })), true);
+  }
+  assert.equal(word(heater("off", { hvac_action: "idle" })), "Off");
+  assert.equal(word(heater("heat")), "");
+  assert.equal(resting(heater("heat")), false);
+  assert.equal(word(heater("unavailable", { hvac_action: "heating" })), "");
+  assert.equal(word(heater("heat", { hvac_action: "new_word" })), "");
+  const drying = { "humidifier.home": ["on", { humidity: 50, current_humidity: 60, mode: "auto", available_modes: ["auto"], action: "drying" }] };
+  assert.equal(word(drying), "Drying");
+  assert.equal(word(dryer("72")), "");
+});
+
+test("five modes have the same width, and the chosen one is a container", () => {
+  const group = (home) => {
+    const drawn = openCard("climate-panel", { entity: Object.keys(home)[0] }, home).drawn();
+    return { row: find(drawn, ".modes").attrs.class, config: find(drawn, "materia-button-group").props.config };
+  };
+  assert.match(group(heater("heat")).row, /even/);
+  assert.match(group(heater("heat")).config.color_active, /color-climate-heat\)/);
+  assert.match(group(heater("heat")).config.color_on_active, /color-on-climate-heat\)/);
+  assert.match(group(heater("off")).config.color_active, /secondary-container\)/);
+  assert.match(group(dryer("72")).config.color_active, /color-climate-cool\)/);
+});
+
+test("a rule of a card can change its second line", () => {
+  const line = (state) => text(openCard("card", { entity: "climate.home", subtitle: "From 17:00", show_state: false, rules: [{ state: "off", subtitle: "Heating is off" }] }, { "climate.home": state }).drawn());
+  assert.match(line("heat"), /From 17:00/);
+  assert.match(line("off"), /Heating is off/);
+});
+
+test("a scale without a reading has no texts of marks", () => {
+  const ramp = [{ color: "green", label: "Good" }];
+  const scale = (state) => openCard("glance-tile", { variant: "scale", entity: "sensor.a", label: "Difference", min: 0, max: 10, ramp, markers: [{ value: 2, label: "Two" }] }, { "sensor.a": [state, { unit_of_measurement: "°C" }] }).drawn();
+  assert.equal(text(find(scale("5"), ".ref-label")), "Two");
+  assert.equal(text(find(scale("5"), ".value-name")), "Difference");
+  const gone = scale("unavailable");
+  assert.equal(find(gone, ".ref-label"), undefined);
+  assert.equal(findAll(gone, ".scale-labels").length, findAll(scale("5"), ".scale-labels").length);
 });
 
 test("the marks of the target and the current value never touch", () => {

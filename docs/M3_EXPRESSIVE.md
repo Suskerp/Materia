@@ -828,9 +828,16 @@ true` is a scrolling rail of equal tiles, which is closest to *uncontained*.
 M3E lists add two styles. In the **segmented** style, each item is its own rounded tonal
 surface, with small gaps between items. The **expanded** style is for selected items
 (`ExpandedListTokens` exists [T]). In a segmented list, the first and last items have the
-outer radius. The inner items have small radii, as in a connected button group. Selection is
+outer radius. The inner corners are extra-small (4) and the gap is 2 [T, `ItemContainerExpressiveShape`,
+`SegmentedGap`]. An item has 16 at both sides [T]. Selection is
 shown by a container fill, not a check alone. `materia-list` with its tonal surface is the
 foundation for this.
+
+**One rule for groups of cards.** Cards and rows that form one group are a segmented list:
+inner corners 4, gap 2, outer corners those of a card (28). This applies to a joined
+`materia-stack`, the rows of `materia-climate-panel`, and the rooms, presets and devices of
+`materia-weekly-scheduler` (outer corners 20 and 12). Connected **buttons** keep the inner corners of
+§8.2, which are 8 at S and M. So a row of choices and a list of items stay different components.
 
 ### 8.11 Navigation [U except where marked]
 
@@ -1035,7 +1042,10 @@ only in a separate change.
     that does not fit.
 12. **Dial track and stepper buttons of `materia-climate-panel`, and the track of
     `materia-level` with a `slider_color`.** The track is a tint of the active color, and the
-    steppers use `surface-container`. M3 has `secondary-container` for both. In a light theme, that is almost the color of a filled card.
+    steppers use `surface-container`. M3 has `secondary-container` for both. In a light theme,
+    that is almost the color of a filled card. While the device is idle, the active part of the
+    dial is a tint of 45 %, for the same reason: in a light theme, `climate-heat` is almost as
+    light as a filled card.
 13. **Value of `materia-time-input`.** The button is size S (40px), and its text is
     title-medium. M3 has label-large. The value has the size of the values in the rows around it.
 14. **Marks on the dial of `materia-climate-panel`.** When the current value is close to the

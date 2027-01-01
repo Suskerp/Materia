@@ -24,21 +24,29 @@ export const styles = css`
 
   /* The text starts at the same place as in the rows of a menu and the climate panel. */
   .icon-container {
-    margin-inline-end: 4px;
+    margin-inline: 7px 3px;
   }
 
-  /* title-small and body-small. With room: title-medium and body-medium. */
+  /* title-small and body-small. With room, and in a joined materia-stack
+     (--materia-row-step: 1): title-medium and body-medium. */
   .name {
     font-weight: 500;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: calc(14px + 2px * var(--materia-row-step, 0));
+    line-height: calc(20px + 4px * var(--materia-row-step, 0));
     letter-spacing: 0.1px;
+  }
+
+  /* Without a color of its own, the card has the text color of the other rows. */
+  .neutral :is(.state, .subtitle) {
+    opacity: 1;
+    color: var(--md-sys-color-on-surface-variant);
   }
 
   .state,
   .subtitle {
     opacity: 0.9;
-    line-height: 16px;
+    font-size: calc(12px + 2px * var(--materia-row-step, 0));
+    line-height: calc(16px + 4px * var(--materia-row-step, 0));
   }
 
   @container (min-width: 220px) {
@@ -65,7 +73,7 @@ export const styles = css`
     pointer-events: auto;
   }
 
-  .container.unavailable .icon-container {
+  .container.unavailable :is(.icon-container, .chevron) {
     opacity: 0.38;
   }
 

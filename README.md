@@ -334,6 +334,7 @@ icon: mdi:sofa
 | `fallback_image` | string | | Picture to show when `image` does not load |
 | `sub_buttons` | array | | Your own buttons, `{ icon, name, label, variant, tap_action }`. They replace the cover buttons. See below for the other types |
 | `styles` | string | | Your own CSS for this card. `${ }` can hold JavaScript, with `hass`, `entity`, `state`, `stateObj`, `active` and `card` |
+| `rules` | array | | Color, icon and `subtitle` for a state, as in [`materia-expander`](#materia-expander) |
 | `tap_action` | object | toggle | Tap action. `navigate` and `materia-panel` add a chevron |
 
 With `rows: 1` in `grid_options`, the card is 56 px high, as the rows of a menu. Otherwise it is 88 px.
@@ -676,6 +677,9 @@ The full climate card, for `climate` and `humidifier` entities. From top to bott
 - the device on one surface: its name, a dial for the temperature or humidity, and its modes as a connected button group
 - rows that you set up yourself, with `sections`
 
+When the device reports what it does (`hvac_action`, or `action` of a humidifier), a word such as
+"Heating" or "Idle" is below the name. While the device is idle, the line of the dial is paler.
+
 A row is one of three kinds. `style` sets the kind:
 
 - `section`: **cards for settings**. The row can show live `info`, which accepts templates, and buttons for actions.
@@ -744,7 +748,7 @@ sections:
 | `min_temp` / `max_temp` | number | entity | Temperature dial scale |
 | `min_humidity` / `max_humidity` | number | entity | Humidity dial scale |
 | `steppers` | `side` \| `below` | `side` | Place of the minus and plus buttons |
-| `dial_size` | `small` \| `default` \| `large` | `default` | `small` shows two thermostats on one phone screen, and is larger on a wide card. `large` lets the dial fill its width, for a wall panel |
+| `dial_size` | `small` \| `default` \| `large` | `default` | `small` shows two thermostats on one phone screen, and is slightly larger on a wide card. `large` lets the dial fill its width, for a wall panel |
 | `wave` | `auto` \| `always` \| `never` | `auto` | Wave animation on the dial |
 | `tank_entity` | string | | Humidifier: sensor for the water level in the tank, from 0 to 100 %. The level is beside the name |
 | `tank_full_entity` | string | | Humidifier: entity that is on when the tank is full. Without it, the tank is full at 100 %. A full tank shows a red row below the modes |
@@ -1216,7 +1220,7 @@ By default, most tiles are square. With a number of `rows` in `grid_options`, a 
 | `entity` | string | **required** | Any entity |
 | `variant` | string | **required** | Current value: `percent`, `battery`, `temperature`, `power`, `energy`, `binary`, `plain`, `vacuum`; gauge: `fill`, `bar`, `ladder`, `ring`, `scale`; `zones`; history: `spark`, `sparkline`, `weekbars`, `events`; the coming hours: `forecast`; summary: `detail`, `progress_summary` |
 | `name` | string | friendly name | Name of the tile |
-| `label` | string (templatable) | | Subtitle: text or a Jinja template. Not for `vacuum`, `scale`, `zones`, `forecast`, `detail` and `progress_summary` |
+| `label` | string (templatable) | | Subtitle: text or a Jinja template. For a `scale` with a `label` in `ramp`, it is the name of the value, above the number. Not for `vacuum`, `zones`, `forecast`, `detail` and `progress_summary` |
 | `show_icon` | boolean | `true` | Show the icon beside the tile heading. Not for `events`, which has no icon |
 | `size` | number | 200 px | Largest width, from `1` to `10`. `10` fills the column |
 | `active_state` / `active_states` | string / list | usual active states | `binary`: the state, or states, that count as active. `active_state` is *templatable* |
@@ -1538,7 +1542,7 @@ cards:
 | `rules` | array | | Color and icon for a state. See below |
 | `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
 
-The card uses the first of the `rules` that fits. A rule has a `color`, an `icon` or both, and one of these tests:
+The card uses the first of the `rules` that fits. A rule has a `color`, an `icon` or both. On `materia-card`, it can also have a `subtitle`. Each rule has one of these tests:
 
 | Rule option | Fits when |
 |---|---|

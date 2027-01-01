@@ -18,12 +18,14 @@ None.
 
 - `materia-climate-panel`:
   - `name` shows the name of the device above the dial.
-  - `dial_size: small` shows two thermostats on one phone screen. On a wide card, the dial is larger.
+  - `dial_size: small` shows two thermostats on one phone screen. On a wide card, the dial is slightly larger.
   - `modes` selects the modes of a humidifier that get a button.
+  - A word such as "Heating" or "Idle" below the name, when the device reports what it does. While the device is idle, the line of the dial is paler.
+- `materia-card`: a rule in `rules` can also have a `subtitle`.
 - `materia-stack`: `joined: true` draws the cards of a column or a row as one group.
 - `materia-glance-tile`, for a `scale`:
   - `active_band: true` colors only the step of `ramp` that holds the value.
-  - `label` of a step of `ramp` says what the value means. The tile shows that text first.
+  - `label` of a step of `ramp` says what the value means. The tile shows that text first. `label` of the tile is then the name of the value.
 - `materia-weekly-scheduler`:
   - `show_title: false` hides the title of the overview, for a pop-up that has its own title.
   - The overview shows the target below each period.
@@ -34,7 +36,11 @@ None.
   - The dial, the buttons and the modes are on one surface, with the same corners as other cards.
   - Each mode shows its name, and no two modes have the same icon. Four or more modes show the name below the icon.
   - The large number in the dial is the target, with the word "Target" above it. The current value is below it.
-  - While the device is off, the large number is the current value. The target is above it.
+  - While the device is off, the large number is the current value. Its name is above it, and the target is below it.
+  - The chosen mode has a container color, so the number in the dial is the strongest part.
+  - Four or more mode buttons have the same width, and so do two.
+  - The space at the sides is 16 px for the name, the dial, the modes and the rows.
+  - The plus and minus buttons start below the name.
   - The marks of the target and the current value no longer overlap.
   - The line between two marks that are close has no wave.
   - With `dial_size: small`, two or three mode buttons are size `s`. On a wide card, they are size `m`.
@@ -43,12 +49,20 @@ None.
   - The level of the water tank is beside the name of the device. A full tank has a red row with the button "Emptied".
   - A tap on the level marks the tank as emptied only with your own `tank_emptied_action`, or with a button entity in `tank_full_entity`.
   - A row with only switches shows which ones are on, unless it has its own `info`.
+- Modes of a humidifier: "Continuous" is now "Nonstop". In Dutch, "Automatisch" is "Auto" and "Was drogen" is "Was". The names fit in five buttons beside each other.
 - `materia-menu`: the corners are 28 px, as on other cards. The default `substate_separator` is `·`, as on other cards.
 - `materia-card`, `materia-menu`, `materia-switch`, `materia-level` and `materia-time-input`: the name has the same text size on each card. On a wide card, the name is 16 px and the second line is 14 px.
 - `materia-switch`: a row is 56 px high. The corners are 20 px, as on `materia-level`.
 - `materia-level`: with `slider_color` and without `slider_track_color`, the rest of the slider has a tint of the same color.
 - `materia-heading`: the title and the subtitle are less bold.
-- `materia-weekly-scheduler`: the room temperature has the word "Now" below it.
+- `materia-weekly-scheduler`:
+  - The room temperature has the word "Now" below it.
+  - The rooms of the overview are one group.
+  - The days that are not chosen have a neutral color.
+- `materia-climate-panel` and `materia-stack` with `joined: true`: the inner corners are 4 px, as in an M3 segmented list.
+- `materia-card` and `materia-menu`: the icon is 16 px from the edge, as in the other rows.
+- `materia-card`: the second line has the color of the second line in other rows, unless the card has its own text color.
+- The file `materia.js` is 8% smaller, because it has no comments of style sheets.
 - `materia-glance-tile`:
   - The labels of `markers` have their own line above a `scale`, so they do not overlap the texts at the ends.
   - A `percent` tile with a humidity sensor has the blue of cooling and of a humidifier.
@@ -62,7 +76,7 @@ None.
 - `materia-climate-panel`: an unavailable humidifier does not show "Off", and the modes of an unavailable thermostat keep their place.
 - `materia-climate-panel`: `show_modes: false` does not leave an empty strip.
 - `materia-menu`: an unavailable entity does not show its last `substate` and does not open.
-- `materia-glance-tile`: an unavailable tile keeps the width of its variant.
+- `materia-glance-tile`: an unavailable tile keeps the width of its variant. A `scale` does not show texts of marks without the marks.
 - `materia-card`, `materia-switch` and the rows of `materia-climate-panel`: an unavailable entity does not show its own second line.
 - `materia-card`: a card that opens a page or a pop-up still opens it while its entity is unavailable.
 

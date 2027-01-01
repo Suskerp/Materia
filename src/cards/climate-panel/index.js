@@ -6,7 +6,7 @@ import { updateCards } from "../../utils/child-cards.js";
 import { EditedCard } from "../../utils/edited-card.js";
 import { t } from "../../utils/i18n.js";
 import { humidifierAction, humidifierModes } from "../humidifier/model.js";
-import { CLIMATE_MODES, climateModeIcon, climateModeLabel, humidifierModeIcons, humidifierModeLabel, modeSize, switchesInfo } from "./modes.js";
+import { CLIMATE_MODES, climateModeIcon, climateModeLabel, humidifierModeIcons, humidifierModeLabel, actionWord, modeSize, reportedAction, switchesInfo } from "./modes.js";
 import { SIZES } from "../../elements/button-group/styles.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -43,6 +43,17 @@ const MODE_COLORS = {
   off: ["var(--md-sys-color-secondary)", "var(--md-sys-color-on-secondary)"],
   humidity: ["var(--md-sys-cust-color-climate-cool-accent, #205f82)", "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)"],
   drying: ["var(--md-sys-cust-color-climate-cool-accent, #327ea7)", "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)"],
+};
+
+// The chosen mode: a container with its own text color, so the number in the dial
+// is the strongest part of the card.
+const chosen = (name) => [`var(--md-sys-cust-color-climate-${name})`, `var(--md-sys-cust-color-on-climate-${name})`];
+const CHOSEN = {
+  heat: chosen("heat"),
+  cool: chosen("cool"),
+  auto: chosen("auto"),
+  heat_cool: chosen("auto"),
+  off: ["var(--md-sys-color-secondary-container)", "var(--md-sys-color-on-secondary-container)"],
 };
 
 // A water heater's modes have their own pairs.
@@ -270,12 +281,12 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
     const modes = this._modes;
     if (!modes.length && !this._isHumidifier) return nothing;
     const options = this._isHumidifier ? this._humidifierOptions(modes) : this._climateOptions(modes);
-    const [act, on] = MODE_COLORS[this._isHumidifier ? this._accentKey : this._entity?.state] ?? MODE_COLORS[this._isHumidifier ? "humidity" : "off"];
+    const [act, on] = CHOSEN[this._isHumidifier && this._entity?.state !== "off" ? "cool" : this._entity?.state] ?? CHOSEN.off;
     // Three names fit beside their icons. More of them stand below the icons, which needs 56 px.
     const below = options.length > 3;
     const iconsOnly = below && SIZES[this._modeSize].height < 56;
     return html`
-      <div class="modes ${below ? "below" : ""} ${!SIZES[this.config.mode_size] && this._modeSize === "s" ? "auto" : ""}">
+      <div class="modes ${below ? "below" : options.length === 2 ? "even" : ""} ${!SIZES[this.config.mode_size] && this._modeSize === "s" ? "auto" : ""}">
         <materia-button-group
           .hass=${this.hass}
           .config=${{
@@ -625,15 +636,17 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
     const modes = this._modeGroup();
     const head = this._head();
     const small = this.config.dial_size === "small";
+    const doing = actionWord(this.hass, reportedAction(this._entity));
     const tucked = head !== nothing && small && (this.config.steppers ?? "side") === "side";
     // The accordion sections LIVE IN the connected stack (2px seams, group
     // silhouette), below the device: closed bars are compact segments, the
     // open one grows tall.
     return html`
       <ha-card class="panel" style=${sync ? `--ms-track:${sync[0]};--ms-thumb:${sync[1]};` : ""}>
-        <div class="stack ${this.config.reserve_height ? "reserve" : ""}">
+        <div class="stack ${this.config.reserve_height ? "reserve" : ""} ${this._isUnavailable(this._entity) ? "gone" : ""}">
         <div class="seg hero ${small ? "small" : ""} ${tucked ? "tucked" : ""}">
         ${head}
+        ${doing ? html`<div class="doing">${doing}</div>` : nothing}
         <materia-climate-dial
           class=${this.config.dial_size === "large" ? "large" : nothing}
           .hass=${this.hass}

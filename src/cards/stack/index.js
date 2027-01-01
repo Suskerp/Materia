@@ -12,7 +12,7 @@ import { loadEditors } from "../../utils/load-editors.js";
  *   direction: column   — stacked; `grow` (index, default the last card) takes
  *                         the remaining height
  *   gap: 16             — px between cards
- *   joined: true        — one connected group: 2 px between the cards, 8 px
+ *   joined: true        — one connected group: 2 px between the cards, 4 px
  *                         corners inside and 28 px outside. The cards read the
  *                         corners from --materia-corner-top, -bottom, -start
  *                         and -end. A joined row in a joined column keeps the
@@ -54,18 +54,20 @@ class MateriaStack extends LitElement {
       --materia-corner-top: initial;
       --materia-corner-bottom: initial;
       --materia-row-height: initial;
+      --materia-row-step: initial;
     }
     .stack.joined > * {
       --materia-row-height: 56px;
+      --materia-row-step: 1;
     }
     .stack.column.joined > * {
       height: auto;
     }
     .stack.column.joined > :not(:first-child) {
-      --materia-corner-top: 8px;
+      --materia-corner-top: 4px;
     }
     .stack.column.joined > :not(:last-child) {
-      --materia-corner-bottom: 8px;
+      --materia-corner-bottom: 4px;
     }
     .stack.column.joined > :first-child {
       --materia-corner-top: 28px;
@@ -74,10 +76,10 @@ class MateriaStack extends LitElement {
       --materia-corner-bottom: 28px;
     }
     .stack.row.joined > :not(:first-child) {
-      --materia-corner-start: 8px;
+      --materia-corner-start: 4px;
     }
     .stack.row.joined > :not(:last-child) {
-      --materia-corner-end: 8px;
+      --materia-corner-end: 4px;
     }
     .stack.column > .grow {
       flex: 1 1 auto;

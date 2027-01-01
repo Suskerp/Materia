@@ -2,7 +2,7 @@ import { LitElement, html, svg } from "lit";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { materialCookiePath } from "../../utils/shapes.js";
 import { t } from "../../utils/i18n.js";
-import { humidifierModeLabel } from "./modes.js";
+import { humidifierModeLabel, reportedAction } from "./modes.js";
 import { humidifierAction, humidifierRange, humidifierTarget } from "../humidifier/model.js";
 import { styles } from "./dial-styles.js";
 import { PressController } from "../../utils/press.js";
@@ -519,20 +519,23 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
       : null;
 
     // The large number is the target. While the device is off, it is the current
-    // value. Each label names its own value: the target above, the current one below.
+    // value. Its name is always above it, and the other value below it.
     const number = (value) => formatNumber(Math.round(value * 10) / 10, this.hass);
     const both = target != null && current != null && this.config.show_current !== false;
     const off = mode === "off";
     const waits = off && both;
     const big = waits ? current : target ?? current;
-    const word = this.config.mode_word;
-    const now = t("cp_currently", this.hass);
+    const word = waits && this.config.mode_word === "narrow" ? "" : this.config.mode_word;
+    const names = [t("cp_target", this.hass), t("cp_currently", this.hass)];
+    if (waits || target == null && current != null) names.reverse();
+    // Only a device that says what it does can be at rest.
+    const resting = !off && reportedAction(stateObj) === "idle";
 
     const side = this.config.steppers === "side";
 
     return html`
       <ha-card
-        class=${unavailable ? "gone" : ""}
+        class=${unavailable ? "gone" : resting ? "resting" : ""}
         style="--th-accent:${accent};"
       >
         <div class="dial-row ${side ? "side" : ""} ${["small", "large"].includes(this.config.dial_size) ? this.config.dial_size : ""}">
@@ -555,10 +558,10 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
               return from < end - 0.5 ? svg`<path d=${this._arcPath(from, end, R)} class="track" />` : "";
             })()}
             ${solidEnd > start + 0.5
-              ? svg`<path d=${this._arcPath(start, solidEnd, R)} class="sweep" style="stroke:${accent}" />`
+              ? svg`<path d=${this._arcPath(start, solidEnd, R)} class="sweep" />`
               : ""}
             ${this._waveGeom
-              ? svg`<path d=${this._wavePath(waveStart, waveEnd, R)} class="sweep wave-seg" style="stroke:${accent}" />`
+              ? svg`<path d=${this._wavePath(waveStart, waveEnd, R)} class="sweep wave-seg" />`
               : ""}
             ${curDeg != null
               ? svg`<circle
@@ -576,15 +579,13 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
           <div class="center" @click=${() => this._fireMoreInfo(this.config.entity)}>
             <div class="mode-label">${unavailable
               ? t("unavailable", this.hass)
-              : waits
-                ? `${t("cp_target", this.hass)} ${number(target)}\u00a0${unit}`
-                : html`${word ? html`<span class="mode-word ${word}">${modeLabel}<span class="wide"> · </span></span>` : ""}<span class=${word ? "wide" : ""}>${target != null || current == null ? t("cp_target", this.hass) : now}</span>`}</div>
+              : html`${word ? html`<span class="mode-word ${word}">${modeLabel}<span class="wide"> · </span></span>` : ""}<span class=${word ? "wide" : ""}>${names[0]}</span>`}</div>
             ${unavailable
               ? ""
               : html`<div class="target ${off && !waits ? "off" : ""}">
                   ${big != null ? number(big) : "—"}<span class="deg">${unit}</span>
                 </div>`}
-            ${both ? html`<div class="current-label">${waits ? `${word === "always" ? `${modeLabel} · ` : ""}${now}` : `${now} ${number(current)}\u00a0${unit}`}</div>` : ""}
+            ${both ? html`<div class="current-label">${names[1]} ${number(waits ? target : current)}\u00a0${unit}</div>` : ""}
           </div>
         </div>
         ${side

@@ -1137,6 +1137,7 @@ export const EDITOR_STRINGS = {
   ed_gt_low: { en: "Low", nl: "Laag" },
   ed_gt_high: { en: "High", nl: "Hoog" },
   ed_gt_neither: { en: "Neither", nl: "Geen van beide" },
+  ed_gt_value_name: { en: "Name of the value", nl: "Naam van de waarde" },
   ed_gt_low_end: { en: "Text at the low end", nl: "Tekst aan de lage kant" },
   ed_gt_high_end: { en: "Text at the high end", nl: "Tekst aan de hoge kant" },
   ed_gt_end_help: { en: "Empty: the number. You can use {bound} {unit}.", nl: "Leeg: het getal. Je kunt {bound} {unit} gebruiken." },

@@ -287,7 +287,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     return html`<div class="rect-tile gone ${scale ? "left gauge scale-tile" : wide ? "left row-tile" : ""}">
       ${this._header({ percent: "mdi:water-percent", battery: "mdi:battery" }[this._variant] ?? "mdi:help-circle-outline")}
       <div class="word ${named ? "named" : ""}">${word}</div>
-      ${scale ? html`${this._scaleMarks(this._scaleMarkers(scale))}<div class="ramp"></div>${this._scaleEnds(scale)}` : nothing}
+      ${scale ? html`${this._scaleMarks(this._scaleMarkers(scale), true)}<div class="ramp"></div>${this._scaleEnds(scale)}` : nothing}
     </div>`;
   }
 
@@ -315,10 +315,11 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     `;
   }
 
-  _header(fallbackIcon) {
+  _header(fallbackIcon, valueName) {
     return html`<div class="header">
       ${this.config.show_icon === false ? nothing : html`<ha-icon icon=${this._icon(fallbackIcon)}></ha-icon>`}
       <span>${this._name}</span>
+      ${valueName ? html`<span class="value-name">${valueName}</span>` : nothing}
     </div>`;
   }
 
@@ -892,7 +893,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const pct = (f) => `${(f * 100).toFixed(3)}%`;
     return html`
       <div class="rect-tile left gauge scale-tile">
-        ${this._header("m3o:straighten")}
+        ${this._header("m3o:straighten", text && this.config.label ? this._label : "")}
         ${text
           ? html`<div class="value-row level">
               <span class="level-text">${text}</span>
@@ -919,11 +920,12 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     `;
   }
 
-  /** The texts of the marks, above the scale. The ends have the line below it. */
-  _scaleMarks(markers) {
+  /** The texts of the marks, above the scale. The ends have the line below it.
+   *  Without a reading there are no marks, and their line stays empty. */
+  _scaleMarks(markers, gone) {
     const named = markers.filter((m) => m.label);
     return named.length
-      ? html`<div class="scale-labels">${named.map((m) => html`<span class="ref-label" style="left:${(m.frac * 100).toFixed(3)}%">${m.label}</span>`)}</div>`
+      ? html`<div class="scale-labels">${gone ? nothing : named.map((m) => html`<span class="ref-label" style="left:${(m.frac * 100).toFixed(3)}%">${m.label}</span>`)}</div>`
       : nothing;
   }
 

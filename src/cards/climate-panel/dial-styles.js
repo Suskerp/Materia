@@ -62,9 +62,17 @@ export const styles = [
 
     .sweep {
       fill: none;
+      stroke: var(--th-accent);
       stroke-width: 5;
       stroke-linecap: round;
       stroke-linejoin: round;
+      transition: stroke var(--md-sys-motion-default-effects);
+    }
+
+    /* At rest: a tone of the same color. The containers of the theme have a
+       contrast of 1.1 with a filled card, so the line would disappear. */
+    .resting .sweep {
+      stroke: color-mix(in srgb, var(--th-accent) 45%, var(--ha-card-background));
     }
 
     .current-knob,
@@ -86,8 +94,10 @@ export const styles = [
       fill: var(--md-sys-color-outline, #888);
     }
 
+    /* In the middle of the visible ring, which is open at the bottom. */
     .center {
       position: relative;
+      top: calc(var(--dial) * -0.03);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -95,7 +105,7 @@ export const styles = [
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* label-large. The name of the target is title-medium on a wide card. */
+    /* label-large, and title-medium on a wide card: quieter than the number. */
     .mode-label,
     .current-label {
       font-size: 14px;
@@ -105,15 +115,9 @@ export const styles = [
       color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
     }
 
-    /* title-medium: the current value is easy to read beside the target. */
-    .current-label {
-      font-size: 16px;
-      line-height: 24px;
-      color: var(--md-sys-color-on-surface, var(--primary-text-color));
-    }
-
     @container (min-width: 420px) {
-      .mode-label {
+      .mode-label,
+      .current-label {
         font-size: 16px;
         line-height: 24px;
       }
@@ -193,6 +197,10 @@ export const styles = [
       margin-bottom: calc(var(--dial) * -0.26);
     }
 
+    .dial-row.small .center {
+      top: calc(var(--dial) * -0.07);
+    }
+
     .dial-row.small.side .dial-wrap {
       --dial: min(100cqi - 60px, 176px);
     }
@@ -200,7 +208,7 @@ export const styles = [
     .dial-row.small .target {
       font-size: 45px; /* display-medium */
       line-height: 52px;
-      margin-block: -4px; /* digits leave this space empty */
+      margin-block: -2px; /* digits leave this space empty */
     }
 
     .dial-row.small .deg {
@@ -208,7 +216,7 @@ export const styles = [
       line-height: 24px;
     }
 
-    /* The steppers are as high as the dial and the name above it (--th-head). */
+    /* The steppers end where the ring ends, and start below the name (--th-head). */
     .dial-row.small.side {
       align-items: stretch;
     }
@@ -216,24 +224,14 @@ export const styles = [
     .dial-row.small .nudge.vertical {
       height: auto;
       min-height: 98px; /* two targets of 48 px and the seam */
-      margin-top: calc(var(--th-head, 0px) * -1);
+      margin-top: var(--th-head, 0px);
     }
 
-    /* A wide card, as on a wall tablet: larger, to read from a distance. */
+    /* A wide card, as on a wall tablet: slightly larger. */
     @container (min-width: 420px) {
       .dial-row.small .dial-wrap,
       .dial-row.small.side .dial-wrap {
-        --dial: 336px;
-      }
-
-      .dial-row.small .target {
-        font-size: 57px; /* display-large */
-        line-height: 64px;
-      }
-
-      .dial-row.small :is(.deg, .mode-label, .current-label) {
-        font-size: 22px; /* title-large */
-        line-height: 28px;
+        --dial: 216px;
       }
     }
 

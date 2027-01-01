@@ -308,6 +308,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
         options: [["low", "ed_gt_low"], ["high", "ed_gt_high"], ["", "ed_gt_neither"]],
         write: (value) => this._setField("good", value),
       }),
+      ...(this._config?.ramp?.some?.((step) => step?.label) ? [{ name: "label", label: "ed_gt_value_name", template: true, selector: text }] : []),
       { name: "min_label", label: "ed_gt_low_end", helper: "ed_gt_end_help", template: true, selector: text },
       { name: "max_label", label: "ed_gt_high_end", helper: "ed_gt_end_help", template: true, selector: text },
       {

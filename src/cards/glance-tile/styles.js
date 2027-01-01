@@ -799,8 +799,22 @@ export const styles = [
       color: var(--ms-color-on, var(--md-sys-color-on-surface-variant, currentColor));
     }
 
+    /* The name of the value, above it: body-medium. In a narrow tile, the name of
+       the tile becomes shorter. */
+    .header .value-name {
+      flex: none;
+      margin-inline-start: auto;
+      padding-inline-start: 8px;
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 20px;
+      color: var(--ms-color-on, var(--md-sys-color-on-surface-variant, currentColor));
+    }
+
     /* The name and the number, as on the other cards of a page. */
     .rect-tile.scale-tile .header {
+      width: 100%;
+      justify-content: flex-start;
       font-size: 16px;
       font-weight: 500;
       line-height: 24px;
@@ -917,14 +931,16 @@ export const styles = [
       margin-top: 4px;
     }
 
+    /* As high as the number that stands here. */
     .rect-tile.glass-tile .word {
-      margin-block: 16px;
+      margin-block: 14px;
     }
 
     .glass-tile .big .unit {
       margin-inline-start: 2px;
       font-size: 16px;
       font-weight: 500;
+      line-height: 0; /* the number alone sets the height of its line */
       color: var(--ms-color-on, var(--md-sys-color-on-surface-variant, currentColor));
       opacity: 1;
     }
@@ -977,6 +993,10 @@ export const styles = [
       .glass-tile .big {
         font-size: 45px; /* display-medium */
         line-height: 52px;
+      }
+
+      .rect-tile.glass-tile .word {
+        margin-block: 18px;
       }
 
       .glass {
