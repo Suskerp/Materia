@@ -5,8 +5,8 @@ import { WAVE_DEGREES } from "../../utils/progress-ring.js";
 
 /* Deliberately BUILT ON materia-switch's stylesheet rather than a copy of it.
    An expander is a switch row that happens to open, so a column mixing the two
-   has to align to the pixel — same 12/14 padding, same 22px icon, same 14/600
-   name over a 12px subtitle, same M3 SwitchTokens track. Anything
+   has to align to the pixel — same 6/16 padding, same 24px icon, same
+   name and second line, same M3 SwitchTokens track. Anything
    duplicated here would drift the moment one of them was tuned. */
 export const styles = [
   ...switchStyles,
@@ -16,7 +16,7 @@ export const styles = [
        card itself has no surface. No switch, no on/off: the plain card color
        (when nested, a quiet tone). */
     ha-card.row.exp {
-      --unfold-outer: 16px;
+      --unfold-outer: 20px;
       --unfold-bg: var(--row-bg);
       flex-direction: column;
       align-items: stretch;
@@ -36,18 +36,18 @@ export const styles = [
     .head {
       display: flex;
       align-items: center;
-      min-height: 48px;
+      min-height: 56px;
       background: var(--unfold-bg);
     }
 
     .disclosure {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 16px;
       align-self: stretch;
       flex: 1;
       min-width: 0;
-      padding: 12px 14px;
+      padding: 6px 16px;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -55,17 +55,15 @@ export const styles = [
       cursor: pointer;
     }
 
-    /* 12 + the 2px inside the 48px target = 14px to the card edge, the same as
+    /* 14 + the 2px inside the 48px target = 16px to the card edge, the same as
        a materia-switch row, so stacked rows line their switches up. */
     .switch-target {
       margin: 0;
-      margin-inline-end: 12px;
+      margin-inline-end: 14px;
     }
 
-    /* M3 expressive shape morph: an open or colored row has larger corners and
-       no dimming. */
+    /* An open or colored row is not dim. */
     ha-card.row.exp:is(.open, .colored) {
-      --unfold-outer: 20px;
       opacity: 1;
     }
 
@@ -78,17 +76,6 @@ export const styles = [
       min-height: 88px;
     }
 
-    .large .disclosure {
-      gap: 19px;
-      padding: 12px 12px 12px 17px;
-    }
-
-    .large .r-icon {
-      --mdc-icon-size: 24px;
-      width: 24px;
-      height: 24px;
-    }
-
     /* The ring lies around the icon without taking room, so a row does not
        shift when something starts or ends. */
     .lead {
@@ -96,11 +83,6 @@ export const styles = [
       display: grid;
       place-items: center;
       flex: none;
-      width: 22px;
-      height: 22px;
-    }
-
-    .large .lead {
       width: 24px;
       height: 24px;
     }
@@ -203,8 +185,8 @@ export const styles = [
     /* Rows without a surface line up with the large header: icon under icon,
        text under text. */
     .large .unfold-body {
-      --materia-row-inset: 8px;
-      --materia-row-gap: 22px;
+      --materia-row-inset: 7px;
+      --materia-row-gap: 19px;
     }
 
     @media (prefers-reduced-motion: reduce) {

@@ -12,6 +12,7 @@ export const styles = [
       container-type: inline-size;
       border-radius: 28px;
       /* Overridable when embedded (climate panel tightens the bottom). */
+      /* The panel gives its own padding and sets 0 here. */
       padding: var(--th-padding, clamp(12px, 5cqi, 24px));
       display: flex;
       flex-direction: column;
@@ -20,9 +21,12 @@ export const styles = [
     }
 
     .dial-wrap {
+      --dial: min(100cqi, 340px);
       position: relative;
-      width: min(100%, 340px);
+      width: var(--dial);
       aspect-ratio: 1;
+      /* The ring is open at the bottom: nothing is drawn in the last 15%. */
+      margin-bottom: calc(var(--dial) * -0.12);
       display: grid;
       place-items: center;
     }
@@ -49,104 +53,119 @@ export const styles = [
 
     .track {
       fill: none;
-      stroke: var(--md-sys-color-secondary-container, var(--md-sys-color-surface-variant, rgba(0, 0, 0, 0.08)));
+      /* M3 uses secondary-container. In a light theme that is almost the color of
+         a filled card. The track takes a tint of the active color instead. */
+      stroke: color-mix(in srgb, var(--th-accent, currentColor) 20%, transparent);
       stroke-width: 5;
       stroke-linecap: round;
     }
 
     .sweep {
       fill: none;
+      stroke: var(--th-accent);
       stroke-width: 5;
       stroke-linecap: round;
       stroke-linejoin: round;
+      transition: stroke var(--md-sys-motion-default-effects);
     }
 
-    .current-dot {
-      fill: var(--md-sys-color-on-surface-variant);
-      opacity: 0.7;
+    /* At rest: a tone of the same color. The containers of the theme have a
+       contrast of 1.1 with a filled card, so the line would disappear. */
+    .resting .sweep {
+      stroke: color-mix(in srgb, var(--th-accent) 45%, var(--ha-card-background));
+    }
+
+    .current-knob,
+    .reached {
+      fill: var(--md-sys-color-on-surface, currentColor);
     }
 
     .current-knob {
-      stroke: var(--md-sys-color-surface, #fff);
+      stroke: var(--ha-card-background, var(--card-background-color));
       stroke-width: 1.4;
     }
 
-    /* Handle: a SOLID accent circle with the cookie as negative space inside
-       (two layers — not a ring around a disc around a cookie). */
-    .thumb {
-      stroke: none;
-    }
-
     .thumb-cookie {
-      fill: var(--md-sys-color-surface, #fff);
+      fill: var(--ha-card-background, var(--card-background-color));
     }
 
-    /* Off: setpoint still visible, just quiet. */
-    .thumb.muted {
-      fill: var(--md-sys-color-on-surface-variant, #888);
-      opacity: 0.8;
+    /* Off: the target is visible, and quiet. */
+    .muted {
+      fill: var(--md-sys-color-outline, #888);
     }
 
+    /* In the middle of the visible ring, which is open at the bottom. */
     .center {
       position: relative;
+      top: calc(var(--dial) * -0.03);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
 
-    .mode-label {
-      font-size: clamp(14px, 6cqi, 18px);
+    /* label-large, and title-medium on a wide card: quieter than the number. */
+    .mode-label,
+    .current-label {
+      font-size: 14px;
+      line-height: 20px;
       font-weight: 500;
-      opacity: 0.85;
+      white-space: nowrap;
+      color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
     }
 
+    @container (min-width: 420px) {
+      .mode-label,
+      .current-label {
+        font-size: 16px;
+        line-height: 24px;
+      }
+    }
+
+    /* The name of the mode, for a card whose mode buttons do not show it. */
+    .mode-word.narrow {
+      display: none;
+    }
+
+    @container (max-width: 280px) {
+      .mode-word.narrow {
+        display: inline;
+      }
+
+      /* No room for both words: the line below names the current value. */
+      .mode-label .wide {
+        display: none;
+      }
+    }
+
+    /* display-large, emphasized. A smaller dial has display-medium or headline-large. */
     .target {
       font-family: var(--materia-font-display, inherit);
-      font-size: clamp(44px, 22cqi, 72px);
-      font-weight: 600; /* Outfit carries scale without the 700 shout */
-      line-height: 1;
-      letter-spacing: -0.02em;
-      display: flex;
-      align-items: flex-start;
-      font-variant-numeric: tabular-nums;
-      transition: font-weight var(--md-sys-motion-fast-effects);
-    }
-
-    /* C-morph: live adjustment thickens the numeral on the variable axis. */
-    .target.adjusting {
-      font-weight: 680;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .target {
-        transition: none;
-      }
-
-      .target.adjusting {
-        font-weight: 600;
-      }
-    }
-
-    .target .deg {
-      font-size: 0.38em;
-      font-weight: 600;
-      margin-top: 0.18em;
-      opacity: 0.9;
-    }
-
-    .current-label {
-      font-size: clamp(12px, 5cqi, 15px);
+      font-size: 57px;
       font-weight: 500;
-      opacity: 0.7;
+      line-height: 64px;
+      display: flex;
+      align-items: baseline;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Off: the target waits, so it is quiet. */
+    .target.off {
+      color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
+    }
+
+    /* title-large, and title-medium beside a smaller number */
+    .target .deg {
+      margin-inline-start: 2px;
+      font-size: 22px;
+      line-height: 28px;
+      color: var(--md-sys-color-on-surface-variant, currentColor);
     }
 
     .nudge {
       display: flex;
       gap: 2px; /* connected-group spec seam */
-      margin-top: calc(-1 * clamp(8px, 4cqi, 20px));
     }
 
     /* Side layout: dial and a LARGE vertical +/- column side by side. */
@@ -157,253 +176,198 @@ export const styles = [
       width: 100%;
     }
 
-    .dial-row.side {
-      gap: clamp(10px, 4cqi, 22px);
+    /* The steppers end on the right edge of the modes. The dial is in the middle
+       of the space that is left, with the same space on both sides. */
+    .dial-row.side .dial-wrap {
+      margin-inline: auto;
+    }
+
+    .dial-row.side .nudge.vertical {
+      flex: none;
     }
 
     .dial-row.side .dial-wrap {
-      width: min(72%, 300px);
+      --dial: min(72cqi, 300px);
+    }
+
+    /* dial_size: small: two devices fit on one phone screen. The ring is open at
+       the bottom, and nothing is drawn in the last 26% of it. */
+    .dial-row.small .dial-wrap {
+      --dial: min(100cqi, 176px);
+      margin-bottom: calc(var(--dial) * -0.26);
+    }
+
+    .dial-row.small .center {
+      top: calc(var(--dial) * -0.07);
+    }
+
+    .dial-row.small.side .dial-wrap {
+      --dial: min(100cqi - 60px, 176px);
+    }
+
+    .dial-row.small .target {
+      font-size: 45px; /* display-medium */
+      line-height: 52px;
+      margin-block: -2px; /* digits leave this space empty */
+    }
+
+    .dial-row.small .deg {
+      font-size: 16px;
+      line-height: 24px;
+    }
+
+    /* The steppers end where the ring ends, and start below the name (--th-head). */
+    .dial-row.small.side {
+      align-items: stretch;
+    }
+
+    .dial-row.small .nudge.vertical {
+      height: auto;
+      min-height: 98px; /* two targets of 48 px and the seam */
+      margin-top: var(--th-head, 0px);
+    }
+
+    /* A wide card, as on a wall tablet: slightly larger. */
+    @container (min-width: 420px) {
+      .dial-row.small .dial-wrap,
+      .dial-row.small.side .dial-wrap {
+        --dial: 216px;
+      }
+    }
+
+    /* A small dial between narrow edges: headline-large and label-medium. */
+    @container (max-width: 280px) {
+      .dial-row.side .target {
+        font-size: 32px;
+        line-height: 40px;
+        margin-block: 0;
+      }
+
+      .dial-row.side .deg {
+        font-size: 16px;
+        line-height: 24px;
+      }
+
+      .dial-row.side :is(.mode-label, .current-label) {
+        font-size: 12px;
+        line-height: 16px;
+      }
     }
 
     /* dial_size: large: the dial takes the width it is given, for a wall panel. */
     .dial-row.large .dial-wrap {
-      width: 100%;
+      --dial: 100cqi;
     }
 
     .dial-row.side.large .dial-wrap {
-      width: 75%;
+      --dial: 75cqi;
     }
 
-    /* M3 Expressive connected pair: outer corners pill, inner corners small
-       (the connected-group silhouette). Pressing a segment EXPANDS it while
-       its neighbor compresses (animated flex-grow) and its shape morphs to a
-       full pill — the signature expressive button-group interaction. Colors
-       follow the active mode's climate palette. */
+    /* M3 connected button group, size M, as the mode buttons below it: 56 px,
+       outer corners full, inner corners 8 px, and 4 px while pressed. */
     .nudge {
+      --h: 56px;
       width: min(72%, 280px);
     }
 
-    /* Matches materia-button-group "tonal" segments exactly — the steppers
-       and the mode row below read as one component family. */
     .nudge .seg {
       flex: 1 1 0;
-      height: clamp(48px, 16cqi, 58px);
+      position: relative;
+      height: var(--h);
       border: none;
-      background: var(--md-sys-color-secondary-container, var(--ha-card-background));
-      color: var(--md-sys-color-on-secondary-container, var(--primary-text-color));
+      background: var(--md-sys-color-surface-container, var(--ha-card-background));
+      color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
       display: grid;
       place-items: center;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
-      /* Standard spatial (NO overshoot): a springy radius overshoots past the
-         target on release, pokes through the container's pill clip and reads
-         as bounce+flicker under repeated taps. */
-      transition:
-        border-radius var(--md-sys-motion-standard-fast-spatial),
-        background-color var(--md-sys-motion-fast-effects);
+      --inner: 8px;
+      --mdc-icon-size: 24px;
+      /* The standard spring has no bounce: a button that is tapped again and
+         again stays calm. */
+      transition: border-radius var(--md-sys-motion-standard-fast-spatial);
     }
 
     .nudge .seg.minus {
-      border-radius: 999px 10px 10px 999px;
+      border-radius: calc(var(--h) / 2) var(--inner) var(--inner) calc(var(--h) / 2);
     }
 
     .nudge .seg.plus {
-      border-radius: 10px 999px 999px 10px;
-    }
-
-    .nudge .seg ha-icon {
-      --mdc-icon-size: clamp(22px, 8cqi, 26px);
+      border-radius: var(--inner) calc(var(--h) / 2) calc(var(--h) / 2) var(--inner);
     }
 
     .nudge .seg:active,
     .nudge .seg[data-pressed] {
-      border-radius: 999px;
-      background: color-mix(in srgb, currentColor 12%, var(--md-sys-color-secondary-container));
+      --inner: 4px;
     }
 
-    /* Vertical column (steppers: side) — MUST come after the generic .nudge
-       rules: equal specificity means source order decides the cascade. */
-    /* EXACTLY materia-button-group's construction, rotated: a pill container
-       whose overflow clips the outer corners, buttons with one uniform
-       size-scaled inner radius, a 2px seam, currentColor state layer, and the
-       expressive flex-grow press morph. */
+    .nudge .seg::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: currentColor;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--md-sys-motion-fast-effects);
+    }
+
+    @media (hover: hover) {
+      .nudge .seg:hover::before {
+        opacity: 0.08;
+      }
+    }
+
+    .nudge .seg:active::before,
+    .nudge .seg[data-pressed]::before {
+      opacity: 0.1;
+    }
+
+    /* Beside the dial: plus above minus. */
     .nudge.vertical {
       flex-direction: column;
-      margin: 0;
-      gap: 2px;
-      width: clamp(56px, 18cqi, 74px);
+      width: var(--h);
+      /* As high as the ring beside it. */
       height: clamp(154px, 54cqi, 222px);
-      border-radius: 999px;
-      overflow: hidden;
     }
 
     .nudge.vertical .seg {
-      flex: 1 1 0;
-      width: 100%;
       height: auto;
-      /* group innerCorner ratio (16 @ 48px l, 20 @ 56px xl) scaled to width */
-      border-radius: clamp(18px, 6cqi, 26px);
-      position: relative;
-      overflow: hidden;
     }
 
-    .nudge.vertical .seg::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: currentColor;
-      opacity: 0;
+    .nudge.vertical .seg.plus {
+      border-radius: calc(var(--h) / 2) calc(var(--h) / 2) var(--inner) var(--inner);
+    }
+
+    .nudge.vertical .seg.minus {
+      border-radius: var(--inner) var(--inner) calc(var(--h) / 2) calc(var(--h) / 2);
+    }
+
+    /* Unavailable: the controls dim, the word that says so does not. */
+    ha-card.gone .nudge {
+      opacity: 0.38;
+      filter: grayscale(80%);
       pointer-events: none;
-      transition: opacity var(--md-sys-motion-fast-effects);
     }
 
-    .nudge.vertical .seg:hover::before {
-      opacity: 0.08;
-    }
-
-    .nudge.vertical .seg:active::before,
-    .nudge.vertical .seg[data-pressed]::before {
-      opacity: 0.12;
-    }
-
-    .nudge.vertical .seg ha-icon {
-      --mdc-icon-size: clamp(24px, 8cqi, 28px);
-    }
-
-    /* Press = icon-button feedback (shape morph + state layer), NOT the
-       group's flex-grow selection morph — steppers get mashed repeatedly and
-       a layout reflow inside the clipping pill container both clips on
-       release and looks frantic under rapid taps. */
-    .nudge.vertical .seg:active,
-    .nudge.vertical .seg[data-pressed] {
-      border-radius: 999px;
-    }
-
-    /* ---- Water tank (humidifier, optional) ------------------------------
-       + / tank / − as separate round controls with 8px between them. Water
-       reads as water whatever the dial is doing: the humidity palette
-       (climate-cool, harmonised by the theme), not the mode accent, which
-       goes dark grey while the device is off. */
-    .tank-pill {
-      --tank-water: var(--md-sys-cust-color-climate-cool-accent, #327ea7);
-      --tank-water-container: var(--md-sys-cust-color-climate-cool-container, #eaf3ff);
-    }
-
-    .nudge.tank-col {
-      flex-direction: column;
-      margin: 0;
-      gap: 8px;
-      width: clamp(56px, 18cqi, 74px);
-      height: clamp(196px, 64cqi, 280px);
-    }
-
-    .nudge.tank-col .seg {
-      flex: none;
-      width: 100%;
-      height: auto;
-      aspect-ratio: 1;
-      border-radius: 999px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .nudge.tank-col .seg::before,
-    .tank-pill.full::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: currentColor;
-      opacity: 0;
+    ha-card.gone .hit-ring {
       pointer-events: none;
-      transition: opacity var(--md-sys-motion-fast-effects);
     }
 
-    .nudge.tank-col .seg:hover::before,
-    .tank-pill.full:hover::before {
-      opacity: 0.08;
+    ha-card.gone .mode-label {
+      font-size: 16px;
+      line-height: 24px;
+      opacity: 1;
     }
 
-    .nudge.tank-col .seg:active::before,
-    .nudge.tank-col .seg[data-pressed]::before,
-    .tank-pill.full:active::before,
-    .tank-pill.full[data-pressed]::before {
-      opacity: 0.12;
+    ha-card.gone .track {
+      stroke: color-mix(in srgb, var(--md-sys-color-on-surface, currentColor) 12%, transparent);
     }
 
-    @media (hover: none) {
-      .nudge.tank-col .seg:hover::before,
-      .tank-pill.full:hover::before {
-        opacity: 0;
-      }
-    }
-
-    .tank-pill {
-      flex: 1;
-      min-height: 64px;
-      position: relative;
-      overflow: hidden;
-      border: none;
-      border-radius: 999px;
-      background: var(--tank-water-container);
-      color: var(--md-sys-color-on-surface);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      font: inherit;
-      font-size: 12px;
-      line-height: 16px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      font-variant-numeric: tabular-nums;
-      --mdc-icon-size: 20px;
-    }
-
-    .tank-pill > ha-icon,
-    .tank-pill > span {
-      position: relative;
-    }
-
-    .pill-fill {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      /* Lighter than the bar's fill: the icon and value sit on it. */
-      background: color-mix(in srgb, var(--tank-water) 40%, var(--tank-water-container));
-      transition: height var(--md-sys-motion-default-effects);
-    }
-
-    .tank-pill.full {
-      background: var(--md-sys-color-error-container);
-      color: var(--md-sys-color-on-error-container);
-    }
-
-    .tank-pill.full .pill-fill {
-      display: none;
-    }
-
-    button.tank-pill {
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    button.tank-pill:focus-visible,
-    .nudge.tank-col .seg:focus-visible {
+    /* Inside the button: outside, the ring covers the button beside it. */
+    .nudge .seg:focus-visible {
       outline: 3px solid var(--md-sys-color-secondary);
-      outline-offset: 2px;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .pill-fill {
-        transition: none;
-      }
-    }
-
-    materia-button-group {
-      width: 100%;
-      margin-top: clamp(4px, 2cqi, 10px);
+      outline-offset: -3px;
     }
   `,
 ];

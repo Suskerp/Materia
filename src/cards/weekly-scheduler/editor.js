@@ -71,9 +71,14 @@ const groupFromForm = (g, { entities, ...v }) => {
 };
 
 class MateriaWeeklySchedulerEditor extends SmartEditorBase {
+  _formData() {
+    return { show_title: true, ...this._config };
+  }
+
   get _sections() {
     return [{ title: "e_content", icon: "mdi:calendar-clock", fields: [
-      { name: "title", label: "ed_ws_title", helper: "ed_ws_title_help", selector: { text: {} } },
+      { name: "show_title", label: "ed_ws_show_title", selector: { boolean: {} } },
+      ...(this._config?.show_title === false ? [] : [{ name: "title", sub: true, label: "ed_ws_title", helper: "ed_ws_title_help", selector: { text: {} } }]),
     ] }];
   }
 

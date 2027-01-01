@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { corners, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens, css`
@@ -9,6 +9,7 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
   }
 
   ha-card {
+    container-type: inline-size;
     overflow: visible !important;
     height: auto;
   }
@@ -18,7 +19,8 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
     width: 100%;
     min-height: 56px;
     background-color: var(--ha-card-background, var(--card-background-color));
-    border-radius: 16px;
+    /* extra-large, as the cards around it. A joined materia-stack sets other corners. */
+    border-radius: ${corners(28)};
     display: flex;
     align-items: center;
     box-sizing: border-box;
@@ -28,11 +30,20 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
   }
 
   .trigger.open-below {
-    border-radius: 16px 16px 8px 8px;
+    border-radius: var(--materia-corner-top, 28px) var(--materia-corner-top, 28px) 8px 8px;
   }
 
   .trigger.open-above {
-    border-radius: 8px 8px 16px 16px;
+    border-radius: 8px 8px var(--materia-corner-bottom, 28px) var(--materia-corner-bottom, 28px);
+  }
+
+  /* Unavailable: the icons dim. The name and the word that says so do not. */
+  .trigger.unavailable {
+    cursor: default;
+  }
+
+  .trigger.unavailable :is(.icon-container, .chevron-btn) {
+    opacity: 0.38;
   }
 
   .icon-container {
@@ -41,7 +52,7 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
     justify-content: center;
     min-width: 42px;
     min-height: 42px;
-    margin: 6px 4px 6px 8px;
+    margin: 6px 3px 6px 7px;
     border-radius: 50%;
     background-color: transparent;
     flex-shrink: 0;
@@ -61,9 +72,12 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
     overflow: hidden;
   }
 
+  /* title-small and body-small. With room: title-medium and body-medium. */
   .label {
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0.1px;
+    font-weight: 500;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -71,12 +85,25 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
 
   .value {
     font-size: 12px;
-    opacity: 0.7;
+    opacity: 0.8;
     white-space: nowrap;
     display: flex;
     align-items: baseline;
-    gap: 5px;
+    gap: 4px;
     overflow: hidden;
+  }
+
+  @container (min-width: 220px) {
+    .label {
+      font-size: 16px;
+      line-height: 24px;
+      letter-spacing: 0.15px;
+    }
+
+    .value {
+      font-size: 14px;
+      line-height: 20px;
+    }
   }
 
   .value-main {
@@ -85,12 +112,10 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
   }
 
   .value-sep {
-    opacity: 0.55;
     flex-shrink: 0;
   }
 
   .value-sub {
-    opacity: 0.9;
     overflow: hidden;
     text-overflow: ellipsis;
   }

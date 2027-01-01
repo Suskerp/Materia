@@ -42,14 +42,15 @@ export function attachCards(cards, configs, columns = 1) {
     const { start, end } = attachedCorners(i, cards.length, columns);
     for (const name of ["row", "clear", "surface", "plain"]) el.classList.toggle(`unfold-${name}`, kinds.includes(name));
     for (const [name, value] of Object.entries({
-      "--unfold-start": start,
-      "--unfold-stop": end,
+      "--unfold-start": start.replace("-end", "-end-left"),
+      "--unfold-stop": end.replace("-end", "-end-right"),
       // `initial`: a card that is not a row keeps its own corners.
       "--materia-corner-top": row ? "4px" : "initial",
       "--materia-corner-bottom": row ? (start === "4px" ? end : start) : "initial",
       // These win over the top and the bottom, so they only make a side square.
-      "--materia-corner-start": row && start !== end && start === "4px" ? start : "initial",
-      "--materia-corner-end": row && start !== end && end === "4px" ? end : "initial",
+      // Without a value, a row keeps the square side of the place of the whole list.
+      "--materia-corner-start": !row ? "initial" : start !== end && start === "4px" ? start : "",
+      "--materia-corner-end": !row ? "initial" : start !== end && end === "4px" ? end : "",
     })) el.style.setProperty(name, value);
   });
   return cards;
@@ -62,6 +63,8 @@ export const unfoldStyles = css`
   .unfold-body {
     --unfold-top: var(--materia-corner-top, var(--unfold-outer));
     --unfold-end: var(--materia-corner-bottom, var(--unfold-outer));
+    --unfold-end-left: var(--materia-corner-start, var(--unfold-end));
+    --unfold-end-right: var(--materia-corner-end, var(--unfold-end));
   }
 
   .unfold-head {
@@ -87,7 +90,7 @@ export const unfoldStyles = css`
   .unfold-main {
     flex: 1;
     min-width: 0;
-    border-radius: var(--unfold-top) var(--unfold-top) var(--unfold-end) var(--unfold-end);
+    border-radius: var(--materia-corner-start, var(--unfold-top)) var(--materia-corner-end, var(--unfold-top)) var(--unfold-end-right) var(--unfold-end-left);
     transition: border-radius var(--md-sys-motion-expressive-fast-spatial);
   }
 
@@ -108,8 +111,8 @@ export const unfoldStyles = css`
     padding: 0;
     border: 0;
     border-radius: 4px;
-    border-start-end-radius: var(--unfold-top);
-    border-end-end-radius: var(--unfold-end);
+    border-start-end-radius: var(--materia-corner-end, var(--unfold-top));
+    border-end-end-radius: var(--unfold-end-right);
     background: var(--unfold-bg);
     color: inherit;
     display: grid;

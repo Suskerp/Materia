@@ -29,9 +29,9 @@ class MateriaRoom extends MateriaCard {
   static styles = [
     hostStyles,
     haCardReset,
+    unavailableStyles,
     rowCardStyles,
     fillBarStyles,
-    unavailableStyles,
     motionTokens,
     cardStyles,
     unfoldStyles,

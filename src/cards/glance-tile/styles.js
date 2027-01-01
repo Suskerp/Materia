@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { corners, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [
@@ -177,7 +177,7 @@ export const styles = [
       container-type: inline-size;
       position: relative;
       background: var(--ms-color, var(--ha-card-background, var(--card-background-color)));
-      border-radius: 28px;
+      border-radius: ${corners(28)};
       padding: clamp(12px, 7cqi, 20px);
       display: flex;
       flex-direction: column;
@@ -926,12 +926,7 @@ export const styles = [
     }
 
     /* ---- scale: a ramp, the value on it, and reference marks ------------
-       Geometry is the concept's. The marker OFFSETS are not: it centres each
-       mark by subtracting half its own width in px (-2px on a 5px mark, -1px
-       on a 2px one), which only stays centred while the widths never change.
-       translateX(-50%) says the same thing about the mark rather than about
-       one arithmetic result, so it survives a restyle — the same reason the
-       level card's value column is measured rather than counted. */
+       translateX(-50%) keeps a mark on its value, whatever its width is. */
 
     .ramp {
       position: relative;
@@ -973,27 +968,39 @@ export const styles = [
       );
     }
 
+    /* One band in color on a quiet track. */
+    .ramp.banded {
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+
+    .ramp .band {
+      position: absolute;
+      inset-block: 0;
+      border-radius: 2px;
+    }
+
+    .ramp .band.first {
+      border-start-start-radius: 6px;
+      border-end-start-radius: 6px;
+    }
+
+    .ramp .band.last {
+      border-start-end-radius: 6px;
+      border-end-end-radius: 6px;
+    }
+
     .scale-labels {
       position: relative;
+      display: flex;
+      justify-content: space-between;
       height: 16px;
       width: 100%;
-      /* body-small territory; the concept's 11.5px is not a step, and
-         label-small is 11sp. */
-      font-size: 11px;
+      /* label-medium */
+      font-size: 12px;
       font-weight: 500;
       line-height: 16px;
       letter-spacing: 0.5px;
-      opacity: 0.7;
-    }
-
-    .scale-labels .lo {
-      position: absolute;
-      left: 0;
-    }
-
-    .scale-labels .hi {
-      position: absolute;
-      right: 0;
+      color: var(--ms-color-on, var(--md-sys-color-on-surface-variant, currentColor));
     }
 
     /* Centred under its mark by the same mechanism, not by guessing at half a
@@ -1007,37 +1014,102 @@ export const styles = [
     .rect-tile.scale-tile {
       aspect-ratio: auto;
       justify-content: flex-start;
-      /* The concept's 16px value-row-to-ramp and 8px ramp-to-labels. A single
-         flex gap cannot be two values, so the ramp carries the difference. */
       gap: 8px;
     }
 
-    .rect-tile.scale-tile .ramp {
-      margin-top: 8px;
+    /* What the value means comes first, in headline-small. The value is
+       title-medium, on the same line. */
+    .value-row.level {
+      align-items: baseline;
     }
 
-    /* A landscape card, so it fills its column rather than sitting in the
-       squares' 200px cap — the same escape the area spark uses. This is not
-       cosmetic: at 200px the concept's OWN labels collide ("zuinig 13" runs
-       into "gem. 15,6", because a reference at 29% of 180px lands at 52px and
-       the left label is about 50px wide). At the width the concept draws it
-       they clear each other comfortably. */
+    .level-text {
+      flex: 1;
+      min-width: 0;
+      font: 500 24px / 32px var(--materia-font-display, inherit);
+    }
+
+    .level-value {
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 24px;
+      letter-spacing: 0.15px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ms-color-on, var(--md-sys-color-on-surface-variant, currentColor));
+    }
+
+    /* The name of the value, above it: body-medium. In a narrow tile, the name of
+       the tile becomes shorter. */
+    .header .value-name {
+      flex: none;
+      margin-inline-start: auto;
+      padding-inline-start: 8px;
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 20px;
+      color: var(--ms-color-on, var(--md-sys-color-on-surface-variant, currentColor));
+    }
+
+    /* The name and the number, as on the other cards of a page. */
+    .rect-tile.scale-tile .header {
+      width: 100%;
+      justify-content: flex-start;
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 24px;
+      opacity: 1;
+    }
+
+    .rect-tile.scale-tile .gauge-value {
+      font-weight: 500;
+    }
+
+    .rect-tile.scale-tile .gauge-unit {
+      font-size: 16px; /* title-medium */
+      letter-spacing: 0;
+    }
+
+    /* The labels need the width, so the tile fills its column. */
     .rect-tile.left.scale-tile {
+      padding: 16px;
       max-width: var(--ms-size-row, none);
     }
 
-    /* Narrow enough and they collide anyway, so the reference labels drop to
-       their own line rather than overprinting the bounds. Costs 16dp, and only
-       where it is needed — the bounds define the scale and the references are
-       the point of the variant, so neither can simply be dropped. */
-    @container (max-width: 320px) {
-      .scale-labels {
-        height: 32px;
-      }
+    /* No reading: the name and the word stay readable, the rest is quiet. */
+    .rect-tile.gone .word {
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
+    }
 
-      .scale-labels .ref-label {
-        top: 16px;
-      }
+    /* As high as the number that stands here. */
+    .rect-tile.scale-tile.gone .word {
+      line-height: calc(clamp(24px, 19cqi, 36px) * 1.28);
+    }
+
+    .rect-tile.scale-tile.gone .named {
+      line-height: 32px;
+    }
+
+    .rect-tile.gone .header ha-icon {
+      opacity: 0.38;
+    }
+
+    .rect-tile.gone .ramp {
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+
+    /* A number of rows in the grid: the tile has that height and is not square. */
+    :host([fixed-height]),
+    :host([fixed-height]) ha-card {
+      height: 100%;
+    }
+
+    :host([fixed-height]) .rect-tile {
+      aspect-ratio: auto;
+      height: 100%;
+      padding-block: 12px;
     }
 
     /* ---- zones and forecast: full-width tiles with a head row ----------- */

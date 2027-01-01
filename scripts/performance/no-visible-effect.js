@@ -30,6 +30,7 @@ export const NO_VISIBLE_EFFECT = {
   "materia-schedule: show_triggers": "shows in the pop-up",
   "materia-schedule: First tab": "shows in the pop-up",
   "materia-weekly-scheduler: title": "shows in the pop-up",
+  "materia-weekly-scheduler: show_title": "needs two or more groups",
   "materia-menu: The menu opens": "shows in the pop-up",
   "materia-menu: Style of the menu": "shows in the pop-up",
   "materia-panel-host: A panel opens": "shows after an action",

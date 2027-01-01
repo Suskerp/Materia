@@ -63,3 +63,15 @@ export function sameOnDays(week, block, day) {
   const want = key(block);
   return DAYS.map((d, i) => ((week?.[d] || []).some((b) => key(b) === want) || i === day ? i : -1)).filter((i) => i >= 0);
 }
+
+/** The middle of each period in percent of the day, with its value. A label that would touch
+ *  the one before it, or a period without a number, gets none. */
+export function targetLabels(blocks) {
+  const out = [];
+  for (const block of blocks) {
+    const at = Math.min(95, Math.max(5, (minutes(block.from) + minutes(block.to)) / 28.8));
+    if (!Number.isFinite(block.value) || (out.length && at - out.at(-1).at < 12)) continue;
+    out.push({ at, value: block.value });
+  }
+  return out;
+}

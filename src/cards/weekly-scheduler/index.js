@@ -6,7 +6,7 @@ import { DAYS, clock, minutes, clone, validateBlock, applyPreset, presetDayBlock
 import { entityId, memberName, memberIcon, domainOf, cleanSettings, validateSettings, describeSettings, periodActions, actionData, defaultSettings, settingsSchema, roommindArea, groupBackend, runBy } from "./targets.js";
 import { planPreset, presetWeek, blockPeriod } from "./presets.js";
 import { homePlanWeeks, saveScheduleBatch } from "./plans.js";
-import { dayIndex, nowMinutes, sortedBlocks, where, slotAt, planMatchesDay, span, sameOnDays, hhmm } from "./view-model.js";
+import { dayIndex, nowMinutes, sortedBlocks, where, slotAt, planMatchesDay, span, sameOnDays, hhmm, targetLabels } from "./view-model.js";
 import { hasScheduler, syncScheduler } from "./runner.js";
 import { renderSettings, choiceGroup } from "./controls.js";
 import { styles } from "./styles.js";
@@ -220,7 +220,7 @@ class MateriaWeeklyScheduler extends LitElement {
   render() {
     if (!this.config) return nothing;
     try {
-      return html`<ha-card class="theme-${this._overview ? "neutral" : this._theme()}">
+      return html`<ha-card class="theme-${this._overview ? "neutral" : this._theme()} ${this._overview && this.config.show_title === false ? "untitled" : ""}">
         ${this._overview ? this._renderOverview() : this._renderGroup()}
         ${this._error ? html`<div class="error" role="alert">${this._error}</div>` : nothing}
         ${this._snackbar ? html`<div class="snackbar" role="status"><span>${this._snackbar.text}</span>${this._snackbar.undo ? html`<button @click=${this._snackbar.undo}>${this._label("undo")}</button>` : nothing}</div>` : nothing}
@@ -234,13 +234,20 @@ class MateriaWeeklyScheduler extends LitElement {
     return html`<div class="bar ${cls}" aria-hidden="true">${blocks.map((b) => html`<span class="seg" style=${span(b)}></span>`)}${now ? html`<span class="now" style=${`left:${nowMinutes() / 14.4}%`}></span>` : nothing}</div>`;
   }
 
+  /** The target of each period below the bar, for groups of one thermostat. */
+  _targets(group) {
+    if (group.members.length !== 1 || domainOf(group.members[0]) !== "climate") return nothing;
+    const labels = targetLabels(this._blocks(group, this._day).map((b) => ({ ...b, value: this._actions(b, group)[0]?.start?.temperature })));
+    return html`<span class="targets" aria-hidden="true">${labels.map(({ at, value }) => html`<span style="left:${at}%">${formatNumber(value, this.hass)}°</span>`)}</span>`;
+  }
+
   _renderOverview() {
     const today = dayIndex();
     const lookup = this._lookup;
     return html`
-      <header class="appbar">
+      ${this.config.show_title === false ? nothing : html`<header class="appbar">
         <h2 class="title">${this.config.title || this._label("title")}</h2>
-      </header>
+      </header>`}
       ${this.config.plans?.length ? html`
         <div class="plan-entry">
           ${(() => {
@@ -263,9 +270,10 @@ class MateriaWeeklyScheduler extends LitElement {
             <span class="row">
               <span class="avatar"><ha-icon .icon=${group.icon || memberIcon(group.members[0] || {}, this.hass)}></ha-icon></span>
               <span class="text"><span class="headline">${group.name || this._label("group")}</span><span class="supporting">${!this._schedule(group) ? this._label("unavailable") : this._day === today ? this._status(group) : this._dayLine(group, this._day)}</span></span>
-              ${current ? html`<span class="trailing">${current}</span>` : nothing}
+              ${current ? html`<span class="trailing">${current}<span class="supporting">${this._label("now")}</span></span>` : nothing}
             </span>
             ${this._bar(this._blocks(group, this._day), { now: this._day === today })}
+            ${this._targets(group)}
           </button>`;
         })}
       </div>
@@ -403,7 +411,7 @@ class MateriaWeeklyScheduler extends LitElement {
   _currentValue(group) {
     if (group.members.length !== 1) return "";
     const a = this.hass?.states?.[entityId(group.members[0])]?.attributes;
-    return a?.current_temperature != null ? `${formatNumber(Number(a.current_temperature), this.hass)}°` : "";
+    return a?.current_temperature != null ? `${formatNumber(Number(a.current_temperature), this.hass)}\u00a0${this._unit}` : "";
   }
 
   _renderGroup() {

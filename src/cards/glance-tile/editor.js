@@ -102,6 +102,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
       ...(DAYS.includes(v) ? { days: v === "detail" ? 7 : 3, aggregate: "delta" } : {}),
       history_refresh: 5,
       ...(v === "zones" ? { show_value: true } : {}),
+      ...(v === "scale" ? { active_band: false } : {}),
       ...(v === "forecast" ? { show_x_axis: true } : {}),
       ...(v === "vacuum" ? { ...vacuumDefaults(this._config), use_vacuum_card: this._followsVacuum } : {}),
       summary_period: "",
@@ -128,7 +129,8 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
             ]),
         ...(v === "percent" ? [this._surfaceField] : []),
         ...(v === "scale"
-          ? [{ name: "ramp", render: (value) => rampField(this, { ramp: value, commit: (steps) => this._setField("ramp", steps.length ? steps : undefined), title: "e_scale_colors" }) }]
+          ? [{ name: "ramp", render: (value) => rampField(this, { ramp: value, commit: (steps) => this._setField("ramp", steps.length ? steps : undefined), title: "e_scale_colors", named: true }) },
+             ...(this._config?.ramp?.length ? [{ name: "active_band", label: "ed_gt_active_band", sub: true, selector: toggle }] : [])]
           : []),
         ...(usesAccent(v, this._stateObj) ? [{ name: "accent", label: "ed_gt_accent", color: true, template: true, selector: text }] : []),
         { name: "color", label: "ed_gt_tile_color", color: true, template: true, selector: text },
@@ -306,6 +308,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
         options: [["low", "ed_gt_low"], ["high", "ed_gt_high"], ["", "ed_gt_neither"]],
         write: (value) => this._setField("good", value),
       }),
+      ...(this._config?.ramp?.some?.((step) => step?.label) ? [{ name: "label", label: "ed_gt_value_name", template: true, selector: text }] : []),
       { name: "min_label", label: "ed_gt_low_end", helper: "ed_gt_end_help", template: true, selector: text },
       { name: "max_label", label: "ed_gt_high_end", helper: "ed_gt_end_help", template: true, selector: text },
       {

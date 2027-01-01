@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { corners, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [
@@ -19,13 +19,8 @@ export const styles = [
 
     .tile {
       background: var(--ha-card-background, var(--card-background-color));
-      border-radius: 24px;
-      /* Symmetric, and the same 14/16 materia-bar-select uses — NOT trimmed
-         to let the 44dp handle's own overhang double as bottom padding. That
-         trim is what put the handle 2.5px from this tile's 24px corner arc:
-         still inside it, but close enough to read as escaping the card. At
-         14dp the same corner clears by 11dp. The handle is 2.75x the track's
-         height, so it, not the track, is what the padding has to clear. */
+      border-radius: ${corners(20)};
+      /* The handle is 44px high: with 14px it stays clear of the corners. */
       padding: 14px 16px;
       display: flex;
       flex-direction: column;
@@ -95,23 +90,17 @@ export const styles = [
       opacity: 0.9;
     }
 
-    /* The head row is a NAME and a READING side by side, so both sit on the
-       M3 type scale one step apart rather than three. The 11px uppercase
-       eyebrow over a 20px/700 numeral that shipped first came from
-       materia-bar-select, where the two are stacked in a narrow column and
-       the size jump is what separates them; laid out horizontally and
-       baseline-aligned the same pair reads as a mismatch. title-small against
-       title-medium keeps the reading dominant without shouting. */
+    /* The name and the value are both title-medium, as the name of other rows. The
+       value has the accent. */
 
-    /* M3 title-small: 14sp / 500 / 20sp line / +0.1px tracking. */
+    /* M3 title-medium: 16sp / 500 / 24sp line / +0.15px tracking. */
     .label {
       flex: 1;
       min-width: 0;
-      font-size: 14px;
+      font-size: 16px;
       font-weight: 500;
-      line-height: 20px;
-      letter-spacing: 0.1px;
-      opacity: 0.85;
+      line-height: 24px;
+      letter-spacing: 0.15px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -136,7 +125,6 @@ export const styles = [
       font-size: 12px;
       font-weight: 500;
       letter-spacing: 0.5px;
-      opacity: 0.7;
       margin-left: 0.15em;
     }
 

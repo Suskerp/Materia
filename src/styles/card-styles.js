@@ -64,12 +64,13 @@ export const hostStyles = css`
 `;
 
 export const rowCardStyles = css`
+  /* A joined materia-stack sets the corners, and the height of a row. */
   .container {
     position: relative;
     width: 100%;
-    min-height: 88px;
+    min-height: var(--materia-row-height, 88px);
     background-color: var(--ha-card-background, var(--card-background-color));
-    border-radius: 28px;
+    border-radius: ${corners(28)};
     overflow: hidden;
     display: flex;
     align-items: center;
@@ -78,14 +79,14 @@ export const rowCardStyles = css`
     cursor: pointer;
   }
 
+  /* The text starts at the same place as in the rows of a menu and the climate panel. */
   .icon-container {
     display: flex;
     align-items: center;
     justify-content: center;
     min-width: 42px;
     min-height: 42px;
-    margin: 6px;
-    margin-left: 8px;
+    margin: 6px 3px 6px 7px;
     border-radius: 50%;
     background-color: transparent;
     flex-shrink: 0;
@@ -100,7 +101,6 @@ export const rowCardStyles = css`
 
   .name-container {
     display: flex;
-    line-height: 18px;
     flex-direction: column;
     justify-content: center;
     flex-grow: 1;
@@ -111,30 +111,79 @@ export const rowCardStyles = css`
   }
 
   .name {
-    font-size: 13px;
-    font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
+  .state,
   .subtitle {
-    font-size: 12px;
     font-weight: normal;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  .state {
-    font-size: 12px;
-    font-weight: normal;
-    white-space: nowrap;
   }
 
   /* A row without a color of its own: the quiet text color of M3. On a color,
      the second line keeps the full text color: with less, it is hard to read. */
   .neutral :is(.subtitle, .state) {
+    color: var(--md-sys-color-on-surface-variant, inherit);
+  }
+
+  ha-card {
+    container-type: inline-size;
+  }
+
+  /* One row of the grid: 56px, as the rows of a menu and the climate panel. */
+  .container.one-row {
+    min-height: 56px;
+  }
+
+  /* title-small and body-small. With room, and in a joined materia-stack
+     (--materia-row-step: 1): title-medium and body-medium. */
+  .name {
+    font-weight: 500;
+    font-size: calc(14px + 2px * var(--materia-row-step, 0));
+    line-height: calc(20px + 4px * var(--materia-row-step, 0));
+    letter-spacing: 0.1px;
+  }
+
+  .state,
+  .subtitle {
+    font-size: calc(12px + 2px * var(--materia-row-step, 0));
+    line-height: calc(16px + 4px * var(--materia-row-step, 0));
+  }
+
+  @container (min-width: 220px) {
+    .container:not(:has(.sub-buttons, .bar)) .name {
+      font-size: 16px;
+      line-height: 24px;
+      letter-spacing: 0.15px;
+    }
+
+    .container:not(:has(.sub-buttons, .bar)) :is(.state, .subtitle) {
+      font-size: 14px;
+      line-height: 20px;
+    }
+  }
+
+  /* Unavailable: the icon dims. The name and the word that says so do not. */
+  .container.unavailable {
+    opacity: 1;
+    filter: none;
+  }
+
+  /* A row that opens a page or a pop-up still opens it. */
+  .container.unavailable.opens {
+    pointer-events: auto;
+  }
+
+  .container.unavailable :is(.icon-container, .chevron) {
+    opacity: 0.38;
+  }
+
+  .container.unavailable .state {
+    opacity: 1;
     color: var(--md-sys-color-on-surface-variant, inherit);
   }
 

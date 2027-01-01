@@ -8,13 +8,7 @@ export const styles = [
   unavailableStyles,
   motionTokens,
   css`
-    ha-card.panel {
-      display: flex;
-      flex-direction: column;
-      gap: 4px; /* hero sits close to its stack — one tight menu-style gap */
-    }
-
-    /* ---- connected stack: 2px seams, 8px inner corners, 24px outers ------- */
+    /* ---- connected stack: 2px seams, 4px inner corners, 28px outers ------- */
     .stack {
       display: flex;
       flex-direction: column;
@@ -23,21 +17,270 @@ export const styles = [
 
     .stack > .seg {
       background: var(--ha-card-background, var(--card-background-color));
-      border-radius: 8px;
+      border-radius: 4px;
       padding: 10px 14px;
       box-sizing: border-box;
     }
 
+    /* In a joined materia-stack, the stack sets the corners of the card. */
     .stack > .seg:first-child {
-      border-radius: 24px 24px 8px 8px;
+      border-start-start-radius: var(--materia-corner-top, 28px);
+      border-start-end-radius: var(--materia-corner-top, 28px);
     }
 
     .stack > .seg:last-child {
-      border-radius: 8px 8px 24px 24px;
+      border-end-start-radius: var(--materia-corner-bottom, 28px);
+      border-end-end-radius: var(--materia-corner-bottom, 28px);
     }
 
-    .stack > .seg:only-child {
-      border-radius: 24px;
+    ha-card.panel {
+      container-type: inline-size;
+    }
+
+    /* The device: its name, its dial and its modes on one surface. */
+    .stack > .seg.hero {
+      position: relative;
+      container-type: inline-size;
+      padding: 16px;
+    }
+
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 24px;
+    }
+
+    /* What the device does now: body-medium, below the name, in the corner that the
+       ring leaves empty. So the card keeps its height. */
+    .doing {
+      position: absolute;
+      inset-inline-start: 16px;
+      top: 16px;
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--md-sys-color-on-surface-variant);
+    }
+
+    .head + .doing {
+      top: 40px;
+    }
+
+    /* The top 8 px of the drawing of the dial are empty, so they are behind the
+       name. The steppers start below it. */
+    .tucked {
+      --th-head: 16px;
+    }
+
+    .tucked materia-climate-dial {
+      margin-top: -8px;
+    }
+
+    /* A button of 32 px keeps clear of the steppers below it. */
+    .hero:not(.tucked) .head:has(.tank) {
+      margin-bottom: 8px;
+    }
+
+    /* A reading. With an action it is an M3 assist chip: 32 px high, 8 px corners,
+       an outline, label-large and an 18 px icon. */
+    .tank {
+      position: relative;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 32px;
+      box-sizing: border-box;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: none;
+      color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
+      font: 500 14px / 20px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
+      letter-spacing: 0.1px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      --mdc-icon-size: 18px;
+    }
+
+    button.tank {
+      padding: 0 16px 0 8px;
+      border: 1px solid var(--md-sys-color-outline-variant, currentColor);
+    }
+
+    .press {
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-radius var(--md-sys-motion-expressive-fast-spatial);
+    }
+
+    /* A target of 48 px. Below the name, the steppers start 4 px lower. */
+    .press::before {
+      content: "";
+      position: absolute;
+      inset: -8px 0;
+    }
+
+    .tucked .tank::before {
+      inset: -12px 0 -4px;
+    }
+
+    .press::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: currentColor;
+      opacity: 0;
+      transition: opacity var(--md-sys-motion-fast-effects);
+    }
+
+    @media (hover: hover) {
+      .press:hover::after {
+        opacity: 0.08;
+      }
+    }
+
+    .press:active,
+    .press[data-pressed] {
+      border-radius: 4px;
+    }
+
+    .press:active::after,
+    .press[data-pressed]::after {
+      opacity: 0.1;
+    }
+
+    .press:focus-visible {
+      outline: 3px solid var(--md-sys-color-secondary, currentColor);
+      outline-offset: 2px;
+    }
+
+    /* A full tank stops the device: a row of its own in the error color. */
+    .stack > .seg.tank-full {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-height: 56px;
+      padding: 4px 16px; /* the columns of the rows */
+      background: var(--md-sys-color-error-container);
+      color: var(--md-sys-color-on-error-container);
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 24px;
+      letter-spacing: 0.15px;
+      --mdc-icon-size: 24px;
+    }
+
+    .tank-full span {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* M3 filled button, size S: 40 px high, full corners, label-large. */
+    .emptied {
+      position: relative;
+      flex: none;
+      height: 40px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: 20px;
+      background: var(--md-sys-color-error);
+      color: var(--md-sys-color-on-error);
+      font: 500 14px / 20px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
+      letter-spacing: 0.1px;
+    }
+
+    .emptied:active,
+    .emptied[data-pressed] {
+      border-radius: 8px;
+    }
+
+    .emptied::before {
+      inset: -4px 0;
+    }
+
+    /* M3 title-medium */
+    .name {
+      flex: 1;
+      min-width: 0;
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 24px;
+      letter-spacing: 0.15px;
+      color: var(--md-sys-color-on-surface, var(--primary-text-color));
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .modes {
+      margin-top: 16px;
+    }
+
+    .modes.even {
+      --bg-flex: 1 1 0;
+    }
+
+    /* M3 button, size S: 40 px in a target of 48 px. A wide card has size M. */
+    .modes.auto {
+      margin-block: 12px -4px;
+      --bg-icon: 20px;
+    }
+
+    @container (min-width: 420px) {
+      .modes.auto {
+        margin-block: 16px 0;
+        --bg-height: 56px;
+        --bg-icon: 24px;
+        --bg-label: 500 16px / 24px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
+      }
+    }
+
+    /* The names stand below the icons: an M3 connected group has them beside
+       the icon, but four or more names do not fit there. */
+    .modes.below {
+      --bg-direction: column;
+      --bg-gap: 2px;
+      --bg-inset: 2px;
+      --bg-flex: 1 1 0;
+      --bg-icon: 20px;
+      --bg-label: 500 12px / 16px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
+    }
+
+    @container (max-width: 300px) {
+      .modes:not(.below) {
+        --bg-inset: 8px;
+      }
+    }
+
+    @container (max-width: 280px) {
+      .tucked materia-climate-dial {
+        --th-head: 0px;
+        margin-top: 16px;
+      }
+
+      .tank-word {
+        display: none;
+      }
+
+      /* No room for four names: the dial names the chosen mode. */
+      .modes.below {
+        --bg-label-display: none;
+      }
+    }
+
+    @container (max-width: 240px) {
+      .modes:not(.below) {
+        margin-block: 16px 0;
+        --bg-height: 56px;
+        --bg-direction: column;
+        --bg-gap: 2px;
+        --bg-inset: 4px;
+        --bg-flex: 1 1 auto;
+        --bg-icon: 20px;
+        --bg-label: 500 12px / 16px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
+      }
     }
 
     /* RoomMind hold: what is held, until when, and how long to hold it. */
@@ -93,13 +336,8 @@ export const styles = [
 
     materia-climate-dial {
       display: block;
-      /* Trim the embedded dial's padding — halved top edge, the panel's own
-         gap is the hero/stack separation; stacking both read as a hole. */
-      --th-padding: clamp(4px, 2cqi, 9px) clamp(12px, 5cqi, 24px) 2px;
-    }
-
-    materia-climate-dial.large {
-      --th-padding: 9px 8px 2px;
+      /* The segment around it has the padding. */
+      --th-padding: 0;
     }
 
     /* Menu-style section: the seg provides the group silhouette, the embedded
@@ -121,7 +359,7 @@ export const styles = [
       align-items: center;
       width: 100%;
       height: 56px;
-      padding: 0 16px 0 17px;
+      padding: 0 16px;
       border: 0;
       color: inherit;
       font: inherit;
@@ -153,26 +391,44 @@ export const styles = [
     .link-chev {
       opacity: 0.7;
     }
+    .gone :is(.link-icon, .link-chev) {
+      opacity: 0.38;
+    }
     .link-text {
       flex: 1;
       min-width: 0;
       display: flex;
       flex-direction: column;
       line-height: 18px;
-      margin-inline: 17px;
+      margin-inline: 16px;
     }
     .link-text > span {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    /* title-small and body-small. With room: title-medium and body-medium. */
     .link-title {
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      letter-spacing: 0.1px;
     }
     .link-sub {
       font-size: 12px;
-      opacity: 0.7;
+      line-height: 16px;
+      color: var(--md-sys-color-on-surface-variant, inherit);
+    }
+    @container (min-width: 220px) {
+      .link-title {
+        font-size: 16px;
+        line-height: 24px;
+        letter-spacing: 0.15px;
+      }
+      .link-sub {
+        font-size: 14px;
+        line-height: 20px;
+      }
     }
 
     /* buttons style: the same row, with its options below or (compact) beside. */
@@ -183,7 +439,7 @@ export const styles = [
       display: flex;
       align-items: center;
       height: 56px;
-      padding-inline-start: 5px; /* + the seg's 12 = the rows' icon column */
+      padding-inline-start: 4px; /* + the seg's 12 = the rows' icon column */
     }
     .stack > .seg.btn-seg.compact {
       display: flex;
@@ -209,7 +465,7 @@ export const styles = [
     }
 
     /* ---- wallet accordion INSIDE the connected stack ------------------------
-       The sections keep the group silhouette (2px seams, positional 8/24px
+       The sections keep the group silhouette (2px seams, positional 8/28px
        corners from the .seg first/last rules). Wallet cues: closed bars are
        compact and slightly muted; the open one grows tall on the standard
        spring and carries the full card tone. */
@@ -319,6 +575,8 @@ export const styles = [
       flex-direction: column;
       gap: 8px;
       padding: 0 12px 8px; /* halved bottom edge of the open section */
+      --materia-corner-top: initial;
+      --materia-corner-bottom: initial;
     }
   `,
 ];

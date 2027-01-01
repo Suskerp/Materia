@@ -334,7 +334,10 @@ icon: mdi:sofa
 | `fallback_image` | string | | Picture to show when `image` does not load |
 | `sub_buttons` | array | | Your own buttons, `{ icon, name, label, variant, tap_action }`. They replace the cover buttons. See below for the other types |
 | `styles` | string | | Your own CSS for this card. `${ }` can hold JavaScript, with `hass`, `entity`, `state`, `stateObj`, `active` and `card` |
+| `rules` | array | | Color, icon and `subtitle` for a state, as in [`materia-expander`](#materia-expander) |
 | `tap_action` | object | toggle | Tap action. `navigate` and `materia-panel` add a chevron |
+
+With `rows: 1` in `grid_options`, the card is 56 px high, as the rows of a menu. Otherwise it is 88 px.
 
 See [Domain-aware active states](#domain-aware-active-states) for the active state of each type.
 
@@ -671,9 +674,11 @@ buttons:
 
 The full climate card, for `climate` and `humidifier` entities. From top to bottom it has:
 
-- a large dial for the temperature or humidity
-- the modes of the device, as a connected button group
+- the device on one surface: its name, a dial for the temperature or humidity, and its modes as a connected button group
 - rows that you set up yourself, with `sections`
+
+When the device reports what it does (`hvac_action`, or `action` of a humidifier), a word such as
+"Heating" or "Idle" is below the name. While the device is idle, the line of the dial is paler.
 
 A row is one of three kinds. `style` sets the kind:
 
@@ -728,12 +733,14 @@ sections:
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Climate, humidifier, or dehumidifier entity |
+| `name` | string | | Name of the device, shown above the dial. *Templatable* |
 | `section_mode` | `fold` \| `link` | `fold` | Sections unfold in the card, or each open a pop-up |
 | `sections` | list | `[]` | The rows below the dial, see below |
 | `reserve_height` | boolean | `false` | Always keep the height of the tallest section |
 | `show_modes` | boolean | `true` | Show the mode buttons of a thermostat. A humidifier always shows them |
 | `hvac_modes` | list | all | The modes of a thermostat that get a button: `off`, `heat`, `cool`, `heat_cool`, `auto` |
-| `mode_size` | `xs` \| `s` \| `m` \| `l` | `m` | Size of the mode buttons |
+| `modes` | list | all | The modes of a humidifier that get a button, such as `auto` or `night`. The button to switch it off is always there. While the humidifier is unavailable, the card can show only these modes |
+| `mode_size` | `xs` \| `s` \| `m` \| `l` | see description | Size of the mode buttons. The default is `m`. With `dial_size: small` and at most three buttons, it is `s` on a phone and `m` on a wide card. With more than three buttons, `xs` and `s` show only the icons |
 | `temperature_entity` | string \| list | entity | Sensor for the current temperature, a mark on the dial. With more sensors, the card uses the average |
 | `humidity_entity` | string \| list | entity | Sensor for the current humidity, a mark on a humidity dial. With more sensors, the card uses the average |
 | `show_current` | boolean | `true` | Show the current temperature or humidity in the dial |
@@ -741,11 +748,11 @@ sections:
 | `min_temp` / `max_temp` | number | entity | Temperature dial scale |
 | `min_humidity` / `max_humidity` | number | entity | Humidity dial scale |
 | `steppers` | `side` \| `below` | `side` | Place of the minus and plus buttons |
-| `dial_size` | `default` \| `large` | `default` | `large` lets the dial fill its width, for a wall panel |
+| `dial_size` | `small` \| `default` \| `large` | `default` | `small` shows two thermostats on one phone screen, and is slightly larger on a wide card. `large` lets the dial fill its width, for a wall panel |
 | `wave` | `auto` \| `always` \| `never` | `auto` | Wave animation on the dial |
-| `tank_entity` | string | | Humidifier: sensor for the water level in the tank, from 0 to 100 %. The tank shows only with `steppers: side` |
-| `tank_full_entity` | string | | Humidifier: entity that is on when the tank is full. Without it, the tank is full at 100 % |
-| `tank_emptied_action` | action | see description | Humidifier: action when you tap the tank after you empty it. By default, it turns off an `input_boolean` in `tank_full_entity`, or presses a button entity. `none` turns the tap off |
+| `tank_entity` | string | | Humidifier: sensor for the water level in the tank, from 0 to 100 %. The level is beside the name |
+| `tank_full_entity` | string | | Humidifier: entity that is on when the tank is full. Without it, the tank is full at 100 %. A full tank shows a red row below the modes |
+| `tank_emptied_action` | action | see description | Humidifier: action of the button "Emptied" on a full tank. If you set this option, a tap on the level asks first, then does the same. By default, it turns off an `input_boolean` in `tank_full_entity`, or presses a button entity. `none` removes the button |
 | `hold_default` | `next` \| `1` \| `2` \| `4` | `next` | RoomMind room: how long a change on this card stays. `next` is until the schedule changes, a number is in hours |
 | `hold_choices` | boolean | `true` | RoomMind room: show buttons to keep a change for another time |
 
@@ -755,7 +762,7 @@ sections:
 |--------|------|---------|-------------|
 | `style` | `section` \| `menu` \| `buttons` | `section` | Kind of row |
 | `title` / `icon` | string | `Section 1`, and so on | Title and icon of the row. *Templatable* |
-| `info` | string | | `section`: text when closed, or below the title with `section_mode: link`. `buttons`: second line, by default the chosen option. *Templatable* |
+| `info` | string | see description | `section`: text when closed, or below the title with `section_mode: link`. A row with only `materia-switch` cards shows by default which switches are on. `buttons`: second line, by default the chosen option. *Templatable* |
 | `info_entity` | string | | The state of this entity, in place of `info` |
 | `cards` | list | | `section`: the cards for settings |
 | `actions` | list | | `section`: buttons in the open row or at the top of the pop-up, `{label, icon, tap_action}` |
@@ -952,6 +959,7 @@ plans:
 |--------|------|---------|-------------|
 | `groups` | list | **required** | The schedule groups, see below |
 | `title` | string | `Schedules` | Title of the overview, shown with two or more groups |
+| `show_title` | boolean | `true` | Show the title of the overview. Set it to `false` in a pop-up that has its own title |
 | `plans` | list | | `{name, groups: [{schedule, preset}]}`: per group, the name of the preset to copy. For a preset in a helper: `{schedule, source, source_day}` with `source` its helper |
 
 **Group**
@@ -1207,12 +1215,14 @@ room_entity: sensor.roborock_qrevo_current_room
 battery_entity: sensor.roborock_qrevo_battery
 ```
 
+By default, most tiles are square. With a number of `rows` in `grid_options`, a tile fills that height.
+
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Any entity |
 | `variant` | string | **required** | Current value: `percent`, `battery`, `temperature`, `power`, `energy`, `binary`, `plain`, `vacuum`; gauge: `fill`, `bar`, `ladder`, `ring`, `scale`; `zones`; history: `spark`, `sparkline`, `weekbars`, `events`; the coming hours: `forecast`; summary: `detail`, `progress_summary` |
 | `name` | string | friendly name | Name of the tile |
-| `label` | string (templatable) | | Subtitle: text or a Jinja template. Not for `vacuum`, `scale`, `zones`, `forecast`, `detail` and `progress_summary` |
+| `label` | string (templatable) | | Subtitle: text or a Jinja template. For a `scale` with a `label` in `ramp`, it is the name of the value, above the number. Not for `vacuum`, `zones`, `forecast`, `detail` and `progress_summary` |
 | `show_icon` | boolean | `true` | Show the icon beside the tile heading. Not for `events`, which has no icon |
 | `size` | number | 200 px | Largest width, from `1` to `10`. `10` fills the column |
 | `active_state` / `active_states` | string / list | usual active states | `binary`: the state, or states, that count as active. `active_state` is *templatable* |
@@ -1225,9 +1235,10 @@ battery_entity: sensor.roborock_qrevo_battery
 | `min` / `max` | number | per variant | Ends of the scale, for a variant with a scale. `temperature` ignores them when `max` is not above `min` |
 | `critical_dry` / `dry_below` / `soggy_above` | number | 10/20/60 | `percent` + `device_class: moisture` limits of the ideal range. Too dry or too wet has the warning color and an icon |
 | `dry_label` / `soon_label` / `optimal_label` / `wet_label` | string | translated | `percent` + `device_class: moisture`: the text for each level |
-| `ramp` | array | | Colors by value, `{ below, color }`, with `below` in percent of the scale. For a gauge |
+| `ramp` | array | | Colors by value, `{ below, color }`, with `below` in percent of the scale. For a gauge. `scale` also takes a `label` for each step: what the value means, in a few words. The tile then shows that text first, and the value beside it. `label` is *templatable* |
+| `active_band` | boolean | `false` | `scale` with `ramp`: color only the step that holds the value |
 | `good` | `low` \| `high` | | `scale`: which end is green. Without `good` and `ramp`, the scale has one color |
-| `markers` | array | | `scale`: marks on the scale, `{ value, label, color }`. `value` is a number or an entity. `label` is *templatable* |
+| `markers` | array | | `scale`: marks on the scale, `{ value, label, color }`. `value` is a number or an entity. `label` is *templatable* and has its own line above the scale |
 | `min_label` / `max_label` | string | the number | `scale`: your own text at the ends. Supports `{bound}` and `{unit}`. *Templatable* |
 | `zones` | array | | `zones`: the parts of the scale, `{ label, to, entity }`. Each part ends at the number `to` or at the value of `entity` |
 | `battery_entity` | string | | `plain` / `vacuum`: a battery sensor, shown as a vertical bar |
@@ -1540,7 +1551,7 @@ cards:
 | `rules` | array | | Color and icon for a state. See below |
 | `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
 
-The card uses the first of the `rules` that fits. A rule has a `color`, an `icon` or both, and one of these tests:
+The card uses the first of the `rules` that fits. A rule has a `color`, an `icon` or both. On `materia-card`, it can also have a `subtitle`. Each rule has one of these tests:
 
 | Rule option | Fits when |
 |---|---|
@@ -1584,7 +1595,7 @@ control_entity: light.reading_lamp
 | `hide_stops` | boolean | `false` | Hide the dots of the steps |
 | `color` / `color_on` | string | | Background and text color. *Templatable* |
 | `slider_color` | string | `color_on`, or `primary` | Color of the active part of the slider. *Templatable* |
-| `slider_track_color` | string | | Color of the rest of the slider. *Templatable* |
+| `slider_track_color` | string | a tint of `slider_color` | Color of the rest of the slider. *Templatable* |
 | `rules` | array | | Color and icon for a state, as in [`materia-expander`](#materia-expander) |
 | `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
 
@@ -2436,6 +2447,7 @@ cards:
 |---|---|---|---|
 | `cards` | array | **required** | The cards |
 | `direction` | `column` \| `row` | `column` | Below each other, or beside each other |
+| `joined` | boolean | `false` | Show the cards as one group, with 2 px between them and large corners only on the outside. A joined row can be a part of a joined column. `gap` and `grow` then do nothing |
 | `gap` | number | `16` | Space between the cards, in px |
 | `grow` | number | last card | `column`: the card that takes the space that is left. The first card is `0` |
 
@@ -2819,7 +2831,7 @@ options:
 | `color` / `color_on` | string | | Background and text color of the button. *Templatable*. `mode: list`: `color` is the icon color, and `error` gives red |
 | `substate` | string | | Text after the state. *Templatable* |
 | `substate_entity` / `substate_attribute` | string | | The state or an attribute of this entity, in place of `substate` |
-| `substate_separator` | string | `•` | Sign between the state and that text |
+| `substate_separator` | string | `·` | Sign between the state and that text |
 | `menu_variant` | `surface` \| `expressive` | `surface` | Style of the menu |
 | `menu_color` / `menu_color_on` | string | tertiary | `expressive`: background and text color of the menu |
 | `variant` | `default` \| `kiosk` | `default` | `mode: list`: a button of 48 px, or a round one of 44 px |

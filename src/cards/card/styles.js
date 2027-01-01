@@ -2,10 +2,6 @@ import { css } from "lit";
 import { corners } from "../../styles/card-styles.js";
 
 export const styles = css`
-  .container {
-    border-radius: ${corners(28)};
-  }
-
   /* Artwork in the icon slot. Sized to fill .icon-container's own 42px
      footprint exactly (see rowCardStyles) so a row that switches between icon
      and thumbnail never changes height — it's a same-box swap, not a layout

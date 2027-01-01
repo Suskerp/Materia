@@ -82,7 +82,7 @@ large ones in kWh, and the same for W and kW.
 | Card | Role | Use something else when |
 |---|---|---|
 | `materia-climate` | One thermostat, compact | It has zones, a schedule or many settings |
-| `materia-climate-panel` | A thermostat or humidity dial with settings sections | There are several rooms on one page: `materia-climate` for each |
+| `materia-climate-panel` | A thermostat or humidity dial with settings sections | The page has many rooms: `materia-climate` for each. For two or three, use `dial_size: small` and a `name` |
 | `materia-humidifier` | A humidifier or dehumidifier | |
 
 ## Schedules
@@ -143,7 +143,7 @@ the colours from the scope.
 | `materia-heading` | A section title (`title`) or a smaller one inside a card (`subtitle`) | |
 | `materia-tabs` | Pages about the same subject. Keeps the height of the tallest | A tab holds something very tall: put that in a pop-up |
 | `materia-switcher` | One place, several cards, such as volume per zone | |
-| `materia-stack` | A row or column of cards inside a pop-up or tab | It is a page section: put the cards in the section |
+| `materia-stack` | A row or column of cards inside a pop-up or tab. With `joined: true`: a few devices and their row that belong together | It is a page section: put the cards in the section |
 | `materia-panel-host` | Buttons that share named pop-ups | One card opens one pop-up: `tap_action` with `cards` |
 | `materia-toggle-chip` | A small switch, for example in the title of a pop-up | It is a row in a list: `materia-switch` |
 | `materia-spacer` | An exact gap | The gap repairs a wrong layout |

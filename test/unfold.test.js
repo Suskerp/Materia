@@ -30,7 +30,7 @@ test("the left card of the last row is round only at the bottom outside", () => 
   });
   attachCards(cards, [{ type: "custom:materia-card" }, { type: "custom:materia-card" }], 2);
   const { set } = cards[0];
-  assert.deepEqual(["top", "bottom", "start", "end"].map((side) => set[`--materia-corner-${side}`]), ["4px", "var(--unfold-end)", "initial", "4px"]);
+  assert.deepEqual(["top", "bottom", "start", "end"].map((side) => set[`--materia-corner-${side}`]), ["4px", "var(--unfold-end)", "", "4px"]);
 });
 
 test("expander: one button opens the row, and it is not the switch", () => {

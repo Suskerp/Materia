@@ -125,5 +125,5 @@ export const colorFields = (editor) => [
         { name: "active_state", render: () => activeStates(editor, DOMAIN_ACTIVE) },
       ]
     : []),
-  rulesField(editor),
+  rulesField(editor, { subtitle: true }),
 ];

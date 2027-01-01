@@ -4,7 +4,8 @@ import { choiceField } from "../../utils/choice-field.js";
 import { itemListField } from "../../utils/item-list.js";
 import { sensorIds } from "../../utils/sensor-average.js";
 import { t } from "../../utils/i18n.js";
-import { humidifierRange } from "../humidifier/model.js";
+import { humidifierModes, humidifierRange } from "../humidifier/model.js";
+import { humidifierModeLabel, modeSize } from "./modes.js";
 import { roommindRoom } from "./roommind.js";
 import { kindOf } from "./row-editor.js";
 
@@ -32,12 +33,17 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
     return !!this._config?.entity?.startsWith("humidifier.");
   }
 
+  get _modeCount() {
+    const c = this._config ?? {};
+    return this._isHumidifier ? 1 + (c.modes ?? humidifierModes(this._stateObj?.attributes)).length : (c.hvac_modes ?? modeOptions(this._stateObj)).length;
+  }
+
   _formData() {
     // The sensor fields take several sensors: one sensor shows as a list of one.
     const lists = Object.fromEntries(["temperature_entity", "humidity_entity"]
       .filter((key) => this._config?.[key] != null)
       .map((key) => [key, sensorIds(this._config[key])]));
-    return { steppers: "side", dial_size: "default", section_mode: "fold", wave: "auto", show_modes: true, show_current: true, mode_size: "m", hold_choices: true, ...this._config, hold_default: String(this._config?.hold_default ?? "next"), ...lists };
+    return { steppers: "side", dial_size: "default", section_mode: "fold", wave: "auto", show_modes: true, show_current: true, mode_size: modeSize(this._config ?? {}, this._modeCount), hold_choices: true, ...this._config, hold_default: String(this._config?.hold_default ?? "next"), ...lists };
   }
 
   get _sections() {
@@ -45,8 +51,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
       this._content,
       { title: "ed_cp_rows", icon: "mdi:view-agenda-outline", fields: this._rows },
       this._dial,
-      // The tank is between plus and minus, so it needs them beside the dial.
-      ...(this._isHumidifier && this._config?.steppers !== "below" ? [this._tank] : []),
+      ...(this._isHumidifier ? [this._tank] : []),
       ...(roommindRoom(this._config?.entity) ? [this._hold] : []),
       this._appearance,
     ];
@@ -60,41 +65,41 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
       icon: "mdi:card-text-outline",
       fields: [
         { name: "entity", required: true, selector: { entity: { domain: ["climate", "humidifier"] } } },
+        { name: "name", template: true },
         ...(this._isHumidifier ? [humidity, temperature] : [temperature, humidity]),
         { name: "show_current", label: this._isHumidifier ? "ed_cp_show_humidity" : "e_cp_show_current", selector: toggle },
-        ...(this._isHumidifier ? [] : this._modes),
+        ...(this._isHumidifier ? [this._modeField("modes", [...new Set([...humidifierModes(this._stateObj?.attributes), ...(this._config?.modes ?? [])])], (mode) => humidifierModeLabel(this.hass, mode))] : this._modes),
       ],
     };
   }
 
-  /** The mode buttons of a thermostat. A humidifier always shows its modes. */
+  /** The modes with a button: a list of the modes to choose from. */
+  _modeField(name, options, label) {
+    return {
+      name,
+      render: (value) => html`<materia-choice-field
+        multiple
+        .label=${t("ed_climate_hvac_modes", this.hass)}
+        .options=${options.map((mode) => ({ value: mode, label: label(mode) }))}
+        .value=${value?.length ? value : options}
+        @value-changed=${(e) => {
+          e.stopPropagation();
+          const chosen = e.detail.value;
+          // The card shows all modes when the list is empty, so the last mode stays.
+          if (chosen.length) this._setField(name, chosen);
+          else this.requestUpdate();
+        }}
+      ></materia-choice-field>`,
+    };
+  }
+
+  /** The mode buttons of a thermostat. */
   get _modes() {
     return [
       { name: "show_modes", label: "ed_climate_show_modes", selector: toggle },
       ...(this._config?.show_modes === false
         ? []
-        : [
-            {
-              name: "hvac_modes",
-              sub: true,
-              render: (value) => {
-                const options = modeOptions(this._stateObj, value);
-                return html`<materia-choice-field
-                  multiple
-                  .label=${t("ed_climate_hvac_modes", this.hass)}
-                  .options=${options.map((mode) => ({ value: mode, label: t(MODES[mode], this.hass) }))}
-                  .value=${value?.length ? value : options}
-                  @value-changed=${(e) => {
-                    e.stopPropagation();
-                    const chosen = e.detail.value;
-                    // The card shows all modes when the list is empty, so the last mode stays.
-                    if (chosen.length) this._setField("hvac_modes", chosen);
-                    else this.requestUpdate();
-                  }}
-                ></materia-choice-field>`;
-              },
-            },
-          ]),
+        : [{ ...this._modeField("hvac_modes", modeOptions(this._stateObj, this._config?.hvac_modes), (mode) => t(MODES[mode], this.hass)), sub: true }]),
     ];
   }
 
@@ -190,7 +195,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
       title: "e_appearance",
       icon: "mdi:palette-outline",
       fields: [
-        choice("dial_size", "ed_cp_dial_size", [["default", "ed_cp_normal"], ["large", "e_large"]]),
+        choice("dial_size", "ed_cp_dial_size", [["small", "e_small"], ["default", "ed_cp_normal"], ["large", "e_large"]]),
         choice("steppers", "ed_cp_steppers", [["side", "ed_cp_beside_dial"], ["below", "ed_cp_below_dial"]]),
         ...(this._isHumidifier || this._config?.show_modes !== false ? [choice("mode_size", "e_cp_mode_size", [["xs", "XS"], ["s", "S"], ["m", "M"], ["l", "L"]])] : []),
         choice("wave", "ed_cp_wave", [["auto", "ed_cp_wave_works"], ["always", "ed_cp_wave_on"], ["never", "e_never"]]),

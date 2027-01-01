@@ -230,7 +230,8 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
 
     const sizeKey = this.config.size || "m";
     const { height, innerCorner, pressedCorner } = SIZES[sizeKey] || SIZES.m;
-    const outerR = height / 2;
+    // A card that builds the group can set another height on a wide screen.
+    const outerR = "calc(var(--visual-height) / 2)";
     const activeValue = this._activeValue;
     const colors = this._getActiveColors();
     const options = this._resolvedOptions;
@@ -257,7 +258,7 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
         <div class="group ${unavailable ? 'unavailable' : ''} ${multiSelect ? 'multi' : ''} ${this.config.equal_width ? 'equal-width' : ''} ${first ? 'two-rows' : ''}"
           role="group"
           aria-label=${this.config.aria_label || this.config.name || t("e_options", this.hass)}
-          style="--visual-height:${height}px;${!multiSelect && !first ? `height: max(48px, ${height}px);` : `--btn-height:max(48px, ${height}px);`} ${columns ? `--btn-columns: ${columns};` : ''}">
+          style="--visual-height:var(--bg-height, ${height}px);${multiSelect || first ? "--btn-height" : "height"}:max(48px, var(--visual-height)); ${columns ? `--btn-columns: ${columns};` : ''}">
           ${options.map((opt, i) => {
             const isActive = this._isOptionActive(opt, i);
             const state = entityOnly(opt) ? this.hass.states[opt.entity] : null;
@@ -267,16 +268,16 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
             // Must be visibly SQUARER than the inactive inner corners, or the
             // morph is invisible at large sizes.
             const squareActive = this.config.active_shape === "square";
-            const activeR = squareActive ? innerCorner : outerR;
+            const activeR = squareActive ? `${innerCorner}px` : outerR;
             const outer = outerCorners(i, options.length, first);
-            const shape = (or, ir) => outer.map((o) => `${o ? or : ir}px`).join(" ");
+            const shape = (or, ir) => outer.map((o) => (o ? or : ir)).join(" ");
             // A multi-select is a set of independent toggle buttons, not a
             // segmented control with shared seams. M3 toggle buttons invert
             // their resting shape on selection: round -> square here.
             const radius = multiSelect
-              ? `${isActive ? activeR : outerR}px`
-              : shape(isActive ? activeR : outerR, isActive ? activeR : innerCorner);
-            const pressed = multiSelect ? `${pressedCorner}px` : shape(outerR, sizeKey === "s" ? 4 : pressedCorner);
+              ? (isActive ? activeR : outerR)
+              : shape(isActive ? activeR : outerR, isActive ? activeR : `${innerCorner}px`);
+            const pressed = multiSelect ? `${pressedCorner}px` : shape(outerR, `${sizeKey === "s" ? 4 : pressedCorner}px`);
 
             // colors: set by a card that builds the group, so a tap shows the
             // new choice in its own color at once.

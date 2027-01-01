@@ -89,7 +89,8 @@ class MateriaSwitch extends DisabledMixin(RulesMixin(ActionMixin(LitElement))) {
     const unavailable = this._isUnavailable(st);
     const name = this.config.name || st.attributes.friendly_name || this.config.entity;
     const icon = this.config.icon || st.attributes.icon || (on ? "mdi:toggle-switch" : "mdi:toggle-switch-off-outline");
-    const secondary = this.config.secondary
+    // Without the entity, its own text can be out of date.
+    const secondary = this.config.secondary && !unavailable
       ? (this._templatePending("secondary", "_resolvedSecondary") ? BLANK
         : this._isTemplate(this.config.secondary) ? this._resolvedSecondary : this.config.secondary)
       : (this.hass.formatEntityState?.(st) ?? st.state);

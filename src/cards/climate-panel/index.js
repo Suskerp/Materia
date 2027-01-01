@@ -6,18 +6,21 @@ import { updateCards } from "../../utils/child-cards.js";
 import { EditedCard } from "../../utils/edited-card.js";
 import { t } from "../../utils/i18n.js";
 import { humidifierAction, humidifierModes } from "../humidifier/model.js";
+import { CLIMATE_MODES, climateModeIcon, climateModeLabel, humidifierModeIcons, humidifierModeLabel, actionWord, modeSize, reportedAction, switchesInfo } from "./modes.js";
+import { SIZES } from "../../elements/button-group/styles.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
 import "./dial.js";
+import { emptiedAction, hasTank, tankFull, tankLevel } from "./tank.js";
 import { refusedCard, sectionPanel } from "./section-cards.js";
 import { roommindRoom, isHeld, nextChange, overrideMessage } from "./roommind.js";
 import { clockOptions } from "../../utils/locale.js";
 
 /**
- * Climate surface — its dial as hero with the mode group as a
- * connected segment, and below them a WALLET-style accordion (exactly one
- * section open, muted bars morph large on tap).
+ * Climate surface: one connected stack. The first segment holds the device
+ * itself, with its name, its dial and its modes. Below it is a WALLET-style
+ * accordion (exactly one section open, muted bars morph large on tap).
  *
  * MODULAR: everything below the mode group comes from `sections:` — no
  * built-ins. Each section is style "section" (cards for settings, see
@@ -42,6 +45,17 @@ const MODE_COLORS = {
   drying: ["var(--md-sys-cust-color-climate-cool-accent, #327ea7)", "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)"],
 };
 
+// The chosen mode: a container with its own text color, so the number in the dial
+// is the strongest part of the card.
+const chosen = (name) => [`var(--md-sys-cust-color-climate-${name})`, `var(--md-sys-cust-color-on-climate-${name})`];
+const CHOSEN = {
+  heat: chosen("heat"),
+  cool: chosen("cool"),
+  auto: chosen("auto"),
+  heat_cool: chosen("auto"),
+  off: ["var(--md-sys-color-secondary-container)", "var(--md-sys-color-on-secondary-container)"],
+};
+
 // A water heater's modes have their own pairs.
 const WATER_COLORS = {
   off: MODE_COLORS.off,
@@ -49,22 +63,9 @@ const WATER_COLORS = {
   performance: ["var(--md-sys-cust-color-water-performance, #ffd1b0)", "var(--md-sys-cust-color-on-water-performance, #9c3a00)"],
 };
 
-const HUMIDIFIER_MODE_ICONS = {
-  auto: "mdi:autorenew",
-  laundry: "mdi:tumble-dryer",
-  sleep: "mdi:weather-night",
-  normal: "mdi:water-percent",
-  boost: "mdi:weather-windy",
-  eco: "mdi:leaf",
-  away: "mdi:home-export-outline",
-  home: "mdi:home",
-  comfort: "mdi:sofa-outline",
-  baby: "mdi:baby-face-outline",
-};
-
 class MateriaClimatePanel extends ActionMixin(LitElement) {
   /** Holds the pressed shape on touch (see utils/press.js). */
-  _pressController = new PressController(this, ".mini, .link");
+  _pressController = new PressController(this, ".mini, .link, .press");
   static properties = {
     hass: { attribute: false },
     config: { state: true },
@@ -72,6 +73,7 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
     _rmRoom: { state: true },
     _holdChoice: { state: true },
     _holdError: { state: true },
+    _resolvedName: { state: true },
   };
 
   static styles = styles;
@@ -114,7 +116,10 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
       this._extraEls[idx]?.forEach((el) => { el.hass = this.hass; });
     }
     this._reserveHeight();
-    if (changedProps.has("hass")) this._watchRoom();
+    if (changedProps.has("hass")) {
+      this._resolveField("name", "_resolvedName");
+      this._watchRoom();
+    }
   }
 
   /* ---- RoomMind: how long a manual change holds ----------------------------- */
@@ -246,82 +251,93 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
 
   /* ---- fragments ------------------------------------------------------------ */
 
-  /** `m` is 56 dp high. */
   get _modeSize() {
-    return this.config.mode_size ?? "m";
+    return modeSize(this.config, this._modes.length + (this._isHumidifier ? 1 : 0));
+  }
+
+  /** The modes with a button. A device that is unavailable may leave out its
+   *  modes: then these are the last ones it had, or the ones in the config. */
+  get _modes() {
+    const a = this._entity?.attributes ?? {};
+    const chosen = this._isHumidifier ? this.config.modes : this.config.hvac_modes;
+    const wanted = chosen?.length ? chosen : null;
+    const known = (modes) => (this._isHumidifier ? modes : modes.filter((m) => CLIMATE_MODES.includes(m)));
+    const own = known(this._isHumidifier ? humidifierModes(a) : a.hvac_modes ?? []).filter((m) => !wanted || wanted.includes(m));
+    if (own.length || !this._isUnavailable(this._entity)) return (this._lastModes = own);
+    return this._lastModes?.length ? this._lastModes : known(wanted ?? []);
+  }
+
+  /** Where the names of the modes are not on their buttons, the dial shows the mode:
+   *  in a narrow card, or always. */
+  get _modeWord() {
+    const modes = this._modes.length + (this._isHumidifier ? 1 : 0);
+    if ((!this._isHumidifier && this.config.show_modes === false) || !modes) return "always";
+    if (modes <= 3) return undefined;
+    return SIZES[this._modeSize].height < 56 ? "always" : "narrow";
   }
 
   _modeGroup() {
-    if (this._isHumidifier) return this._humidifierModeGroup();
-    if (this.config.show_modes === false) return nothing;
-    // `hvac_modes` narrows the bar to the modes you want (in the entity's order).
-    const wanted = Array.isArray(this.config.hvac_modes) && this.config.hvac_modes.length ? this.config.hvac_modes : null;
-    const modes = (this._entity?.attributes?.hvac_modes || [])
-      .filter((m) => ["heat", "auto", "off", "cool", "heat_cool"].includes(m))
-      .filter((m) => !wanted || wanted.includes(m));
-    if (!modes.length) return nothing;
-    const [act, on] = MODE_COLORS[this._entity?.state] ?? MODE_COLORS.off;
+    if (!this._isHumidifier && this.config.show_modes === false) return nothing;
+    const modes = this._modes;
+    if (!modes.length && !this._isHumidifier) return nothing;
+    const options = this._isHumidifier ? this._humidifierOptions(modes) : this._climateOptions(modes);
+    const [act, on] = CHOSEN[this._isHumidifier && this._entity?.state !== "off" ? "cool" : this._entity?.state] ?? CHOSEN.off;
+    // Three names fit beside their icons. More of them stand below the icons, which needs 56 px.
+    const below = options.length > 3;
+    const iconsOnly = below && SIZES[this._modeSize].height < 56;
     return html`
-      <materia-button-group
-        .hass=${this.hass}
-        .config=${{
-          entity: this.config.entity,
-          size: this._modeSize,
-          variant: "tonal",
-          active_shape: "square",
-          color_active: act,
-          color_on_active: on,
-          options: modes.map((m) => ({
-            icon: { heat: "m3o:mode-heat", cool: "mdi:snowflake", auto: "mdi:thermostat-auto", heat_cool: "mdi:thermostat-auto", off: "m3o:power-settings-new" }[m],
-            value: m,
-            tap_action: {
-              action: "perform-action",
-              perform_action: "climate.set_hvac_mode",
-              data: { hvac_mode: m },
-              target: { entity_id: this.config.entity },
-            },
-          })),
-        }}
-      ></materia-button-group>
+      <div class="modes ${below ? "below" : options.length === 2 ? "even" : ""} ${!SIZES[this.config.mode_size] && this._modeSize === "s" ? "auto" : ""}">
+        <materia-button-group
+          .hass=${this.hass}
+          .config=${{
+            entity: this.config.entity,
+            size: this._modeSize,
+            variant: "filled",
+            color_active: act,
+            color_on_active: on,
+            ...(this._isHumidifier ? { aria_label: t("humidifier_modes", this.hass) } : {}),
+            options: options.map(({ label, ...option }) => ({ ...option, aria_label: label, ...(iconsOnly ? {} : { label }) })),
+          }}
+        ></materia-button-group>
+      </div>
     `;
   }
 
-  _humidifierModeGroup() {
-    const modes = humidifierModes(this._entity?.attributes);
+  _climateOptions(modes) {
+    return modes.map((mode) => ({
+      icon: climateModeIcon(mode),
+      label: climateModeLabel(this.hass, this._entity, mode),
+      value: mode,
+      tap_action: {
+        action: "perform-action",
+        perform_action: "climate.set_hvac_mode",
+        data: { hvac_mode: mode },
+        target: { entity_id: this.config.entity },
+      },
+    }));
+  }
+
+  _humidifierOptions(modes) {
     const isOn = this._entity?.state !== "off";
     const currentMode = this._entity?.attributes?.mode;
-    const [act, on] = MODE_COLORS[this._accentKey] ?? MODE_COLORS.humidity;
-    const powerAction = {
-      action: "perform-action",
-      perform_action: `humidifier.${isOn ? "turn_off" : "turn_on"}`,
-      target: { entity_id: this.config.entity },
-    };
-    const options = [{
-      icon: "m3o:power-settings-new",
+    const icons = humidifierModeIcons(modes);
+    return [{
+      icon: climateModeIcon("off"),
+      label: t("humidifier_action_off", this.hass),
       value: "__power__",
       active: !isOn,
-      tap_action: powerAction,
-    }, ...modes.map((mode) => ({
-      icon: HUMIDIFIER_MODE_ICONS[mode] || "mdi:water-percent",
+      tap_action: {
+        action: "perform-action",
+        perform_action: `humidifier.${isOn ? "turn_off" : "turn_on"}`,
+        target: { entity_id: this.config.entity },
+      },
+    }, ...modes.map((mode, i) => ({
+      icon: icons[i],
+      label: humidifierModeLabel(this.hass, mode),
       value: mode,
       active: isOn && mode === currentMode,
       on_select: () => this._selectHumidifierMode(mode),
     }))];
-    return html`
-      <materia-button-group
-        .hass=${this.hass}
-        .config=${{
-          entity: this.config.entity,
-          size: this._modeSize,
-          variant: "tonal",
-          active_shape: "square",
-          color_active: act,
-          color_on_active: on,
-          aria_label: t("humidifier_modes", this.hass),
-          options,
-        }}
-      ></materia-button-group>
-    `;
   }
 
   async _selectHumidifierMode(mode) {
@@ -497,7 +513,10 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
       // info: literal text, Jinja template (live via render_template), or the
       // formatted state of info_entity.
       let info = "";
-      if (s.info != null) {
+      if (s.info != null && s.style === "section" && this._isUnavailable(this._entity)) {
+        // The text is about the device. Without the device it can be out of date.
+        info = t("unavailable", this.hass);
+      } else if (s.info != null) {
         if (this._isTemplate(s.info)) {
           this._resolveTemplateValue(`secInfo${i}`, s.info);
           info = this._tplResults?.[`secInfo${i}`] ?? BLANK;
@@ -507,6 +526,8 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
       } else if (s.info_entity) {
         const st = this.hass.states[s.info_entity];
         info = st ? (this.hass.formatEntityState?.(st) ?? st.state) : "";
+      } else if (s.style === "section") {
+        info = switchesInfo(this.hass, s.cards);
       }
       // Actions live IN the bar while open — chips like "All off"/"All on".
       const actions = s.actions?.length
@@ -561,6 +582,47 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
     });
   }
 
+  /** The name of the device and its water tank, above the dial. */
+  _head() {
+    const raw = this.config.name;
+    const tank = this._tank();
+    if (!raw && tank === nothing) return nothing;
+    return html`<div class="head">
+      <div class="name">${!raw ? "" : this._templatePending("name", "_resolvedName") ? BLANK : this._isTemplate(raw) ? this._resolvedName : raw}</div>
+      ${tank}
+    </div>`;
+  }
+
+  get _tankFull() {
+    return hasTank(this.config) && tankFull(this.hass, this.config);
+  }
+
+  /** The level of the water tank. A tap asks if the tank is emptied. A full tank has its own row. */
+  _tank() {
+    if (!hasTank(this.config) || this._tankFull) return nothing;
+    const level = tankLevel(this.hass, this.config);
+    // A helper that marks a full tank is off now, so there is nothing to turn off.
+    const action = !this.config.tank_emptied_action && this.config.tank_full_entity?.startsWith("input_boolean.") ? null : emptiedAction(this.config);
+    // The dial already says that the device is unavailable.
+    if (level == null && (!this.config.tank_entity || this._isUnavailable(this._entity))) return nothing;
+    const value = level == null ? "—" : `${Math.round(level)}\u00a0%`;
+    const label = `${t("cp_tank", this.hass)} ${value}`;
+    const body = html`<ha-icon icon="mdi:cup-water"></ha-icon><span><span class="tank-word">${t("cp_tank_short", this.hass)} </span>${value}</span>`;
+    return action
+      ? html`<button type="button" class="tank press" aria-label=${label} @click=${() => this._handleAction({ ...action, confirmation: action.confirmation || { text: t("cp_tank_emptied_ask", this.hass) } })}>${body}</button>`
+      : html`<div class="tank" role="img" aria-label=${label}>${body}</div>`;
+  }
+
+  /** A full tank, with the button for after it is emptied. */
+  _tankFullRow() {
+    if (!this._tankFull) return nothing;
+    const action = emptiedAction(this.config);
+    return html`<div class="seg tank-full">
+      <ha-icon icon="mdi:cup-water"></ha-icon><span role="status">${t("cp_tank_full", this.hass)}</span>
+      ${action ? html`<button type="button" class="emptied press" @click=${() => this._handleAction(action)}>${t("cp_tank_emptied", this.hass)}</button>` : nothing}
+    </div>`;
+  }
+
   render() {
     if (!this.hass || !this.config) return html``;
     if (!this._entity) return html`<ha-card class="panel">${t("entity_not_found_with_id", this.hass, { entity: this.config.entity })}</ha-card>`;
@@ -571,20 +633,30 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
     // no per-row templates needed. Mode off → unset → the spec primary pair.
     const mode = this._accentKey;
     const sync = mode !== "off" && MODE_COLORS[mode];
+    const modes = this._modeGroup();
+    const head = this._head();
+    const small = this.config.dial_size === "small";
+    const doing = actionWord(this.hass, reportedAction(this._entity));
+    const tucked = head !== nothing && small && (this.config.steppers ?? "side") === "side";
     // The accordion sections LIVE IN the connected stack (2px seams, group
-    // silhouette): closed bars are compact segments, the open one grows tall.
+    // silhouette), below the device: closed bars are compact segments, the
+    // open one grows tall.
     return html`
       <ha-card class="panel" style=${sync ? `--ms-track:${sync[0]};--ms-thumb:${sync[1]};` : ""}>
+        <div class="stack ${this.config.reserve_height ? "reserve" : ""} ${this._isUnavailable(this._entity) ? "gone" : ""}">
+        <div class="seg hero ${small ? "small" : ""} ${tucked ? "tucked" : ""}">
+        ${head}
+        ${doing ? html`<div class="doing">${doing}</div>` : nothing}
         <materia-climate-dial
           class=${this.config.dial_size === "large" ? "large" : nothing}
           .hass=${this.hass}
           .config=${{
             entity: this.config.entity,
-            show_modes: false,
             show_current: this.config.show_current,
             wave: this.config.wave ?? "auto",
             steppers: this.config.steppers ?? "side",
             dial_size: this.config.dial_size,
+            mode_word: this._modeWord,
             ...(this.config.step != null ? { step: this.config.step } : {}),
             ...(this.config.min_temp != null ? { min_temp: this.config.min_temp } : {}),
             ...(this.config.max_temp != null ? { max_temp: this.config.max_temp } : {}),
@@ -592,18 +664,16 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
             ...(sensorIds(this.config.humidity_entity).length ? { humidity_entity: this.config.humidity_entity } : {}),
             ...(this.config.min_humidity != null ? { min_humidity: this.config.min_humidity } : {}),
             ...(this.config.max_humidity != null ? { max_humidity: this.config.max_humidity } : {}),
-            ...(this.config.tank_entity ? { tank_entity: this.config.tank_entity } : {}),
-            ...(this.config.tank_full_entity ? { tank_full_entity: this.config.tank_full_entity } : {}),
-            ...(this.config.tank_emptied_action ? { tank_emptied_action: this.config.tank_emptied_action } : {}),
             // A fixed hold on a RoomMind room: send the change with its duration.
             ...(this._rmArea && this._holdDefault !== "next"
               ? { on_target: (temp) => this._hold(this._holdDefault, temp) }
               : {}),
           }}
         ></materia-climate-dial>
-        <div class="stack ${this.config.reserve_height ? "reserve" : ""}">
+        ${modes}
+        </div>
+          ${this._tankFullRow()}
           ${this._holdSegment()}
-          <div class="seg">${this._modeGroup()}</div>
           ${secs.map((s, i) => s.style === "menu"
             ? this._renderMenu(s)
             : s.style === "buttons" ? this._renderButtons(s, i)

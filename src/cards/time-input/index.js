@@ -175,7 +175,7 @@ class MateriaTimeInput extends ActionMixin(LitElement) {
         <span>${name}</span>
         ${this._passed ? html`<span class="unset">${t("sched_not_set", this.hass)}</span>` : ""}
         ${covered ? input : ""}
-        ${this._passed ? "" : html`<div class="value">${short ? html`<span class="short">${short}</span>` : input}${clear}</div>`}
+        ${this._passed ? "" : html`<div class="value">${this._kind === "time" ? html`<ha-icon icon="mdi:clock-outline"></ha-icon>` : ""}${short ? html`<span class="short">${short}</span>` : input}${clear}</div>`}
       </label>
     </ha-card>`;
   }

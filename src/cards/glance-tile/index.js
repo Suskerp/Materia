@@ -13,6 +13,9 @@ import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
 import { clockOptions, formatNumber } from "../../utils/locale.js";
 
+/** The looks that fill the width of their column. */
+const ROW_LOOKS = ["scale", "zones", "forecast", "spark", "detail", "progress_summary"];
+
 // Severity/temperature scale — same harmonizable tokens as the weather metrics.
 const SCALE = {
   blue: "var(--md-sys-cust-color-weather-rain, #5fa8f5)",
@@ -156,6 +159,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     if (!config.entity) throw new Error("Materia Glance Tile: entity is required");
     if (!config.variant) throw new Error("Materia Glance Tile: variant is required — pick the value category");
     this.config = { ...config };
+    this.toggleAttribute("fixed-height", typeof config.grid_options?.rows === "number");
   }
 
   updated(changedProps) {
@@ -176,6 +180,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       (Array.isArray(this.config.markers) ? this.config.markers : []).forEach((m, i) =>
         this._resolveTemplateValue(`marker_${i}`, m?.label)
       );
+      if (this._variant === "scale") (this.config.ramp ?? []).forEach((step, i) => this._resolveTemplateValue(`level_${i}`, step?.label));
       (Array.isArray(this.config.zones) ? this.config.zones : []).forEach((z, i) =>
         this._resolveTemplateValue(`zone_${i}`, z?.label)
       );
@@ -235,16 +240,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     // A solar inverter goes offline every night; the days it measured are still known.
     const pastOnly = this._variant === "detail" && this._hist?.length > 0;
     if (!st || (this._isUnavailable(st) && !pastOnly)) {
-      if (st && this._variant === "percent") {
-        return this._surface(html`<div class="rect-tile glass-tile gone">
-          <div class="glass"></div>
-          <div class="overlay">${this._header("mdi:water-percent")}<div class="word">${t("unavailable", this.hass)}</div></div>
-        </div>`);
-      }
-      return html`<ha-card><div class="rect-tile unavailable">
-        <div class="header"><ha-icon icon=${this._icon("mdi:help-circle-outline")}></ha-icon><span>${this._name}</span></div>
-        <div class="sub hint">${st ? this._fmtState() : t("entity_not_found", this.hass)}</div>
-      </div></ha-card>`;
+      return this._surface(this._gone(st ? t("unavailable", this.hass) : t("entity_not_found", this.hass)));
     }
     const bodies = {
       percent: () => this._percent(),
@@ -275,6 +271,26 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     return this._surface((bodies[this._variant] || bodies.plain)());
   }
 
+  /** No reading: the tile keeps its place, its width and its name. A scale also
+   *  keeps its ends, so it does not change its height. */
+  _gone(word) {
+    const scale = this._variant === "scale" ? this._range() : null;
+    if (scale) scale.unit = this._unit;
+    const named = scale && this.config.ramp?.some?.((step) => step?.label);
+    const wide = ROW_LOOKS.includes(this._variant);
+    if (this._variant === "percent") {
+      return html`<div class="rect-tile gone glass-tile">
+        <div class="glass"></div>
+        <div class="overlay">${this._header("mdi:water-percent")}<div class="word">${word}</div>${this.config.label ? html`<div class="sub">${BLANK}</div>` : nothing}</div>
+      </div>`;
+    }
+    return html`<div class="rect-tile gone ${scale ? "left gauge scale-tile" : wide ? "left row-tile" : ""}">
+      ${this._header({ percent: "mdi:water-percent", battery: "mdi:battery" }[this._variant] ?? "mdi:help-circle-outline")}
+      <div class="word ${named ? "named" : ""}">${word}</div>
+      ${scale ? html`${this._scaleMarks(this._scaleMarkers(scale), true)}<div class="ramp"></div>${this._scaleEnds(scale)}` : nothing}
+    </div>`;
+  }
+
   /** The card around a body, with its size and its colors. */
   _surface(body) {
     const bg = this._isTemplate(this.config.color) ? this._resolvedColor : this.config.color;
@@ -299,10 +315,11 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     `;
   }
 
-  _header(fallbackIcon) {
+  _header(fallbackIcon, valueName) {
     return html`<div class="header">
       ${this.config.show_icon === false ? nothing : html`<ha-icon icon=${this._icon(fallbackIcon)}></ha-icon>`}
       <span>${this._name}</span>
+      ${valueName ? html`<span class="value-name">${valueName}</span>` : nothing}
     </div>`;
   }
 
@@ -807,6 +824,22 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     return `linear-gradient(90deg, ${parts.join(", ")})`;
   }
 
+  /** `active_band`: only the band of `ramp` that holds the value, in percent of the range. */
+  _activeBand(frac) {
+    const stops = (this.config.active_band && Array.isArray(this.config.ramp) ? this.config.ramp : []).filter((s) => s?.color);
+    const i = stops.indexOf(rampStep(stops, frac * 100));
+    if (i < 0) return null;
+    const limit = (stop) => Math.max(0, Math.min(100, this._num(stop.below) ?? 100));
+    return { from: i ? limit(stops[i - 1]) : 0, to: i === stops.length - 1 ? 100 : limit(stops[i]), color: stops[i].color };
+  }
+
+  /** What the value means: the text of its step in `ramp`. */
+  _levelText(frac) {
+    const step = rampStep(this.config.ramp, frac * 100);
+    if (!this._isTemplate(step?.label)) return step?.label;
+    return this._tplResults?.[`level_${this.config.ramp.indexOf(step)}`] ?? BLANK;
+  }
+
   _scaleRamp() {
     const authored = this._rampGradient(this.config.ramp);
     if (authored) return authored;
@@ -858,15 +891,27 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
   _scale() {
     const g = this._gauge();
     if (!g) return this._plain();
-    const ramp = this._scaleRamp();
+    const band = this._activeBand(g.frac);
+    const ramp = band ? null : this._scaleRamp();
     const markers = this._scaleMarkers(g);
+    const text = this._levelText(g.frac);
     const pill = this.config.show_delta ? this._deltaPill(this._histSeries) : nothing;
     const pct = (f) => `${(f * 100).toFixed(3)}%`;
     return html`
       <div class="rect-tile left gauge scale-tile">
-        ${this._header("m3o:straighten")}
-        ${this._valueRow(g, pill)}
-        <div class="ramp" style=${ramp ? `background:${ramp}` : nothing}>
+        ${this._header("m3o:straighten", text && this.config.label ? this._label : "")}
+        ${text
+          ? html`<div class="value-row level">
+              <span class="level-text">${text}</span>
+              <span class="level-value">${g.display}${g.unit ? `\u00a0${g.unit}` : ""}</span>
+              ${pill}
+            </div>`
+          : this._valueRow(g, pill)}
+        ${this._scaleMarks(markers)}
+        <div class="ramp ${band ? "banded" : ""}" style=${ramp ? `background:${ramp}` : nothing}>
+          ${band
+            ? html`<i class="band ${band.from <= 0 ? "first" : ""} ${band.to >= 100 ? "last" : ""}" style="left:${band.from}%;width:${band.to - band.from}%;background:${band.color}"></i>`
+            : nothing}
           ${markers.map(
             (m) =>
               html`<i
@@ -876,15 +921,25 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
           )}
           <i class="here" style="left:${pct(g.frac)}"></i>
         </div>
-        <div class="scale-labels">
-          <span class="lo">${this._endLabel("min_label", "_resolvedMinLabel", g.min, g)}</span>
-          ${markers.map((m) =>
-            m.label ? html`<span class="ref-label" style="left:${pct(m.frac)}">${m.label}</span>` : nothing
-          )}
-          <span class="hi">${this._endLabel("max_label", "_resolvedMaxLabel", g.max, g)}</span>
-        </div>
+        ${this._scaleEnds(g)}
       </div>
     `;
+  }
+
+  /** The texts of the marks, above the scale. The ends have the line below it.
+   *  Without a reading there are no marks, and their line stays empty. */
+  _scaleMarks(markers, gone) {
+    const named = markers.filter((m) => m.label);
+    return named.length
+      ? html`<div class="scale-labels">${gone ? nothing : named.map((m) => html`<span class="ref-label" style="left:${(m.frac * 100).toFixed(3)}%">${m.label}</span>`)}</div>`
+      : nothing;
+  }
+
+  _scaleEnds(g) {
+    return html`<div class="scale-labels">
+      <span>${this._endLabel("min_label", "_resolvedMinLabel", g.min, g)}</span>
+      <span>${this._endLabel("max_label", "_resolvedMaxLabel", g.max, g)}</span>
+    </div>`;
   }
 
   /* ---- zones: a range cut into stretches, filled to the value --------------

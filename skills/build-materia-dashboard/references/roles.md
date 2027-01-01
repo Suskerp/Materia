@@ -54,7 +54,7 @@ Not every card has every option. Check the option table.
 | `grid_options` | Space in the section |
 
 `rules` is a list. The card uses the first rule that fits. Each rule has a test, and a
-`color`, an `icon` or both. The text color follows the color. Use `rules`
+`color`, an `icon` or both. On `materia-card`, a rule can also have a `subtitle`. The text color follows the color. Use `rules`
 instead of a template in `color` and `icon`.
 
 ```yaml

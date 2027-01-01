@@ -828,9 +828,16 @@ true` is a scrolling rail of equal tiles, which is closest to *uncontained*.
 M3E lists add two styles. In the **segmented** style, each item is its own rounded tonal
 surface, with small gaps between items. The **expanded** style is for selected items
 (`ExpandedListTokens` exists [T]). In a segmented list, the first and last items have the
-outer radius. The inner items have small radii, as in a connected button group. Selection is
+outer radius. The inner corners are extra-small (4) and the gap is 2 [T, `ItemContainerExpressiveShape`,
+`SegmentedGap`]. An item has 16 at both sides [T]. Selection is
 shown by a container fill, not a check alone. `materia-list` with its tonal surface is the
 foundation for this.
+
+**One rule for groups of cards.** Cards and rows that form one group are a segmented list:
+inner corners 4, gap 2, outer corners those of a card (28). This applies to a joined
+`materia-stack`, the rows of `materia-climate-panel`, and the rooms, presets and devices of
+`materia-weekly-scheduler` (outer corners 20 and 12). Connected **buttons** keep the inner corners of
+§8.2, which are 8 at S and M. So a row of choices and a list of items stay different components.
 
 ### 8.11 Navigation [U except where marked]
 
@@ -1024,9 +1031,8 @@ only in a separate change.
    a −3px inset ring. The spec ring is `secondary`, 3px, offset 2px outward.
    The inset ring is a reasonable choice for groups with 2px gaps, where an
    outward ring would overlap the next button. Keep it there and document it.
-8. **Radii off the scale.** The `materia-level` tile and the data-state
-   placeholder use 24px. The `materia-level` control's "on" shape uses 18px.
-   Neither is a token (nearest: 20 or 28, and 16).
+8. **Radii off the scale.** The data-state placeholder uses 24px. The `materia-level`
+   control's "on" shape uses 18px. Neither is a token (nearest: 20 or 28, and 16).
 9. **Wavy media progress.** The compact variant uses amplitude 2 and wavelength
    32, the player variant 3 and 36. The spec has 3 and 40.
 10. **Energy bar of `materia-card`.** The gaps are 2px (spec 4), and the ends at a
@@ -1040,11 +1046,25 @@ only in a separate change.
     12 % tint of the text color. The selected button swaps the two colors of the card. A
     theme role does not fit on a color from `color`. A `sidekick` uses `secondary-container`
     and `secondary`.
-13. **Opened rows.** The outer corners are those of the row: 16, 20 or 28px. The segmented
+13. **Opened rows.** The outer corners are those of the row: 20 or 28px. The segmented
     list of the spec has 16. A change of corner between the row and its list would show two
     different parts.
 14. **Size of the switch.** `materia-switch` and `materia-expander` draw it at 44 by 26px
     (spec 52 by 32). Its touch target is 48px.
+15. **Modes of `materia-climate-panel`.** With four or more modes, or in a card under
+    300px, the name stands below the icon (label-medium). M3 puts it beside the icon, and
+    that does not fit.
+16. **Dial track and stepper buttons of `materia-climate-panel`, and the track of
+    `materia-level` with a `slider_color`.** The track is a tint of the active color, and the
+    steppers use `surface-container`. M3 has `secondary-container` for both. In a light theme,
+    that is almost the color of a filled card. While the device is idle, the active part of the
+    dial is a tint of 45 %, for the same reason: in a light theme, `climate-heat` is almost as
+    light as a filled card.
+17. **Value of `materia-time-input`.** The button is size S (40px), and its text is
+    title-medium. M3 has label-large. The value has the size of the values in the rows around it.
+18. **Marks on the dial of `materia-climate-panel`.** When the current value is close to the
+    target, its mark is 15 degrees from the target, so that the two marks do not touch. The
+    number in the dial gives the exact value. The sizes of the marks are not tokens.
 
 ---
 

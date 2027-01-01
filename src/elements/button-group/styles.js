@@ -57,7 +57,7 @@ export const styles = [
          A zero flex-basis divided the row equally regardless of label length,
          so the longest label was hard-clipped. M3 sizes connected buttons to
          their content. */
-      flex: 1 0 auto;
+      flex: var(--bg-flex, 1 0 auto);
       min-width: 0;
       border: none;
       font-size: 14px;
@@ -79,12 +79,15 @@ export const styles = [
     .button-surface {
       width: 100%;
       height: var(--visual-height);
-      padding: 0 16px;
+      padding: 0 var(--bg-inset, 16px);
       box-sizing: border-box;
       display: flex;
+      /* The --bg-* variables are set by a card that builds the group and puts
+         the names below the icons. */
+      flex-direction: var(--bg-direction, row);
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: var(--bg-gap, 8px);
       position: relative;
       overflow: hidden;
       transition:
@@ -96,6 +99,9 @@ export const styles = [
     /* Safety net if the row is genuinely too cramped: ellipsis beats a cut. */
     .button-surface > span {
       min-width: 0;
+      max-width: 100%;
+      display: var(--bg-label-display, inline);
+      font: var(--bg-label, inherit);
       overflow: hidden;
       text-overflow: ellipsis;
     }
@@ -255,7 +261,7 @@ export const styles = [
        and colour, both using the fast spatial/effects motion tokens above. */
 
     .button-surface :is(ha-icon, ha-state-icon) {
-      --mdc-icon-size: 18px;
+      --mdc-icon-size: var(--bg-icon, 18px);
       flex-shrink: 0;
     }
 

@@ -147,7 +147,7 @@ class MateriaSheet extends LitElement {
         opacity: 0.4;
       }
       .heading {
-        margin: 0 4px 8px;
+        margin: 0 4px 12px;
         font-size: 22px;
         line-height: 28px;
         font-weight: 400;
@@ -156,7 +156,7 @@ class MateriaSheet extends LitElement {
         display: flex;
         align-items: center;
         gap: 12px;
-        margin: 0 4px 8px;
+        margin: 0 4px 12px;
       }
       .head .heading {
         flex: 1;
@@ -171,6 +171,12 @@ class MateriaSheet extends LitElement {
         --ha-card-background: transparent;
         --ha-card-box-shadow: none;
         --ha-card-border-width: 0;
+      }
+      /* The sheet has the side inset: a card inside adds none of its own, and its
+         headings start where the title of the sheet starts. */
+      ::slotted(*) {
+        --materia-inset: 0px;
+        --materia-row-inset: 4px;
       }
       /* A small card melts into the sheet. One that fills a large sheet keeps the
          theme's surface: its own overlays are often painted with it. */

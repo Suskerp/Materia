@@ -7,7 +7,7 @@ import "../../utils/card-list-editor.js";
 /** `grow` is a 0-based card index; the editor shows card numbers from 1. */
 class MateriaStackEditor extends SmartEditorBase {
   _formData() {
-    const c = { direction: "column", gap: 16, ...this._config };
+    const c = { direction: "column", gap: 16, joined: false, ...this._config };
     if (Number.isInteger(c.grow)) c.grow += 1;
     return c;
   }
@@ -15,6 +15,10 @@ class MateriaStackEditor extends SmartEditorBase {
   _setField(name, value) {
     if (name === "grow" && typeof value === "number") value = Math.max(0, Math.round(value) - 1);
     super._setField(name, value);
+  }
+
+  get _joined() {
+    return this._config?.joined === true;
   }
 
   get _sections() {
@@ -29,8 +33,9 @@ class MateriaStackEditor extends SmartEditorBase {
             options: [["column", "ed_ly_below"], ["row", "ed_ly_beside"]],
             write: (value) => this._setField("direction", value),
           }),
-          { name: "gap", label: "ed_ph_gap", selector: { number: { min: 0, max: 64, mode: "box", unit_of_measurement: "px" } } },
-          ...(this._config?.direction === "row"
+          { name: "joined", label: "ed_ly_joined", selector: { boolean: {} } },
+          ...(this._joined ? [] : [{ name: "gap", label: "ed_ph_gap", selector: { number: { min: 0, max: 64, mode: "box", unit_of_measurement: "px" } } }]),
+          ...(this._config?.direction === "row" || this._joined
             ? []
             : [{ name: "grow", label: "ed_ly_grow", helper: "ed_ly_grow_help", selector: { number: { min: 1, max: 20, mode: "box" } } }]),
         ],
