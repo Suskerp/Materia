@@ -22,7 +22,7 @@ test("each text of the editor is in both languages", () => {
   }
 });
 
-test("the card gives the dial and the mode buttons their options", () => {
+test("the card gives the control and the mode buttons their options", () => {
   const card = source("index");
   assert.ok(card.includes("show_current: this.config.show_current"));
   // One group draws the modes of a thermostat and those of a humidifier.

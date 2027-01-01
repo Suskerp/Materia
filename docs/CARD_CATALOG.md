@@ -13,7 +13,7 @@ it adds.
 | On/off row | `materia-switch` | `materia-card` does not fit the page. Do not replace it only for variety. |
 | Media summary | `materia-media` | You want to seek (go to another position): add `materia-media-progress`. For a full player, use the media cards below. |
 | Weather overview | `materia-weather-glance` | The page needs a hero, forecast strip, or one detailed metric. |
-| Humidity control | `materia-humidifier` | You want a large dial and sections: use `materia-climate-panel`. |
+| Humidity control | `materia-humidifier` | You want a slider and sections: use `materia-climate-panel`. |
 | An action with consequences | `materia-confirm` | The confirmation of Home Assistant itself is enough for the risk. |
 
 ## Specialized families

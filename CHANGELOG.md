@@ -8,6 +8,33 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.1 — 2027-01-01
+
+This is the first beta of Materia 1.0. It follows 0.105.0-beta.4, and 1.0 replaces 0.105.
+
+### Breaking changes
+
+`materia-climate-panel` has a new design, with a slider in place of the dial:
+
+- The options `dial_size`, `steppers` and `wave` are gone. The card ignores them, so remove them.
+- `mode_size` is `s` by default. Before, it was `m`, and `s` only with a small dial.
+- With `xs` or `s`, the mode buttons always show their names. Before, more than three buttons showed only icons. Modes that do not fit are now in a menu that the last button opens.
+- Without a `name`, the card shows the name of the entity. Before, it showed no name.
+
+### Added
+
+- `materia-climate-panel`:
+  - `icon`: an icon before the name.
+  - `slider`: `dots` or `icon` in the slider. `slider_icon` sets the icon.
+  - Thermostats with a lowest and a highest temperature: a slider with two handles.
+  - The modes `dry` and `fan_only`.
+  - The slider works with the keyboard.
+
+### Changed
+
+- `materia-climate-panel`: the line below the name shows what the device does and the current value. The card has the same height in every state.
+- `materia-button-group`: a pressed button changes only its corners, also on a touch screen. It no longer becomes smaller.
+
 ## 0.105.0-beta.4 — 2027-01-01
 
 ### Breaking changes

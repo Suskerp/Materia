@@ -30,9 +30,8 @@ test("a row with only switches says which ones are on", () => {
   assert.equal(switchesInfo(hass(), []), "");
 });
 
-test("the mode buttons are size S below a small dial, when their names fit beside the icons", () => {
-  assert.equal(modeSize({ dial_size: "small" }, 3), "s");
-  assert.equal(modeSize({ dial_size: "small" }, 4), "m");
-  assert.equal(modeSize({}, 2), "m");
-  assert.equal(modeSize({ dial_size: "small", mode_size: "l" }, 2), "l");
+test("the mode buttons are size S, unless the config says otherwise", () => {
+  assert.equal(modeSize({}), "s");
+  assert.equal(modeSize({ mode_size: "l" }), "l");
+  assert.equal(modeSize({ mode_size: "wrong" }), "s");
 });

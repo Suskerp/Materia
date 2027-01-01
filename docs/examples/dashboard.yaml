@@ -289,7 +289,7 @@ views:
     sections:
       - type: grid
         cards:
-          # Dial, modes and foldable sections holding cards for settings
+          # Slider, modes and foldable sections holding cards for settings
           - type: custom:materia-climate-panel
             entity: climate.home
             grid_options: { columns: 12, rows: auto }

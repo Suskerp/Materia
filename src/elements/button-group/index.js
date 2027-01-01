@@ -4,7 +4,6 @@ import { ActionMixin } from "../../utils/action-handler.js";
 import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
 import { PressController } from "../../utils/press.js";
 import { unavailableStyles } from "../../styles/card-styles.js";
-import { MOTION } from "../../utils/motion.js";
 import { styles, PRESETS, SIZES } from "./styles.js";
 import { OverflowController, outerCorners, overflowStyles, sizer, walk } from "../../utils/overflow.js";
 import { isSplitButton } from "./kind.js";
@@ -46,6 +45,9 @@ import { entityIcon } from "../../utils/entity-icon.js";
 export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(DisabledMixin(ActionMixin(LitElement)))) {
   /** Standard group: marks the pressed button (held briefly after a quick tap) so it can widen. */
   _rowPress = new PressController(this, ".row > materia-button, .row > materia-split-button");
+
+  /** Connected group: holds the pressed shape on touch, and the shape then springs to its new one. */
+  _pressController = new PressController(this, ".group > button");
 
   _overflow = new OverflowController(this);
 
@@ -295,7 +297,7 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
                 aria-pressed=${isActive ? "true" : "false"}
                 aria-label=${nameOf(opt, i)}
                 ?disabled=${unavailable || opt.disabled === true}
-                @click=${(event) => this._handleOptionTap(opt, event)}
+                @click=${() => this._handleOptionTap(opt)}
               >
                 <span
                   class="button-surface ${isActive ? "active" : "inactive"} ${variant}"
@@ -329,28 +331,11 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
     `;
   }
 
-  _playSelectionMotion(el) {
-    if (!el?.animate || window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
-    const spring = MOTION["expressive-fast-spatial"];
-    this.__selectionMotion?.cancel();
-    cancelAnimationFrame(this.__selectionFrame);
-    // Touch often has no painted :active frame. Wait until parent-owned
-    // selection has rendered, then show the actual connected pressed shape
-    // returning to its selected shape on the same spatial spring as CSS.
-    this.__selectionFrame = requestAnimationFrame(() => {
-      const pressed = getComputedStyle(el.parentElement).getPropertyValue('--pressed-radius').trim();
-      this.__selectionMotion = el.animate(
-        [{ borderRadius: pressed, transform: 'scale(0.96)' }, { borderRadius: el.style.borderRadius, transform: 'scale(1)' }],
-        { duration: spring.ms, easing: spring.easing, fill: 'none' }
-      );
-    });
-  }
-
-  _handleOptionTap(opt, event) {
+  _handleOptionTap(opt) {
     // A templated `active` only changes once Home Assistant has run the action
-    // AND re-rendered the template. Without a prediction the tap played its
-    // spring back to the OLD shape and the real change morphed it a second
-    // time a moment later, a visible double bounce. Predict the flip now so
+    // AND re-rendered the template. Without a prediction the shape goes back to
+    // the OLD one after the press, and the real change morphs it a second time
+    // a moment later, a visible double bounce. Predict the flip now so
     // the one spring lands on the new shape; the pin is released as soon as
     // the template renders a different value, or after a short timeout when
     // the action did not change it (reality wins either way).
@@ -365,7 +350,6 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
         this._optimisticActive = rest;
       }, 3000);
     }
-    this._playSelectionMotion(event?.currentTarget?.querySelector?.(".button-surface"));
     // Uncontrolled: own the selection and announce it. Returns early, because
     // there is no entity to be optimistic about and no service to call.
     if (!this.config.entity && !opt.entity && !opt.tap_action) {
@@ -451,8 +435,6 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
   disconnectedCallback() {
     super.disconnectedCallback();
     clearTimeout(this._optimisticTimer);
-    this.__selectionMotion?.cancel();
-    cancelAnimationFrame(this.__selectionFrame);
     for (const t of Object.values(this._optEntityTimers || {})) clearTimeout(t);
     for (const t of Object.values(this._optActiveTimers || {})) clearTimeout(t);
   }

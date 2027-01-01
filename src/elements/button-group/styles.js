@@ -76,6 +76,11 @@ export const styles = [
       -webkit-tap-highlight-color: transparent;
     }
 
+    /* A card that builds the group can give its buttons the same width. */
+    .group:not(.tight) > button {
+      min-width: var(--bg-min, 0);
+    }
+
     .button-surface {
       width: 100%;
       height: var(--visual-height);
@@ -130,7 +135,7 @@ export const styles = [
       }
     }
 
-    button:active .button-surface::before {
+    button:is(:active, [data-pressed]) .button-surface::before {
       opacity: 0.1;
     }
 
@@ -155,7 +160,7 @@ export const styles = [
     /* M3 toggle buttons share one pressed shape regardless of whether their
        resting shape is round or square. The release then visibly morphs to the
        newly selected resting shape through the spatial spring above. */
-    .group button:active .button-surface {
+    .group button:is(:active, [data-pressed]) .button-surface {
       border-radius: var(--pressed-radius) !important;
     }
 

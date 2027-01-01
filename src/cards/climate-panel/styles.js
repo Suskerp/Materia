@@ -37,43 +37,11 @@ export const styles = [
       container-type: inline-size;
     }
 
-    /* The device: its name, its dial and its modes on one surface. */
+    /* The device: its name, its target and its modes on one surface. */
     .stack > .seg.hero {
       position: relative;
       container-type: inline-size;
       padding: 16px;
-    }
-
-    .head {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      height: 24px;
-    }
-
-    /* What the device does now: body-medium, below the name, in the corner that the
-       ring leaves empty. So the card keeps its height. */
-    .doing {
-      position: absolute;
-      inset-inline-start: 16px;
-      top: 16px;
-      font-size: 14px;
-      line-height: 20px;
-      color: var(--md-sys-color-on-surface-variant);
-    }
-
-    .head + .doing {
-      top: 40px;
-    }
-
-    /* The top 8 px of the drawing of the dial are empty, so they are behind the
-       name. The steppers start below it. */
-    .tucked {
-      --th-head: 16px;
-    }
-
-    .tucked materia-climate-dial {
-      margin-top: -8px;
     }
 
     .press {
@@ -168,45 +136,17 @@ export const styles = [
       color: var(--md-sys-color-on-error);
     }
 
-    /* M3 title-medium */
-    .name {
-      flex: 1;
-      min-width: 0;
-      font-size: 16px;
-      font-weight: 500;
-      line-height: 24px;
-      letter-spacing: 0.15px;
-      color: var(--md-sys-color-on-surface, var(--primary-text-color));
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    /* As wide as the dial and its buttons (dial-styles.js), also on a wide card. */
     .modes {
       max-width: 400px;
-      margin: 16px auto 0;
-    }
-
-    .modes.even {
+      margin: 10px auto 0;
       --bg-flex: 1 1 0;
+      --bg-min: max-content;
     }
 
     /* M3 button, size S: 40 px in a target of 48 px. */
-    .modes.auto {
-      margin-block: 12px -4px;
+    .modes.s:not(.menu) {
+      margin-block: 6px -4px;
       --bg-icon: 20px;
-    }
-
-    /* The names stand below the icons: an M3 connected group has them beside
-       the icon, but four or more names do not fit there. */
-    .modes.below {
-      --bg-direction: column;
-      --bg-gap: 2px;
-      --bg-inset: 2px;
-      --bg-flex: 1 1 0;
-      --bg-icon: 20px;
-      --bg-label: 500 12px / 16px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
     }
 
     /* Many modes: a toggle button and a button with a menu, as high as the group. */
@@ -281,34 +221,33 @@ export const styles = [
       pointer-events: none;
     }
 
+    .modes.menu.s {
+      --mdc-icon-size: 20px;
+    }
+
+    .s .mode {
+      padding: 0 12px 0 16px;
+      font-size: 14px;
+      line-height: 20px;
+      letter-spacing: 0.1px;
+    }
+
+    .s :is(.power, .mode) {
+      --mdc-icon-size: 20px;
+    }
+
+    /* M3, size S: 12 px when on, and 8 px while pressed. */
+    .s .power.on {
+      border-radius: 12px;
+    }
+
+    .s :is(.power, .mode):is(:active, [data-pressed]) {
+      border-radius: 8px;
+    }
+
     @container (max-width: 300px) {
-      .modes:not(.below) {
+      .modes {
         --bg-inset: 8px;
-      }
-    }
-
-    @container (max-width: 280px) {
-      .tucked materia-climate-dial {
-        --th-head: 0px;
-        margin-top: 16px;
-      }
-
-      /* No room for four names: the dial names the chosen mode. */
-      .modes.below {
-        --bg-label-display: none;
-      }
-    }
-
-    @container (max-width: 240px) {
-      .modes:not(.below, .menu) {
-        margin-block: 16px 0;
-        --bg-height: 56px;
-        --bg-direction: column;
-        --bg-gap: 2px;
-        --bg-inset: 4px;
-        --bg-flex: 1 1 auto;
-        --bg-icon: 20px;
-        --bg-label: 500 12px / 16px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
       }
     }
 
@@ -364,12 +303,6 @@ export const styles = [
       width: 100%;
       max-width: 400px;
       margin-inline: auto;
-    }
-
-    materia-climate-dial {
-      display: block;
-      /* The segment around it has the padding. */
-      --th-padding: 0;
     }
 
     /* Menu-style section: the seg provides the group silhouette, the embedded

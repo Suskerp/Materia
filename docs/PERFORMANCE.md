@@ -122,8 +122,8 @@ config to `OPTION_CASES` that makes it visible.
   each update. With a new id, the browser draws the image again. Use the Lit
   directive `guard` for a large SVG that seldom changes. Example:
   `src/cards/weather-tile/icons.js`.
-- Measure the page only when the text or the size changed. Example:
-  `_fitChangedTarget` in `src/cards/climate-panel/dial.js`.
+- Measure the page only when the text or the size changed. 
+  Example: `OverflowController` in `src/utils/overflow.js`.
 - Do not set `textContent` on an element with a text from a Lit template. That
   removes the markers of Lit, and the next update gives an error. Bind
   `.textContent` in the template.

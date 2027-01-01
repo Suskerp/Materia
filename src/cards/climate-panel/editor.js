@@ -10,7 +10,7 @@ import { roommindRoom } from "./roommind.js";
 import { kindOf } from "./row-editor.js";
 
 /** The modes with a button on the card. */
-const MODES = { off: "ed_mode_off", heat: "ed_mode_heat", cool: "ed_mode_cool", heat_cool: "ed_mode_heat_cool", auto: "ed_mode_auto" };
+const MODES = { off: "ed_mode_off", heat: "ed_mode_heat", cool: "ed_mode_cool", heat_cool: "ed_mode_heat_cool", auto: "ed_mode_auto", dry: "ed_mode_dry", fan_only: "ed_mode_fan_only" };
 
 const KINDS = { section: "ed_cp_settings", menu: "e_menu", buttons: "e_cp_buttons" };
 
@@ -33,27 +33,22 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
     return !!this._config?.entity?.startsWith("humidifier.");
   }
 
-  get _modeCount() {
-    const c = this._config ?? {};
-    return this._isHumidifier ? 1 + (c.modes ?? humidifierModes(this._stateObj?.attributes)).length : (c.hvac_modes ?? modeOptions(this._stateObj)).length;
-  }
-
   _formData() {
     // The sensor fields take several sensors: one sensor shows as a list of one.
     const lists = Object.fromEntries(["temperature_entity", "humidity_entity"]
       .filter((key) => this._config?.[key] != null)
       .map((key) => [key, sensorIds(this._config[key])]));
-    return { steppers: "side", dial_size: "default", section_mode: "fold", wave: "auto", show_modes: true, show_current: true, mode_layout: "auto", mode_size: modeSize(this._config ?? {}, this._modeCount), hold_choices: true, ...this._config, hold_default: String(this._config?.hold_default ?? "next"), ...lists };
+    return { slider: "plain", section_mode: "fold", show_modes: true, show_current: true, mode_layout: "auto", mode_size: modeSize(this._config ?? {}), hold_choices: true, ...this._config, hold_default: String(this._config?.hold_default ?? "next"), ...lists };
   }
 
   get _sections() {
     return [
       this._content,
       { title: "ed_cp_rows", icon: "mdi:view-agenda-outline", fields: this._rows },
-      this._dial,
+      this._slider,
       ...(this._isHumidifier ? [this._tank] : []),
       ...(roommindRoom(this._config?.entity) ? [this._hold] : []),
-      this._appearance,
+      ...(this._isHumidifier || this._config?.show_modes !== false ? [this._appearance] : []),
     ];
   }
 
@@ -66,6 +61,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
       fields: [
         { name: "entity", required: true, selector: { entity: { domain: ["climate", "humidifier"] } } },
         { name: "name", template: true },
+        { name: "icon", selector: { icon: {} } },
         ...(this._isHumidifier ? [humidity, temperature] : [temperature, humidity]),
         { name: "show_current", label: this._isHumidifier ? "ed_cp_show_humidity" : "e_cp_show_current", selector: toggle },
         ...(this._isHumidifier ? [this._modeField("modes", [...new Set([...humidifierModes(this._stateObj?.attributes), ...(this._config?.modes ?? [])])], (mode) => humidifierModeLabel(this.hass, mode))] : this._modes),
@@ -147,13 +143,13 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
     ];
   }
 
-  get _dial() {
+  get _slider() {
     const a = this._stateObj?.attributes ?? {};
     const humidity = humidifierRange(a);
     const end = (name, label, automatic, selector) => ({ name, label, placeholder: String(automatic), selector });
     return {
-      title: "e_dial",
-      icon: "mdi:thermostat",
+      title: "ed_cp_slider",
+      icon: "mdi:tune-variant",
       fields: [
         {
           pair: this._isHumidifier
@@ -161,6 +157,15 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
             : [end("min_temp", "ed_gt_from", a.min_temp ?? 7, number(-30, 120, 0.5)), end("max_temp", "ed_gt_to", a.max_temp ?? 35, number(-30, 120, 0.5))],
         },
         end("step", "ed_cp_step", this._isHumidifier ? humidity.step : a.target_temp_step ?? 0.5, number(0.1, 20, 0.1)),
+        choiceField(this, {
+          name: "slider",
+          label: "ed_cp_in_slider",
+          options: [["plain", "ed_cp_none"], ["dots", "ed_cp_dots"], ["icon", "e_icon"]],
+          write: (value) => this._setField("slider", value),
+        }),
+        ...(this._config?.slider === "icon"
+          ? [{ name: "slider_icon", label: "ed_cp_slider_icon", placeholder: this._isHumidifier ? "mdi:water-percent" : "mdi:thermometer", selector: { icon: {} }, sub: true }]
+          : []),
       ],
     };
   }
@@ -195,10 +200,8 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
       title: "e_appearance",
       icon: "mdi:palette-outline",
       fields: [
-        choice("dial_size", "ed_cp_dial_size", [["small", "e_small"], ["default", "ed_cp_normal"], ["large", "e_large"]]),
-        choice("steppers", "ed_cp_steppers", [["side", "ed_cp_beside_dial"], ["below", "ed_cp_below_dial"]]),
-        ...(this._isHumidifier || this._config?.show_modes !== false ? [choice("mode_layout", "ed_cp_mode_layout", [["auto", "ed_gt_auto"], ["buttons", "e_cp_buttons"], ["menu", "e_menu"]]), choice("mode_size", "e_cp_mode_size", [["xs", "XS"], ["s", "S"], ["m", "M"], ["l", "L"]])] : []),
-        choice("wave", "ed_cp_wave", [["auto", "ed_cp_wave_works"], ["always", "ed_cp_wave_on"], ["never", "e_never"]]),
+        choice("mode_layout", "ed_cp_mode_layout", [["auto", "ed_gt_auto"], ["buttons", "e_cp_buttons"], ["menu", "e_menu"]]),
+        choice("mode_size", "e_cp_mode_size", [["xs", "XS"], ["s", "S"], ["m", "M"], ["l", "L"]]),
       ],
     };
   }

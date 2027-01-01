@@ -133,7 +133,14 @@ recommend one. Their choice wins. Record it as a divergence in §12.
 - **A pop-up has the same surfaces as a page.** With more than one card in it,
   each card keeps its background. One card alone has the surface of the pop-up.
 - **A control has a maximum width.** On a wide card, a dial, a button group and
-  their buttons keep the size that they have on a phone.
+  their buttons keep the size that they have on a phone. A slider may fill it.
+- **Same by default, one small difference by option.** Cards that share a design
+  look the same. When two can be confused on a page (a thermostat and a
+  dehumidifier), an option gives one subtle difference, such as an icon. It is
+  off by default. Never another layout for it.
+- **A large card with an arrow is navigation, for the first page.** Prefer not to
+  use it on a subview: a tonal button S beside the title opens what belongs to
+  the page, and a joined row opens what belongs to one device.
 - **The card's outer edge is its own.** Neighbours in a section have the same
   width, corners and inset. No wider, narrower or shifted card.
 - **No surface on the same surface.** A nested row is transparent or one step

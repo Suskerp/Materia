@@ -122,7 +122,10 @@ export const STRINGS = {
 
   /* ---- materia-climate-panel ----------------------------------------- */
   cp_currently: { en: "Now", nl: "Nu" },
-  cp_target: { en: "Target", nl: "Doel" },
+  cp_target_temperature: { en: "Target temperature", nl: "Doeltemperatuur" },
+  cp_target_humidity: { en: "Target humidity", nl: "Doelvochtigheid" },
+  cp_target_low: { en: "Lowest temperature", nl: "Laagste temperatuur" },
+  cp_target_high: { en: "Highest temperature", nl: "Hoogste temperatuur" },
   cp_action_heating: { en: "Heating", nl: "Verwarmt" },
   cp_action_preheating: { en: "Preheating", nl: "Warmt voor" },
   cp_action_cooling: { en: "Cooling", nl: "Koelt" },

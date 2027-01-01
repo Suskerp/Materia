@@ -2,7 +2,7 @@
  * A dehumidifier's water tank on the climate panel (humidifier entities only).
  * Both parts are optional: `tank_entity` is a 0–100 % level, `tank_full_entity`
  * a binary sensor or boolean that is on while the tank is full. Without either
- * the panel is the plain dial.
+ * the panel has no tank.
  */
 
 const num = (v) => (v == null || v === "" ? NaN : Number(v));

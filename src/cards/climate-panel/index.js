@@ -6,14 +6,14 @@ import { updateCards } from "../../utils/child-cards.js";
 import { EditedCard } from "../../utils/edited-card.js";
 import { t } from "../../utils/i18n.js";
 import { humidifierAction, humidifierModes } from "../humidifier/model.js";
-import { CLIMATE_MODES, climateModeIcon, climateModeLabel, humidifierModeIcons, humidifierModeLabel, actionWord, lastMode, modeSize, modesInMenu, reportedAction, switchesInfo } from "./modes.js";
+import { CLIMATE_MODES, climateModeIcon, climateModeLabel, humidifierModeIcons, humidifierModeLabel, lastMode, modeSize, modesInMenu, switchesInfo } from "./modes.js";
 import { SIZES } from "../../elements/button-group/styles.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { OptimisticMixin } from "../../utils/optimistic.js";
 import { PressController } from "../../utils/press.js";
 import "../../primitives/options-menu.js";
-import "./dial.js";
+import "./control.js";
 import { emptiedAction, hasTank, tankAdvice, tankFull, tankLevel } from "./tank.js";
 import { refusedCard, sectionPanel } from "./section-cards.js";
 import { roommindRoom, isHeld, nextChange, overrideMessage } from "./roommind.js";
@@ -21,7 +21,7 @@ import { clockOptions } from "../../utils/locale.js";
 
 /**
  * Climate surface: one connected stack. The first segment holds the device
- * itself, with its name, its dial and its modes. Below it is a WALLET-style
+ * itself, with its name, its target and its modes. Below it is a WALLET-style
  * accordion (exactly one section open, muted bars morph large on tap).
  *
  * MODULAR: everything below the mode group comes from `sections:` — no
@@ -32,16 +32,17 @@ import { clockOptions } from "../../utils/locale.js";
  * opens, for the whole card: "fold" (wallet accordion) or "link" (two-line
  * rows, each opening its cards in a pop-up). Sections take `info` (text or Jinja
  * template) and `actions: [{label, icon?, tap_action}]` chips for the open
- * bar. The card also works with no sections at all (dial + modes only).
+ * bar. The card also works with no sections at all.
  */
 
-// The palette the dial speaks — mode buttons, zone switches and other accents
-// all sync to the active hvac mode.
+// The colors of a mode, and those on it: for the slider, the chosen button and the switches.
 const MODE_COLORS = {
   heat: ["var(--md-sys-cust-color-climate-heat-accent, #a14614)", "var(--md-sys-cust-color-climate-heat-container, #ffeee9)"],
   cool: ["var(--md-sys-cust-color-climate-cool-accent, #327ea7)", "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)"],
   auto: ["var(--md-sys-cust-color-climate-auto-accent, var(--md-sys-color-primary))", "var(--md-sys-cust-color-climate-auto-container, var(--md-sys-color-primary-container))"],
   heat_cool: ["var(--md-sys-cust-color-climate-auto-accent, var(--md-sys-color-primary))", "var(--md-sys-cust-color-climate-auto-container, var(--md-sys-color-primary-container))"],
+  dry: ["var(--md-sys-cust-color-climate-cool-accent, #327ea7)", "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)"],
+  fan_only: ["var(--md-sys-cust-color-climate-auto-accent, var(--md-sys-color-primary))", "var(--md-sys-cust-color-climate-auto-container, var(--md-sys-color-primary-container))"],
   off: ["var(--md-sys-color-secondary)", "var(--md-sys-color-on-secondary)"],
   humidity: ["var(--md-sys-cust-color-climate-cool-accent, #205f82)", "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)"],
   drying: ["var(--md-sys-cust-color-climate-cool-accent, #327ea7)", "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)"],
@@ -249,7 +250,7 @@ class MateriaClimatePanel extends OptimisticMixin(ActionMixin(LitElement)) {
   }
 
   get _modeSize() {
-    return modeSize(this.config, this._modes.length + (this._isHumidifier ? 1 : 0));
+    return modeSize(this.config);
   }
 
   /** The modes with a button. A device that is unavailable may leave out its
@@ -264,16 +265,6 @@ class MateriaClimatePanel extends OptimisticMixin(ActionMixin(LitElement)) {
     return this._lastModes?.length ? this._lastModes : known(wanted ?? []);
   }
 
-  /** Where the names of the modes are not on their buttons, the dial shows the mode:
-   *  in a narrow card, or always. */
-  get _modeWord() {
-    const modes = this._modes.length + (this._isHumidifier ? 1 : 0);
-    if ((!this._isHumidifier && this.config.show_modes === false) || !modes) return "always";
-    if (modesInMenu(this.config, modes)) return undefined;
-    if (modes <= 3) return undefined;
-    return SIZES[this._modeSize].height < 56 ? "always" : "narrow";
-  }
-
   _modeGroup() {
     if (!this._isHumidifier && this.config.show_modes === false) return nothing;
     const modes = this._modes;
@@ -281,11 +272,8 @@ class MateriaClimatePanel extends OptimisticMixin(ActionMixin(LitElement)) {
     const options = this._isHumidifier ? this._humidifierOptions(modes) : this._climateOptions(modes);
     if (modesInMenu(this.config, options.length)) return this._modeMenu(options);
     const [act, on] = this._chosenColors;
-    // Three names fit beside their icons. More of them stand below the icons, which needs 56 px.
-    const below = options.length > 3;
-    const iconsOnly = below && SIZES[this._modeSize].height < 56;
     return html`
-      <div class="modes ${below ? "below" : options.length === 2 ? "even" : ""} ${!SIZES[this.config.mode_size] && this._modeSize === "s" ? "auto" : ""}">
+      <div class="modes ${this._modeSize}">
         <materia-button-group
           .hass=${this.hass}
           .config=${{
@@ -295,7 +283,7 @@ class MateriaClimatePanel extends OptimisticMixin(ActionMixin(LitElement)) {
             color_active: act,
             color_on_active: on,
             ...(this._isHumidifier ? { aria_label: t("humidifier_modes", this.hass) } : {}),
-            options: options.map(({ label, ...option }) => ({ ...option, aria_label: label, ...(iconsOnly ? {} : { label }) })),
+            options,
           }}
         ></materia-button-group>
       </div>
@@ -328,7 +316,7 @@ class MateriaClimatePanel extends OptimisticMixin(ActionMixin(LitElement)) {
     const { height } = SIZES[this._modeSize];
     return html`
       <div
-        class="modes menu ${!SIZES[this.config.mode_size] && this._modeSize === "s" ? "auto" : ""}"
+        class="modes menu ${this._modeSize}"
         role="group"
         aria-label=${t(this._isHumidifier ? "humidifier_modes" : "cp_modes", this.hass)}
         style="--mode-height:${height}px;--mode-on:${act};--mode-on-text:${onAct};"
@@ -675,13 +663,11 @@ class MateriaClimatePanel extends OptimisticMixin(ActionMixin(LitElement)) {
     });
   }
 
-  /** The name of the device, above the dial. */
-  _head() {
+  /** The name on the card: the one of the config, else that of the entity. */
+  get _name() {
     const raw = this.config.name;
-    if (!raw) return nothing;
-    return html`<div class="head">
-      <div class="name">${this._templatePending("name", "_resolvedName") ? BLANK : this._isTemplate(raw) ? this._resolvedName : raw}</div>
-    </div>`;
+    if (raw == null) return this._entity?.attributes?.friendly_name ?? "";
+    return this._templatePending("name", "_resolvedName") ? BLANK : this._isTemplate(raw) ? this._resolvedName : raw;
   }
 
   /** The water tank: a row that keeps its height when the tank is full. */
@@ -722,29 +708,23 @@ class MateriaClimatePanel extends OptimisticMixin(ActionMixin(LitElement)) {
     const mode = this._accentKey;
     const sync = mode !== "off" && MODE_COLORS[mode];
     const modes = this._modeGroup();
-    const head = this._head();
-    const small = this.config.dial_size === "small";
-    const doing = actionWord(this.hass, reportedAction(this._entity));
-    const tucked = head !== nothing && small && (this.config.steppers ?? "side") === "side";
+    const [accent, onAccent] = this._chosenColors;
     // The accordion sections LIVE IN the connected stack (2px seams, group
     // silhouette), below the device: closed bars are compact segments, the
     // open one grows tall.
     return html`
       <ha-card class="panel" style=${sync ? `--ms-track:${sync[0]};--ms-thumb:${sync[1]};` : ""}>
         <div class="stack ${this.config.reserve_height ? "reserve" : ""} ${this._isUnavailable(this._entity) ? "gone" : ""}">
-        <div class="seg hero ${small ? "small" : ""} ${tucked ? "tucked" : ""}">
-        ${head}
-        ${doing ? html`<div class="doing">${doing}</div>` : nothing}
-        <materia-climate-dial
-          class=${this.config.dial_size === "large" ? "large" : nothing}
+        <div class="seg hero" style="--cc-accent:${accent};--cc-on-accent:${onAccent};">
+        <materia-climate-control
           .hass=${this.hass}
           .config=${{
             entity: this.config.entity,
+            name: this._name,
+            icon: this.config.icon,
+            look: this.config.slider,
+            slider_icon: this.config.slider_icon,
             show_current: this.config.show_current,
-            wave: this.config.wave ?? "auto",
-            steppers: this.config.steppers ?? "side",
-            dial_size: this.config.dial_size,
-            mode_word: this._modeWord,
             ...(this.config.step != null ? { step: this.config.step } : {}),
             ...(this.config.min_temp != null ? { min_temp: this.config.min_temp } : {}),
             ...(this.config.max_temp != null ? { max_temp: this.config.max_temp } : {}),
@@ -757,7 +737,7 @@ class MateriaClimatePanel extends OptimisticMixin(ActionMixin(LitElement)) {
               ? { on_target: (temp) => this._hold(this._holdDefault, temp) }
               : {}),
           }}
-        ></materia-climate-dial>
+        ></materia-climate-control>
         ${modes}
         </div>
           ${this._tankRow()}
@@ -797,6 +777,6 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "materia-climate-panel",
   name: "Materia Climate Panel",
-  description: "Climate panel: thermostat dial hero, mode group, and wallet sections you compose with any cards or menus.",
+  description: "Thermostat or humidifier: a target with a slider, its modes, and sections you compose with cards or menus.",
   preview: true,
 });

@@ -190,7 +190,7 @@ For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#ex
 |  | [`materia-badge`](#materia-badge) | View badge with state and colors |
 |  | [`materia-pill`](#materia-pill) | Compact status pill with ranges |
 |  | [`materia-clock`](#materia-clock) | Analog clock |
-| **Climate and schedules** | [`materia-climate-panel`](#materia-climate-panel) | Thermostat or humidity dial with sections that open and close |
+| **Climate and schedules** | [`materia-climate-panel`](#materia-climate-panel) | Thermostat or humidifier with a slider, its modes and your own rows |
 |  | [`materia-climate`](#materia-climate) | Compact thermostat |
 |  | [`materia-humidifier`](#materia-humidifier) | Humidifier or dehumidifier control |
 |  | [`materia-weekly-scheduler`](#materia-weekly-scheduler) | A week of periods for any group of devices |
@@ -244,7 +244,7 @@ These are cards from the example dashboard, with made-up data and the default co
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/climate-dark.png">
-  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/climate-light.png" width="1288" alt="Thermostat dial with zones, compact thermostat, dehumidifier, weekly schedule and pool schedules">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/climate-light.png" width="1288" alt="Thermostat with zones, compact thermostat, dehumidifier, weekly schedule and pool schedules">
 </picture>
 
 **Weather**
@@ -680,14 +680,31 @@ buttons:
 The full climate card, for `climate` and `humidifier` entities. From top to bottom it has:
 
 - the device on one surface, with:
-  - its name
-  - a dial for the temperature or humidity
+  - its name, and below it what the device does and the current value
+  - the target, as a large number
+  - a slider between a minus and a plus button
   - its modes, as buttons or in a menu
 - a row for the water tank of a humidifier, with `tank_entity` or `tank_full_entity`
 - rows that you set up yourself, with `sections`
 
-When the device reports what it does (`hvac_action`, or `action` of a humidifier), a word such as
-"Heating" or "Idle" is below the name. While the device is idle, the line of the dial is paler.
+The line below the name starts with a word such as "Heating" or "Idle", when the device reports
+what it does (`hvac_action`, or `action` of a humidifier). Otherwise it starts with the mode.
+While the device is idle, the slider is paler.
+
+To change the target, drag the handle of the slider or use the buttons. A tap beside the handle
+does nothing, so a stray touch cannot change the target.
+
+A thermostat with a lowest and a highest temperature (`target_temp_low` and `target_temp_high`)
+has a slider with two handles. Tap one of the two numbers to change it with the buttons.
+
+All cards look the same by default. When two of them are easy to confuse, give one of them an
+`icon`, or something in its `slider`:
+
+```yaml
+type: custom:materia-climate-panel
+entity: humidifier.bedroom
+slider: icon
+```
 
 A row is one of three kinds. `style` sets the kind:
 
@@ -742,24 +759,24 @@ sections:
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Climate, humidifier, or dehumidifier entity |
-| `name` | string | | Name of the device, shown above the dial. *Templatable* |
+| `name` | string | name of the entity | Name of the device. *Templatable* |
+| `icon` | string | | Icon before the name |
+| `slider` | `plain` \| `dots` \| `icon` | `plain` | What is in the slider. `dots`: a dot for each step, or for each degree when the steps are smaller. `icon`: an icon, in a thicker slider. A slider with two handles has no icon |
+| `slider_icon` | string | thermometer or water drop | The icon for `slider: icon` |
 | `section_mode` | `fold` \| `link` | `fold` | Sections unfold in the card, or each open a pop-up |
-| `sections` | list | `[]` | The rows below the dial, see below |
+| `sections` | list | `[]` | The rows below the modes, see below |
 | `reserve_height` | boolean | `false` | Always keep the height of the tallest section |
 | `show_modes` | boolean | `true` | Show the mode buttons of a thermostat. A humidifier always shows them |
-| `hvac_modes` | list | all | The modes of a thermostat that get a button: `off`, `heat`, `cool`, `heat_cool`, `auto` |
+| `hvac_modes` | list | all | The modes of a thermostat that get a button: `off`, `heat`, `cool`, `heat_cool`, `auto`, `dry`, `fan_only` |
 | `modes` | list | all | The modes of a humidifier that get a button, such as `auto` or `night`. The button to switch it off is always there. While the humidifier is unavailable, the card can show only these modes |
-| `mode_size` | `xs` \| `s` \| `m` \| `l` | see description | Size of the mode buttons. The default is `m`. With `dial_size: small` and at most three buttons, it is `s`. With more than three buttons, `xs` and `s` show only the icons |
-| `mode_layout` | `auto` \| `buttons` \| `menu` | `auto` | `buttons`: a button for each mode. `menu`: a button for the power, and a button that opens a menu with the modes. `auto`: a menu with more than four modes, Off included |
-| `temperature_entity` | string \| list | entity | Sensor for the current temperature, a mark on the dial. With more sensors, the card uses the average |
-| `humidity_entity` | string \| list | entity | Sensor for the current humidity, a mark on a humidity dial. With more sensors, the card uses the average |
-| `show_current` | boolean | `true` | Show the current temperature or humidity in the dial |
+| `mode_size` | `xs` \| `s` \| `m` \| `l` | `s` | Size of the mode buttons |
+| `mode_layout` | `auto` \| `buttons` \| `menu` | `auto` | `buttons`: a button for each mode. Modes that do not fit are in a menu that the last button opens. `menu`: a button for the power, and a button that opens a menu with the modes. `auto`: a menu with more than four modes, Off included |
+| `temperature_entity` | string \| list | entity | Sensor for the current temperature. With more sensors, the card uses the average |
+| `humidity_entity` | string \| list | entity | Sensor for the current humidity. With more sensors, the card uses the average |
+| `show_current` | boolean | `true` | Show the current temperature or humidity below the name |
 | `step` | number | entity | Change of the target per tap |
-| `min_temp` / `max_temp` | number | entity | Temperature dial scale |
-| `min_humidity` / `max_humidity` | number | entity | Humidity dial scale |
-| `steppers` | `side` \| `below` | `side` | Place of the minus and plus buttons |
-| `dial_size` | `small` \| `default` \| `large` | `default` | `small` shows two thermostats on one phone screen. `large` lets the dial fill its width, for a wall panel |
-| `wave` | `auto` \| `always` \| `never` | `auto` | Wave animation on the dial |
+| `min_temp` / `max_temp` | number | entity | Ends of the slider for a temperature |
+| `min_humidity` / `max_humidity` | number | entity | Ends of the slider for a humidity |
 | `tank_entity` | string | | Humidifier: sensor for the water level in the tank, from 0 to 100 %. The card shows it in a row below the modes |
 | `tank_full_entity` | string | | Humidifier: entity that is on when the tank is full. Without it, the tank is full at 100 %. When the tank is full, the row is red. It says that the device has stopped, if the device reports that |
 | `tank_emptied_action` | action | see description | Humidifier: action of the button "Emptied" in the row of the tank. With this option, the button also shows before the tank is full, and then asks first. By default, it turns off an `input_boolean` in `tank_full_entity`, or presses a button entity. `none` removes the button |

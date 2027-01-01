@@ -1136,7 +1136,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Button (XS–XL, round/square, toggle morph) | `materia-button` | ✓ | Sizes and radii match §8.1. Outlined width is fixed at 1px (spec: L 2, XL 3). |
 | Icon button | `materia-button` (icon-only) | ✓ | Square footprint follows the height. M3 also has a narrow and a wide version per size. |
 | Standard button group | `materia-button-group` `group: standard` | ≈ | No 15 % width morph. Gap defaults to 8 (spec S: 12). |
-| Connected button group | `materia-button-group` (default) | ≈ | 2px gaps ✓, selected → pill ✓. Options that do not fit go in a menu behind the last button. No pressed inner-corner morph in single-select. S pressed corner is 8 (spec 4). |
+| Connected button group | `materia-button-group` (default) | ≈ | 2px gaps ✓, selected → pill ✓. Options that do not fit go in a menu behind the last button. Pressed inner corner 4 (S) ✓. Multi-select pressed corner of S is 8 (spec 4). |
 | Segmented button (deprecated) | `materia-icon-row` → forwards to button group | ✓ | Legacy alias, as intended. |
 | Split button | `materia-split-button` | ≈ | 2px gap ✓, chevron rotation ✓. Inner corners use the button's square radii (12/12/16/28/28; spec 4/4/4/8/12). Trailing icon 20–40 (spec 22–50). |
 | Split button, trailing part | `src/primitives/unfold.js`: `materia-room` | ≈ | 48px wide, gap 2, inner corner 4, icon 26. When it is open: round and `secondary-container` (the spec keeps the color). As high as its row. |
@@ -1146,14 +1146,14 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Loading indicator (plain / contained) | — | — | `shapes.js` already has SoftBurst and the cookies. |
 | Linear progress, wavy | `materia-media-progress` | ≈ | Amplitude 2 / wavelength 32, player variant 3 / 36 (spec 3 / 40). Check the 10 %–95 % amplitude ramp. |
 | Circular progress, wavy | `materia-expander` `progress` | ≈ | 44 across in a large row and 36 in a normal one (default 48, allowed 24 to 240), so the icon keeps its column. |
-| Circular progress, wavy | `materia-climate-panel` dial | ≈ | Bespoke dial, not the component. |
 | Determinate ring | glance-tile and select-hero rings, doorbell countdown | ≈ | glance-tile and select-hero use `pathLength="100"`. Check the doorbell ring before reusing it. |
 | Slider XS / S / M | `materia-slider` (primitive), `materia-level` | ✓ | Tokens cited in source. The handle height of M is open (§8.8). |
 | Slider L / XL | — | — | Handle height must grow to 68 / 108. |
-| Slider inset icon | — | — | M/L/XL only. |
+| Slider inset icon | `materia-climate-panel` with `slider: icon` | ✓ | Size M, standard configuration only, never with stops. Hidden when the active part is too narrow. |
 | Slider stops / value indicator | `materia-slider` `ticks`, `show-label` | ✓ | — |
 | Centered slider | — | — | Needed for signed offsets. |
-| Range slider | — | — | — |
+| Slider of a target | `materia-climate-panel` | ≈ | Size S, and M with an icon. No stop indicator at the end, and only the handle takes a touch (§12). |
+| Range slider | `materia-climate-panel` with two targets | ✓ | Internal to the card. |
 | Vertical slider | — | — | — |
 | Bar-style level picker | `materia-bar-select` | ≈ | Not an M3 component. A deliberate Materia pattern. |
 | Switch | `materia-switch` | ✓ | — |
@@ -1197,27 +1197,26 @@ only in a separate change.
 
    Doorbell also pairs a spring easing with a `0.3s` duration
    (§6.3).
-3. **Connected button group.** The `SIZES.pressedCorner` for S is 8, but the spec pressed
-   inner corner is 4 (extra-small) [T]. The button group applies pressed corners only in
-   multi-select mode, so a single-select group has no press morph. The selection feedback is
-   a `scale(0.96)` squash, which is not in the spec. The spec uses a corner morph.
+3. **Connected button group.** Only the single-select group has the corner morph of the
+   spec. In multi-select mode, the pressed corner of every size comes from
+   `SIZES.pressedCorner`.
 4. **Standard button group.** It has no 15 % width morph on press and
    defaults to an 8px gap (spec S: 12).
 5. **Split button.** Its inner corners reuse button square radii instead of
    the split-button tokens (§8.3).
-6. **Slider.** XS and S are correct. The handle height of M is **open** (§8.8). These are missing:
+6. **Slider.** XS and S are correct. The handle height of M is **open** (§8.8);
+   `materia-climate-panel` uses 52. `materia-slider` has no:
    - sizes L and XL
-   - the inset icon
-   - the centered, range and vertical configurations
+   - inset icon
+   - centered, range and vertical configurations
 
-   Stop indicators are centered in the cap rather than placed at the 4 dp trailing space [T].
+   `materia-slider` centers the stop indicators in the cap. It does not place them at the
+   4 dp trailing space [T].
 7. **Focus rings.** Several elements use `primary`, and some are 2px wide. The spec ring is
    `secondary` and 3px, either 2px outward or as an inner ring at −3px [T].
 8. **Radii off the scale.** The data-state placeholder uses 24px. The `materia-level`
    control's "on" shape uses 18px. Neither is a token (nearest: 20 or 28, and 16).
-9. **Wave on the dial of `materia-climate-panel`.** The amplitude is 1.8 for a line of 5 (spec 1.6 for 4),
-   and there are eight waves in a full circle. A longer wave is calmer.
-   **Wavy media progress.** The compact variant uses amplitude 2 and wavelength
+9. **Wavy media progress.** The compact variant uses amplitude 2 and wavelength
    32, the player variant 3 and 36. The spec has 3 and 40.
 10. **Energy bar of `materia-card`.** The gaps are 2px (spec 4), and the ends at a
     gap have the 2px inside corners of the slider. The track is a tint of `primary`.
@@ -1236,18 +1235,16 @@ only in a separate change.
 14. **Size of the switch.** `materia-switch` and `materia-expander` draw it at 44 by 26px
     (spec 52 by 32). Its touch target is 48px.
 15. **Modes of `materia-climate-panel`.** With more than four modes, the card has a toggle
-    button for the power and a button that opens a menu. With four modes, or in a card under
-    300px, the name stands below the icon (label-medium). M3 puts it beside the icon, and
-    that does not fit.
-16. **Dial track and stepper buttons of `materia-climate-panel`, and the track of
-    `materia-level` with a `slider_color`.** The track is a tint of the active color, and the
-    steppers use `surface-container`. M3 has `secondary-container` for both. In a light theme,
-    that is almost the color of a filled card. While the device is idle, the active part of the
-    dial is a tint of 45 %. The reason is the same: in a light theme, `climate-heat` is almost
-    as light as a filled card.
-17. **Marks on the dial of `materia-climate-panel`.** The mark of the current value is always
-    at its real place. The target moves over it, with a line of the card color between them. The
-    sizes of the marks are not tokens.
+    button for the power and a button that opens a menu.
+16. **Track and buttons of `materia-climate-panel`, and the track of `materia-level` with a
+    `slider_color`.** The inactive track is a tint of 24 % of the active color, and the minus
+    and plus buttons use `surface-container`. M3 has `secondary-container` for both. In a light
+    theme, that is almost the color of a filled card. While the device is idle, the active part
+    is a tint of 55 %. While it is off, the slider has the color `outline`.
+17. **Touch on the slider of `materia-climate-panel`.** Only a drag of the handle changes the
+    target. M3 also changes it with a tap on the track. On a phone that stays on this page, a
+    stray touch must not change the target. The slider also has no stop indicator at its end,
+    because the ends of the range have no meaning for a target.
 18. **Corners of a card and of a group.** They are 28. M3 has 12 for a card and 16 for a segmented
     list, and advises caution with large corners on dense cards. This is a choice: all cards on a
     page have the same corners.

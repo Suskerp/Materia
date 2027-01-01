@@ -5,7 +5,6 @@ for (const path of ["cards/list", "cards/bar-select", "elements/button-group", "
 
 test("button group: an option without its own action selects its value", () => {
   const group = openCard("button-group", { entity: "input_select.scene", options: [{ label: "Evening", value: "Evening" }] }, { "input_select.scene": ["Day", { options: ["Day", "Evening"] }] });
-  group._playSelectionMotion = () => {};
   click(findAll(group.drawn(), "button")[0], group);
   clearTimeout(group._optimisticTimer);
   assert.deepEqual(group.calls.map(({ service, data }) => [service, data.option]), [["input_select.select_option", "Evening"]]);

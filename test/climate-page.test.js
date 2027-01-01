@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { click, find, findAll, openCard, text, tree } from "./helpers/card.js";
+import { dotPlaces, onStep, placeOf } from "../src/cards/climate-panel/slider.js";
 import { targetLabels } from "../src/cards/weekly-scheduler/view-model.js";
 for (const name of ["climate-panel", "card", "stack", "glance-tile"]) await import(`../src/cards/${name}/index.js`);
 
@@ -11,33 +12,23 @@ const dryer = (level, full = "off") => ({
   "input_boolean.full": full,
 });
 
-const dial = (home, config) => {
-  const el = openCard("climate-dial", { entity: Object.keys(home)[0], ...config }, home);
-  return tree(el.render());
-};
+const control = (home, config) => openCard("climate-control", { entity: Object.keys(home)[0], name: "Home", ...config }, home);
+const top = (home, config) => control(home, config).drawn();
+const status = (home, config) => text(find(top(home, config), ".status"));
 
-test("the target is always the large number, and the current value is below it", () => {
-  const on = dial(heater("heat"));
-  assert.equal(text(find(on, ".mode-label")), "Target");
-  assert.match(text(find(on, ".target")), /^20\.5/);
-  assert.match(text(find(on, ".current-label")), /^Now 19\.2/);
-
-  const off = dial(heater("off"));
-  assert.equal(text(find(off, ".mode-label")), "Target");
-  assert.match(text(find(off, ".target")), /^20\.5/);
-  assert.match(text(find(off, ".current-label")), /^Now 19\.2/);
-
-  const alone = dial(heater("off"), { show_current: false });
-  assert.equal(text(find(alone, ".mode-label")), "Target");
-  assert.match(text(find(alone, ".target")), /^20\.5/);
+test("the target is always the large number, and the current value is in the second line", () => {
+  for (const state of ["heat", "off"]) {
+    assert.match(text(find(top(heater(state)), ".target")), /^20\.5/);
+    assert.match(status(heater(state)), /now 19\.2.°C$/);
+  }
+  assert.equal(status(heater("off"), { show_current: false }), "Off");
+  const whole = top(heater("heat", { temperature: 18, target_temp_step: 0.5 }));
+  assert.match(text(find(whole, ".target")), /^18\.0/, "the decimals stay");
 });
 
-test("the card says what the device does, only when the device does", () => {
-  const word = (home) => {
-    const line = find(openCard("climate-panel", { entity: Object.keys(home)[0] }, home).drawn(), ".doing");
-    return line ? text(line) : "";
-  };
-  const resting = (home) => !!find(dial(home), ".resting");
+test("the card says what the device does, or its mode when the device does not say it", () => {
+  const word = (home) => status(home).split(" · ")[0];
+  const resting = (home) => !!find(top(home), ".idle");
   assert.equal(word(heater("heat", { hvac_action: "heating" })), "Heating");
   assert.equal(resting(heater("heat", { hvac_action: "heating" })), false);
   for (const hvac_action of ["idle", "off"]) {
@@ -45,21 +36,110 @@ test("the card says what the device does, only when the device does", () => {
     assert.equal(resting(heater("heat", { hvac_action })), true);
   }
   assert.equal(word(heater("off", { hvac_action: "idle" })), "Off");
-  assert.equal(word(heater("heat")), "");
+  assert.equal(word(heater("heat")), "heat");
   assert.equal(resting(heater("heat")), false);
-  assert.equal(word(heater("unavailable", { hvac_action: "heating" })), "");
-  assert.equal(word(heater("heat", { hvac_action: "new_word" })), "");
+  assert.equal(word(heater("heat", { hvac_action: "new_word" })), "heat");
   const drying = { "humidifier.home": ["on", { humidity: 50, current_humidity: 60, mode: "auto", available_modes: ["auto"], action: "drying" }] };
   assert.equal(word(drying), "Drying");
-  assert.equal(word(dryer("72")), "");
+  assert.equal(word(dryer("72")), "Auto");
 });
 
-test("modes have the same width, and the chosen one has the strong color of the mode", () => {
+test("an unavailable device keeps its rows, without a target and without a handle", () => {
+  const drawn = top(heater("unavailable", { hvac_action: "heating" }));
+  assert.equal(text(find(drawn, ".status")), "Unavailable");
+  assert.equal(find(drawn, ".target"), undefined);
+  assert.equal(find(drawn, ".grip"), undefined);
+  assert.equal(findAll(drawn, ".part").length, 1);
+  assert.ok(findAll(drawn, ".step").every((button) => "disabled" in button.attrs));
+});
+
+test("a device without a target shows its current value in the second line only", () => {
+  const drawn = top(heater("heat", { temperature: null }));
+  assert.equal(find(drawn, ".target"), undefined);
+  assert.match(text(find(drawn, ".status")), /now 19\.2/);
+});
+
+/** A drag of the handle on a track of 200 px. */
+const drag = (el, from, to, { index = 0, touch = {} } = {}) => {
+  el.renderRoot = { querySelector: () => ({ getBoundingClientRect: () => ({ left: 0, width: 200 }) }) };
+  const event = (clientX) => ({ clientX, clientY: 0, button: 0, isPrimary: true, pointerId: 1, pointerType: "mouse", currentTarget: { setPointerCapture() {} }, ...touch });
+  const grip = findAll(el.drawn(), ".grip")[index];
+  grip.on.pointerdown(event(from));
+  grip.on.pointermove.call(el, event(to));
+  grip.on.pointerup.call(el, event(to));
+};
+const SCALE = { min_temp: 10, max_temp: 30, target_temp_step: 0.5 };
+
+test("only a drag of the handle changes the target, and the handle does not jump", () => {
+  const room = () => control(heater("heat", { ...SCALE, temperature: 20 }));
+  const el = room();
+  drag(el, 110, 130);
+  assert.deepEqual(el._targets, [22], "20 px of 200 is 2 degrees, also when the finger starts beside the handle");
+  const still = room();
+  drag(still, 100, 104);
+  assert.deepEqual(still._targets, [20], "a tap");
+  const track = find(room().drawn(), ".track");
+  assert.deepEqual(track.on, {}, "the track has no listener");
+  globalThis.innerHeight = 800;
+  const edge = room();
+  drag(edge, 100, 150, { touch: { pointerType: "touch", clientY: 790 } });
+  assert.deepEqual(edge._targets, [20], "the edge of the screen is for the system");
+});
+
+test("the buttons and the keys change the target by one step, and the card sends it once", async () => {
+  const el = control(heater("heat", { ...SCALE, temperature: 20 }));
+  const [minus, plus] = findAll(el.drawn(), ".step");
+  plus.on.click(); plus.on.click(); minus.on.click();
+  assert.deepEqual(el._targets, [20.5]);
+  find(el.drawn(), ".grip").on.keydown({ key: "ArrowUp", preventDefault() {} });
+  assert.deepEqual(el._targets, [21]);
+  find(el.drawn(), ".grip").on.keydown({ key: "End", preventDefault() {} });
+  await new Promise((done) => setTimeout(done, 400));
+  clearTimeout(el._chosenTimer);
+  assert.deepEqual(el.calls.map(({ service, data }) => [service, data.temperature]), [["climate.set_temperature", 30]]);
+});
+
+test("a thermostat with two targets has two handles that do not pass each other", async () => {
+  const el = control(heater("heat_cool", { ...SCALE, temperature: null, target_temp_low: 20, target_temp_high: 24 }));
+  assert.match(text(find(el.drawn(), ".target")), /^20\.0 – 24\.0/);
+  assert.equal(findAll(el.drawn(), ".part").filter((part) => part.attrs.class.includes("on")).length, 1);
+  findAll(el.drawn(), ".step")[1].on.click();
+  assert.deepEqual(el._targets, [20.5, 24]);
+  findAll(el.drawn(), ".pick")[1].on.click();
+  findAll(el.drawn(), ".step")[1].on.click();
+  assert.deepEqual(el._targets, [20.5, 24.5]);
+  drag(el, 105, 200);
+  assert.deepEqual(el._targets, [24.5, 24.5]);
+  await new Promise((done) => setTimeout(done, 400));
+  clearTimeout(el._chosenTimer);
+  assert.deepEqual(el.calls.at(-1).data, { entity_id: "climate.home", target_temp_low: 24.5, target_temp_high: 24.5 });
+});
+
+test("the slider has dots or an icon only when the config says so", () => {
+  const room = (config) => top(heater("heat", { ...SCALE, temperature: 20 }), config);
+  const inside = (config) => [findAll(room(config), ".dots").length, findAll(find(room(config), ".track"), "ha-icon").map((icon) => icon.attrs.icon).join()];
+  assert.deepEqual(inside({}), [0, ""]);
+  assert.deepEqual(inside({ look: "dots" }), [2, ""]);
+  assert.deepEqual(inside({ look: "icon" }), [0, "mdi:thermometer"]);
+  assert.deepEqual(inside({ look: "icon", slider_icon: "mdi:sofa" }), [0, "mdi:sofa"]);
+  assert.equal(find(room({}), ".lead"), undefined);
+  assert.equal(find(room({ icon: "mdi:sofa" }), ".lead").attrs.icon, "mdi:sofa");
+});
+
+test("dots are at least one unit apart, and never a line", () => {
+  assert.equal(dotPlaces({ min: 10, max: 30, step: 0.5 }).length, 21);
+  assert.equal(dotPlaces({ min: 30, max: 80, step: 5 }).length, 11);
+  assert.equal(dotPlaces({ min: 0, max: 100, step: 1 }).length, 21);
+  assert.deepEqual(dotPlaces({ min: 0, max: 0, step: 1 }), []);
+  assert.equal(onStep(17.9, { min: 7, max: 30, step: 0.1 }), 17.9);
+  assert.equal(placeOf(40, { min: 10, max: 30 }), 100);
+});
+
+test("the chosen mode has the strong color of the mode", () => {
   const group = (home) => {
     const drawn = openCard("climate-panel", { entity: Object.keys(home)[0] }, home).drawn();
-    return { row: find(drawn, ".modes").attrs.class, config: find(drawn, "materia-button-group").props.config };
+    return { config: find(drawn, "materia-button-group").props.config };
   };
-  assert.match(group(heater("heat")).row, /even/);
   assert.match(group(heater("heat")).config.color_active, /color-climate-heat-accent/);
   assert.match(group(heater("heat")).config.color_on_active, /color-climate-heat-container/);
   assert.match(group(heater("off")).config.color_active, /color-secondary\)/);
@@ -80,27 +160,6 @@ test("a scale without a reading has no texts of marks", () => {
   const gone = scale("unavailable");
   assert.equal(find(gone, ".ref-label"), undefined);
   assert.equal(findAll(gone, ".scale-labels").length, findAll(scale("5"), ".scale-labels").length);
-});
-
-test("the target never moves the mark of the current value, and its text keeps its decimals", () => {
-  const seen = (temperature, current_temperature = 20) => {
-    const drawn = dial(heater("heat", { min_temp: 7, max_temp: 30, temperature, current_temperature, target_temp_step: 0.5 }), { dial_size: "small" });
-    const at = (name) => findAll(drawn, name).map(({ attrs }) => [Number(attrs.cx), Number(attrs.cy)].map((n) => n.toFixed(3)).join())[0];
-    return { target: at(".thumb"), current: at(".current-knob"), reached: at(".reached"), text: text(find(drawn, ".target")) };
-  };
-  const place = seen(28).current;
-  for (const target of [8, 15, 18.5, 19, 21, 22, 25]) assert.equal(seen(target).current, place, `target ${target}`);
-  const same = seen(20);
-  assert.equal(same.current, undefined, "the target covers the mark");
-  assert.equal(same.reached, same.target);
-  assert.match(seen(18).text, /^18\.0/);
-  assert.match(seen(18.5).text, /^18\.5/);
-});
-
-test("without a target the large number is the current value, with its name", () => {
-  const drawn = dial(heater("heat", { temperature: null }));
-  assert.equal(text(find(drawn, ".mode-label")), "Now");
-  assert.match(text(find(drawn, ".target")), /^19\.2/);
 });
 
 const TANK = { entity: "humidifier.home", name: "Dryer", tank_entity: "sensor.tank", tank_full_entity: "input_boolean.full" };

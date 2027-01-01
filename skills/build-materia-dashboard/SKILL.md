@@ -118,6 +118,16 @@ card-mod is only for cards of others that have no option for it.
   map, goes in a pop-up.
 - The same kind of thing gets the same card, size and icon style everywhere.
   Does that mean changing a card the user did not mention? Ask first.
+- On a page behind another page, prefer not to use a large `materia-card` with
+  an arrow as navigation. Those cards are for going from page to page on the
+  first page. Instead:
+  - Belongs to the whole page or section: a tonal `materia-button`, `size: s`,
+    beside the title (`materia-heading` and the button, 6 columns each).
+  - Belongs to one device: a row below that device, in a `materia-stack` with
+    `joined: true`. A row that also tells something stays a row with text.
+- Cards of the same kind look the same. Can two on a page be confused, such as
+  a thermostat and a dehumidifier? Give one of them one small difference with
+  an option, such as `icon`, or `slider: icon` of `materia-climate-panel`.
 - Do not color only an icon. Leave `icon_color` empty, and color the whole card
   when a state needs it, such as a light that is on.
 - No card in a card: use `flat: true` for rows inside another card.
