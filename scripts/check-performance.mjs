@@ -14,12 +14,12 @@
 // - Chromium
 // MATERIA_BROWSER gives the path of another one.
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { availableParallelism, tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { findBrowser } from "./browser.mjs";
 import { NO_VISIBLE_EFFECT } from "./performance/no-visible-effect.js";
 
 // The computers of GitHub are slower.
@@ -30,20 +30,6 @@ const distAt = args.indexOf("--dist");
 const dist = resolve(distAt < 0 ? fileURLToPath(new URL("../dist", import.meta.url)) : args.splice(distAt, 2)[1]);
 const filter = args[0] || "";
 const pages = fileURLToPath(new URL("./performance", import.meta.url));
-
-function findBrowser() {
-  const { MATERIA_BROWSER, PROGRAMFILES, LOCALAPPDATA } = process.env;
-  if (MATERIA_BROWSER) return MATERIA_BROWSER;
-  const windows = [PROGRAMFILES, process.env["PROGRAMFILES(X86)"], LOCALAPPDATA].filter(Boolean).flatMap((dir) => [
-    join(dir, "Google/Chrome/Application/chrome.exe"),
-    join(dir, "Microsoft/Edge/Application/msedge.exe"),
-  ]);
-  const paths = {
-    win32: windows,
-    darwin: ["Google Chrome", "Microsoft Edge", "Chromium"].map((name) => `/Applications/${name}.app/Contents/MacOS/${name}`),
-  }[process.platform] ?? ["google-chrome", "chromium", "chromium-browser", "microsoft-edge"].map((name) => `/usr/bin/${name}`);
-  return paths.find(existsSync);
-}
 
 const browser = findBrowser();
 if (!browser) {

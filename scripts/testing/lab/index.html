@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Materia test lab</title>
+<style>
+  :root {
+    --primary-color: #6750a4; --divider-color: #0002; --primary-text-color: #1d1b20; --secondary-text-color: #49454f;
+    --secondary-background-color: #f0ecf4; --card-background-color: #fff;
+    --md-sys-color-primary: #6750a4; --md-sys-color-on-primary: #fff;
+    --md-sys-color-secondary: #625b71; --md-sys-color-tertiary: #7d5260; --md-sys-color-error: #b3261e;
+    --md-sys-color-secondary-container: #e8def8; --md-sys-color-on-secondary-container: #1d192b;
+    --md-sys-color-outline-variant: #cac4d0;
+  }
+  body { margin: 0; font: 14px Roboto, sans-serif; color: var(--primary-text-color); }
+  #root { display: flex; flex-wrap: wrap; gap: 16px; padding: 8px; }
+  #root > * { width: 380px; }
+</style>
+<div id="root"></div>
+<script type="module">
+  const scenario = new URLSearchParams(location.search).get("scenario");
+  import(`/scenario/${scenario}`).catch((error) => fetch("/done", { method: "POST", body: `The scenario failed: ${error.stack ?? error}` }));
+</script>

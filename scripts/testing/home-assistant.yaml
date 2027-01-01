@@ -1,0 +1,34 @@
+# The config of the test Home Assistant. See home-assistant.mjs.
+default_config:
+demo:
+logger:
+  default: warning
+input_boolean:
+  guest: { name: Guest mode, icon: "mdi:account" }
+  pump: { name: Pump }
+input_select:
+  scene: { name: House mode, options: [Day, Evening, Night, Away] }
+input_number:
+  level: { name: Level, min: 0, max: 100, step: 1, initial: 40 }
+input_text:
+  note: { name: Note }
+input_datetime:
+  wake: { name: Wake up, has_time: true }
+  start: { name: Start, has_date: true, has_time: true }
+timer:
+  oven: { name: Oven timer, duration: "00:10:00" }
+schedule:
+  heating:
+    name: Heating schedule
+    monday: [{ from: "07:00:00", to: "22:00:00" }]
+script:
+  clean: { alias: Clean up, sequence: [{ delay: "00:00:20" }] }
+template:
+  - sensor:
+      - { name: Solar power, unique_id: t1, unit_of_measurement: W, device_class: power, state_class: measurement, state: "{{ 800 + now().second * 20 }}" }
+      - { name: Grid power, unique_id: t2, unit_of_measurement: W, device_class: power, state_class: measurement, state: "{{ 300 - now().second * 10 }}" }
+      - { name: Room humidity, unique_id: t3, unit_of_measurement: "%", device_class: humidity, state_class: measurement, state: "{{ 50 + now().second % 10 }}" }
+      - { name: Phone battery, unique_id: t4, unit_of_measurement: "%", device_class: battery, state: "12" }
+  - binary_sensor:
+      - { name: Smoke, unique_id: b1, device_class: smoke, state: "off" }
+      - { name: Hall motion, unique_id: b2, device_class: motion, state: "{{ now().minute % 2 == 0 }}" }

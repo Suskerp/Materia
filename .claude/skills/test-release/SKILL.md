@@ -29,6 +29,10 @@ nothing inside another card. The phases below found the rest.
 - [ ] 7. Release, then clean up
 ```
 
+The tools for phases 3 to 5 are in `scripts/testing`. The top of each file says
+how to use it. Extend them there when a test needs more, and never put data of a
+real home in the repository.
+
 Repair what a phase finds, release a new beta, and repeat phase 1 and 2. Go to
 the next phase only when the faults of this one are repaired or accepted.
 
@@ -56,8 +60,10 @@ the next phase only when the faults of this one are repaired or accepted.
 
 ### 3. Exploratory testers
 
-Give each tester a group of cards and its own folder, with a made-up home in a
-browser without a window (`scripts/performance/home.js` is a start). Let them
+Give each tester a group of cards and its own folder outside the repository.
+`node scripts/testing/lab.mjs <scenario.js>` runs a scenario in a made-up home,
+in a browser without a window. Start from `scripts/testing/lab/example.js`; the
+functions are in `lab.js` next to it. Let them
 generate the cases in code, not by hand:
 
 - each field: change it, read it back, set it back. The config is as before
@@ -71,9 +77,15 @@ generate the cases in code, not by hand:
 ### 4. Testers who click
 
 Synthetic events miss what the real edit dialog does: it reports a change of a
-nested card later, scrolls, and keeps its own state. Use a throwaway Home
-Assistant in a container with demo devices, a test account, and a dashboard and
-browser profile for each tester. Work as an impatient user without YAML:
+nested card later, scrolls, and keeps its own state.
+
+- `node scripts/testing/home-assistant.mjs start` gives a throwaway Home
+  Assistant with demo devices and four dashboards. It needs Docker and downloads
+  an image, so ask the owner first. `update` loads a new build, `remove` cleans up.
+- `node scripts/testing/click.mjs <name> do '[steps]'` is the mouse and keyboard.
+  Give each tester its own name and its own dashboard.
+
+Work as an impatient user without YAML:
 
 - add a card with the picker, fill it in, save, reload, open it again
 - cards in cards in cards: open, move, duplicate, remove, undo
@@ -90,11 +102,12 @@ This answers "can everyone update without work?". Do it for each home whose
 owner agrees, reading only:
 
 1. Search the dashboards for options that this version removes.
-2. Draw each card with the old and the new build, side by side: everything on,
-   everything off, everything unavailable. Use the same fixed time for both.
-   Compare texts, icons, colors, sizes and errors, not pictures.
-3. Tap each button in both builds and compare the service calls. Use made-up
-   states, and replace `window.confirm`, or the page waits forever.
+2. Save the config of each dashboard outside the repository and run
+   `node scripts/testing/compare.mjs --old <previous tag> <dashboard.json>`. It
+   draws and clicks each card in both builds, with made-up states, and lists the
+   differences. Give `--old` the new version once: that must give no difference.
+3. It does not see everything: templates get a fixed text, a slider is not
+   dragged, and it ignores the place of an element. Look at those yourself.
 4. Explain every difference as intended, or repair it.
 
 Dashboards change: read them again shortly before the release, and say which
