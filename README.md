@@ -2998,7 +2998,7 @@ To change this, set `active_state`, `color` and `color_on`.
 
 ### Action handler
 
-Every card you can tap supports these actions for `tap_action` and `double_tap_action`:
+Every card you can tap supports these actions for `tap_action`. [`materia-badge`](#materia-badge) also supports them for `double_tap_action`:
 
 - `toggle`: turns the entity on or off
 - `perform-action` (or the older `call-service`): runs a Home Assistant action, with `data` and an optional `target`
