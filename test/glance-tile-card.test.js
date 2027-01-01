@@ -62,3 +62,15 @@ test("an almost empty battery has a warning icon and a word", () => {
     assert.equal(state("60"), undefined);
   }
 });
+
+test("a filled chart of a percentage runs from 0 to 100", () => {
+  const yOf = (variant, unit) => {
+    const card = openCard("glance-tile", { variant, entity: "sensor.b" }, { "sensor.b": ["78", { unit_of_measurement: unit }] });
+    Object.defineProperty(card, "_histSeries", { value: [80, 78].map((v, i) => ({ v, t: Date.now() - (i ? 5 * 3_600_000 : 20 * 3_600_000) })) });
+    const ys = [...find(card.drawn(), ".spark-stroke").attrs.d.matchAll(/ (\d+\.\d+)(?= L|$)/g)].map((m) => Number(m[1]));
+    return Math.max(...ys);
+  };
+  assert.ok(yOf("spark", "%") < 15, "78 % is near the top of a chart of 60");
+  assert.ok(yOf("spark", "W") > 50, "other units keep their own scale");
+  assert.equal(yOf("sparkline", "%"), yOf("sparkline", "W"), "a line keeps its own scale");
+});

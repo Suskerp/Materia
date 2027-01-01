@@ -1380,11 +1380,11 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
    * A flat series has no range to normalise against; it draws down the middle
    * rather than dividing by zero and vanishing.
    */
-  _sparkPaths(points, w, h, pad) {
+  _sparkPaths(points, w, h, pad, scale = []) {
     const known = points.filter((p) => p.v != null).map((p) => p.v);
     if (!known.length) return [];
-    const lo = Math.min(...known);
-    const hi = Math.max(...known);
+    const lo = Math.min(...scale, ...known);
+    const hi = Math.max(...scale, ...known);
     const span = hi - lo;
     const inner = h - 2 * pad;
     const n = points.length;
@@ -1425,7 +1425,10 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const pts = resample(series, this._num(this.config.points) ?? 48, this._histHours);
     const W = opts.area ? 340 : 120;
     const H = opts.area ? 60 : 26;
-    const paths = this._sparkPaths(pts, W, H, opts.area ? 6 : 3);
+    const paths = opts.area && this._unit === "%"
+      // A filled chart shows an amount: the bottom is empty and the top is full.
+      ? this._sparkPaths(pts, W, H, 2, [0, 100])
+      : this._sparkPaths(pts, W, H, opts.area ? 6 : 3);
     const display = this._fmtNum(v);
     const caption = this.config.caption
       ? this._interpolate(
