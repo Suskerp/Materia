@@ -28,6 +28,8 @@ export const styles = [hostStyles, motionTokens, css`
     color: var(--on-surface);
     /* The side inset. A bottom sheet has one of its own and sets 0 here. */
     --inset: var(--materia-inset, 16px);
+    /* The week, the day, the periods and the rows of the overview. A sheet sets the color of a card. */
+    --part: var(--materia-page-part, var(--s-high));
   }
   * { box-sizing: border-box; }
   button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -59,9 +61,9 @@ export const styles = [hostStyles, motionTokens, css`
   .assist-chip:active, .filter-chip:active, .assist-chip[data-pressed], .filter-chip[data-pressed] { border-radius: 4px; }
   .fab:active, .fab[data-pressed] { border-radius: 12px; }
   .week-row:active, .week-row[data-pressed] { border-radius: 8px; }
-  .group-card:active, .group-card[data-pressed] { background: color-mix(in srgb, var(--on-surface) 10%, var(--s-high)); }
+  .group-card:active, .group-card[data-pressed] { background: color-mix(in srgb, var(--on-surface) 10%, var(--part)); }
   .radio-item:active, .device-head:active, .radio-item[data-pressed], .device-head[data-pressed] { background: color-mix(in srgb, var(--on-surface) 10%, transparent); }
-  .list-item:active, .list-item[data-pressed] { background: color-mix(in srgb, var(--on-surface) 10%, transparent); }
+  .list-item:active, .list-item[data-pressed] { background: color-mix(in srgb, var(--on-surface) 10%, var(--part)); }
   /* State layers: hover 8 %, pressed 10 % of the content colour. */
   .assist-chip:hover, .filter-chip:hover, .text-button:hover, .week-row:hover:not([aria-checked="true"]) { background-image: linear-gradient(color-mix(in srgb, currentColor 8%, transparent), color-mix(in srgb, currentColor 8%, transparent)); }
   .filled-button:hover { box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px 1px rgba(0,0,0,.15); }
@@ -74,6 +76,7 @@ export const styles = [hostStyles, motionTokens, css`
 
   /* Whole-home plans: one entry row on the overview, a radio list in the sheet. */
   .plan-entry { padding: 0 var(--inset); margin-top: 8px; }
+  .plan-entry { --s-high: var(--part); }
   .untitled .plan-entry { margin-top: 0; }
   .radio-item.single { border-radius: 20px; }
   .radio-item.single > ha-icon { color: var(--on-variant); }
@@ -104,14 +107,13 @@ export const styles = [hostStyles, motionTokens, css`
 
   /* Overview: one connected group of rows, as the presets and plans. */
   .groups { display: grid; gap: 2px; padding: 0 var(--inset); }
-  .group-card { display: block; width: 100%; text-align: start; padding: 8px 16px 12px; border-radius: 4px; background: var(--s-high); }
+  .group-card { display: block; width: 100%; text-align: start; padding: 8px 16px 12px; border-radius: 4px; background: var(--part); }
   .group-card:first-child { border-start-start-radius: 20px; border-start-end-radius: 20px; }
   .group-card:last-child { border-end-start-radius: 20px; border-end-end-radius: 20px; }
-  .group-card:hover { background: color-mix(in srgb, var(--on-surface) 8%, var(--s-high)); }
-  .group-card .now { box-shadow: 0 0 0 2px var(--s-high); }
+  .group-card:hover { background: color-mix(in srgb, var(--on-surface) 8%, var(--part)); }
+  .group-card .now { box-shadow: 0 0 0 2px var(--part); }
   .row { display: flex; align-items: center; gap: 16px; min-height: 56px; }
-  .avatar { width: 40px; height: 40px; flex: none; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; background: var(--k-container); color: var(--k-on-container); }
-  .avatar.neutral { background: var(--s-highest); color: var(--on-variant); }
+  .avatar { width: 40px; height: 40px; flex: none; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; background: var(--s-highest); color: var(--on-surface); }
   .avatar ha-icon { --mdc-icon-size: 24px; }
   .text { flex: 1; min-width: 0; display: block; }
   .headline { display: block; font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: .15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -134,7 +136,7 @@ export const styles = [hostStyles, motionTokens, css`
   .now { position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--on-surface); box-shadow: 0 0 0 2px var(--s-mid); pointer-events: none; }
 
   /* Week at a glance: seven 40dp rows, the chosen day in secondary container. */
-  .week { display: grid; padding: 0 4px; }
+  .week { display: grid; margin: 0 var(--inset); padding: 8px 4px; border-radius: 20px; background: var(--part); }
   .week-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 12px; height: 40px; padding: 0 12px; border-radius: 20px; text-align: start; }
   .week-row .bar.mini { height: 8px; margin: 0; border-radius: 4px; }
   .week-row[aria-checked="true"] { background: var(--secondary-container); color: var(--on-secondary-container); }
@@ -143,7 +145,7 @@ export const styles = [hostStyles, motionTokens, css`
   .week-day.today { color: var(--primary); }
   .week-row[aria-checked="true"] .week-day.today { color: inherit; }
 
-  .day-card { margin: 12px var(--inset) 0; padding: 16px; border-radius: 20px; background: var(--s-mid); }
+  .day-card { margin: 8px var(--inset) 0; padding: 16px; border-radius: 20px; background: var(--part); }
   .day-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -8px -8px 8px; }
   .day-head h3 { margin: 0; flex: 1; text-align: center; font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: .15px; }
   .icon-button.small { width: 40px; height: 40px; border-radius: 20px; position: relative; }
@@ -166,16 +168,17 @@ export const styles = [hostStyles, motionTokens, css`
   .bar.big .seg { top: 4px; bottom: 4px; border-radius: 12px; background: var(--k-container); color: var(--k-on-container); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; box-shadow: inset 0 0 0 2px var(--k-accent); }
   .seg-value { font-size: 16px; line-height: 20px; font-weight: 500; white-space: nowrap; }
   .seg-time { font-size: 12px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .bar.big .now { box-shadow: 0 0 0 2px var(--s-mid); }
+  .bar.big .now { box-shadow: 0 0 0 2px var(--part); }
 
-  /* Periods: M3 two-line list items. */
-  .list { padding-top: 8px; }
-  .list-item { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 72px; padding: 8px 24px 8px 16px; text-align: start; }
-  button.list-item:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
-  .list-item + .list-item { border-top: 1px solid var(--outline-variant); }
+  /* Periods: M3 two-line list items, connected as the rows of the overview. */
+  .list { display: grid; gap: 2px; margin: 8px var(--inset) 0; }
+  .list-item { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 72px; padding: 8px 16px; text-align: start; border-radius: 4px; background: var(--part); }
+  .list > :first-child { border-start-start-radius: 20px; border-start-end-radius: 20px; }
+  .list > :last-child { border-end-start-radius: 20px; border-end-end-radius: 20px; }
+  button.list-item:hover { background: color-mix(in srgb, var(--on-surface) 8%, var(--part)); }
   .trailing-value { font-size: 16px; line-height: 24px; font-weight: 500; color: var(--k-on-container); text-align: end; max-width: 45%; }
   .trailing-value.muted { color: var(--on-variant); font-weight: 400; }
-  .empty { padding: 16px; color: var(--on-variant); font-size: 14px; line-height: 20px; }
+  .empty { padding: 16px; background: var(--part); color: var(--on-variant); font-size: 14px; line-height: 20px; }
 
   /* Extended FAB: 56dp, 16dp corners, primary container, level 3. */
   .fab-row { display: flex; justify-content: flex-end; padding: 8px var(--inset) 0; }

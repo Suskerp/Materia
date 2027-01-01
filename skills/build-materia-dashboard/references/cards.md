@@ -66,7 +66,7 @@ A status that nobody operates, such as a pump that runs: choose by the space the
 
 - Two rows high: `variant: binary` with `neutral: true`. A colored tile looks like a control that is on.
 - One row high: `materia-card`, with the card color as `color` and the text color as `color_on`.
-- The same card for the answer to a question, such as "Is this a good time to air?": a templated `name`, `icon` and `icon_color`, and a `materia-panel` action for the details.
+- The same card for the answer to a question, such as "Is this a good time to air?": a templated `name` and `icon`, and a `materia-panel` action for the details.
 
 Two to six of them that belong together are one group. Three tiles: the last one takes the full width.
 
@@ -82,7 +82,8 @@ cards:            # two or four
 `power` counts up to 3000 W unless `max` is set. Tiles that are compared need
 the same `max`. A gauge needs a real minimum and maximum. A history variant asks the recorder
 for data, so use a few per page. `forecast` takes `actual_entity` (what was
-measured), `show_y_axis` (values at the side) and `show_x_axis: false`.
+measured). The values at the side and the hours show by default: hide them with
+`show_y_axis: false` and `show_x_axis: false`.
 With a weather entity, `forecast` shows the coming hours of `forecast_key`.
 `compare_entity` names the best hour, such as the hour to open a window
 (`forecast_key: dew_point`, and a sensor for the dew point of the room).

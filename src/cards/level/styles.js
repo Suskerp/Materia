@@ -85,7 +85,6 @@ export const styles = [
     .head ha-icon {
       --mdc-icon-size: 20px;
       flex: none;
-      color: var(--ml-accent);
       /* Baseline alignment would hang a glyph off the text baseline. */
       align-self: center;
       opacity: 0.9;

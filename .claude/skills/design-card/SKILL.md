@@ -110,6 +110,9 @@ What goes wrong most often:
 
 - **Colour:** text on a filled surface uses the matching pair (`*-container`
   with `on-*-container`). An accent colour at low opacity is not a container.
+- **Icons:** an icon always has the color of the text beside it. Color is for a
+  whole surface: a card, row or button, such as a light that is on. Never color
+  only the icon, or a circle behind it. `test/icon-color.test.js` checks it.
 - **Shape:** corners come from the scale. Pressed and selected change the
   shape as the component says, not with a scale effect.
 - **Type:** every text is a style from the type scale. 18 px is not one.
@@ -127,6 +130,10 @@ recommend one. Their choice wins. Record it as a divergence in §12.
 - **One left edge, one right edge.** Inside a card, icons share a column, texts
   share a column, and controls end on the same line. A row that loses its
   background also loses the padding that belonged to that background.
+- **A pop-up has the same surfaces as a page.** With more than one card in it,
+  each card keeps its background. One card alone has the surface of the pop-up.
+- **A control has a maximum width.** On a wide card, a dial, a button group and
+  their buttons keep the size that they have on a phone.
 - **The card's outer edge is its own.** Neighbours in a section have the same
   width, corners and inset. No wider, narrower or shifted card.
 - **No surface on the same surface.** A nested row is transparent or one step

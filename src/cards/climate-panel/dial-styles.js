@@ -69,6 +69,45 @@ export const styles = [
       transition: stroke var(--md-sys-motion-default-effects);
     }
 
+    .cap {
+      fill: var(--th-accent);
+      transition: fill var(--md-sys-motion-default-effects);
+    }
+
+    /* The full circle with the wave turns by one wave and starts again. Only the
+       compositor works for it, so it stays smooth while the page is busy. */
+    .wave {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .turn {
+      display: block;
+      width: 100%;
+      height: 100%;
+      will-change: transform;
+      animation: turn 8.7s linear infinite;
+    }
+
+    .turn.calm {
+      animation-duration: 13s;
+    }
+
+    .turn.back {
+      animation-direction: reverse;
+    }
+
+    :host([paused]) .turn {
+      animation-play-state: paused;
+    }
+
+    @keyframes turn {
+      to {
+        transform: rotate(45deg);
+      }
+    }
+
     /* At rest: a tone of the same color. The containers of the theme have a
        contrast of 1.1 with a filled card, so the line would disappear. */
     .resting .sweep {
@@ -105,7 +144,7 @@ export const styles = [
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* label-large, and title-medium on a wide card: quieter than the number. */
+    /* label-large: quieter than the number. */
     .mode-label,
     .current-label {
       font-size: 14px;
@@ -113,14 +152,6 @@ export const styles = [
       font-weight: 500;
       white-space: nowrap;
       color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
-    }
-
-    @container (min-width: 420px) {
-      .mode-label,
-      .current-label {
-        font-size: 16px;
-        line-height: 24px;
-      }
     }
 
     /* The name of the mode, for a card whose mode buttons do not show it. */
@@ -168,8 +199,10 @@ export const styles = [
       gap: 2px; /* connected-group spec seam */
     }
 
-    /* Side layout: dial and a LARGE vertical +/- column side by side. */
+    /* Side layout: dial and a LARGE vertical +/- column side by side. On a wide card, the
+       dial and its buttons keep the size of a phone. M3: a connected group has a maximum width. */
     .dial-row {
+      max-width: 400px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -187,7 +220,7 @@ export const styles = [
     }
 
     .dial-row.side .dial-wrap {
-      --dial: min(72cqi, 300px);
+      --dial: min(72cqi, 250px);
     }
 
     /* dial_size: small: two devices fit on one phone screen. The ring is open at
@@ -225,14 +258,6 @@ export const styles = [
       height: auto;
       min-height: 98px; /* two targets of 48 px and the seam */
       margin-top: var(--th-head, 0px);
-    }
-
-    /* A wide card, as on a wall tablet: slightly larger. */
-    @container (min-width: 420px) {
-      .dial-row.small .dial-wrap,
-      .dial-row.small.side .dial-wrap {
-        --dial: 216px;
-      }
     }
 
     /* A small dial between narrow edges: headline-large and label-medium. */

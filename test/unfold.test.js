@@ -1,36 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { click, find, findAll, openCard } from "./helpers/card.js";
-import { attachCards, attachedCorners, attachedKind } from "../src/primitives/unfold.js";
+import { attachedKind } from "../src/primitives/unfold.js";
 for (const name of ["expander", "switch"]) await import(`../src/cards/${name}/index.js`);
 
 window.loadCardHelpers = () => new Promise(() => {});
 const CARD = { type: "custom:materia-switch", entity: "switch.a" };
 
-test("the last row of the opened cards has the corners of the outside", () => {
-  const outer = "var(--unfold-end)";
-  const corners = (n, columns) => Array.from({ length: n }, (_, i) => Object.values(attachedCorners(i, n, columns)).map((c) => (c === outer ? "o" : "4")).join(""));
-  assert.deepEqual(corners(3, 1), ["44", "44", "oo"]);
-  assert.deepEqual(corners(4, 2), ["44", "44", "o4", "4o"]);
-  assert.deepEqual(corners(3, 2), ["44", "44", "oo"]);
-});
-
-test("a card below the row is a row, a surface or something without a surface", () => {
+test("a card in a joined list is a row, a surface or something without a surface", () => {
   assert.equal(attachedKind({ type: "custom:materia-card" }), "row");
   assert.equal(attachedKind({ type: "custom:materia-switch", flat: true }), "row clear");
   assert.equal(attachedKind({ type: "custom:materia-level", variant: "flat" }), "plain");
   assert.equal(attachedKind({ type: "tile" }), "surface");
   assert.equal(attachedKind({ type: "heading" }), "plain");
-});
-
-test("the left card of the last row is round only at the bottom outside", () => {
-  const cards = [0, 1].map(() => {
-    const set = {};
-    return { set, classList: { toggle() {} }, style: { setProperty: (name, value) => (set[name] = value) } };
-  });
-  attachCards(cards, [{ type: "custom:materia-card" }, { type: "custom:materia-card" }], 2);
-  const { set } = cards[0];
-  assert.deepEqual(["top", "bottom", "start", "end"].map((side) => set[`--materia-corner-${side}`]), ["4px", "var(--unfold-end)", "", "4px"]);
 });
 
 test("expander: the row has one button to open it, with the arrow inside, and then the switch", () => {

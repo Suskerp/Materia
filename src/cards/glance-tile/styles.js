@@ -591,7 +591,7 @@ export const styles = [
 
     .energy-bottom .glyph {
       --mdc-icon-size: clamp(30px, 14cqi, 44px);
-      color: color-mix(in srgb, var(--ms-accent, var(--md-sys-color-primary, #6750a4)) 45%, transparent);
+      opacity: 0.6;
     }
 
     /* ================= the gauge family (19a) ==============================
@@ -851,6 +851,14 @@ export const styles = [
       gap: 10px;
       width: 100%;
       min-width: 0;
+    }
+
+    /* The word in place of a value, as high as the number that stands here. */
+    .value-row.past {
+      font-size: 14px;
+      font-weight: 500;
+      line-height: calc(clamp(24px, 19cqi, 36px) * 1.28);
+      color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
     }
 
     /* The history delta belongs to the heading, as in the 19b hero: title on

@@ -118,6 +118,8 @@ card-mod is only for cards of others that have no option for it.
   map, goes in a pop-up.
 - The same kind of thing gets the same card, size and icon style everywhere.
   Does that mean changing a card the user did not mention? Ask first.
+- Do not color only an icon. Leave `icon_color` empty, and color the whole card
+  when a state needs it, such as a light that is on.
 - No card in a card: use `flat: true` for rows inside another card.
 - Short names, in the user's language. In the kitchen the lamp is "Island". No
   explaining sentences, emoji, codes or entity names.

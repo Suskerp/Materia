@@ -182,27 +182,20 @@ export const styles = [
       white-space: nowrap;
     }
 
+    /* As wide as the dial and its buttons (dial-styles.js), also on a wide card. */
     .modes {
-      margin-top: 16px;
+      max-width: 400px;
+      margin: 16px auto 0;
     }
 
     .modes.even {
       --bg-flex: 1 1 0;
     }
 
-    /* M3 button, size S: 40 px in a target of 48 px. A wide card has size M. */
+    /* M3 button, size S: 40 px in a target of 48 px. */
     .modes.auto {
       margin-block: 12px -4px;
       --bg-icon: 20px;
-    }
-
-    @container (min-width: 420px) {
-      .modes.auto {
-        margin-block: 16px 0;
-        --bg-height: 56px;
-        --bg-icon: 24px;
-        --bg-label: 500 16px / 24px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
-      }
     }
 
     /* The names stand below the icons: an M3 connected group has them beside
@@ -332,7 +325,7 @@ export const styles = [
       gap: 12px;
     }
     .hold-head > ha-icon {
-      color: var(--ms-track, var(--md-sys-color-primary));
+      color: var(--md-sys-color-on-surface);
       --mdc-icon-size: 22px;
       flex: none;
     }
@@ -368,6 +361,9 @@ export const styles = [
 
     .seg materia-button-group {
       display: block;
+      width: 100%;
+      max-width: 400px;
+      margin-inline: auto;
     }
 
     materia-climate-dial {

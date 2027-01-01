@@ -16,16 +16,16 @@ const dial = (home, config) => {
   return tree(el.render());
 };
 
-test("the name of the large number is always above it, and the other value below it", () => {
+test("the target is always the large number, and the current value is below it", () => {
   const on = dial(heater("heat"));
   assert.equal(text(find(on, ".mode-label")), "Target");
   assert.match(text(find(on, ".target")), /^20\.5/);
   assert.match(text(find(on, ".current-label")), /^Now 19\.2/);
 
   const off = dial(heater("off"));
-  assert.equal(text(find(off, ".mode-label")), "Now");
-  assert.match(text(find(off, ".target")), /^19\.2/);
-  assert.match(text(find(off, ".current-label")), /^Target 20\.5/);
+  assert.equal(text(find(off, ".mode-label")), "Target");
+  assert.match(text(find(off, ".target")), /^20\.5/);
+  assert.match(text(find(off, ".current-label")), /^Now 19\.2/);
 
   const alone = dial(heater("off"), { show_current: false });
   assert.equal(text(find(alone, ".mode-label")), "Target");

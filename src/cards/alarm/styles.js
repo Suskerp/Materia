@@ -706,10 +706,6 @@ export const styles = [
       rotate: 180deg;
     }
 
-    .zrow.ok > ha-icon {
-      color: var(--md-sys-color-primary);
-    }
-
     /* SENSING: a transient zone, currently detecting, holding its row.
        Tertiary, which is exactly the role M3 defines for a contrasting accent
        used to balance primary and secondary — a real third state that is
@@ -738,10 +734,6 @@ export const styles = [
     .zrow.safety-fault > ha-icon,
     .zrow.safety-fault .zname {
       color: var(--md-sys-color-error);
-    }
-
-    .zrow.safety-ok > ha-icon {
-      color: var(--md-sys-color-primary);
     }
 
     /* A BYPASSED ZONE IS A HOLE IN THE PERIMETER, and it used to be the

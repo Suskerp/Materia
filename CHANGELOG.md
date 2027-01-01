@@ -8,6 +8,36 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 0.105.0-beta.3 — 2027-01-01
+
+### Breaking changes
+
+None.
+
+### Changed
+
+- `materia-glance-tile` with `variant: forecast`: the scale beside the bars shows by default. Hide it with `show_y_axis: false`.
+- Pop-ups with more than one card: each card keeps its background, so it is easy to see where a card starts. A pop-up with one card has no second background, as before.
+- `materia-climate-panel`:
+  - The large number is always the target, and the current value is below it. Before, they changed places while the device was off.
+  - On a wide card, the dial and its buttons keep the size that they have on a phone. Before, the buttons were as wide as the card, and the dial was larger. For a wall panel, `dial_size: large` still gives a large dial.
+- `materia-room`: the opened cards are separate cards again, as in 0.104.0. They no longer attach to the row.
+- `materia-weekly-scheduler`: these parts each have a background. In a full-screen pop-up, the background has the color of the cards on the page.
+  - the week
+  - the day
+  - the periods
+- An icon has the color of the text beside it. Only a whole card, row or button gets a color. These icons were different:
+  - the icons of the rooms and the periods in `materia-weekly-scheduler`
+  - the icon of a hold in `materia-climate-panel`
+  - the icon of `materia-level`
+  - the icon at the bottom of an `energy` tile in `materia-glance-tile`
+  - the icon of a closed zone in `materia-alarm`
+
+### Fixed
+
+- `materia-glance-tile` with `variant: spark` or `sparkline`: the line of the past hours stays while the sensor is unavailable. An example is a sensor of solar panels at night.
+- `materia-climate-panel`: the wave on the dial runs without work for the page, so it stays smooth on a slow device. The wave is a little lower. With reduced motion, the line is flat.
+
 ## 0.105.0-beta.2 — 2027-01-01
 
 ### Breaking changes

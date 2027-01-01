@@ -257,7 +257,7 @@ class MateriaWeeklyScheduler extends LitElement {
             // One row in the style of the preset list; the plan the chosen day already runs is named.
             const match = this._schedules ? this.config.plans.findIndex((plan) => planMatchesDay(plan, lookup, this._day, (entry) => this._knownPattern(entry))) : -1;
             return html`<button class="radio-item single" @click=${() => this._openPlan(Math.max(0, match))}>
-              <span class="avatar neutral"><ha-icon icon="mdi:home-clock-outline"></ha-icon></span>
+              <span class="avatar"><ha-icon icon="mdi:home-clock-outline"></ha-icon></span>
               <span class="text"><span class="headline">${this._label("home_plans")}</span>
                 <span class="supporting">${this._days("long")[this._day]} · ${match >= 0 ? this.config.plans[match].name : this._label("plan_custom")}</span></span>
               <ha-icon icon="mdi:chevron-right" aria-hidden="true"></ha-icon>
@@ -472,7 +472,7 @@ class MateriaWeeklyScheduler extends LitElement {
             <span class="trailing-value">${this._blockLabel(b)}</span>
           </button>`;
         })}
-        ${outside ? html`<div class="list-item quiet"><span class="avatar neutral"><ha-icon icon="mdi:weather-night"></ha-icon></span><span class="text"><span class="headline">${blocks.length ? this._label("rest_of_day") : this._label("all_day")}</span><span class="supporting">${this._label("setback")}</span></span><span class="trailing-value muted">${outside}</span></div>` : nothing}
+        ${outside ? html`<div class="list-item quiet"><span class="avatar"><ha-icon icon="mdi:weather-night"></ha-icon></span><span class="text"><span class="headline">${blocks.length ? this._label("rest_of_day") : this._label("all_day")}</span><span class="supporting">${this._label("setback")}</span></span><span class="trailing-value muted">${outside}</span></div>` : nothing}
         ${!blocks.length && !outside ? html`<div class="empty">${this._label("empty")}</div>` : nothing}
       </div>
 

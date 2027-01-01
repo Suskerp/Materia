@@ -12,7 +12,7 @@ import {
 import { styles as cardStyles } from "../card/styles.js";
 import { styles as roomStyles } from "./styles.js";
 import { t } from "../../utils/i18n.js";
-import { attachCards, unfoldButton, unfoldStyles } from "../../primitives/unfold.js";
+import { unfoldButton, unfoldStyles } from "../../primitives/unfold.js";
 import { PressController } from "../../utils/press.js";
 import { motionTokens } from "../../utils/motion.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -180,7 +180,7 @@ class MateriaRoom extends MateriaCard {
       <div class="collapsible ${this._expanded ? "expanded" : ""}" ?inert=${!this._expanded}>
         <div class="collapsible-inner">
           <div class="unfold-body" style="grid-template-columns:repeat(${columns},1fr)">
-            ${attachCards(this._childCards, this.config.cards ?? [], columns)}
+            ${this._childCards}
           </div>
         </div>
       </div>

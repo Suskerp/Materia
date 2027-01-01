@@ -249,7 +249,8 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     if (!this.hass || !this.config) return html``;
     const st = this._stateObj;
     // A solar inverter goes offline every night; the days it measured are still known.
-    const pastOnly = this._variant === "detail" && this._hist?.length > 0;
+    const line = this._variant === "spark" || this._variant === "sparkline";
+    const pastOnly = (this._variant === "detail" && this._hist?.length > 0) || (line && this._histSeries?.some((p) => p.v != null));
     if (!st || (this._isUnavailable(st) && !pastOnly && !this._weather)) {
       return this._surface(this._gone(st ? t("unavailable", this.hass) : t("entity_not_found", this.hass)));
     }
@@ -1039,7 +1040,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const sum = known.length && /h$/.test(unit) ? known.reduce((total, b) => total + b.actual, 0) : null;
     // One unit for both numbers, and for the values at the side.
     const day = this._scaled(Math.max(state ?? 0, sum ?? 0));
-    const axis = this.config.show_y_axis ? valueAxis(highest * day.factor) : null;
+    const axis = this.config.show_y_axis !== false ? valueAxis(highest * day.factor) : null;
     const top = axis ? axis.max / day.factor : highest;
     const expected = state == null ? this._fmtState() : day.fmt(state);
     const reading = this._dataPending ? BLANK : sum == null ? expected : `${day.fmt(sum)} / ${expected}`;
@@ -1098,7 +1099,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const clock = (ms) => this._clock(ms, hours > 24);
     const highest = Math.max(0, ...bars.map((b) => b.v));
     const lowest = Math.min(0, ...bars.map((b) => b.v));
-    const axis = this.config.show_y_axis && lowest === 0 ? valueAxis(highest) : null;
+    const axis = this.config.show_y_axis !== false && lowest === 0 ? valueAxis(highest) : null;
     const top = axis?.max ?? highest;
     const picked = bars.find((b) => b.t === this._pickedHour) ?? null;
     const named = picked ?? (other ? best : null);
@@ -1563,8 +1564,10 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
      hero's 6-of-60 works out to. */
   _spark(opts) {
     const v = this._num(this._stateObj.state);
-    if (v == null) return this._plain();
-    const g = this._gauge();
+    // Without a value, the line of the past hours stays, and the value row has a word.
+    const gone = this._isUnavailable(this._stateObj);
+    if (v == null && !gone) return this._plain();
+    const g = gone ? null : this._gauge();
     const accent = g ? g.accent : this._gaugeAccent(1);
     const series = this._histSeries;
     const pts = resample(series, this._num(this.config.points) ?? 48, this._histHours);
@@ -1611,9 +1614,9 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
         ${opts.area ? chart : nothing}
         <div class="spark-head">
           ${this._header("m3of:show-chart")}
-          ${opts.area ? this._deltaPill(series) : nothing}
+          ${opts.area && !gone ? this._deltaPill(series) : nothing}
         </div>
-        ${this.config.show_value === false ? nothing : this._valueRow({ display, unit: this._unit })}
+        ${this.config.show_value === false ? nothing : gone ? html`<div class="value-row past">${t("unavailable", this.hass)}</div>` : this._valueRow({ display, unit: this._unit })}
         ${!opts.area ? chart : nothing}
         ${caption ? html`<div class="gauge-caption">${caption}</div>` : nothing}
       </div>

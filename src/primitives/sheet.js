@@ -94,6 +94,10 @@ class MateriaSheet extends LitElement {
         outline: none;
         overscroll-behavior: contain;
       }
+      /* The color of a card on the page, for the parts of a card that is a page by itself. */
+      .sheet {
+        --materia-page-part: var(--ha-card-background, var(--card-background-color));
+      }
       :host([open]) .scrim {
         opacity: 0.32;
       }
@@ -277,15 +281,16 @@ class MateriaSheet extends LitElement {
         --materia-page-surface: none;
         --materia-page-overflow: visible;
       }
-      /* A small card melts into the sheet. One that fills a large sheet keeps the
-         theme's surface: its own overlays are often painted with it. */
-      :host(:not([large], [fullscreen])) ::slotted(*) {
+      /* One small card melts into the sheet. Several cards keep their surface, so that
+         each one is easy to see. A card that fills a large sheet keeps it too: its own
+         overlays are often painted with it. */
+      :host(:not([large], [fullscreen], [several])) ::slotted(*) {
         --ha-card-background: transparent;
         --ha-card-box-shadow: none;
         --ha-card-border-width: 0;
       }
       @media (min-width: 840px) and (min-height: 480px) {
-        :host([fullscreen]) ::slotted(*) {
+        :host([fullscreen]:not([several])) ::slotted(*) {
           --ha-card-background: transparent;
           --ha-card-box-shadow: none;
           --ha-card-border-width: 0;
@@ -455,6 +460,13 @@ export function createCardContent(cardConfig) {
   return holder;
 }
 
+/** True for a stack or a grid with more than one card, also when it is the only card of a stack. */
+export function holdsSeveral(config) {
+  const cards = config?.cards;
+  if (!/(^|:|-)(stack|grid)$/.test(config?.type ?? "") || !Array.isArray(cards)) return false;
+  return cards.length > 1 || holdsSeveral(cards[0]);
+}
+
 /**
  * Opens a card config in a sheet. Returns a controller: setHass() keeps the
  * content live (the opener forwards its own hass updates), close() closes it,
@@ -479,6 +491,7 @@ export function openSheet(origin, cardConfig, hass, heading, onClose, options = 
   sheet.heading = heading || "";
   sheet.head = options.head !== false;
   sheet.toggleAttribute("large", !!options.large);
+  sheet.toggleAttribute("several", holdsSeveral(cardConfig));
   sheet.fullscreen = !!options.fullscreen;
   sheet.actions = sheet.head
     ? (options.actions ?? []).map((c) => {

@@ -33,7 +33,7 @@ it adds.
   - `forecast`: draws a bar per hour from a forecast attribute, for example solar
     production or electricity prices. It also shows the measured values. For a weather
     entity, it draws the coming hours, and `compare_entity` names the best hour.
-    `show_y_axis` adds values at the side. `show_x_axis: false` hides the hours.
+    `show_y_axis: false` hides the values at the side, and `show_x_axis: false` the hours.
   - `auto_unit`, on `energy`, `detail` and `forecast`: switches between Wh and kWh, or W
     and kW, by the size of the number.
 - **Scheduling:**

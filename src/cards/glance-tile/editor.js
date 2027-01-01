@@ -106,7 +106,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
       ...(v === "zones" ? { show_value: true } : {}),
       ...(v === "scale" ? { active_band: false } : {}),
       ...(v === "binary" ? { neutral: false } : {}),
-      ...(v === "forecast" ? { show_x_axis: true, ...(this._weather ? { forecast_key: "temperature", hours: 24 } : {}) } : {}),
+      ...(v === "forecast" ? { show_x_axis: true, show_y_axis: true, ...(this._weather ? { forecast_key: "temperature", hours: 24 } : {}) } : {}),
       ...(v === "vacuum" ? { ...vacuumDefaults(this._config), use_vacuum_card: this._followsVacuum } : {}),
       summary_period: "",
       ...this._config,

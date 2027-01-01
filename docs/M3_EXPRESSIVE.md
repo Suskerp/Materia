@@ -1161,7 +1161,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Filter chips | `materia-chips` | ≈ | Drawn as toggle buttons of size S (§12). |
 | Menu | `materia-menu`, split-button menu | ≈ | The vibrant style has the M3E colors. The split-button menu selects with `secondary-container` (spec `tertiary-container`). |
 | Carousel | `materia-cards` / `materia-carousel` | ≈ | Equal-tile rail. No multi-browse masks. |
-| List (standard / segmented) | `materia-list` | ≈ | Tonal surface option. No segmented items. The opened cards of `materia-room` are a segmented list: gap 2, inner corners 4. |
+| List (standard / segmented) | `materia-list` | ≈ | Tonal surface option. No segmented items. |
 | Navigation rail / tabs | `materia-tabs` | ≈ | Vertical rail with a growing indicator, inside a card (§12), or a horizontal bar with icon buttons (`buttons`) at its end. |
 | Navigation bar | — | — | Home Assistant itself does the page navigation. |
 | Top app bar (flexible) | `materia-heading`, hero cards | ≈ | Visual role only. |
@@ -1215,7 +1215,9 @@ only in a separate change.
    `secondary` and 3px, either 2px outward or as an inner ring at −3px [T].
 8. **Radii off the scale.** The data-state placeholder uses 24px. The `materia-level`
    control's "on" shape uses 18px. Neither is a token (nearest: 20 or 28, and 16).
-9. **Wavy media progress.** The compact variant uses amplitude 2 and wavelength
+9. **Wave on the dial of `materia-climate-panel`.** The amplitude is 1.8 for a line of 5 (spec 1.6 for 4),
+   and there are eight waves in a full circle. A longer wave is calmer.
+   **Wavy media progress.** The compact variant uses amplitude 2 and wavelength
    32, the player variant 3 and 36. The spec has 3 and 40.
 10. **Energy bar of `materia-card`.** The gaps are 2px (spec 4), and the ends at a
     gap have the 2px inside corners of the slider. The track is a tint of `primary`.

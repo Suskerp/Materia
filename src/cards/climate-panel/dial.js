@@ -19,6 +19,38 @@ const GAP = 2.4;
 const degrees = (length) => (length / R) * (180 / Math.PI);
 /** The smallest angle between the two marks. */
 const APART = degrees(THUMB + KNOB + GAP);
+// The wave is a full circle that turns behind a window, so it has a whole number of waves.
+const WAVES = 8;
+// The amplitude. M3 has 1.6 for a line of 4, and this line is 5. The smallest mark
+// must cover the end of the wave, so it is a little lower than 2.
+const WAVE = 1.8;
+const CALM_WAVE = 0.8;
+
+/** A closed circle with a wave on it. */
+function wavePath(amplitude) {
+  const points = [];
+  for (let i = 0; i < 240; i++) {
+    const a = (i / 240) * 2 * Math.PI;
+    const r = R + amplitude * Math.sin(WAVES * a);
+    points.push(`${(50 + r * Math.sin(a)).toFixed(2)} ${(50 - r * Math.cos(a)).toFixed(2)}`);
+  }
+  return `M${points.join("L")}Z`;
+}
+const WAVE_PATH = wavePath(WAVE);
+const CALM_PATH = wavePath(CALM_WAVE);
+
+/** The window: the part of the ring between two angles, as a CSS polygon. It is lower at both
+ *  ends, so that the marks cover the ends of the wave. */
+export function waveWindow(from, to) {
+  const count = Math.max(8, Math.ceil((to - from) / 4));
+  const edge = (side) => Array.from({ length: count + 1 }, (_, i) => {
+    const deg = from + ((to - from) * i) / count;
+    const half = Math.min(deg - from, to - deg) < 5 ? KNOB + 0.6 : 7;
+    const a = (deg * Math.PI) / 180, r = R + side * half;
+    return `${(50 + r * Math.sin(a)).toFixed(2)}% ${(50 - r * Math.cos(a)).toFixed(2)}%`;
+  });
+  return `polygon(${[...edge(1), ...edge(-1).reverse()].join(",")})`;
+}
 const TARGET_ROOM = 0.64; // share of the dial's width the big number may take
 const INNER_RADIUS = 0.36; // the handle's inner edge, as a share of the dial's width
 // How far from the handle (degrees of the ring) a drag may start. About a
@@ -45,6 +77,7 @@ const ACCENTS = {
  * The climate panel's dial (INTERNAL element, not a card): the classic
  * circular dial, but the active sweep is an M3-Expressive wavy line. While actively heating the wave travels toward
  * the target; while cooling it travels away; idle/off is a calm flat arc.
+ * The wave is a drawing that CSS turns, so it needs no script and no painting per frame.
  * -/+ nudge by `step`. The panel draws the modes.
  */
 class MateriaClimateDial extends ActionMixin(LitElement) {
@@ -65,13 +98,11 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     this.config = { ...config };
   }
 
-  _screen = new OnScreenController(this, (visible) => (visible ? this._startLoop() : this._stopLoop()));
+  _screen = new OnScreenController(this, (visible) => this.toggleAttribute("paused", !visible));
 
   connectedCallback() {
     super.connectedCallback();
-    this._phase = 0;
-    this._amp = 0;
-    this._startLoop();
+    this.removeAttribute("paused");
   }
 
   /** Home Assistant refused the target, or did not answer: show the real one again. */
@@ -82,7 +113,6 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    this._stopLoop();
     this._fitObserver?.disconnect();
     this._fitObserver = null;
     clearTimeout(this._optimisticTimer);
@@ -199,47 +229,6 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     };
   }
 
-  /* ---- Wave animation loop ------------------------------------------------
-     The rAF loop runs only while the wave is visible (active or settling).
-     Amplitude eases toward its resting point; phase direction encodes intent:
-     heating pulls the wave toward the target, cooling pushes it away. */
-  _startLoop() {
-    if (this._raf || !this._screen.visible || !this.isConnected) return; // an update can come after removal
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-    const tick = () => {
-      const action = this._waveAction;
-      const traveling = ["heating", "cooling", "humidifying", "drying"].includes(action);
-      const holding = action === "holding";
-      // Holding (auto at equilibrium) breathes at ~1/3 amplitude and drifts
-      // slowly; active heat/cool waves travel at full amplitude.
-      const targetAmp = reduced ? 0 : traveling ? 1 : holding ? 0.35 : 0;
-      const nextAmp = this._amp + (targetAmp - this._amp) * 0.06;
-      const settled = Math.abs(nextAmp - targetAmp) < 0.01;
-      this._amp = settled ? targetAmp : nextAmp;
-      if (this._amp > 0.005 || targetAmp > 0) {
-        // Barely above the auto-holding breathe — calm, not busy.
-        this._phase += ["cooling", "drying"].includes(action) ? 0.012 : traveling ? -0.012 : -0.008;
-        // Mutate the wave path directly — _phase/_amp are deliberately NOT
-        // reactive; re-rendering the whole card (and its button-group child)
-        // at 60fps was pure waste. Geometry is stashed by render().
-        const g = this._waveGeom;
-        if (g) {
-          const path = this.renderRoot?.querySelector("path.wave-seg");
-          if (path) path.setAttribute("d", this._wavePath(g.start, g.end, g.r));
-        }
-        this._raf = requestAnimationFrame(tick);
-      } else {
-        this._raf = null; // wave gone — sleep until an update wakes us
-      }
-    };
-    this._raf = requestAnimationFrame(tick);
-  }
-
-  _stopLoop() {
-    if (this._raf) cancelAnimationFrame(this._raf);
-    this._raf = null;
-  }
-
   /**
    * Keep the big number clear of the ring and its handle: "19.5°C" is wider
    * than "19°C", so shrink the type until it fits the space inside the handle.
@@ -291,10 +280,6 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
 
   updated(changedProps) {
     this._fitChangedTarget();
-    // Wake the loop whenever anything (hass tick, optimistic target, config)
-    // turns the wave on — connectedCallback runs before hass exists, so the
-    // initial start almost always happens here.
-    if (this._waveAction && !this._raf) this._startLoop();
     if (changedProps.has("hass")) {
       // Reconcile optimistic target.
       if (this._optimisticTemp != null) {
@@ -337,29 +322,6 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     const rad = ((deg - 90) * Math.PI) / 180;
     const rr = r + waveOffset;
     return [50 + rr * Math.cos(rad), 50 + rr * Math.sin(rad)];
-  }
-
-  /** Wavy polyline between two dial angles. The wave fades in/out at each end
-   *  so it grows smoothly out of the knobs it connects. Short spans (current
-   *  close to target) get a MODEST amplitude boost and tighter fade windows —
-   *  otherwise the envelopes swallow the wave just when it matters most. */
-  _wavePath(startDeg, endDeg, r) {
-    const span = endDeg - startDeg;
-    const boost = 1 + 0.55 * Math.max(0, Math.min(1, (90 - span) / 70));
-    const fade = Math.min(20, Math.max(6, span / 3));
-    // A short piece has no room for a wave.
-    const amp = span < 2 * APART ? 0 : 3.2 * boost * this._amp;
-    const pts = [];
-    const step = 2;
-    for (let a = startDeg; a <= endDeg; a += step) {
-      const s = a - startDeg;
-      const fadeIn = Math.min(1, s / fade);
-      const fadeOut = Math.min(1, (endDeg - a) / fade);
-      const w = amp * fadeIn * fadeOut * Math.sin(s / 7 + this._phase);
-      pts.push(this._pointAt(a, r, w));
-    }
-    pts.push(this._pointAt(endDeg, r, 0));
-    return "M" + pts.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(" L");
   }
 
   _arcPath(startDeg, endDeg, r) {
@@ -512,22 +474,22 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
       : this.hass.formatEntityState?.(stateObj) ?? mode;
     const unit = this._isHumidifier ? "%" : this.hass.config?.unit_system?.temperature ?? "°C";
 
-    // Stash wave geometry for the rAF loop (which mutates the path directly).
     const [tx, ty] = this._pointAt(tgtDeg ?? start, R);
-    this._waveGeom = active && waveEnd > waveStart + 0.5
-      ? { start: waveStart, end: waveEnd, r: R }
-      : null;
+    const second = active && waveEnd > waveStart + 0.5;
+    // A short piece has no room for a wave.
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    const waves = second && !still && !!action && waveEnd - waveStart >= 2 * APART;
+    const back = action === "cooling" || action === "drying";
 
-    // The large number is the target. While the device is off, it is the current
-    // value. Its name is always above it, and the other value below it.
+    // The large number is the target, also while the device is off, so that the values
+    // have the same place in each card. Its name is above it, and the current value below it.
     const number = (value) => formatNumber(Math.round(value * 10) / 10, this.hass);
     const both = target != null && current != null && this.config.show_current !== false;
     const off = mode === "off";
-    const waits = off && both;
-    const big = waits ? current : target ?? current;
-    const word = waits && this.config.mode_word === "narrow" ? "" : this.config.mode_word;
-    const names = [t("cp_target", this.hass), t("cp_currently", this.hass)];
-    if (waits || target == null && current != null) names.reverse();
+    const big = target ?? current;
+    const word = this.config.mode_word;
+    const now = t("cp_currently", this.hass);
+    const name = target == null && current != null ? now : t("cp_target", this.hass);
     // Only a device that says what it does can be at rest.
     const resting = !off && reportedAction(stateObj) === "idle";
 
@@ -560,9 +522,21 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
             ${solidEnd > start + 0.5
               ? svg`<path d=${this._arcPath(start, solidEnd, R)} class="sweep" />`
               : ""}
-            ${this._waveGeom
-              ? svg`<path d=${this._wavePath(waveStart, waveEnd, R)} class="sweep wave-seg" />`
+            ${second && !waves
+              ? svg`<path d=${this._arcPath(waveStart, waveEnd, R)} class="sweep" />`
               : ""}
+            ${waves && whole
+              ? svg`<circle cx=${this._pointAt(start, R)[0]} cy=${this._pointAt(start, R)[1]} r="2.5" class="cap" />`
+              : ""}
+          </svg>
+          ${waves
+            ? html`<div class="wave" style="clip-path:${waveWindow(waveStart, waveEnd)}">
+                <svg class="turn ${back ? "back" : ""} ${action === "holding" ? "calm" : ""}" viewBox="0 0 100 100">
+                  <path d=${action === "holding" ? CALM_PATH : WAVE_PATH} class="sweep" />
+                </svg>
+              </div>`
+            : ""}
+          <svg class="dial marks" viewBox="0 0 100 100">
             ${curDeg != null
               ? svg`<circle
                   cx=${this._pointAt(curDeg, R)[0]} cy=${this._pointAt(curDeg, R)[1]}
@@ -579,13 +553,13 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
           <div class="center" @click=${() => this._fireMoreInfo(this.config.entity)}>
             <div class="mode-label">${unavailable
               ? t("unavailable", this.hass)
-              : html`${word ? html`<span class="mode-word ${word}">${modeLabel}<span class="wide"> · </span></span>` : ""}<span class=${word ? "wide" : ""}>${names[0]}</span>`}</div>
+              : html`${word ? html`<span class="mode-word ${word}">${modeLabel}<span class="wide"> · </span></span>` : ""}<span class=${word ? "wide" : ""}>${name}</span>`}</div>
             ${unavailable
               ? ""
-              : html`<div class="target ${off && !waits ? "off" : ""}">
+              : html`<div class="target ${off ? "off" : ""}">
                   ${big != null ? number(big) : "—"}<span class="deg">${unit}</span>
                 </div>`}
-            ${both ? html`<div class="current-label">${names[1]} ${number(waits ? target : current)}\u00a0${unit}</div>` : ""}
+            ${both ? html`<div class="current-label">${now} ${number(current)}\u00a0${unit}</div>` : ""}
           </div>
         </div>
         ${side

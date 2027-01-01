@@ -386,7 +386,7 @@ The power sensors can use W, kW or MW. `subtitle` replaces the text that the car
 
 A card for a room, which unfolds to show a grid of other cards. The title row shows and controls the main entity. It accepts the title row options of `materia-card`.
 
-A tap on the title row toggles the entity, or runs `tap_action`. The arrow is a segment of its own, and it opens and closes the grid. The cards of the grid attach to the row as one list.
+A tap on the title row toggles the entity, or runs `tap_action`. The arrow is a segment of its own, and it opens and closes the grid.
 
 ```yaml
 type: custom:materia-room
@@ -749,7 +749,7 @@ sections:
 | `show_modes` | boolean | `true` | Show the mode buttons of a thermostat. A humidifier always shows them |
 | `hvac_modes` | list | all | The modes of a thermostat that get a button: `off`, `heat`, `cool`, `heat_cool`, `auto` |
 | `modes` | list | all | The modes of a humidifier that get a button, such as `auto` or `night`. The button to switch it off is always there. While the humidifier is unavailable, the card can show only these modes |
-| `mode_size` | `xs` \| `s` \| `m` \| `l` | see description | Size of the mode buttons. The default is `m`. With `dial_size: small` and at most three buttons, it is `s` on a phone and `m` on a wide card. With more than three buttons, `xs` and `s` show only the icons |
+| `mode_size` | `xs` \| `s` \| `m` \| `l` | see description | Size of the mode buttons. The default is `m`. With `dial_size: small` and at most three buttons, it is `s`. With more than three buttons, `xs` and `s` show only the icons |
 | `mode_layout` | `auto` \| `buttons` \| `menu` | `auto` | `buttons`: a button for each mode. `menu`: a button for the power, and a button that opens a menu with the modes. `auto`: a menu with more than four modes, Off included |
 | `temperature_entity` | string \| list | entity | Sensor for the current temperature, a mark on the dial. With more sensors, the card uses the average |
 | `humidity_entity` | string \| list | entity | Sensor for the current humidity, a mark on a humidity dial. With more sensors, the card uses the average |
@@ -758,7 +758,7 @@ sections:
 | `min_temp` / `max_temp` | number | entity | Temperature dial scale |
 | `min_humidity` / `max_humidity` | number | entity | Humidity dial scale |
 | `steppers` | `side` \| `below` | `side` | Place of the minus and plus buttons |
-| `dial_size` | `small` \| `default` \| `large` | `default` | `small` shows two thermostats on one phone screen, and is slightly larger on a wide card. `large` lets the dial fill its width, for a wall panel |
+| `dial_size` | `small` \| `default` \| `large` | `default` | `small` shows two thermostats on one phone screen. `large` lets the dial fill its width, for a wall panel |
 | `wave` | `auto` \| `always` \| `never` | `auto` | Wave animation on the dial |
 | `tank_entity` | string | | Humidifier: sensor for the water level in the tank, from 0 to 100 %. The card shows it in a row below the modes |
 | `tank_full_entity` | string | | Humidifier: entity that is on when the tank is full. Without it, the tank is full at 100 %. When the tank is full, the row is red. It says that the device has stopped, if the device reports that |
@@ -1287,7 +1287,7 @@ cards:
 | `forecast_attribute` / `forecast_key` | string | detected | `forecast`: the attribute with the forecast, and the key of its values. For a weather entity, `forecast_key` is a field of the hourly forecast, by default `temperature`. `dew_point` also works when the weather service does not give it |
 | `compare_entity` | string | | `forecast` of a weather entity: a sensor. Each bar is the value of this sensor minus the forecast, and not below 0. The tile names the best hour |
 | `actual_entity` | string | | `forecast`: the entity that measures the real value. It fills the bars |
-| `show_x_axis` / `show_y_axis` | boolean | `true` / `false` | `forecast`: show the hours below the bars, and the scale beside them |
+| `show_x_axis` / `show_y_axis` | boolean | `true` | `forecast`: show the hours below the bars, and the scale beside them |
 | `days` / `aggregate` | number / string | 7 / `delta` | `detail`: the number of bars from the recorded history, and how each day is calculated |
 | `headline` / `caption` / `footer` | string (templatable) | | Your own text for `progress_summary`. Supports `{value}`, `{min}`, `{max}`, `{unit}`, `{percent}` |
 | `footer_icon` | string | `m3of:trending-up` | `progress_summary` footer icon |
