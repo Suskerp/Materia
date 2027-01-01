@@ -19,6 +19,8 @@ import "./card-list-editor.js";
  */
 
 const TEXT = { text: {} };
+/** How large a panel opens: `normal` is no `size`. */
+const SIZES = ["normal", "large", "fullscreen"];
 const BOOL = { boolean: {} };
 const UI_ACTION = { ui_action: {} };
 const NAVIGATION = { navigation: {} };
@@ -123,10 +125,11 @@ class MateriaActionField extends LitElement {
     this._emit(id ? { ...rest, panel: id } : rest);
   }
 
-  _setLarge(e) {
+  _setSize(e) {
     e.stopPropagation();
     const { size, ...rest } = this.value;
-    this._emit(e.detail.value ? { ...rest, size: "large" } : rest);
+    const next = e.detail.value;
+    this._emit(next && next !== "normal" ? { ...rest, size: next } : rest);
   }
 
   _renderPanel() {
@@ -170,10 +173,11 @@ class MateriaActionField extends LitElement {
       ${list("cards", t("ed_ph_cards", h))}
       <ha-selector
         .hass=${h}
-        .selector=${BOOL}
-        .label=${t("ed_panel_large", h)}
-        .value=${this.value.size === "large"}
-        @value-changed=${this._setLarge}
+        .selector=${{ select: { mode: "dropdown", options: SIZES.map((value) => ({ value, label: t(`ed_panel_${value}`, h) })) } }}
+        .label=${t("ed_panel_size", h)}
+        .value=${SIZES.includes(this.value.size) ? this.value.size : "normal"}
+        .required=${true}
+        @value-changed=${this._setSize}
       ></ha-selector>
     `;
   }

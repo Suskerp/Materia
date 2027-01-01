@@ -110,7 +110,7 @@ Cards beside each other get the same `rows`.
 | `more-info` | Home Assistant's own details window |
 | `navigate` | Another page: `navigation_path` |
 | `perform-action` | Run an action: `perform_action`, `target`, `data` |
-| `materia-panel` | A pop-up: `cards` (or `card`) and a `heading`. Or `panel`, the name of one in a surrounding `materia-panel-host` |
+| `materia-panel` | A pop-up: `cards` (or `card`) and a `heading`. Or `panel`, the name of one in a surrounding `materia-panel-host`. `size: fullscreen` fills a phone, for long content such as a schedule |
 | `none` | Nothing, for a card that only shows |
 
 Add `confirmation: { text: "…" }` to an action that needs a question first.

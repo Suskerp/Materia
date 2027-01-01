@@ -38,6 +38,8 @@ test("an action's own cards open like a registry entry's", () => {
   assert.deepEqual(panelSpec(undefined, request).cards, [CARD, CARD]);
   assert.equal(panelSpec(undefined, request).large, undefined);
   assert.equal(panelSpec(undefined, { ...request, size: "large" }).large, true);
+  assert.equal(panelSpec(undefined, { ...request, size: "fullscreen" }).fullscreen, true);
+  assert.equal(panelSpec(undefined, { ...request, size: "heading" }).heading, panelSpec(undefined, request).heading);
   assert.ok(hostCanShow({}, request));
   assert.ok(!hostCanShow({}, { action: "materia-panel", cards: [] }));
 });

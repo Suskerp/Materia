@@ -3086,7 +3086,9 @@ Every card you can tap supports these actions for `tap_action`. [`materia-badge`
   - `panel`: the ID of a panel in the `materia-panel-host` around the card
   - `card` or `cards`: the content of a bottom sheet, instead of `panel`
   - `heading` and `actions` (optional): the title and the buttons at the top of the bottom sheet
-  - `size: large` (optional): more room, for a map or 3D view
+  - `size` (optional):
+    - `large`: more room, for a map or 3D view
+    - `fullscreen`: fills the screen below 840 px, with a close button at the top. It is for content that is long or complex, such as a weekly schedule. On a larger screen it is a dialog. A panel that opens from it is on top of it, and closes back to it
 - `more-info`: opens the more-info dialog of the entity
 - `fire-dom-event`: sends an `ll-custom` DOM event with the configuration, for example for browser_mod pop-ups
 - `none`: does nothing

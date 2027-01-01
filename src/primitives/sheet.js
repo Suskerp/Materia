@@ -4,7 +4,25 @@ import { hostStyles } from "../styles/card-styles.js";
 import { ART_VARIABLES } from "../utils/art-palette.js";
 import { loadCardHelpers } from "../styles/shared.js";
 import { volumePanelCard } from "../utils/media.js";
+import { t } from "../utils/i18n.js";
 import { PANEL_OPEN_EVENT, openPanel } from "./panel-protocol.js";
+
+/** From this size, a sheet is a dialog. The styles below have the same condition. */
+const DIALOG = "(min-width: 840px) and (min-height: 480px)";
+
+/** The focused element, also in shadow roots. */
+function focused() {
+  let at = document.activeElement;
+  while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
+  return at;
+}
+
+/** The elements in `root` that the Tab key reaches, also in shadow roots. */
+const stops = (root) =>
+  [...root.querySelectorAll("*")].flatMap((el) => [
+    ...(el.tabIndex >= 0 && !el.matches(":disabled, .edge") && el.checkVisibility?.({ visibilityProperty: true }) !== false ? [el] : []),
+    ...(el.shadowRoot ? stops(el.shadowRoot) : []),
+  ]);
 
 /**
  * <materia-sheet> — M3 bottom sheet that hosts any card (the volume knob, the
@@ -19,13 +37,18 @@ import { PANEL_OPEN_EVENT, openPanel } from "./panel-protocol.js";
  * - Drag handle (drag down to close), scrim tap and Escape close it.
  * - Content can close it by firing `materia-dismiss` (bubbles, composed);
  *   panel hosts listen for the same event.
- * - Only one sheet is open at a time.
+ * - Only one sheet is open at a time. The exception is `fullscreen`: a sheet that
+ *   opens from it is on top of it, and closes back to it.
+ * - `fullscreen` fills a small screen, with a bar with a close button.
+ * - The focus stays in the sheet, and goes back to the opener when it closes.
  */
 class MateriaSheet extends LitElement {
   static properties = {
     heading: { type: String },
     head: { attribute: false },
     actions: { attribute: false },
+    fullscreen: { type: Boolean, reflect: true },
+    _small: { state: true },
     _open: { state: true },
   };
 
@@ -132,6 +155,76 @@ class MateriaSheet extends LitElement {
           max-height: none;
         }
       }
+      .bar,
+      .edge {
+        display: none;
+      }
+      :host([open]) .edge {
+        display: block;
+        position: absolute;
+      }
+      /* Full screen: the page itself, so the cards keep their surface. */
+      @media not ((min-width: 840px) and (min-height: 480px)) {
+        :host([fullscreen]) .scrim,
+        :host([fullscreen]) .grab,
+        :host([fullscreen]) .sheet > :is(.heading, .head) {
+          display: none;
+        }
+        :host([fullscreen]) .sheet {
+          top: 0;
+          max-width: none;
+          max-height: none;
+          padding-top: 0;
+          padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+          border-radius: 0;
+          --_sheet-bg: var(--md-sys-color-surface, var(--primary-background-color));
+        }
+        :host([fullscreen]) .bar {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          position: sticky;
+          top: 0;
+          z-index: 1;
+          min-height: 64px;
+          margin: 0 -4px 8px -12px;
+          padding-top: env(safe-area-inset-top, 0px);
+          background: var(--_sheet-bg);
+        }
+      }
+      .bar .heading {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+      }
+      .close {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        border: 0;
+        border-radius: 24px;
+        background: none;
+        color: inherit;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .close:hover {
+        background: color-mix(in srgb, currentColor 8%, transparent);
+      }
+      .close:active {
+        background: color-mix(in srgb, currentColor 10%, transparent);
+      }
+      .close:focus-visible {
+        outline: 3px solid var(--md-sys-color-secondary, currentColor);
+        outline-offset: -3px;
+      }
       .grab {
         padding: 16px 0 12px;
         cursor: grab;
@@ -180,10 +273,17 @@ class MateriaSheet extends LitElement {
       }
       /* A small card melts into the sheet. One that fills a large sheet keeps the
          theme's surface: its own overlays are often painted with it. */
-      :host(:not([large])) ::slotted(*) {
+      :host(:not([large], [fullscreen])) ::slotted(*) {
         --ha-card-background: transparent;
         --ha-card-box-shadow: none;
         --ha-card-border-width: 0;
+      }
+      @media (min-width: 840px) and (min-height: 480px) {
+        :host([fullscreen]) ::slotted(*) {
+          --ha-card-background: transparent;
+          --ha-card-box-shadow: none;
+          --ha-card-border-width: 0;
+        }
       }
     `,
   ];
@@ -191,7 +291,9 @@ class MateriaSheet extends LitElement {
   constructor() {
     super();
     this._onKey = (e) => {
-      if (e.key === "Escape") this.close();
+      // A dialog or a sheet on top of this one closes first.
+      if (e.key !== "Escape" || e.defaultPrevented || current?.sheet !== this) return;
+      if (!e.composedPath().some((el) => el.localName === "dialog")) this.close();
     };
     this.addEventListener("materia-dismiss", (e) => {
       e.stopPropagation();
@@ -200,6 +302,7 @@ class MateriaSheet extends LitElement {
     // The sheet is on the page, not in the card that opened it. That card looks for the panel.
     this.addEventListener(PANEL_OPEN_EVENT, (e) => {
       e.stopPropagation();
+      e.detail.from ??= this;
       this.origin?.dispatchEvent(new CustomEvent(PANEL_OPEN_EVENT, { detail: e.detail, bubbles: true, composed: true }));
     });
   }
@@ -208,6 +311,8 @@ class MateriaSheet extends LitElement {
     return html`
       <div class="scrim" @click=${this.close}></div>
       <div class="sheet" role="dialog" aria-modal="true" aria-label=${this.heading || ""} tabindex="-1">
+        <span class="edge" tabindex="0" @focus=${(e) => this._focusEnd(e.relatedTarget?.matches(".sheet") ? 0 : -1)}></span>
+        ${this.fullscreen ? this._renderBar() : ""}
         <div
           class="grab"
           @pointerdown=${this._dragStart}
@@ -217,13 +322,28 @@ class MateriaSheet extends LitElement {
         ><i></i></div>
         ${this.head === false ? "" : this._renderHeading()}
         <slot></slot>
+        <span class="edge" tabindex="0" @focus=${() => this._focusEnd(0)}></span>
       </div>
     `;
   }
 
+  /** The bar of the full screen. The close button is always there, also without a heading. */
+  _renderBar() {
+    return html`<div class="bar">
+      <button type="button" class="close" aria-label=${this.closeLabel} @click=${this.close}><ha-icon icon="mdi:close"></ha-icon></button>
+      <div class="heading">${this.head === false ? "" : this.heading}</div>
+      ${this._small && this.actions?.length ? html`<div class="actions">${this.actions}</div>` : ""}
+    </div>`;
+  }
+
+  /** From an edge, the focus goes around to the first (0) or the last (-1) element. */
+  _focusEnd(at) {
+    (stops(this.renderRoot).concat(stops(this)).at(at) ?? this.renderRoot.querySelector(".sheet")).focus();
+  }
+
   /** Heading, with the panel's `actions` cards on the right when it has any. */
   _renderHeading() {
-    const actions = this.actions ?? [];
+    const actions = this._small ? [] : this.actions ?? [];
     if (!actions.length) return this.heading ? html`<div class="heading">${this.heading}</div>` : "";
     return html`<div class="head">
       <div class="heading">${this.heading}</div>
@@ -252,6 +372,9 @@ class MateriaSheet extends LitElement {
     if (dy > 80) this.close();
   }
 
+  /** The full screen and the dialog draw the actions in a different place. */
+  _resize = () => (this._small = this.fullscreen && !matchMedia(DIALOG).matches);
+
   /** Shows `content` above `origin`, inheriting origin's art-scope tokens. */
   show(origin, content) {
     if (origin) {
@@ -261,10 +384,13 @@ class MateriaSheet extends LitElement {
         if (value) this.style.setProperty(v, value);
       }
     }
+    this.opener = focused();
     this.replaceChildren(content);
     this.content = content;
     document.body.appendChild(this);
     document.addEventListener("keydown", this._onKey);
+    window.addEventListener("resize", this._resize);
+    this._resize();
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         this.setAttribute("open", "");
@@ -276,19 +402,26 @@ class MateriaSheet extends LitElement {
   close() {
     if (this._closing) return;
     this._closing = true;
+    const at = focused();
     this.removeAttribute("open");
     document.removeEventListener("keydown", this._onKey);
+    window.removeEventListener("resize", this._resize);
     setTimeout(() => {
       this.remove();
       this.content = null;
     }, motionTiming("standard-fast-spatial").duration + 30);
     this.onclose?.();
+    // Back to the opener, unless the user is already somewhere else.
+    if (at && at !== document.body && !isIn(at, this)) return;
+    const { opener } = this;
+    if (opener?.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
+    else this.under?.renderRoot.querySelector(".sheet").focus({ preventScroll: true });
   }
 }
 
 customElements.define("materia-sheet", MateriaSheet);
 
-/** The sheet on the page, and its controller. */
+/** The sheet on top, its controller, and what is `under` it: a full screen, or nothing. */
 let current = null;
 
 /** Whether `node` is in `holder`, also through shadow roots. */
@@ -322,20 +455,25 @@ export function createCardContent(cardConfig) {
  * and `open` reports whether it is still showing. A sheet that opens from
  * another sheet replaces it. The first controller then also controls the new
  * sheet. `replaced(opener)` tells an opener inside the old sheet to leave the
- * new one open. `options` (a panel spec)
- * may carry `actions` (card configs beside the heading), `head: false`
- * (no heading row) and `large` (fills the height).
+ * new one open. A full screen is not replaced: the new sheet is on top of it.
+ * `options` (a panel spec) may carry `actions` (card configs beside the heading),
+ * `head: false` (no heading row), `large` (fills the height) and `fullscreen`.
  */
 export function openSheet(origin, cardConfig, hass, heading, onClose, options = {}) {
-  const previous = isIn(origin, current?.sheet) ? current : null;
-  current?.sheet.close();
+  const from = isIn(origin, current?.sheet) ? current : null;
+  const under = from?.sheet.fullscreen ? from : from?.under ?? null;
+  const previous = from === under ? null : from;
+  while (current && current !== under) current.sheet.close();
   const content = createCardContent(cardConfig);
   content.hass = hass;
   const sheet = document.createElement("materia-sheet");
-  sheet.origin = previous?.sheet.origin ?? origin;
+  sheet.origin = from?.sheet.origin ?? origin;
+  sheet.under = under?.sheet;
+  sheet.closeLabel = t("media_close", hass);
   sheet.heading = heading || "";
   sheet.head = options.head !== false;
   sheet.toggleAttribute("large", !!options.large);
+  sheet.fullscreen = !!options.fullscreen;
   sheet.actions = sheet.head
     ? (options.actions ?? []).map((c) => {
         const a = createCardContent(c);
@@ -356,6 +494,7 @@ export function openSheet(origin, cardConfig, hass, heading, onClose, options = 
         const target = el?.real ?? el;
         if (target) target.hass = h;
       }
+      under?.controller.setHass(h);
     },
     close() {
       if (this.next) this.next.close();
@@ -364,12 +503,14 @@ export function openSheet(origin, cardConfig, hass, heading, onClose, options = 
   };
   sheet.onclose = () => {
     shown = false;
-    if (current?.sheet === sheet) current = null;
+    // What is on top of this sheet closes with it.
+    while (current && current.sheet !== sheet) current.sheet.close();
+    current = under;
     onClose?.();
   };
   sheet.show(origin, content);
   if (previous) previous.controller.next = controller;
-  current = { sheet, controller };
+  current = { sheet, controller, under };
   return controller;
 }
 

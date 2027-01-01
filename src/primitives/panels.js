@@ -87,7 +87,7 @@ export const PanelHostMixin = (superClass) =>
         return;
       }
       const spec = panelSpec(registry?.[request.panel], request);
-      this._showPanel(id, spec, mode);
+      this._showPanel(id, spec, mode, e.detail.from);
     }
 
     /** The panel that the user opened in place of the cards, for EditedCard. */
@@ -100,11 +100,17 @@ export const PanelHostMixin = (superClass) =>
       if (hasPanelContent(entry) && this._panelMode() === "inline") this._showPanel(id, panelSpec(entry), "inline");
     }
 
-    _showPanel(id, spec, mode) {
+    /** `from`: the sheet with the button. A full screen stays open under the new sheet. */
+    _showPanel(id, spec, mode, from) {
       if (mode === "sheet") {
-        this.closePanel(true);
-        this.__panelSheet = openSheet(this, panelCardConfig(spec), this.hass, spec.heading, () => {
-          if (this._panelId === id) this._setPanel(null);
+        const under = from?.fullscreen ? from : from?.under;
+        if (!under) this.closePanel(true);
+        else if (under !== from) from.close();
+        const before = under ? { id: this._panelId ?? null, heading: this._panelHeading, sheet: this.__panelSheet } : { id: null };
+        this.__panelSheet = openSheet(under ?? this, panelCardConfig(spec), this.hass, spec.heading, () => {
+          if (this._panelId !== id) return;
+          this.__panelSheet = before.sheet;
+          this._setPanel(before.id, null, before.heading);
         }, spec);
         this._setPanel(id, null, spec.heading);
         return;
@@ -135,8 +141,7 @@ export const PanelHostMixin = (superClass) =>
     /** Closes the open panel; `immediate` skips the close animation. */
     closePanel(immediate = false) {
       clearTimeout(this.__panelTimer);
-      if (this.__panelSheet?.open) this.__panelSheet.close();
-      this.__panelSheet = null;
+      this._closeSheets();
       if (!this._panelId && !this._panelEl) return;
       const animate = !immediate && this._panelMode?.() === "side";
       this._setPanel(null, animate ? undefined : null);
@@ -243,7 +248,12 @@ export const PanelHostMixin = (superClass) =>
       super.disconnectedCallback();
       clearTimeout(this.__panelTimer);
       clearTimeout(this.__panelRemoveTimer);
-      if (this.__panelSheet?.open) this.__panelSheet.close();
+      this._closeSheets();
+    }
+
+    /** The open sheet, and the full screen under it. */
+    _closeSheets() {
+      while (this.__panelSheet?.open) this.__panelSheet.close();
       this.__panelSheet = null;
     }
   };

@@ -194,6 +194,84 @@ export const TESTS = {
     }
     return seen.length !== 4 ? `${seen.length} cards` : seen.filter(([, display]) => display !== "flex").map((part) => part.join(": ")).join(", ");
   },
+  "full screen: a panel on top of it closes back to it": async ({ card, wait }) => {
+    const open = (panel, extra) => ({ type: "custom:materia-button", label: `to ${panel}`, tap_action: { action: "materia-panel", panel, heading: panel, ...extra } });
+    const row = { type: "custom:materia-switch", entity: "switch.pump", tap_action: { action: "none" } };
+    const panels = { a: { heading: "a", cards: [open("b"), row] }, b: { heading: "b", cards: [open("c")] }, c: { heading: "c", cards: [row] } };
+    const faults = [];
+    const sheets = () => [...document.querySelectorAll("materia-sheet")];
+    const names = () => sheets().map((sheet) => sheet.heading).join();
+    const within = (root, tag) => {
+      for (const el of root.querySelectorAll("*")) {
+        const found = el.localName === tag ? el : el.shadowRoot && within(el.shadowRoot, tag);
+        if (found) return found;
+      }
+      return null;
+    };
+    const deep = () => {
+      let at = document.activeElement;
+      while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
+      return at;
+    };
+    const escape = async (at = document.body) => {
+      at.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+      await wait(600);
+    };
+    const first = { size: "fullscreen" };
+    for (const [name, config] of Object.entries({
+      "own cards": open("a", { ...first, cards: [open("b", { cards: [open("c", { cards: [row] })] }), row] }),
+      "panel host": { type: "custom:materia-panel-host", mode: "sheet", cards: [open("a", first)], panels },
+    })) {
+      const element = await card(config);
+      const tap = async (holder) => {
+        const button = holder.localName === "materia-button" ? holder : within(holder, "materia-button") ?? within(holder.shadowRoot, "materia-button");
+        const target = within(button.shadowRoot, "button");
+        target.focus();
+        target.click();
+        await wait(700);
+        return target;
+      };
+      const expect = (what, seen, wanted) => seen !== wanted && faults.push(`${name}, ${what}: "${seen}", not "${wanted}"`);
+      const opener = await tap(element);
+      expect("open", names(), "a");
+      const full = sheets()[0];
+      if (!full) continue;
+      const small = !matchMedia("(min-width: 840px) and (min-height: 480px)").matches;
+      const box = full.shadowRoot.querySelector(".sheet").getBoundingClientRect();
+      if (small && (box.width !== innerWidth || box.height !== innerHeight)) faults.push(`${name}: ${box.width} x ${box.height} px is not the full screen`);
+      if (!full.contains(document.activeElement)) faults.push(`${name}: the focus is not in the full screen`);
+      const edges = full.shadowRoot.querySelectorAll(".edge");
+      edges[1].focus();
+      if (small && !deep().matches(".close")) faults.push(`${name}: the focus leaves at the end`);
+      edges[0].focus();
+      if (deep().matches(".edge, .sheet, .close")) faults.push(`${name}: the focus leaves at the start`);
+      const inner = await tap(full);
+      expect("second", names(), "a,b");
+      await escape();
+      expect("Escape in the second", names(), "a");
+      if (deep() !== inner) faults.push(`${name}: the focus is not back on the button in the full screen`);
+      await tap(full);
+      await tap(sheets()[1]);
+      expect("third replaces the second", names(), "a,c");
+      await escape();
+      expect("Escape in the third", names(), "a");
+      const dialog = document.createElement("dialog");
+      full.append(dialog);
+      await escape(dialog);
+      expect("Escape in a dialog of a card", names(), "a");
+      dialog.remove();
+      await escape();
+      expect("Escape in the full screen", names(), "");
+      if (deep() !== opener) faults.push(`${name}: the focus is not back on the opener`);
+      await tap(element);
+      await tap(sheets()[0]);
+      element.remove();
+      await wait(600);
+      expect("card removed", names(), "");
+      sheets().forEach((sheet) => sheet.remove());
+    }
+    return faults.join("; ");
+  },
   "pop-up: a button inside opens another pop-up": async ({ set, card, find, wait }) => {
     const open = (panel, extra) => ({ type: "custom:materia-button", label: `to ${panel}`, tap_action: { action: "materia-panel", panel, ...extra } });
     const last = { type: "custom:materia-hero", entity: "light.living", name: "Last" };

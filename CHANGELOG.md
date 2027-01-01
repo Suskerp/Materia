@@ -33,6 +33,7 @@ dashboard, or "None".
 - `materia-glance-tile`, for a `scale`:
   - `active_band: true` colors only the step of `ramp` that holds the value.
   - `label` of a step of `ramp` says what the value means. The tile shows that text first. `label` of the tile is then the name of the value.
+- `materia-panel` action: `size: fullscreen` fills the screen of a phone, with a close button at the top. A panel that opens from it is on top of it, and closes back to it.
 - `materia-weekly-scheduler`:
   - `show_title: false` hides the title of the overview, for a pop-up that has its own title.
   - The overview shows the target below each period.
@@ -56,6 +57,7 @@ dashboard, or "None".
   - A `binary` tile has a smaller star, and its name and its state have the same text sizes on each tile.
 - `materia-room` and `materia-expander`: the arrow is a segment of its own, as in an M3 split button. The opened cards attach to the row as one list.
 - `materia-expander`: the switch is before the arrow.
+- Pop-ups: the Tab key stays in the pop-up. When it closes, the focus goes back to the button that opened it.
 - `materia-media` with `variant: player`: in a `materia-art-scope` with a header for the same player, the name of the app is only in the header. The title is then in the middle below the cover art.
 - `materia-button-group` and `materia-select-hero`: the group stays on one line. Options that do not fit are in a menu behind the last button. The selected option is always in the row.
 - `materia-button-group`: the arrow keys move between the buttons.
@@ -101,6 +103,7 @@ dashboard, or "None".
 
 ### Fixed
 
+- Pop-ups: the Escape key in a dialog of `materia-weekly-scheduler` also closed the pop-up around it.
 - The second line of a tile is readable on every color, in a light and a dark theme. This applies to:
   - `materia-card` and `materia-room`
   - `materia-switch` and `materia-expander`
