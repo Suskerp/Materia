@@ -28,6 +28,7 @@ dashboard, or "None".
 - `materia-stack`:
   - `joined: true` draws the cards of a column or a row as one group.
   - `columns` puts the cards of a joined column beside each other.
+  - In a joined group, all names have the same size.
 - `materia-glance-tile`: `neutral: true` keeps the color of a `binary` tile while the entity is active.
 - `materia-glance-tile`, for a `scale`:
   - `active_band: true` colors only the step of `ramp` that holds the value.
@@ -47,7 +48,8 @@ dashboard, or "None".
   - A `percent` tile with a humidity sensor has the blue of cooling.
   - An `energy` tile uses `precision`.
   - An almost empty battery has a warning icon.
-  - In a narrow tile, the name has two lines, and a word that does not fit is hidden.
+  - In a narrow tile, the name has two lines. A line that does not fit ends in an ellipsis.
+  - In a narrow tile, a text that does not fit is hidden.
   - A `spark` chart of a percentage runs from 0 to 100. A small drop no longer looks empty.
   - The labels of `markers` have their own line above a `scale`, so they do not overlap the texts at the ends.
   - With a number of `rows` in `grid_options`, the tile fills that height.
@@ -91,7 +93,7 @@ dashboard, or "None".
 - `materia-stack`: a card with `visibility` shows only while its conditions are true. Before, it always showed.
 - `materia-climate-panel` and `materia-stack` with `joined: true`: the inner corners are 4 px, as in an M3 segmented list.
 - `materia-card` and `materia-menu`: the icon is 16 px from the edge, as in the other rows.
-- `materia-card`: the second line has the color of the second line in other rows, unless the card has its own text color.
+- `materia-card`, `materia-switch` and `materia-expander`: the second line has the color of the second line in other rows, unless the card has its own color.
 - The file `materia.js` is 8% smaller, because it has no comments of style sheets.
 - `materia-time-input`: the value looks like a button, and a time has a clock icon.
 - `materia-card`: with `rows: 1` in `grid_options`, the card is 56 px high.

@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { corners, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { corners, hostStyles, haCardReset, rowName, rowSecond, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [
@@ -83,29 +83,28 @@ export const styles = [
       flex-direction: column;
     }
 
-    /* title-small and body-small. With room: title-medium and body-medium. */
     .r-name {
-      font-size: 14px;
       font-weight: 500;
-      line-height: 20px;
-      letter-spacing: 0.1px;
+      ${rowName(0)}
     }
 
     .r-sub {
-      font-size: 12px;
-      line-height: 16px;
+      ${rowSecond(0)}
+    }
+
+    /* Without a color of its own: the color of the second line of other rows.
+       A row that is off is already dim: twice is too light to read. */
+    ha-card.row.quiet:not(.off) .r-sub {
+      color: var(--md-sys-color-on-surface-variant, inherit);
     }
 
     @container (min-width: 220px) {
       .row:not(.bare) .r-name {
-        font-size: 16px;
-        line-height: 24px;
-        letter-spacing: 0.15px;
+        ${rowName(1)}
       }
 
       .row:not(.bare) .r-sub {
-        font-size: 14px;
-        line-height: 20px;
+        ${rowSecond(1)}
       }
     }
 

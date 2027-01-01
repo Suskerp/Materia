@@ -117,6 +117,31 @@ export const TESTS = {
     if (last.width !== 360) faults.push(`a last card alone is ${last.width} px wide`);
     const mixed = await look({ columns: 2, cards: [row, tile, { type: "custom:materia-switch", entity: "switch.pump" }, { ...tile, grid_options: { rows: 3 } }] });
     if (mixed.map((one) => one.height).join() !== "120,120,184,184") faults.push(`heights ${mixed.map((one) => one.height)}`);
+    const sizes = async (config) => {
+      const group = await card({ type: "custom:materia-stack", joined: true, ...config });
+      group.style.width = "360px";
+      await wait(40);
+      const seen = new Set();
+      const walk = (root) => {
+        for (const el of root.querySelectorAll("*")) {
+          if (el.matches(".name, .r-name, .binary .header span")) seen.add(getComputedStyle(el).fontSize);
+          if (el.shadowRoot) walk(el.shadowRoot);
+        }
+      };
+      walk(group.shadowRoot);
+      return [...seen].join(" and ");
+    };
+    const plug = { type: "custom:materia-switch", entity: "switch.pump" };
+    const pair = { type: "custom:materia-stack", joined: true, direction: "row", cards: [row, row] };
+    for (const [name, config, size] of [
+      ["rows", { cards: [row, plug] }, "16px"],
+      ["three tiles", { columns: 2, cards: [tile, tile, tile] }, "14px"],
+      ["three in a row", { columns: 3, cards: [tile, tile, tile, row] }, "14px"],
+      ["a pair in a column", { cards: [row, pair, plug] }, "14px"],
+    ]) {
+      const seen = await sizes(config);
+      if (seen !== size) faults.push(`${name}: names of ${seen}`);
+    }
     return faults.join("; ");
   },
   "tabs and attention: a card inside keeps its own layout": async ({ card, wait }) => {

@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { corners, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { corners, hostStyles, haCardReset, rowName, rowSecond, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens, css`
@@ -72,11 +72,8 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
     overflow: hidden;
   }
 
-  /* title-small and body-small. With room: title-medium and body-medium. */
   .label {
-    font-size: 14px;
-    line-height: 20px;
-    letter-spacing: 0.1px;
+    ${rowName(0)}
     font-weight: 500;
     white-space: nowrap;
     overflow: hidden;
@@ -84,7 +81,7 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
   }
 
   .value {
-    font-size: 12px;
+    ${rowSecond(0)}
     opacity: 0.8;
     white-space: nowrap;
     display: flex;
@@ -95,14 +92,11 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
 
   @container (min-width: 220px) {
     .label {
-      font-size: 16px;
-      line-height: 24px;
-      letter-spacing: 0.15px;
+      ${rowName(1)}
     }
 
     .value {
-      font-size: 14px;
-      line-height: 20px;
+      ${rowSecond(1)}
     }
   }
 

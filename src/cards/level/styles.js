@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { corners, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { corners, hostStyles, haCardReset, rowName, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [
@@ -98,10 +98,8 @@ export const styles = [
     .label {
       flex: 1;
       min-width: 0;
-      font-size: 16px;
       font-weight: 500;
-      line-height: 24px;
-      letter-spacing: 0.15px;
+      ${rowName(1)}
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -112,10 +110,8 @@ export const styles = [
     .value {
       flex: none;
       font-family: var(--materia-font-display, inherit);
-      font-size: 16px;
       font-weight: 500;
-      line-height: 24px;
-      letter-spacing: 0.15px;
+      ${rowName(1)}
       color: var(--ml-accent);
       white-space: nowrap;
       font-variant-numeric: tabular-nums;

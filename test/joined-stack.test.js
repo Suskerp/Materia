@@ -85,3 +85,9 @@ test("an unavailable status tile has the layout of the others", () => {
   assert.match(gone.attrs.class, /binary/);
   assert.equal(text(find(gone, ".word")), "Unavailable");
 });
+
+test("the second line of a switch has the quiet color, unless the row has its own color", async () => {
+  await import("../src/cards/switch/index.js");
+  const quiet = (config) => find(openCard("switch", { entity: "switch.a", ...config }, { "switch.a": "on" }).drawn(), ".row").attrs.class.includes("quiet");
+  assert.deepEqual([{}, { color: "transparent" }, { color: "red" }, { color_on: "white" }].map(quiet), [true, true, false, false]);
+});

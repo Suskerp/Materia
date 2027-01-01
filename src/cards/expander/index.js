@@ -311,7 +311,7 @@ class MateriaExpander extends DisabledMixin(RulesMixin(ActionMixin(LitElement)))
 
     return html`
       <ha-card
-        class="row exp ${tone} ${open ? "open" : ""} ${bg ? "colored" : ""} ${progress === null ? "" : "has-progress"} ${this.config.flat ? "flat" : ""} ${this.config.size === "large" ? "large" : ""} ${unavailable ? "unavailable" : ""}"
+        class="row exp ${tone} ${open ? "open" : ""} ${bg ? "colored" : ""} ${fg || (bg && bg !== "transparent") ? "" : "quiet"} ${progress === null ? "" : "has-progress"} ${this.config.flat ? "flat" : ""} ${this.config.size === "large" ? "large" : ""} ${unavailable ? "unavailable" : ""}"
         style="${bg ? `--unfold-bg:${bg};` : ""}${fg ? `color:${fg};` : ""}${accent ? `--exp-progress:${accent};` : ""}"
       >
         <div class="unfold-head ${open ? "open" : ""}">

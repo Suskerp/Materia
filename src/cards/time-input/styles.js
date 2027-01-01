@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { corners } from "../../styles/card-styles.js";
+import { corners, rowName } from "../../styles/card-styles.js";
 
 export const styles = css`
   .field {
@@ -55,10 +55,8 @@ export const styles = css`
   .field > span {
     flex: 1 0 auto;
     max-width: 100%;
-    font-size: 16px;
     font-weight: 500;
-    line-height: 24px;
-    letter-spacing: 0.15px;
+    ${rowName(1)}
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { corners, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { corners, rowName, rowSecond, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [
@@ -121,8 +121,7 @@ export const styles = [
     /* label-medium, as the last line of a percent tile */
     .binary-bottom .sub {
       min-width: 0;
-      font-size: 12px;
-      line-height: 16px;
+      ${rowSecond(0)}
       letter-spacing: 0.5px;
       opacity: 1;
     }
@@ -267,10 +266,8 @@ export const styles = [
 
     /* title-small */
     :is(.glass-tile, .binary) .header {
-      font-size: 14px;
       font-weight: 500;
-      line-height: 20px;
-      letter-spacing: 0.1px;
+      ${rowName(0)}
       opacity: 1;
     }
 
@@ -306,9 +303,8 @@ export const styles = [
       gap: 4px;
       max-width: 100%;
       margin-top: auto;
-      font-size: 12px;
       font-weight: 500;
-      line-height: 16px;
+      ${rowSecond(0)}
       letter-spacing: 0.5px;
       opacity: 1;
     }
@@ -391,9 +387,7 @@ export const styles = [
       :is(.glass-tile, .binary) .header {
         grid-area: 1 / 1 / 2 / 3;
         justify-content: flex-start;
-        font-size: 12px;
-        line-height: 16px;
-        letter-spacing: 0.5px;
+        ${rowName(-1)}
       }
 
       :is(.glass-tile, .binary) .header span {
@@ -401,10 +395,14 @@ export const styles = [
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
         white-space: normal;
-        overflow-wrap: break-word;
+        overflow-wrap: normal; /* a long word ends in an ellipsis */
       }
 
       /* title-medium: "Not running" on one line */
+      .rect-tile.left.binary {
+        padding-inline: 12px;
+      }
+
       .binary .big {
         font-size: 16px;
         line-height: 24px;
@@ -461,9 +459,7 @@ export const styles = [
 
       /* title-medium */
       :is(.glass-tile, .binary) .header {
-        font-size: 16px;
-        line-height: 24px;
-        letter-spacing: 0.15px;
+        ${rowName(1)}
       }
 
       /* display-medium, emphasized */
@@ -474,8 +470,7 @@ export const styles = [
 
       /* title-small */
       .glass-tile .sub {
-        font-size: 14px;
-        line-height: 20px;
+        ${rowSecond(1)}
         letter-spacing: 0.1px;
       }
     }

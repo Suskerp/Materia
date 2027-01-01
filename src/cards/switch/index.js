@@ -102,7 +102,7 @@ class MateriaSwitch extends DisabledMixin(RulesMixin(ActionMixin(LitElement))) {
     const tappable = (this.config.tap_action?.action ?? "none") !== "none";
     return html`
       <ha-card
-        class="row ${tappable ? "tappable" : ""} ${on ? "on" : "off"} ${bg ? "colored" : ""} ${bg === "transparent" ? "bare" : ""} ${this.config.flat ? "flat" : ""} ${unavailable ? "unavailable" : ""}"
+        class="row ${tappable ? "tappable" : ""} ${on ? "on" : "off"} ${bg ? "colored" : ""} ${fg || (bg && bg !== "transparent") ? "" : "quiet"} ${bg === "transparent" ? "bare" : ""} ${this.config.flat ? "flat" : ""} ${unavailable ? "unavailable" : ""}"
         style="${bg ? `background:${bg};` : ""}${fg ? `color:${fg};` : ""}"
       >
         <ha-icon class="r-icon" icon=${icon}></ha-icon>

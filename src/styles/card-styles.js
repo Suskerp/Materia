@@ -5,6 +5,16 @@ import { css, unsafeCSS } from "lit";
 export const corners = (px) =>
   unsafeCSS(["start,top", "end,top", "end,bottom", "start,bottom"].map((corner) => corner.split(",").reduceRight((rest, side) => `var(--materia-corner-${side},${rest})`, `${px}px`)).join(" "));
 
+/** The text sizes of a row. `step` is the size outside a joined materia-stack:
+ *  1 (title-medium, body-medium) with room, 0 (title-small, body-small) without,
+ *  -1 (label-medium) in a narrow tile. In a joined stack, --materia-row-step gives
+ *  all cards the same size. */
+export const rowName = (step) => unsafeCSS(`font-size: calc(14px + 2px * var(--materia-row-step, ${step}));
+    line-height: calc(20px + 4px * var(--materia-row-step, ${step}));
+    letter-spacing: ${step < 0 ? "0.5px" : step ? "0.15px" : "0.1px"};`);
+export const rowSecond = (step) => unsafeCSS(`font-size: calc(12px + 2px * var(--materia-row-step, ${step}));
+    line-height: calc(16px + 4px * var(--materia-row-step, ${step}));`);
+
 export const haCardReset = css`
   ha-card {
     /* A joined materia-stack: 100%, so cards beside each other are as high as the highest. */
@@ -142,31 +152,23 @@ export const rowCardStyles = css`
     min-height: 56px;
   }
 
-  /* title-small and body-small. With room, and in a joined materia-stack
-     (--materia-row-step: 1): title-medium and body-medium. */
   .name {
     font-weight: 500;
-    font-size: calc(14px + 2px * var(--materia-row-step, 0));
-    line-height: calc(20px + 4px * var(--materia-row-step, 0));
-    letter-spacing: 0.1px;
+    ${rowName(0)}
   }
 
   .state,
   .subtitle {
-    font-size: calc(12px + 2px * var(--materia-row-step, 0));
-    line-height: calc(16px + 4px * var(--materia-row-step, 0));
+    ${rowSecond(0)}
   }
 
   @container (min-width: 220px) {
     .container:not(:has(.sub-buttons, .bar)) .name {
-      font-size: 16px;
-      line-height: 24px;
-      letter-spacing: 0.15px;
+      ${rowName(1)}
     }
 
     .container:not(:has(.sub-buttons, .bar)) :is(.state, .subtitle) {
-      font-size: 14px;
-      line-height: 20px;
+      ${rowSecond(1)}
     }
   }
 
