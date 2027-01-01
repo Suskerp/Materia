@@ -135,7 +135,7 @@ export const styles = [
       }
     }
 
-    button:is(:active, [data-pressed]) .button-surface::before {
+    button:is([data-pressed], :focus-visible:active) .button-surface::before {
       opacity: 0.1;
     }
 
@@ -159,8 +159,10 @@ export const styles = [
 
     /* M3 toggle buttons share one pressed shape regardless of whether their
        resting shape is round or square. The release then visibly morphs to the
-       newly selected resting shape through the spatial spring above. */
-    .group button:is(:active, [data-pressed]) .button-surface {
+       newly selected resting shape through the spatial spring above.
+       Not :active alone: after a tap, the browser keeps it for 150 ms, and the shape then
+       starts after the color. With the keyboard there is no data-pressed. */
+    .group button:is([data-pressed], :focus-visible:active) .button-surface {
       border-radius: var(--pressed-radius) !important;
     }
 
@@ -182,10 +184,10 @@ export const styles = [
         opacity: var(--bg-layer, 0.08);
       }
     }
-    button:is(:active, [data-pressed], [aria-expanded="true"]) .button-surface.inactive.filled {
+    button:is([data-pressed], :focus-visible:active, [aria-expanded="true"]) .button-surface.inactive.filled {
       background: var(--bg-pressed, var(--md-sys-color-surface-container, var(--card-background-color)));
     }
-    button:is(:active, [data-pressed], [aria-expanded="true"]) .button-surface.inactive.filled::before {
+    button:is([data-pressed], :focus-visible:active, [aria-expanded="true"]) .button-surface.inactive.filled::before {
       opacity: var(--bg-layer, 0.1);
     }
 

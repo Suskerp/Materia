@@ -122,6 +122,7 @@ export const STRINGS = {
 
   /* ---- materia-climate-panel ----------------------------------------- */
   cp_currently: { en: "Now", nl: "Nu" },
+  cp_window_open: { en: "Window open", nl: "Raam open" },
   cp_target_temperature: { en: "Target temperature", nl: "Doeltemperatuur" },
   cp_target_humidity: { en: "Target humidity", nl: "Doelvochtigheid" },
   cp_target_low: { en: "Lowest temperature", nl: "Laagste temperatuur" },

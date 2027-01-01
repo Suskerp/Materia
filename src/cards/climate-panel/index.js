@@ -109,7 +109,7 @@ class MateriaClimatePanel extends OptimisticMixin(ActionMixin(LitElement)) {
     }
     this._reserveHeight();
     if (changedProps.has("hass")) {
-      this._optimisticReconcile();
+      if (!this._goesOn) this._optimisticReconcile();
       this._resolveField("name", "_resolvedName");
       this._watchRoom();
     }
@@ -387,6 +387,8 @@ class MateriaClimatePanel extends OptimisticMixin(ActionMixin(LitElement)) {
       icon: climateModeIcon(mode),
       label: climateModeLabel(this.hass, this._entity, mode),
       value: mode,
+      // Its own color: a tap shows the choice before the device answers.
+      colors: MODE_COLORS[mode],
       tap_action: {
         action: "perform-action",
         perform_action: "climate.set_hvac_mode",
@@ -398,37 +400,45 @@ class MateriaClimatePanel extends OptimisticMixin(ActionMixin(LitElement)) {
 
   _humidifierOptions(modes) {
     const isOn = this._entity?.state !== "off";
-    const currentMode = this._entity?.attributes?.mode;
+    // The chosen button, also before the device answers.
+    const chosen = this._optimistic;
     const icons = humidifierModeIcons(modes);
+    const colors = isOn ? this._chosenColors : MODE_COLORS.humidity;
     return [{
       icon: climateModeIcon("off"),
       label: t("humidifier_action_off", this.hass),
       value: "__power__",
-      active: !isOn,
-      tap_action: {
-        action: "perform-action",
-        perform_action: `humidifier.${isOn ? "turn_off" : "turn_on"}`,
-        target: { entity_id: this.config.entity },
-      },
+      colors: MODE_COLORS.off,
+      active: chosen === "off",
+      on_select: () => this._togglePower(isOn, []),
     }, ...modes.map((mode, i) => ({
       icon: icons[i],
       label: humidifierModeLabel(this.hass, mode),
       value: mode,
-      active: isOn && mode === currentMode,
+      colors,
+      active: mode === chosen,
       on_select: () => this._selectHumidifierMode(mode),
     }))];
   }
 
   async _selectHumidifierMode(mode) {
+    this._optimisticSet(mode);
     if (this._entity?.state === "off") {
+      // The device first goes on in its last mode. The choice stays until the next call.
+      this._goesOn = true;
       const powered = await this._callService("humidifier", "turn_on", {
         entity_id: this.config.entity,
       });
-      if (!powered.ok) return;
+      if (!powered.ok) {
+        this._goesOn = false;
+        return;
+      }
       // Several integrations acknowledge turn_on before their entity changes
       // to `on`. Sending set_mode during that gap is accepted by HA but
       // ignored by the device, which made mode chips appear to do nothing.
       await this._waitForHumidifierPower();
+      this._goesOn = false;
+      this._optimisticSet(mode);
     }
     await this._callService("humidifier", "set_mode", {
       entity_id: this.config.entity,
@@ -730,6 +740,7 @@ class MateriaClimatePanel extends OptimisticMixin(ActionMixin(LitElement)) {
             ...(this.config.max_temp != null ? { max_temp: this.config.max_temp } : {}),
             ...(sensorIds(this.config.temperature_entity).length ? { temperature_entity: this.config.temperature_entity } : {}),
             ...(sensorIds(this.config.humidity_entity).length ? { humidity_entity: this.config.humidity_entity } : {}),
+            ...(sensorIds(this.config.window_entity).length ? { window_entity: this.config.window_entity } : {}),
             ...(this.config.min_humidity != null ? { min_humidity: this.config.min_humidity } : {}),
             ...(this.config.max_humidity != null ? { max_humidity: this.config.max_humidity } : {}),
             // A fixed hold on a RoomMind room: send the change with its duration.

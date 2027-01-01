@@ -53,6 +53,12 @@ export class PressController {
     }, HOLD_MS);
   }
 
+  /** Ends the pressed shape now, so that it changes together with the color of a new choice. */
+  release() {
+    this._unlisten();
+    this._clear();
+  }
+
   _unlisten() {
     window.removeEventListener("pointerup", this.up);
     window.removeEventListener("pointercancel", this.up);

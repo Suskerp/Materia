@@ -773,6 +773,7 @@ sections:
 | `mode_layout` | `auto` \| `buttons` \| `menu` | `auto` | `buttons`: a button for each mode. Modes that do not fit are in a menu that the last button opens. `menu`: a button for the power, and a button that opens a menu with the modes. `auto`: a menu with more than four modes, Off included |
 | `temperature_entity` | string \| list | entity | Sensor for the current temperature. With more sensors, the card uses the average |
 | `humidity_entity` | string \| list | entity | Sensor for the current humidity. With more sensors, the card uses the average |
+| `window_entity` | string \| list | | Window or door sensor. While one of them is open, the card shows a window icon beside the target. Default: the `window_open` attribute of a thermostat that has it |
 | `show_current` | boolean | `true` | Show the current temperature or humidity below the name |
 | `step` | number | entity | Change of the target per tap |
 | `min_temp` / `max_temp` | number | entity | Ends of the slider for a temperature |

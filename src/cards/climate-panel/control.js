@@ -2,7 +2,7 @@ import { LitElement, html, nothing } from "lit";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { t } from "../../utils/i18n.js";
 import { PressController } from "../../utils/press.js";
-import { sensorAverage } from "../../utils/sensor-average.js";
+import { sensorAverage, sensorIds } from "../../utils/sensor-average.js";
 import { formatNumber } from "../../utils/locale.js";
 import { humidifierRange, humidifierTarget } from "../humidifier/model.js";
 import { actionWord, climateModeLabel, humidifierModeLabel, reportedAction } from "./modes.js";
@@ -21,6 +21,12 @@ const SLOP = 6;
 const SYSTEM_EDGE = 24;
 /** The attributes of a thermostat with two targets. */
 const RANGE = ["target_temp_low", "target_temp_high"];
+
+/** True while a window sensor reports an open window. Without a sensor, the thermostat can report it. */
+const windowOpen = (hass, { entity, window_entity }) => {
+  const ids = sensorIds(window_entity);
+  return ids.length ? ids.some((id) => hass.states[id]?.state === "on") : hass.states[entity]?.attributes?.window_open === true;
+};
 
 /**
  * The top of the climate panel (INTERNAL element, not a card). It shows:
@@ -290,6 +296,9 @@ class MateriaClimateControl extends ActionMixin(LitElement) {
           <div class="name">${name}</div>
           <div class="status">${this._word(stateObj)}${now}</div>
         </div>
+        ${windowOpen(this.hass, this.config)
+          ? html`<ha-icon class="window" icon="mdi:window-open-variant" role="img" aria-label=${t("cp_window_open", this.hass)} title=${t("cp_window_open", this.hass)}></ha-icon>`
+          : nothing}
         ${targets.length
           ? html`<div class="target">${targets.length === 1
               ? text(targets[0])

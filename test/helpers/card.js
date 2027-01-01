@@ -1,5 +1,6 @@
 /** Opens a card without a browser, and reads what it draws as a tree of plain objects. */
 globalThis.window ??= globalThis;
+globalThis.removeEventListener ??= () => {};
 globalThis.requestAnimationFrame ??= (run) => setTimeout(run, 0);
 globalThis.cancelAnimationFrame ??= clearTimeout;
 

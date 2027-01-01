@@ -138,6 +138,13 @@ recommend one. Their choice wins. Record it as a divergence in §12.
   look the same. When two can be confused on a page (a thermostat and a
   dehumidifier), an option gives one subtle difference, such as an icon. It is
   off by default. Never another layout for it.
+- **Judge motion by a recording, not by its start and end.** Record the corners, the
+  color and the width of a control in each frame of a tap, with an answer of the device
+  after 300 ms. One tap gives one movement: shape and color start in the same frame, no
+  color in between, and the answer changes nothing that the user sees. Record each kind
+  of device.
+- **Measure a button also below the mouse and while it is pressed**, against the card
+  around it. A state layer can give it the color of the card.
 - **A large card with an arrow is navigation, for the first page.** Prefer not to
   use it on a subview: a tonal button S beside the title opens what belongs to
   the page, and a joined row opens what belongs to one device.

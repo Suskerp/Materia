@@ -35,7 +35,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
 
   _formData() {
     // The sensor fields take several sensors: one sensor shows as a list of one.
-    const lists = Object.fromEntries(["temperature_entity", "humidity_entity"]
+    const lists = Object.fromEntries(["temperature_entity", "humidity_entity", "window_entity"]
       .filter((key) => this._config?.[key] != null)
       .map((key) => [key, sensorIds(this._config[key])]));
     return { slider: "plain", section_mode: "fold", show_modes: true, show_current: true, mode_layout: "auto", mode_size: modeSize(this._config ?? {}), hold_choices: true, ...this._config, hold_default: String(this._config?.hold_default ?? "next"), ...lists };
@@ -63,6 +63,12 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
         { name: "name", template: true },
         { name: "icon", selector: { icon: {} } },
         ...(this._isHumidifier ? [humidity, temperature] : [temperature, humidity]),
+        {
+          name: "window_entity",
+          label: "ed_cp_window",
+          helper: this._isHumidifier ? "ed_cp_window_help_device" : "ed_cp_window_help",
+          selector: { entity: { multiple: true, filter: [{ domain: "binary_sensor", device_class: ["window", "door", "opening"] }] } },
+        },
         { name: "show_current", label: this._isHumidifier ? "ed_cp_show_humidity" : "e_cp_show_current", selector: toggle },
         ...(this._isHumidifier ? [this._modeField("modes", [...new Set([...humidifierModes(this._stateObj?.attributes), ...(this._config?.modes ?? [])])], (mode) => humidifierModeLabel(this.hass, mode))] : this._modes),
       ],

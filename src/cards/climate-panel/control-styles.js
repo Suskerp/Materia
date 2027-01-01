@@ -83,6 +83,13 @@ export const styles = [
       color: var(--md-sys-color-on-surface-variant, var(--secondary-text-color));
     }
 
+    .window {
+      flex: none;
+      margin-inline: 12px -4px;
+      color: var(--md-sys-color-on-surface-variant, var(--secondary-text-color));
+      --mdc-icon-size: 24px;
+    }
+
     /* M3 headline-medium, emphasized */
     .target {
       flex: none;

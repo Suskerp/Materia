@@ -340,6 +340,7 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
     // the template renders a different value, or after a short timeout when
     // the action did not change it (reality wins either way).
     const i = (this._resolvedOptions || []).indexOf(opt);
+    this._pressController.release();
     if (i >= 0 && opt.active != null && this._isTemplate(opt.active) && (opt.tap_action || opt.on_select)) {
       const baseline = this._tplResults?.[`optActive${i}`];
       this._optimisticActive = { ...this._optimisticActive, [i]: { baseline, active: !this._isOptionActive(opt, i) } };

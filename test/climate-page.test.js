@@ -126,6 +126,19 @@ test("the slider has dots or an icon only when the config says so", () => {
   assert.equal(find(room({ icon: "mdi:sofa" }), ".lead").attrs.icon, "mdi:sofa");
 });
 
+test("an open window gives an icon beside the target, and the second line stays the same", () => {
+  const states = (bath, balcony) => ({ "binary_sensor.bath": bath, "binary_sensor.balcony": balcony });
+  const card = (attributes, config, more) => top({ ...heater("heat", { ...SCALE, temperature: 20, ...attributes }), ...more }, config);
+  const shown = (...args) => !!find(card(...args), ".window");
+  assert.equal(shown({}), false);
+  assert.equal(shown({ window_open: true }), true);
+  const both = { window_entity: ["binary_sensor.bath", "binary_sensor.balcony"] };
+  assert.equal(shown({}, both, states("off", "on")), true);
+  // A chosen sensor wins from what the thermostat reports.
+  assert.equal(shown({ window_open: true }, both, states("off", "unavailable")), false);
+  assert.equal(text(find(card({ window_open: true }), ".status")), text(find(card({}), ".status")));
+});
+
 test("dots are at least one unit apart, and never a line", () => {
   assert.equal(dotPlaces({ min: 10, max: 30, step: 0.5 }).length, 21);
   assert.equal(dotPlaces({ min: 30, max: 80, step: 5 }).length, 11);
@@ -144,6 +157,21 @@ test("the chosen mode has the strong color of the mode", () => {
   assert.match(group(heater("heat")).config.color_on_active, /color-climate-heat-container/);
   assert.match(group(heater("off")).config.color_active, /color-secondary\)/);
   assert.match(group(dryer("72")).config.color_active, /color-climate-cool-accent/);
+});
+
+test("a tapped mode is chosen at once and in its own color, before the device answers", () => {
+  const group = (card) => find(card.drawn(), "materia-button-group").props.config.options;
+  const room = openCard("climate-panel", { entity: "climate.home" }, heater("heat", { temperature: 20 }));
+  const [off, heat] = group(room);
+  assert.notEqual(off.colors[0], heat.colors[0]);
+  const device = openCard("climate-panel", { entity: "humidifier.home" }, dryer("72"));
+  device._callService = async () => ({ ok: true });
+  const chosen = () => group(device).filter((option) => option.active).map((option) => option.value).join();
+  assert.equal(chosen(), "auto");
+  group(device)[2].on_select();
+  assert.equal(chosen(), "night");
+  group(device)[0].on_select();
+  assert.equal(chosen(), "__power__");
 });
 
 test("a rule of a card can change its second line", () => {

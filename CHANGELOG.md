@@ -8,6 +8,23 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.4 — 2027-01-01
+
+### Breaking changes
+
+None.
+
+### Added
+
+- `materia-climate-panel`: a window icon beside the target while a window is open. Choose the sensors with `window_entity`. A thermostat with a `window_open` attribute, such as a RoomMind room, needs no configuration.
+
+### Fixed
+
+- `materia-climate-panel`:
+  - A tapped mode gets its own color at once. Before, Heat first got the color of Off.
+  - A tapped mode of a humidifier is chosen at once. Before, the button went back until the device answered.
+- `materia-button-group`: after a tap, the shape and the color of a button change at the same time. Before, the shape came later.
+
 ## 1.0.0-beta.3 — 2027-01-01
 
 ### Breaking changes
