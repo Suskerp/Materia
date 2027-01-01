@@ -1023,9 +1023,8 @@ only in a separate change.
    a −3px inset ring. The spec ring is `secondary`, 3px, offset 2px outward.
    The inset ring is a reasonable choice for groups with 2px gaps, where an
    outward ring would overlap the next button. Keep it there and document it.
-8. **Radii off the scale.** The `materia-level` tile and the data-state
-   placeholder use 24px. The `materia-level` control's "on" shape uses 18px.
-   Neither is a token (nearest: 20 or 28, and 16).
+8. **Radii off the scale.** The data-state placeholder uses 24px. The `materia-level`
+   control's "on" shape uses 18px. Neither is a token (nearest: 20 or 28, and 16).
 9. **Wavy media progress.** The compact variant uses amplitude 2 and wavelength
    32, the player variant 3 and 36. The spec has 3 and 40.
 10. **Energy bar of `materia-card`.** The gaps are 2px (spec 4), and the ends at a
@@ -1034,9 +1033,9 @@ only in a separate change.
 11. **Modes of `materia-climate-panel`.** With four or more modes, or in a card under
     300px, the name stands below the icon (label-medium). M3 puts it beside the icon, and
     that does not fit.
-12. **Dial track and stepper buttons of `materia-climate-panel`.** The track is a tint of the
-    active color, and the steppers use `surface-container`. M3 has `secondary-container` for
-    both. In a light theme, that is almost the color of a filled card.
+12. **Dial track and stepper buttons of `materia-climate-panel`, and the track of
+    `materia-level` with a `slider_color`.** The track is a tint of the active color, and the
+    steppers use `surface-container`. M3 has `secondary-container` for both. In a light theme, that is almost the color of a filled card.
 
 ---
 

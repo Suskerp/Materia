@@ -745,9 +745,9 @@ sections:
 | `steppers` | `side` \| `below` | `side` | Place of the minus and plus buttons |
 | `dial_size` | `small` \| `default` \| `large` | `default` | `small` shows two thermostats on one phone screen. `large` lets the dial fill its width, for a wall panel |
 | `wave` | `auto` \| `always` \| `never` | `auto` | Wave animation on the dial |
-| `tank_entity` | string | | Humidifier: sensor for the water level in the tank, from 0 to 100 %. The tank shows only with `steppers: side` |
-| `tank_full_entity` | string | | Humidifier: entity that is on when the tank is full. Without it, the tank is full at 100 % |
-| `tank_emptied_action` | action | see description | Humidifier: action when you tap the tank after you empty it. By default, it turns off an `input_boolean` in `tank_full_entity`, or presses a button entity. `none` turns the tap off |
+| `tank_entity` | string | | Humidifier: sensor for the water level in the tank, from 0 to 100 %. The level is beside the name |
+| `tank_full_entity` | string | | Humidifier: entity that is on when the tank is full. Without it, the tank is full at 100 %. A full tank shows a red row below the modes |
+| `tank_emptied_action` | action | see description | Humidifier: action of the button "Emptied" on a full tank. A tap on the level asks first, then does the same. By default, it turns off an `input_boolean` in `tank_full_entity`, or presses a button entity. `none` removes the button |
 | `hold_default` | `next` \| `1` \| `2` \| `4` | `next` | RoomMind room: how long a change on this card stays. `next` is until the schedule changes, a number is in hours |
 | `hold_choices` | boolean | `true` | RoomMind room: show buttons to keep a change for another time |
 
@@ -1229,6 +1229,7 @@ By default, most tiles are square. With a number of `rows` in `grid_options`, a 
 | `critical_dry` / `dry_below` / `soggy_above` | number | 10/20/60 | `percent` + `device_class: moisture` limits of the ideal range |
 | `dry_label` / `soon_label` / `optimal_label` / `wet_label` | string | translated | `percent` + `device_class: moisture`: the text for each level |
 | `ramp` | array | | Colors by value, `{ below, color }`, with `below` in percent of the scale. For a gauge |
+| `active_band` | boolean | `false` | `scale` with `ramp`: color only the step that holds the value |
 | `good` | `low` \| `high` | | `scale`: which end is green. Without `good` and `ramp`, the scale has one color |
 | `markers` | array | | `scale`: marks on the scale, `{ value, label, color }`. `value` is a number or an entity. `label` is *templatable* and has its own line below the scale |
 | `min_label` / `max_label` | string | the number | `scale`: your own text at the ends. Supports `{bound}` and `{unit}`. *Templatable* |
@@ -1580,7 +1581,7 @@ control_entity: light.reading_lamp
 | `hide_stops` | boolean | `false` | Hide the dots of the steps |
 | `color` / `color_on` | string | | Background and text color. *Templatable* |
 | `slider_color` | string | `color_on`, or `primary` | Color of the active part of the slider. *Templatable* |
-| `slider_track_color` | string | | Color of the rest of the slider. *Templatable* |
+| `slider_track_color` | string | a tint of `slider_color` | Color of the rest of the slider. *Templatable* |
 | `rules` | array | | Color and icon for a state, as in [`materia-expander`](#materia-expander) |
 | `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
 
@@ -2423,6 +2424,7 @@ cards:
 |---|---|---|---|
 | `cards` | array | **required** | The cards |
 | `direction` | `column` \| `row` | `column` | Below each other, or beside each other |
+| `joined` | boolean | `false` | `column`: show the cards as one group, with 2 px between them and large corners only on the outside. `gap` and `grow` then do nothing |
 | `gap` | number | `16` | Space between the cards, in px |
 | `grow` | number | last card | `column`: the card that takes the space that is left. The first card is `0` |
 

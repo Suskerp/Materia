@@ -102,6 +102,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
       ...(DAYS.includes(v) ? { days: v === "detail" ? 7 : 3, aggregate: "delta" } : {}),
       history_refresh: 5,
       ...(v === "zones" ? { show_value: true } : {}),
+      ...(v === "scale" ? { active_band: false } : {}),
       ...(v === "forecast" ? { show_x_axis: true } : {}),
       ...(v === "vacuum" ? { ...vacuumDefaults(this._config), use_vacuum_card: this._followsVacuum } : {}),
       summary_period: "",
@@ -128,7 +129,8 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
             ]),
         ...(v === "percent" ? [this._surfaceField] : []),
         ...(v === "scale"
-          ? [{ name: "ramp", render: (value) => rampField(this, { ramp: value, commit: (steps) => this._setField("ramp", steps.length ? steps : undefined), title: "e_scale_colors" }) }]
+          ? [{ name: "ramp", render: (value) => rampField(this, { ramp: value, commit: (steps) => this._setField("ramp", steps.length ? steps : undefined), title: "e_scale_colors" }) },
+             ...(this._config?.ramp?.length ? [{ name: "active_band", label: "ed_gt_active_band", sub: true, selector: toggle }] : [])]
           : []),
         ...(usesAccent(v, this._stateObj) ? [{ name: "accent", label: "ed_gt_accent", color: true, template: true, selector: text }] : []),
         { name: "color", label: "ed_gt_tile_color", color: true, template: true, selector: text },

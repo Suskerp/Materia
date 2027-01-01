@@ -30,6 +30,7 @@ const NO_EDITOR = new Set(["menu-list", "shape-morph"]);
 /** Options that need no field, with the reason. */
 const NO_FIELD = {
   "climate-panel on_target": "a function from the card around it",
+  "climate-panel mode_word": "set by the card around the dial",
   "carousel wrap": "old name of carousel",
   "clock squiggle": "old name of cookie",
   "button connected": "set by the split button",

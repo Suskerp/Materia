@@ -12,6 +12,9 @@ import { loadEditors } from "../../utils/load-editors.js";
  *   direction: column   — stacked; `grow` (index, default the last card) takes
  *                         the remaining height
  *   gap: 16             — px between cards
+ *   joined: true        — one connected group: 2 px between the cards, 8 px
+ *                         corners inside and 28 px outside. The cards read the
+ *                         corners from --materia-corner-top and -bottom.
  */
 class MateriaStack extends LitElement {
   static properties = {
@@ -40,6 +43,20 @@ class MateriaStack extends LitElement {
     }
     .stack.column > * {
       flex: none;
+      --materia-corner-top: initial;
+      --materia-corner-bottom: initial;
+      --materia-row-height: initial;
+    }
+    .stack.joined > * {
+      --materia-corner-top: 8px;
+      --materia-corner-bottom: 8px;
+      --materia-row-height: 56px;
+    }
+    .stack.joined > :first-child {
+      --materia-corner-top: 28px;
+    }
+    .stack.joined > :last-child {
+      --materia-corner-bottom: 28px;
     }
     .stack.column > .grow {
       flex: 1 1 auto;
@@ -86,9 +103,10 @@ class MateriaStack extends LitElement {
     if (!this.config) return nothing;
     const row = this.config.direction === "row";
     const cards = this._cards ?? [];
-    const grow = Number.isInteger(this.config.grow) ? this.config.grow : cards.length - 1;
+    const joined = !row && this.config.joined === true;
+    const grow = joined ? -1 : Number.isInteger(this.config.grow) ? this.config.grow : cards.length - 1;
     if (!row) cards.forEach((el, i) => el.classList.toggle("grow", i === grow));
-    return html`<div class="stack ${row ? "row" : "column"}" style="gap:${Number(this.config.gap)}px;">${cards}</div>`;
+    return html`<div class="stack ${row ? "row" : "column"} ${joined ? "joined" : ""}" style="gap:${joined ? 2 : Number(this.config.gap)}px;">${cards}</div>`;
   }
 
   getCardSize() {

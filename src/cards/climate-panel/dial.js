@@ -6,9 +6,9 @@ import { humidifierModeLabel } from "./modes.js";
 import { humidifierAction, humidifierRange, humidifierTarget } from "../humidifier/model.js";
 import { styles } from "./dial-styles.js";
 import { PressController } from "../../utils/press.js";
-import { emptiedAction, hasTank, tankFull, tankLevel } from "./tank.js";
 import { sensorAverage } from "../../utils/sensor-average.js";
 import { OnScreenController } from "../../utils/on-screen.js";
+import { formatNumber } from "../../utils/locale.js";
 
 const DIAL_START = -135; // degrees, 0 = 12 o'clock
 const DIAL_SWEEP = 270;
@@ -42,12 +42,11 @@ const ACCENTS = {
  */
 class MateriaClimateDial extends ActionMixin(LitElement) {
   /** Holds the pressed shape on touch (see utils/press.js). */
-  _pressController = new PressController(this, ".nudge .seg, button.tank-pill");
+  _pressController = new PressController(this, ".nudge .seg");
   static properties = {
     hass: { attribute: false },
     config: { state: true },
     _optimisticTemp: { state: true },
-    _adjusting: { state: true },
   };
 
   static styles = styles;
@@ -351,11 +350,6 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     // noise (17.900000000000002) into the display AND the service call.
     const clamped = Math.round(Math.min(max, Math.max(min, Math.round(temp / step) * step)) * 100) / 100;
     this._optimisticTemp = clamped;
-    // C-morph: the numeral thickens while you adjust, relaxing on release —
-    // type itself signaling "live" (rides the variable wght axis).
-    this._adjusting = true;
-    clearTimeout(this._adjustTimer);
-    this._adjustTimer = setTimeout(() => { this._adjusting = false; }, 650);
     clearTimeout(this._optimisticTimer);
     this._optimisticTimer = setTimeout(() => this._onRefused(), 10000);
     clearTimeout(this._sendTimer);
@@ -507,18 +501,14 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
       ? { start: waveStart, end: waveEnd, r: R }
       : null;
 
-    // Off: the room is what counts, so the current value takes the big number
-    // and the saved target the small line.
-    const resting = mode === "off" && current != null && this.config.show_current !== false;
-    const round = (value) => Math.round(value * 10) / 10;
-    const big = resting ? current : target ?? current;
-    const small = resting
-      ? target != null && html`${t("cp_target", this.hass)} ${round(target)}${unit}`
-      : current != null && this.config.show_current !== false && html`${t("cp_currently", this.hass)} ${round(current)}${unit}`;
+    // The large number is always the target, and its label says so. Only a
+    // device without a target shows the current value there.
+    const number = (value) => formatNumber(Math.round(value * 10) / 10, this.hass);
+    const big = target ?? current;
+    const showCurrent = target != null && current != null && this.config.show_current !== false;
+    const word = this.config.mode_word;
 
     const side = this.config.steppers === "side";
-    // The tank lives between + and −, so it needs the side column.
-    const tank = side ? this._tank() : null;
 
     return html`
       <ha-card
@@ -578,18 +568,18 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
                 : ""}
           </svg>
           <div class="center" @click=${() => this._fireMoreInfo(this.config.entity)}>
-            <div class="mode-label">${unavailable ? t("unavailable", this.hass) : modeLabel}</div>
+            <div class="mode-label">${unavailable
+              ? t("unavailable", this.hass)
+              : html`${word ? html`<span class="mode-word ${word}">${modeLabel}<span class="wide"> · </span></span>` : ""}<span class=${word ? "wide" : ""}>${t(target != null || current == null ? "cp_target" : "cp_currently", this.hass)}</span>`}</div>
             ${unavailable
               ? ""
-              : html`<div class="target ${this._adjusting ? "adjusting" : ""}">
-                  ${big != null ? round(big) : "—"}<span class="deg">${unit}</span>
+              : html`<div class="target ${mode === "off" ? "off" : ""}">
+                  ${big != null ? number(big) : "—"}<span class="deg">${unit}</span>
                 </div>`}
-            ${small ? html`<div class="current-label">${small}</div>` : ""}
+            ${showCurrent ? html`<div class="current-label">${t("cp_currently", this.hass)} ${number(current)}\u00a0${unit}</div>` : ""}
           </div>
         </div>
-        ${tank
-          ? this._tankColumn(tank)
-          : side
+        ${side
           ? html`<div class="nudge vertical">
               <button class="seg plus" ?disabled=${unavailable} aria-label=${t(this._isHumidifier ? "humidifier_increase" : "cp_increase", this.hass)} @click=${() => this._nudge(this._step)}>
                 <ha-icon icon="mdi:plus"></ha-icon>
@@ -613,75 +603,6 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
             </div>`}
       </ha-card>
     `;
-  }
-
-  /* ---- the water tank (humidifier only, optional) ---------------------- */
-
-  _tank() {
-    if (!hasTank(this.config)) return null;
-    const full = tankFull(this.hass, this.config);
-    const level = tankLevel(this.hass, this.config);
-    return { level: full ? 100 : level, full, action: emptiedAction(this.config) };
-  }
-
-  _tankValue(tank) {
-    if (tank.full) return t("cp_tank_full", this.hass);
-    return tank.level == null ? "—" : `${Math.round(tank.level)} %`;
-  }
-
-  _emptied(e) {
-    e.stopPropagation();
-    const action = emptiedAction(this.config);
-    if (action) this._handleAction(action);
-  }
-
-  /** Emptying before the tank is full asks first, so a stray touch on the
-   *  way to + or − never resets the level. */
-  _tankTap(e) {
-    e.stopPropagation();
-    const action = emptiedAction(this.config);
-    if (!action) return;
-    this._handleAction({
-      ...action,
-      confirmation: action.confirmation || { text: t("cp_tank_emptied_ask", this.hass) },
-    });
-  }
-
-  /** The tank between + and −. With something to do it is the "emptied"
-   *  button itself: one tap when full; at any other level it asks first. */
-  _tankColumn(tank) {
-    const l = tank.level ?? 0;
-    const fill = html`<div class="pill-fill" style="height:${tank.full ? 100 : l}%"></div>`;
-    const pill = tank.full && tank.action
-      ? html`<button class="tank-pill full" aria-label=${t("cp_tank_emptied", this.hass)} @click=${(e) => this._emptied(e)}>
-          <ha-icon icon="mdi:cup-water"></ha-icon><span>${t("cp_tank_emptied_short", this.hass)}</span>
-        </button>`
-      : tank.action
-      ? html`<button
-          class="tank-pill"
-          aria-label=${`${t("cp_tank", this.hass)} ${this._tankValue(tank)}`}
-          @click=${(e) => this._tankTap(e)}
-        >
-          ${fill}
-          <ha-icon icon="mdi:cup-water"></ha-icon><span>${this._tankValue(tank)}</span>
-        </button>`
-      : html`<div
-          class="tank-pill ${tank.full ? "full" : ""}"
-          role="progressbar"
-          aria-label=${t("cp_tank", this.hass)}
-          aria-valuemin="0"
-          aria-valuemax="100"
-          aria-valuenow=${Math.round(l)}
-          aria-valuetext=${this._tankValue(tank)}
-        >
-          ${fill}
-          <ha-icon icon="mdi:cup-water"></ha-icon><span>${this._tankValue(tank)}</span>
-        </div>`;
-    return html`<div class="nudge tank-col">
-      <button class="seg plus" aria-label=${t("humidifier_increase", this.hass)} @click=${() => this._nudge(this._step)}><ha-icon icon="mdi:plus"></ha-icon></button>
-      ${pill}
-      <button class="seg minus" aria-label=${t("humidifier_decrease", this.hass)} @click=${() => this._nudge(-this._step)}><ha-icon icon="mdi:minus"></ha-icon></button>
-    </div>`;
   }
 
   getGridOptions() {

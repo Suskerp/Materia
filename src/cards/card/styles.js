@@ -1,8 +1,17 @@
 import { css } from "lit";
 
 export const styles = css`
-  /* One row of the grid: 56px, as the rows of a menu and the climate panel.
-     The text starts at the same place as in those rows. */
+  ha-card {
+    container-type: inline-size;
+  }
+
+  /* A joined materia-stack sets the corners, and the height of a row. */
+  .container {
+    min-height: var(--materia-row-height, 88px);
+    border-radius: var(--materia-corner-top, 28px) var(--materia-corner-top, 28px) var(--materia-corner-bottom, 28px) var(--materia-corner-bottom, 28px);
+  }
+
+  /* One row of the grid: 56px, as the rows of a menu and the climate panel. */
   .container.one-row {
     min-height: 56px;
   }
@@ -12,14 +21,47 @@ export const styles = css`
     text-overflow: ellipsis;
   }
 
-  .container.one-row .icon-container {
+  /* The text starts at the same place as in the rows of a menu and the climate panel. */
+  .icon-container {
     margin-inline-end: 4px;
+  }
+
+  /* title-small and body-small. With room: title-medium and body-medium. */
+  .name {
+    font-weight: 500;
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0.1px;
+  }
+
+  .state,
+  .subtitle {
+    opacity: 0.9;
+    line-height: 16px;
+  }
+
+  @container (min-width: 220px) {
+    .container:not(:has(.sub-buttons, .bar)) .name {
+      font-size: 16px;
+      line-height: 24px;
+      letter-spacing: 0.15px;
+    }
+
+    .container:not(:has(.sub-buttons, .bar)) :is(.state, .subtitle) {
+      font-size: 14px;
+      line-height: 20px;
+    }
   }
 
   /* Unavailable: the icon dims. The name and the word that says so do not. */
   .container.unavailable {
     opacity: 1;
     filter: none;
+  }
+
+  /* A row that opens a page or a pop-up still opens it. */
+  .container.unavailable.opens {
+    pointer-events: auto;
   }
 
   .container.unavailable .icon-container {

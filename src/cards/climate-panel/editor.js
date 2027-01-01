@@ -45,8 +45,7 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
       this._content,
       { title: "ed_cp_rows", icon: "mdi:view-agenda-outline", fields: this._rows },
       this._dial,
-      // The tank is between plus and minus, so it needs them beside the dial.
-      ...(this._isHumidifier && this._config?.steppers !== "below" ? [this._tank] : []),
+      ...(this._isHumidifier ? [this._tank] : []),
       ...(roommindRoom(this._config?.entity) ? [this._hold] : []),
       this._appearance,
     ];

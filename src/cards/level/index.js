@@ -306,7 +306,9 @@ class MateriaLevel extends OptimisticMixin(DisabledMixin(RulesMixin(ActionMixin(
       this._field("slider_color", "_resolvedSliderColor") ||
       fg ||
       "var(--md-sys-color-primary, var(--primary-color))";
-    const trackColor = this._field("slider_track_color", "_resolvedSliderTrackColor") || "";
+    const trackColor = this._field("slider_track_color", "_resolvedSliderTrackColor") ||
+      // A slider with its own color has a track of that color, as the dial of the climate panel.
+      (this.config.slider_color ? `color-mix(in srgb, ${accent} 20%, transparent)` : "");
 
     const shown = this._display(value, scale);
     const unit = scale.unit;

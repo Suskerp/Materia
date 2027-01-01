@@ -275,6 +275,12 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
   _gone(word) {
     const scale = this._variant === "scale" ? this._range() : null;
     const wide = ROW_LOOKS.includes(this._variant);
+    if (this._variant === "percent" && typeof this.config.grid_options?.rows === "number") {
+      return html`<div class="rect-tile gone glass-tile">
+        <div class="glass"></div>
+        <div class="overlay">${this._header("mdi:water-percent")}<div class="word">${word}</div></div>
+      </div>`;
+    }
     return html`<div class="rect-tile gone ${scale ? "left gauge scale-tile" : wide ? "left row-tile" : ""}">
       ${this._header({ percent: "mdi:water-percent", battery: "mdi:battery" }[this._variant] ?? "mdi:help-circle-outline")}
       <div class="word">${word}</div>
@@ -349,7 +355,10 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     } else if (dc === "humidity") {
       fill = SCALE.blue;
     }
-    if (fill) fill = `color-mix(in srgb, ${fill} 30%, transparent)`;
+    // With a number of rows in the grid, the level is a glass beside the text, so
+    // that the water never runs through a word.
+    const glass = typeof this.config.grid_options?.rows === "number";
+    if (fill) fill = `color-mix(in srgb, ${fill} ${glass ? 60 : 30}%, transparent)`;
     const y = 100 - frac * 100; // square tile: the fill level maps edge to edge
     // Liquid surface. Water-like values (humidity/moisture) get a gentle wave
     // that drifts almost imperceptibly; everything else (battery…) stays a
@@ -371,14 +380,15 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       surface = `M-2 ${y + 2.5} Q 50 ${y - 2.5} 102 ${y + 2.5} V102 H-2 Z`;
     }
     const icon = dc === "battery" ? "mdi:battery" : isMoisture ? "mdi:sprout" : "mdi:water-percent";
+    const level = html`<svg class="fill-bg" viewBox="0 0 100 100" preserveAspectRatio="none">
+      ${frac > 0.005
+        ? svg`<path d=${surface}
+            class="level-fill ${liquid ? "drift" : ""}" style=${fill ? `fill:${fill}` : ""} />`
+        : ""}
+    </svg>`;
     return html`
-      <div class="rect-tile clip">
-        <svg class="fill-bg" viewBox="0 0 100 100" preserveAspectRatio="none">
-          ${frac > 0.005
-            ? svg`<path d=${surface}
-                class="level-fill ${liquid ? "drift" : ""}" style=${fill ? `fill:${fill}` : ""} />`
-            : ""}
-        </svg>
+      <div class="rect-tile ${glass ? "glass-tile" : "clip"}">
+        ${glass ? html`<div class="glass">${level}</div>` : level}
         <div class="overlay">
           ${this._header(icon)}
           <div class="big">${Math.round(v)}<span class="unit">%</span></div>
@@ -803,6 +813,18 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     return `linear-gradient(90deg, ${parts.join(", ")})`;
   }
 
+  /** `active_band`: only the band of `ramp` that holds the value, in percent of the range. */
+  _activeBand(frac) {
+    const stops = (this.config.active_band && Array.isArray(this.config.ramp) ? this.config.ramp : []).filter((s) => s?.color);
+    let from = 0;
+    for (const [i, stop] of stops.entries()) {
+      const to = i === stops.length - 1 ? 100 : Math.max(from, Math.min(100, this._num(stop.below) ?? 100));
+      if (frac * 100 < to || i === stops.length - 1) return { from, to, color: stop.color };
+      from = to;
+    }
+    return null;
+  }
+
   _scaleRamp() {
     const authored = this._rampGradient(this.config.ramp);
     if (authored) return authored;
@@ -854,7 +876,8 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
   _scale() {
     const g = this._gauge();
     if (!g) return this._plain();
-    const ramp = this._scaleRamp();
+    const band = this._activeBand(g.frac);
+    const ramp = band ? null : this._scaleRamp();
     const markers = this._scaleMarkers(g);
     const pill = this.config.show_delta ? this._deltaPill(this._histSeries) : nothing;
     const pct = (f) => `${(f * 100).toFixed(3)}%`;
@@ -862,7 +885,10 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       <div class="rect-tile left gauge scale-tile">
         ${this._header("m3o:straighten")}
         ${this._valueRow(g, pill)}
-        <div class="ramp" style=${ramp ? `background:${ramp}` : nothing}>
+        <div class="ramp ${band ? "banded" : ""}" style=${ramp ? `background:${ramp}` : nothing}>
+          ${band
+            ? html`<i class="band ${band.from <= 0 ? "first" : ""} ${band.to >= 100 ? "last" : ""}" style="left:${band.from}%;width:${band.to - band.from}%;background:${band.color}"></i>`
+            : nothing}
           ${markers.map(
             (m) =>
               html`<i

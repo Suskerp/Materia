@@ -58,7 +58,9 @@ const limits = {
   // 0.104.0: about 60 repairs after a test of every option of every card: +9.5 KB / +3.5 KB gzip (last 1_298_000 / 333_000).
   // Climate panel on one surface, with names for its modes and a small dial, and readable unavailable tiles:
   // +6 KB / +1.5 KB gzip (last 1_307_500 / 336_500).
-  main: { size: 1_313_500, gzipSize: 338_000 },
+  // Climate cards as one group, with a labeled target, a row for a full tank and a level beside its number:
+  // +11 KB / +3 KB gzip (last 1_313_500 / 338_000).
+  main: { size: 1_324_500, gzipSize: 341_000 },
   // +1.5 KB / +0.5 KB gzip for the climate panel's hold option.
   // 0.79.0: +1.5 KB / +0.5 KB gzip for its water tank fields (last 329_000 / 78_000).
   // 0.80.0: +1.5 KB / +0.5 KB gzip for the attention card's layout and rules source fields (last 330_500 / 78_500).

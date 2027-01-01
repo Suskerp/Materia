@@ -899,7 +899,8 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
 
     // Optionally merge the subtitle into the state line ("State · Subtitle")
     // instead of stacking it on its own row above the state.
-    const subtitle = this._subtitle || (energy ? (flow ? this._energyText(flow) : t("unavailable", this.hass)) : "");
+    // Without its entity, the subtitle can be out of date.
+    const subtitle = unavailable ? "" : this._subtitle || (energy ? (flow ? this._energyText(flow) : t("unavailable", this.hass)) : "");
     const inlineSubtitle = this.config.subtitle_inline !== false;
     const stateLine =
       inlineSubtitle && subtitle
@@ -911,7 +912,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
     return html`
       <ha-card>
         <div
-          class="container ${this.config.grid_options?.rows === 1 ? "one-row" : ""} ${unavailable ? "unavailable" : ""} ${showSlider ? "slider-active" : ""}"
+          class="container ${this.config.grid_options?.rows === 1 ? "one-row" : ""} ${unavailable ? "unavailable" : ""} ${this._hasNavigateAction ? "opens" : ""} ${showSlider ? "slider-active" : ""}"
           style="background-color: ${containerBg}; color: ${textColor};"
           @pointerdown=${showSlider ? this._onPointerDown : undefined}
           @click=${showSlider ? undefined : () => this._handleTap()}

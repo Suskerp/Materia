@@ -8,13 +8,19 @@ export const styles = [
   unavailableStyles,
   motionTokens,
   css`
+    :host {
+      container-type: inline-size;
+    }
+
     /* Expressive M3: state is a container TONE, no strokes. */
     ha-card.row {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 12px 14px;
-      border-radius: 16px;
+      gap: 16px;
+      min-height: 56px;
+      box-sizing: border-box;
+      padding: 6px 16px;
+      border-radius: var(--materia-corner-top, 20px) var(--materia-corner-top, 20px) var(--materia-corner-bottom, 20px) var(--materia-corner-bottom, 20px);
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition:
@@ -32,10 +38,7 @@ export const styles = [
       opacity: 0.75;
     }
 
-    /* A colored row (template escalation, e.g. calling for heat) pops its
-       radius a notch, like the ladder's calling state did. */
     ha-card.row.colored {
-      border-radius: 20px;
       opacity: 1;
     }
 
@@ -58,7 +61,7 @@ export const styles = [
     }
 
     .r-icon {
-      --mdc-icon-size: 22px;
+      --mdc-icon-size: 24px;
       flex-shrink: 0;
     }
 
@@ -79,17 +82,33 @@ export const styles = [
       min-width: 0;
       display: flex;
       flex-direction: column;
-      line-height: 1.3;
     }
 
+    /* title-small and body-small. With room: title-medium and body-medium. */
     .r-name {
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 500;
+      line-height: 20px;
+      letter-spacing: 0.1px;
     }
 
     .r-sub {
       font-size: 12px;
+      line-height: 16px;
       opacity: 0.75;
+    }
+
+    @container (min-width: 220px) {
+      .row:not(.bare) .r-name {
+        font-size: 16px;
+        line-height: 24px;
+        letter-spacing: 0.15px;
+      }
+
+      .row:not(.bare) .r-sub {
+        font-size: 14px;
+        line-height: 20px;
+      }
     }
 
     /* M3 switch, per SwitchTokens.kt (scaled from the 52×32 spec track). */

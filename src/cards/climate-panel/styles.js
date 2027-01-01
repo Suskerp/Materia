@@ -22,16 +22,19 @@ export const styles = [
       box-sizing: border-box;
     }
 
+    /* In a joined materia-stack, the stack sets the corners of the card. */
     .stack > .seg:first-child {
-      border-radius: 28px 28px 8px 8px;
+      border-start-start-radius: var(--materia-corner-top, 28px);
+      border-start-end-radius: var(--materia-corner-top, 28px);
     }
 
     .stack > .seg:last-child {
-      border-radius: 8px 8px 28px 28px;
+      border-end-start-radius: var(--materia-corner-bottom, 28px);
+      border-end-end-radius: var(--materia-corner-bottom, 28px);
     }
 
-    .stack > .seg:only-child {
-      border-radius: 28px;
+    ha-card.panel {
+      container-type: inline-size;
     }
 
     /* The device: its name, its dial and its modes on one surface. */
@@ -40,8 +43,146 @@ export const styles = [
       padding: 16px;
     }
 
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 24px;
+    }
+
+    /* The steppers start beside the name. */
+    .tucked {
+      --th-head: 24px;
+    }
+
+    .tucked .head {
+      margin-inline-end: 68px;
+    }
+
+    /* A button of 32 px keeps clear of the steppers below it. */
+    .hero:not(.tucked) .head:has(.tank) {
+      margin-bottom: 8px;
+    }
+
+    /* A reading. With an action it is an M3 assist chip: 32 px high, 8 px corners,
+       an outline, label-large and an 18 px icon. */
+    .tank {
+      position: relative;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 32px;
+      box-sizing: border-box;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: none;
+      color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
+      font: 500 14px / 20px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
+      letter-spacing: 0.1px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      --mdc-icon-size: 18px;
+    }
+
+    button.tank {
+      padding: 0 16px 0 8px;
+      border: 1px solid var(--md-sys-color-outline-variant, currentColor);
+    }
+
+    .press {
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-radius var(--md-sys-motion-expressive-fast-spatial);
+    }
+
+    /* A target of 48 px. */
+    .press::before {
+      content: "";
+      position: absolute;
+      inset: -8px 0;
+    }
+
+    .press::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: currentColor;
+      opacity: 0;
+      transition: opacity var(--md-sys-motion-fast-effects);
+    }
+
+    @media (hover: hover) {
+      .press:hover::after {
+        opacity: 0.08;
+      }
+    }
+
+    .press:active,
+    .press[data-pressed] {
+      border-radius: 4px;
+    }
+
+    .press:active::after,
+    .press[data-pressed]::after {
+      opacity: 0.1;
+    }
+
+    .press:focus-visible {
+      outline: 3px solid var(--md-sys-color-secondary, currentColor);
+      outline-offset: 2px;
+    }
+
+    /* A full tank stops the device: a row of its own in the error color. */
+    .stack > .seg.tank-full {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-height: 56px;
+      padding: 4px 16px;
+      background: var(--md-sys-color-error-container);
+      color: var(--md-sys-color-on-error-container);
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 24px;
+      letter-spacing: 0.15px;
+      --mdc-icon-size: 24px;
+    }
+
+    .tank-full span {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* M3 filled button, size S: 40 px high, full corners, label-large. */
+    .emptied {
+      position: relative;
+      flex: none;
+      height: 40px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: 20px;
+      background: var(--md-sys-color-error);
+      color: var(--md-sys-color-on-error);
+      font: 500 14px / 20px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
+      letter-spacing: 0.1px;
+    }
+
+    .emptied:active,
+    .emptied[data-pressed] {
+      border-radius: 8px;
+    }
+
+    .emptied::before {
+      inset: -4px 0;
+    }
+
     /* M3 title-medium */
     .name {
+      flex: 1;
+      min-width: 0;
       font-size: 16px;
       font-weight: 500;
       line-height: 24px;
@@ -61,6 +202,11 @@ export const styles = [
       margin-block: calc((var(--modes) + 12px) / 2);
     }
 
+    .hero.no-modes.tucked {
+      --th-foot: calc((var(--modes) + 12px) / 2);
+      --th-head: calc(24px + var(--th-foot));
+    }
+
     /* The names stand below the icons: an M3 connected group has them beside
        the icon, but four or more names do not fit there. */
     .modes.below {
@@ -73,6 +219,25 @@ export const styles = [
     }
 
     @container (max-width: 300px) {
+      /* The name needs the whole width. */
+      .tucked .head {
+        margin-inline-end: 0;
+      }
+
+      .tucked:not(.no-modes) materia-climate-dial {
+        --th-head: 0px;
+        margin-top: 8px;
+      }
+
+      .tucked.no-modes materia-climate-dial {
+        --th-head: 0px;
+        --th-foot: 0px;
+      }
+
+      .tank-word {
+        display: none;
+      }
+
       /* No room for four names: the dial names the chosen mode. */
       .modes.below {
         --bg-label-display: none;
@@ -209,13 +374,28 @@ export const styles = [
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    /* title-small and body-small. With room: title-medium and body-medium. */
     .link-title {
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      letter-spacing: 0.1px;
     }
     .link-sub {
       font-size: 12px;
-      opacity: 0.7;
+      line-height: 16px;
+      color: var(--md-sys-color-on-surface-variant, inherit);
+    }
+    @container (min-width: 220px) {
+      .link-title {
+        font-size: 16px;
+        line-height: 24px;
+        letter-spacing: 0.15px;
+      }
+      .link-sub {
+        font-size: 14px;
+        line-height: 20px;
+      }
     }
 
     /* buttons style: the same row, with its options below or (compact) beside. */
@@ -362,6 +542,8 @@ export const styles = [
       flex-direction: column;
       gap: 8px;
       padding: 0 12px 8px; /* halved bottom edge of the open section */
+      --materia-corner-top: initial;
+      --materia-corner-bottom: initial;
     }
   `,
 ];

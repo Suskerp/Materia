@@ -50,28 +50,32 @@ export const styles = [
       opacity: 0.9;
     }
 
-    /* The display voice, bold with tight tracking — at a FIXED size. This
+    /* The display voice at a FIXED size. This
        used to scale with the card's container width (cqi), which made the
        same "Rooms" heading render smaller in a narrow column than a wide one.
        A section title is a landmark: it must hold rank everywhere on the
-       page, so it holds one size — M3's title-large, 22px. */
+       page, so it holds one size: M3's title-large, emphasized. */
     .title {
       font-family: var(--materia-font-display, inherit);
       font-size: 22px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      line-height: 1.15;
+      font-weight: 500;
+      line-height: 28px;
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
+    /* title-small, as the heading of a list */
+    .row.subtitle {
+      color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
+    }
+
     .row.subtitle .title {
-      font-size: 16px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      opacity: 0.85;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 20px;
+      letter-spacing: 0.1px;
     }
 
     .row.subtitle ha-icon {

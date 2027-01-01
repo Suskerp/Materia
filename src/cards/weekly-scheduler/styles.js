@@ -26,6 +26,8 @@ export const styles = [hostStyles, motionTokens, css`
     --on-secondary-container: var(--md-sys-color-on-secondary-container, #1d192b);
     --error: var(--md-sys-color-error, #b3261e);
     color: var(--on-surface);
+    /* The side inset. A bottom sheet has one of its own and sets 0 here. */
+    --inset: var(--materia-inset, 16px);
   }
   * { box-sizing: border-box; }
   button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -39,6 +41,7 @@ export const styles = [hostStyles, motionTokens, css`
   .theme-neutral, .sheet.theme-neutral { --k-container: var(--secondary-container); --k-on-container: var(--on-secondary-container); --k-accent: var(--primary); }
 
   ha-card { display: block; padding: 4px 0 16px; overflow: hidden; }
+  ha-card.untitled { padding-top: min(var(--inset), 12px); }
 
   /* M3 Expressive motion. Shapes and positions move on the spatial springs
      (they overshoot a little); colours and opacity on the effects springs.
@@ -64,8 +67,9 @@ export const styles = [hostStyles, motionTokens, css`
   @keyframes fade-in { from { opacity: 0; } }
 
   /* Whole-home plans: one entry row on the overview, a radio list in the sheet. */
-  .plan-entry { padding: 0 16px 4px; margin-top: 8px; }
-  .radio-item.single { border-radius: 12px; }
+  .plan-entry { padding: 0 var(--inset); margin-top: 8px; }
+  .untitled .plan-entry { margin-top: 0; }
+  .radio-item.single { border-radius: 20px; }
   .radio-item.single > ha-icon { color: var(--on-variant); }
   .plan-row { display: grid; grid-template-columns: minmax(72px, 30%) minmax(0, 1fr); align-items: center; gap: 12px; margin-top: 8px; }
   .plan-row .bar { margin-top: 0; }
@@ -81,11 +85,11 @@ export const styles = [hostStyles, motionTokens, css`
   .icon-button:hover { background: color-mix(in srgb, var(--on-variant) 8%, transparent); }
   .icon-button.danger { color: var(--error); }
 
-  .section { margin: 16px 16px 8px; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .1px; color: var(--on-variant); }
+  .section { margin: 16px max(var(--inset), 4px) 10px; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .1px; color: var(--on-variant); }
   .section.in-sheet { margin: 8px 0 0; }
 
   /* Filter & assist chips: 32dp, 8dp corners. */
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 var(--inset); }
   .sheet .chips { padding: 0; }
   .filter-chip, .assist-chip { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--outline); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .1px; color: var(--on-variant); white-space: nowrap; position: relative; }
   .filter-chip::before, .assist-chip::before { content: ""; position: absolute; inset: -8px 0; }
@@ -93,18 +97,24 @@ export const styles = [hostStyles, motionTokens, css`
   .filter-chip ha-icon { --mdc-icon-size: 18px; }
 
   /* Overview: one filled card per group. */
-  .groups { display: grid; gap: 8px; padding: 0 16px; }
-  .group-card { display: block; width: 100%; text-align: start; padding: 12px 16px 16px; border-radius: 12px; background: var(--s-mid); }
-  .group-card:hover { background: color-mix(in srgb, var(--on-surface) 8%, var(--s-mid)); }
+  .groups { display: grid; gap: 8px; padding: 0 var(--inset); }
+  .group-card { display: block; width: 100%; text-align: start; padding: 8px 16px 12px; border-radius: 20px; background: var(--s-high); }
+  .group-card:hover { background: color-mix(in srgb, var(--on-surface) 8%, var(--s-high)); }
+  .group-card .now { box-shadow: 0 0 0 2px var(--s-high); }
   .row { display: flex; align-items: center; gap: 16px; min-height: 56px; }
   .avatar { width: 40px; height: 40px; flex: none; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; background: var(--k-container); color: var(--k-on-container); }
   .avatar.neutral { background: var(--s-highest); color: var(--on-variant); }
   .avatar ha-icon { --mdc-icon-size: 24px; }
   .text { flex: 1; min-width: 0; display: block; }
-  .headline { display: block; font-size: 16px; line-height: 24px; letter-spacing: .5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .headline { display: block; font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: .15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .supporting { display: block; font-size: 14px; line-height: 20px; letter-spacing: .25px; color: var(--on-variant); }
-  .trailing { font-size: 22px; line-height: 28px; font-variant-numeric: tabular-nums; }
-  .hours { display: flex; justify-content: space-between; padding: 8px 32px 0; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .5px; color: var(--on-variant); font-variant-numeric: tabular-nums; }
+  /* The room now: its value on the line of the name, and the word on the line below. */
+  .trailing { flex: none; display: block; text-align: end; font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: .15px; font-variant-numeric: tabular-nums; }
+  .trailing .supporting { font-weight: 400; }
+  /* The target of each period, below it. */
+  .targets { position: relative; display: block; height: 16px; margin-top: 4px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: .5px; color: var(--on-variant); font-variant-numeric: tabular-nums; }
+  .targets span { position: absolute; transform: translateX(-50%); }
+  .hours { display: flex; justify-content: space-between; padding: 8px calc(var(--inset) + 16px) 0; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: .5px; color: var(--on-variant); font-variant-numeric: tabular-nums; }
   .day-card .hours { padding: 8px 0 0; }
 
   /* Day bars: an M3 slider-style 16dp track, periods in the kind's accent. */
@@ -125,7 +135,7 @@ export const styles = [hostStyles, motionTokens, css`
   .week-day.today { color: var(--primary); }
   .week-row[aria-checked="true"] .week-day.today { color: inherit; }
 
-  .day-card { margin: 12px 16px 0; padding: 16px; border-radius: 12px; background: var(--s-mid); }
+  .day-card { margin: 12px var(--inset) 0; padding: 16px; border-radius: 20px; background: var(--s-mid); }
   .day-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -8px -8px 8px; }
   .day-head h3 { margin: 0; flex: 1; text-align: center; font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: .15px; }
   .icon-button.small { width: 40px; height: 40px; border-radius: 20px; position: relative; }
@@ -133,7 +143,7 @@ export const styles = [hostStyles, motionTokens, css`
   .icon-button.small::before, .week-row::before, .text-button::before, .filled-button::before { content: ""; position: absolute; inset: -4px; }
   .week-row, .text-button, .filled-button { position: relative; }
   .hint { margin: 4px 0 0; font-size: 12px; line-height: 16px; letter-spacing: .4px; color: var(--on-variant); text-align: center; }
-  .day-switch { padding: 0 16px 12px; }
+  .day-switch { padding: 0 var(--inset) 12px; }
   .bar.big { touch-action: pan-y; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
   /* A held period lifts: a little larger, a shadow, a grab bar at each end, and the times above the finger. */
   .bar.big .seg.lifted { transform: scaleY(1.08); z-index: 2; box-shadow: inset 0 0 0 2px var(--k-accent), 0 2px 6px 2px rgba(0,0,0,.15), 0 1px 2px rgba(0,0,0,.3); transition: transform var(--md-sys-motion-expressive-fast-spatial); }
@@ -160,7 +170,7 @@ export const styles = [hostStyles, motionTokens, css`
   .empty { padding: 16px; color: var(--on-variant); font-size: 14px; line-height: 20px; }
 
   /* Extended FAB: 56dp, 16dp corners, primary container, level 3. */
-  .fab-row { display: flex; justify-content: flex-end; padding: 8px 16px 0; }
+  .fab-row { display: flex; justify-content: flex-end; padding: 8px var(--inset) 0; }
   .fab { display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px 0 16px; border-radius: 16px; background: var(--primary-container); color: var(--on-primary-container); font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: .15px; box-shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 8px 3px rgba(0,0,0,.15); }
   .fab:hover { box-shadow: 0 2px 3px rgba(0,0,0,.3), 0 6px 10px 4px rgba(0,0,0,.15); }
 

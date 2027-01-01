@@ -19,19 +19,31 @@ None.
 - `materia-climate-panel`:
   - `name` shows the name of the device above the dial.
   - `dial_size: small` shows two thermostats on one phone screen.
-- `materia-weekly-scheduler`: `show_title: false` hides the title of the overview, for a pop-up that has its own title.
+- `materia-stack`: `joined: true` draws the cards of a column as one group.
+- `materia-glance-tile`: `active_band: true` colors only the step of `ramp` that holds the value, for a `scale`.
+- `materia-weekly-scheduler`:
+  - `show_title: false` hides the title of the overview, for a pop-up that has its own title.
+  - The overview shows the target below each period.
 
 ### Changed
 
 - `materia-climate-panel`:
   - The dial, the buttons and the modes are on one surface, with the same corners as other cards.
   - Each mode shows its name, and no two modes have the same icon. Four or more modes show the name below the icon.
-  - While the device is off, the dial shows the current value in large and the target below it.
+  - The large number in the dial is always the target, with the word "Target" above it. The current value is below it.
+  - The dial names the mode only when the mode buttons do not.
+  - The plus and minus buttons are 56 px wide, and have the same corners as the mode buttons.
+  - The level of the water tank is beside the name of the device. A full tank has a red row with the button "Emptied".
   - A row with only switches shows which ones are on, unless it has its own `info`.
 - `materia-menu`: the corners are 28 px, as on other cards.
+- `materia-card`, `materia-menu`, `materia-switch`, `materia-level` and `materia-time-input`: the name has the same text size on each card. On a wide card, the name is 16 px and the second line is 14 px.
+- `materia-switch`: a row is 56 px high. The corners are 20 px, as on `materia-level`.
+- `materia-level`: with `slider_color` and without `slider_track_color`, the rest of the slider has a tint of the same color.
+- `materia-heading`: the title and the subtitle are less bold.
+- `materia-weekly-scheduler`: the room temperature has the word "Now" below it.
 - `materia-glance-tile`:
   - The labels of `markers` have their own line below a `scale`, so they do not overlap the texts at the ends.
-  - With a number of `rows` in `grid_options`, the tile fills that height.
+  - With a number of `rows` in `grid_options`, the tile fills that height. A `percent` tile then shows its level in a tube beside the number.
 - `materia-card`: with `rows: 1` in `grid_options`, the card is 56 px high.
 
 ### Fixed
@@ -41,6 +53,8 @@ None.
 - `materia-climate-panel`: `show_modes: false` does not leave an empty strip.
 - `materia-menu`: an unavailable entity does not show its last `substate` and does not open.
 - `materia-glance-tile`: an unavailable tile keeps the width of its variant.
+- `materia-card`, `materia-switch` and the rows of `materia-climate-panel`: an unavailable entity does not show its own second line.
+- `materia-card`: a card that opens a page or a pop-up still opens it while its entity is unavailable.
 
 ## 0.104.0 — 2026-12-31
 

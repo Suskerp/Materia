@@ -734,13 +734,33 @@ export const styles = [
       );
     }
 
+    /* One band in color on a quiet track. */
+    .ramp.banded {
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+
+    .ramp .band {
+      position: absolute;
+      inset-block: 0;
+      border-radius: 2px;
+    }
+
+    .ramp .band.first {
+      border-start-start-radius: 6px;
+      border-end-start-radius: 6px;
+    }
+
+    .ramp .band.last {
+      border-start-end-radius: 6px;
+      border-end-end-radius: 6px;
+    }
+
     .scale-labels {
       position: relative;
       height: 16px;
       width: 100%;
-      /* body-small territory; the concept's 11.5px is not a step, and
-         label-small is 11sp. */
-      font-size: 11px;
+      /* label-medium */
+      font-size: 12px;
       font-weight: 500;
       line-height: 16px;
       letter-spacing: 0.5px;
@@ -773,6 +793,23 @@ export const styles = [
       gap: 8px;
     }
 
+    /* The name and the number, as on the other cards of a page. */
+    .rect-tile.scale-tile .header {
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 24px;
+      opacity: 1;
+    }
+
+    .rect-tile.scale-tile .gauge-value {
+      font-weight: 500;
+    }
+
+    .rect-tile.scale-tile .gauge-unit {
+      font-size: 16px; /* title-medium */
+      letter-spacing: 0;
+    }
+
     .rect-tile.scale-tile .ramp {
       margin-top: 8px;
     }
@@ -784,6 +821,7 @@ export const styles = [
        the left label is about 50px wide). At the width the concept draws it
        they clear each other comfortably. */
     .rect-tile.left.scale-tile {
+      padding: 16px;
       max-width: var(--ms-size-row, none);
     }
 
@@ -830,10 +868,100 @@ export const styles = [
       padding-block: 12px;
     }
 
-    :host([fixed-height]) .overlay > .big {
-      font-size: clamp(28px, 24cqi, 36px);
+    /* The text on the left, and a glass with the level on the right. */
+    :host([fixed-height]) .glass-tile {
+      flex-direction: row-reverse;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 12px 12px 16px;
+      text-align: start;
+    }
+
+    .glass {
+      position: relative;
+      flex: none;
+      width: 36px;
+      border-radius: 18px; /* half the width */
+      overflow: hidden;
+      background: color-mix(in srgb, currentColor 8%, transparent);
+    }
+
+    .glass-tile .overlay {
+      flex: 1;
+      min-width: 0;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0;
+      text-align: start;
+    }
+
+    .glass-tile .header {
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      opacity: 1;
+    }
+
+    .glass-tile .header ha-icon {
+      --mdc-icon-size: 18px;
+    }
+
+    .glass-tile .big {
+      padding: 0;
+      font-size: 36px;
+      font-weight: 500;
       line-height: 44px;
-      padding-top: 0;
+      letter-spacing: 0;
+    }
+
+    .glass-tile .big .unit {
+      font-size: 16px;
+      font-weight: 500;
+    }
+
+    .glass-tile .sub {
+      text-wrap: balance;
+      font-size: 12px;
+      line-height: 16px;
+    }
+
+    /* Two tiles beside each other on a small phone, and in a narrow column. */
+    @container (max-width: 140px) {
+      .glass {
+        width: 28px;
+        border-radius: 14px;
+      }
+
+      .glass-tile .header ha-icon {
+        display: none;
+      }
+    }
+
+    @container (max-width: 110px) {
+      .glass {
+        width: 20px;
+        border-radius: 10px;
+      }
+
+      .glass-tile .sub {
+        width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+
+    @container (min-width: 200px) {
+      .glass-tile .header {
+        font-size: 16px;
+        line-height: 24px;
+      }
+
+      .glass-tile .sub {
+        font-size: 14px;
+        line-height: 20px;
+      }
     }
 
     /* ---- zones and forecast: full-width tiles with a head row ----------- */

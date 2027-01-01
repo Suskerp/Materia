@@ -6,13 +6,13 @@ export const styles = css`
     box-sizing: border-box;
     min-height: 64px;
     width: 100%;
-    padding: 10px 18px;
+    padding: 10px 16px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     column-gap: 16px;
     row-gap: 2px;
-    border-radius: 20px;
+    border-radius: var(--materia-corner-top, 20px) var(--materia-corner-top, 20px) var(--materia-corner-bottom, 20px) var(--materia-corner-bottom, 20px);
     background: var(--md-sys-color-surface-container-high, var(--ha-card-background));
     color: var(--md-sys-color-on-surface, var(--primary-text-color));
     cursor: pointer;
@@ -45,7 +45,7 @@ export const styles = css`
 
   .field:active,
   .field[data-pressed] {
-    border-radius: 14px;
+    border-radius: 12px;
   }
 
   /* The label keeps its one line; when label and value don't fit side by
@@ -53,8 +53,10 @@ export const styles = css`
   .field > span {
     flex: 1 0 auto;
     max-width: 100%;
-    font-size: 15px;
-    font-weight: 600;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 24px;
+    letter-spacing: 0.15px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -86,7 +88,7 @@ export const styles = css`
     outline: 0;
     background: transparent;
     color: var(--md-sys-color-primary, var(--primary-color));
-    font: 700 22px/1.2 var(--materia-font-display, inherit);
+    font: 500 22px/28px var(--materia-font-display, inherit);
     text-align: right;
     color-scheme: light dark;
     cursor: pointer;
