@@ -57,28 +57,16 @@ export const styles = [
       cursor: default;
     }
 
-    .disclosure:focus-visible,
-    .switch-target:focus-visible {
-      outline: 3px solid var(--md-sys-color-primary, currentColor);
+    .disclosure:focus-visible {
+      outline: 3px solid var(--md-sys-color-secondary, currentColor);
       outline-offset: -3px;
     }
 
+    /* 12 + the 2px inside the 48px target = 14px to the card edge, the same as
+       a materia-switch row, so stacked rows line their switches up. */
     .switch-target {
-      width: 48px;
-      height: 48px;
-      padding: 0;
-      /* 12 + the 2px inside the 48px target = 14px to the card edge, the same as
-         a materia-switch row, so stacked rows line their switches up. */
+      margin: 0;
       margin-inline-end: 12px;
-      border: 0;
-      background: transparent;
-      color: inherit;
-      display: grid;
-      place-items: center;
-      flex: none;
-      cursor: pointer;
-      border-radius: 50%;
-      -webkit-tap-highlight-color: transparent;
     }
 
     /* M3 expressive shape morph: opening relaxes the corner a notch and drops
@@ -259,48 +247,8 @@ export const styles = [
       --ha-card-box-shadow: none;
     }
 
-    /* Re-scope the inherited pressed-thumb state. materia-switch keys it on
-       the whole row being active, which is right when the row IS the switch —
-       here the row is also the disclosure, so pressing the header to open it
-       made the thumb swell as though you had grabbed the toggle. Undo the
-       inherited rule and hang it off the switch itself. */
-    ha-card.row.exp:active .m3-switch i {
-      width: 13px;
-      height: 13px;
-    }
-    ha-card.row.exp:active .m3-switch:not(.on) i {
-      left: 4px;
-    }
-    ha-card.row.exp:active .m3-switch.on i {
-      left: 19px;
-      width: 20px;
-      height: 20px;
-    }
-
-    .m3-switch:active i,
-    .m3-switch[data-pressed] i {
-      width: 22px;
-      height: 22px;
-    }
-
-    .switch-target:active .m3-switch i,
-    .switch-target[data-pressed] .m3-switch i {
-      width: 22px;
-      height: 22px;
-    }
-    .switch-target:active .m3-switch:not(.on) i,
-    .switch-target[data-pressed] .m3-switch:not(.on) i {
-      left: 2px;
-    }
-    .switch-target:active .m3-switch.on i,
-    .switch-target[data-pressed] .m3-switch.on i {
-      left: 16px;
-    }
-
     @media (prefers-reduced-motion: reduce) {
       .chev,
-      .m3-switch,
-      .m3-switch i,
       ha-card.row.exp,
       .ring-active,
       .ring-track,

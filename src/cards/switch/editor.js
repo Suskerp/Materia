@@ -33,7 +33,7 @@ class MateriaSwitchEditor extends SmartEditorBase {
       {
         title: "e_actions",
         icon: "mdi:gesture-tap",
-        fields: [{ name: "tap_action", selector: { ui_action: { default_action: "toggle" } } }],
+        fields: [{ name: "tap_action", selector: { ui_action: { default_action: "none" } } }],
       },
       {
         title: "e_disabled",

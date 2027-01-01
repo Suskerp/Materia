@@ -1,6 +1,27 @@
 import { css } from "lit";
 
 export const styles = css`
+  /* The arrow looks 36px wide. Its target is 48px, up to the edge of the row. */
+  .room-expand {
+    position: relative;
+  }
+
+  .room-expand:not(:first-child) {
+    margin-inline-start: 2px;
+  }
+
+  .room-expand::after {
+    content: "";
+    position: absolute;
+    inset-block: -6px;
+    inset-inline: -4px -8px;
+  }
+
+  .room-expand:focus-visible {
+    outline: 3px solid var(--md-sys-color-secondary, currentColor);
+    outline-offset: 2px;
+  }
+
   .collapsible {
     display: grid;
     grid-template-rows: 0fr;

@@ -380,7 +380,7 @@ The power sensors can use W, kW or MW. `subtitle` replaces the text that the car
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-room-light.png" width="432" alt="materia-room">
 </picture>
 
-A card for a room, which unfolds to show a grid of other cards. The title row shows and controls the main entity. It accepts the title row options of `materia-card`. A tap on the title row toggles the entity, or runs `tap_action`.
+A card for a room, which unfolds to show a grid of other cards. The title row shows and controls the main entity. It accepts the title row options of `materia-card`. A tap on the title row toggles the entity, or runs `tap_action`. The arrow opens and closes the grid.
 
 ```yaml
 type: custom:materia-room
@@ -1156,6 +1156,8 @@ A row to turn something on or off. It shows:
 - a secondary line
 - a Material 3 switch
 
+Only the switch turns the entity on or off. A tap beside it does nothing, unless the row has a `tap_action`. So a touch during a scroll changes nothing.
+
 Use several of these to build a list, for example of heating zones or plugs.
 
 ```yaml
@@ -1172,7 +1174,7 @@ secondary: "{{ 'Heating' if ... else 'Idle' }}"
 | `color` / `color_on` | string | | Row colors, for example to make a state stand out. *Templatable* |
 | `switch_color` / `switch_color_on` | string | primary pair | The toggle's selected track/thumb. *Templatable* |
 | `flat` | boolean | `false` | No card background, for use inside another card |
-| `tap_action` | object | toggle | Row tap |
+| `tap_action` | object | none | Tap on the row beside the switch |
 
 ---
 

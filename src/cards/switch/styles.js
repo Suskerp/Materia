@@ -15,8 +15,6 @@ export const styles = [
       gap: 12px;
       padding: 12px 14px;
       border-radius: 16px;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
       transition:
         background-color var(--md-sys-motion-fast-effects),
         border-radius var(--md-sys-motion-expressive-fast-spatial),
@@ -140,21 +138,73 @@ export const styles = [
       background: var(--ms-thumb, var(--md-sys-color-on-primary, #fff));
     }
 
+    /* A 48px target around the switch. The negative margin keeps the height
+       of the row and the place of the switch. */
+    .switch-target {
+      width: 48px;
+      height: 48px;
+      margin: -11px -2px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      display: grid;
+      place-items: center;
+      flex: none;
+      position: relative;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* A row with a tap_action: a button under the switch, over the whole row. */
+    ha-card.row.tappable {
+      position: relative;
+    }
+
+    .row-target {
+      position: absolute;
+      inset: 0;
+      padding: 0;
+      border: 0;
+      border-radius: inherit;
+      background: transparent;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .switch-target:focus-visible {
+      outline: none;
+    }
+
+    .row-target:focus-visible,
+    .switch-target:focus-visible .m3-switch {
+      outline: 3px solid var(--md-sys-color-secondary, currentColor);
+      outline-offset: 2px;
+    }
+
     /* Pressed: thumb swells toward the spec's 28/32 pressed size. */
-    ha-card.row:active .m3-switch i,
-    ha-card.row[data-pressed] .m3-switch i {
+    .switch-target:active .m3-switch i,
+    .switch-target[data-pressed] .m3-switch i {
       width: 22px;
       height: 22px;
     }
 
-    ha-card.row:active .m3-switch:not(.on) i,
-    ha-card.row[data-pressed] .m3-switch:not(.on) i {
+    .switch-target:active .m3-switch:not(.on) i,
+    .switch-target[data-pressed] .m3-switch:not(.on) i {
       left: 2px;
     }
 
-    ha-card.row:active .m3-switch.on i,
-    ha-card.row[data-pressed] .m3-switch.on i {
+    .switch-target:active .m3-switch.on i,
+    .switch-target[data-pressed] .m3-switch.on i {
       left: 16px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      ha-card.row,
+      .m3-switch,
+      .m3-switch i {
+        transition: none;
+      }
     }
   `,
 ];

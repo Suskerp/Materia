@@ -164,14 +164,19 @@ class MateriaRoom extends MateriaCard {
 
           <div class="sub-buttons ${this._subButtonsClass(subButtons)}">
             ${subButtons.map((btn) => this._renderSubButton(btn))}
-            <button class="sub-btn room-expand" @click=${this._toggleExpand}>
+            <button
+              class="sub-btn room-expand"
+              aria-expanded=${this._expanded ? "true" : "false"}
+              aria-label="${this._name}: ${t(this._expanded ? "expander_collapse" : "expander_expand", this.hass)}"
+              @click=${this._toggleExpand}
+            >
               <ha-icon icon=${this._expanded ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
             </button>
           </div>
         </div>
       </ha-card>
 
-      <div class="collapsible ${this._expanded ? "expanded" : ""}">
+      <div class="collapsible ${this._expanded ? "expanded" : ""}" ?inert=${!this._expanded}>
         <div class="collapsible-inner">
           <div class="grid" style="--room-columns: ${columns}">
             ${this._childCards?.map(c => html`<div class="grid-item">${c}</div>`)}

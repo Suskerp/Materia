@@ -1,4 +1,4 @@
-import { LitElement, html } from "lit";
+import { LitElement, html, nothing } from "lit";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { RulesMixin } from "../../utils/rules.js";
 import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
@@ -14,15 +14,16 @@ import { PressController } from "../../utils/press.js";
  *
  * secondary, color and color_on take templates, so the row can escalate its
  * emphasis from state (e.g. heat-container fill while a zone is calling).
- * Default secondary is the localized entity state. Tap toggles (domain-aware);
- * tap_action overrides.
+ * Default secondary is the localized entity state. Only the switch toggles
+ * (domain-aware). The rest of the row does nothing without a tap_action, so a
+ * touch during a scroll changes nothing.
  * flat: true drops the card chrome for nesting inside other cards.
  * color: transparent removes the surface, and the inset that went with it: the
  * row then lines up with a subtitle materia-heading in the same card.
  */
 class MateriaSwitch extends DisabledMixin(RulesMixin(ActionMixin(LitElement))) {
   /** Holds the pressed shape on touch (see utils/press.js). */
-  _pressController = new PressController(this, "ha-card.row");
+  _pressController = new PressController(this, ".switch-target");
   static properties = {
     hass: { attribute: false },
     config: { state: true },
@@ -70,8 +71,13 @@ class MateriaSwitch extends DisabledMixin(RulesMixin(ActionMixin(LitElement))) {
     return this._stateObj?.state === "on";
   }
 
+  _toggle() {
+    this._handleAction({ action: "toggle", entity: this.config.entity });
+    this._fireHaptic("light");
+  }
+
   _tap() {
-    this._handleAction(this.config.tap_action || { action: "toggle", entity: this.config.entity });
+    this._handleAction(this.config.tap_action);
     this._fireHaptic("light");
   }
 
@@ -92,19 +98,32 @@ class MateriaSwitch extends DisabledMixin(RulesMixin(ActionMixin(LitElement))) {
     // Switch-only colors (selected track / thumb) — the row stays neutral.
     const track = this._isTemplate(this.config.switch_color) ? (this._resolvedSwitchColor || "").trim() : this.config.switch_color;
     const thumb = this._isTemplate(this.config.switch_color_on) ? (this._resolvedSwitchColorOn || "").trim() : this.config.switch_color_on;
+    const tappable = (this.config.tap_action?.action ?? "none") !== "none";
     return html`
       <ha-card
-        class="row ${on ? "on" : "off"} ${bg ? "colored" : ""} ${bg === "transparent" ? "bare" : ""} ${this.config.flat ? "flat" : ""} ${unavailable ? "unavailable" : ""}"
+        class="row ${tappable ? "tappable" : ""} ${on ? "on" : "off"} ${bg ? "colored" : ""} ${bg === "transparent" ? "bare" : ""} ${this.config.flat ? "flat" : ""} ${unavailable ? "unavailable" : ""}"
         style="${bg ? `background:${bg};` : ""}${fg ? `color:${fg};` : ""}"
-        @click=${this._tap}
       >
         <ha-icon class="r-icon" icon=${icon}></ha-icon>
         <div class="r-text">
           <span class="r-name">${name}</span>
           ${secondary ? html`<span class="r-sub">${secondary}</span>` : ""}
         </div>
-        <div class="m3-switch ${on ? "on" : ""}"
-          style="${track ? `--ms-track:${track};` : ""}${thumb ? `--ms-thumb:${thumb};` : ""}"><i></i></div>
+        ${tappable
+          ? html`<button type="button" class="row-target" aria-label=${name} ?disabled=${unavailable} @click=${this._tap}></button>`
+          : nothing}
+        <button
+          type="button"
+          class="switch-target"
+          role="switch"
+          aria-checked=${on ? "true" : "false"}
+          aria-label=${name}
+          ?disabled=${unavailable}
+          @click=${this._toggle}
+        ><span
+            class="m3-switch ${on ? "on" : ""}"
+            style="${track ? `--ms-track:${track};` : ""}${thumb ? `--ms-thumb:${thumb};` : ""}"
+          ><i></i></span></button>
       </ha-card>
     `;
   }
