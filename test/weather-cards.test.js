@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { actedOn, click, find, findAll, openCard, text } from "./helpers/card.js";
-for (const path of ["cards/weather", "cards/weather-tile", "cards/weather-hero", "cards/weather-glance", "cards/weather-metric", "elements/pill"]) await import(`../src/${path}/index.js`);
+for (const path of ["cards/weather", "cards/weather-tile", "cards/weather-hero", "cards/weather-glance", "cards/weather-metric", "cards/forecast-daily", "elements/pill"]) await import(`../src/${path}/index.js`);
 
 const WEATHER = { temperature: 18, humidity: 64, pressure: 1012, wind_speed: 14, wind_bearing: 220, temperature_unit: "°C", wind_speed_unit: "km/h", supported_features: 3 };
 const open = (name, config, home, more) => openCard(name, { entity: "weather.home", ...config }, { "weather.home": ["partlycloudy", WEATHER], ...home }, more);
