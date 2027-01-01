@@ -27,6 +27,13 @@ dashboard, or "None".
   - A plant that is too dry or too wet has the warning color and a warning icon. A healthy plant has the color of a card.
   - A `percent` tile with a humidity sensor has the blue of cooling.
   - An `energy` tile uses `precision`.
+  - An almost empty battery has a warning icon.
+  - In a narrow tile, the name has two lines, and a word that does not fit is hidden.
+  - A `spark` chart of a percentage runs from 0 to 100. A small drop no longer looks empty.
+- `materia-room` and `materia-expander`: the arrow is a segment of its own, as in an M3 split button. The opened cards attach to the row as one list.
+- `materia-expander`: the switch is before the arrow.
+- `materia-media` with `variant: player`: in a `materia-art-scope` with a header for the same player, the name of the app is only in the header. The title is then in the middle below the cover art.
+- `materia-button-group` and `materia-select-hero`: options that do not fit in one row are in two rows.
 - `materia-bars`: the track is a tint of `primary`, so it is visible on a card.
 - `materia-select-hero`:
   - The buttons are a connected group, and the selected button is round.
@@ -43,7 +50,13 @@ dashboard, or "None".
 - `materia-forecast-daily` and `materia-forecast-hourly`: the chance of rain and the low temperature are readable.
 - `materia-room`: the arrow has a touch target of 48 px. Screen readers get its name and its state. The cards of a closed room no longer get the keyboard focus.
 - `materia-switch`: the switch works with the keyboard, and screen readers get its name and its state.
+- `materia-lock`, `materia-doorbell` and `materia-confirm`: the text on the slider is readable in a light and a dark theme. A slider without room for the text shows only the arrow.
+- `materia-lock`: a narrow card shows the full text of the open button.
+- `materia-split-button`:
+  - `wide` fills the width outside a row too.
+  - A short text stays complete beside other buttons on a phone.
 - `materia-button`:
+  - With `confirm`, the text is readable while the user holds the button.
   - `disabled` with a template that gives `False` no longer disables the button.
   - Screen readers no longer read the code of the icon for a button without a text.
 - `materia-split-button`: screen readers no longer read a template as the name of the button.

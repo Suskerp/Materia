@@ -945,9 +945,10 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Button (XS–XL, round/square, toggle morph) | `materia-button` | ✓ | Sizes and radii match §8.1. Outlined width is fixed at 1px (spec: L 2, XL 3). |
 | Icon button | `materia-button` (icon-only) | ✓ | Square footprint follows the height. |
 | Standard button group | `materia-button-group` `group: standard` | ≈ | No 15 % width morph. Gap defaults to 8 (spec S: 12). |
-| Connected button group | `materia-button-group` (default) | ≈ | 2px gaps ✓, selected → pill ✓. No pressed inner-corner morph in single-select. S pressed corner is 8 (spec 4). |
+| Connected button group | `materia-button-group` (default) | ≈ | 2px gaps ✓, selected → pill ✓. Two rows when one is too narrow (not in the spec). No pressed inner-corner morph in single-select. S pressed corner is 8 (spec 4). |
 | Segmented button (deprecated) | `materia-icon-row` → forwards to button group | ✓ | Legacy alias, as intended. |
 | Split button | `materia-split-button` | ≈ | 2px gap ✓, chevron rotation ✓. Inner corners use the button's square radii (12/12/16/28/28; spec 4/4/4/8/12). Trailing icon 20–40 (spec 22–50). |
+| Split button, trailing part | `src/primitives/unfold.js`: `materia-room`, `materia-expander` | ≈ | 48px wide, gap 2, inner corner 4, icon 26. Open: round and `secondary-container`. As high as its row. |
 | FAB / FAB menu | — | — | Rarely right on a dashboard (§8.4). |
 | Floating toolbar | `materia-button-group` with `bar: true` | ✓ | — |
 | Docked toolbar | — | — | — |
@@ -969,7 +970,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Filter chips | `materia-chips` | ✓ | — |
 | Menu | `materia-menu`, split-button menu | ✓ | Check against M3E vertical menu styling [U]. |
 | Carousel | `materia-cards` / `materia-carousel` | ≈ | Equal-tile rail. No multi-browse masks. |
-| List (segmented / expanded) | `materia-list` | ≈ | Tonal surface option. No segmented items. |
+| List (segmented / expanded) | `materia-list` | ≈ | Tonal surface option. No segmented items. The opened cards of `materia-room` and `materia-expander` are a segmented list: gap 2, inner corners 4. |
 | Navigation rail / tabs | `materia-tabs` | ≈ | Vertical rail with a growing indicator, or a horizontal bar with icon buttons (`buttons`) at its end. |
 | Navigation bar | — | — | Home Assistant itself does the page navigation. |
 | Top app bar (flexible) | `materia-heading`, hero cards | ≈ | Visual role only. |
@@ -1039,7 +1040,10 @@ only in a separate change.
     12 % tint of the text color. The selected button swaps the two colors of the card. A
     theme role does not fit on a color from `color`. A `sidekick` uses `secondary-container`
     and `secondary`.
-13. **Size of the switch.** `materia-switch` and `materia-expander` draw it at 44 by 26px
+13. **Opened rows.** The outer corners are those of the row: 16, 20 or 28px. The segmented
+    list of the spec has 16. A change of corner between the row and its list would show two
+    different parts.
+14. **Size of the switch.** `materia-switch` and `materia-expander` draw it at 44 by 26px
     (spec 52 by 32). Its touch target is 48px.
 
 ---

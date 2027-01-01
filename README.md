@@ -380,7 +380,7 @@ The power sensors can use W, kW or MW. `subtitle` replaces the text that the car
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-room-light.png" width="432" alt="materia-room">
 </picture>
 
-A card for a room, which unfolds to show a grid of other cards. The title row shows and controls the main entity. It accepts the title row options of `materia-card`. A tap on the title row toggles the entity, or runs `tap_action`. The arrow opens and closes the grid.
+A card for a room, which unfolds to show a grid of other cards. The title row shows and controls the main entity. It accepts the title row options of `materia-card`. A tap on the title row toggles the entity, or runs `tap_action`. The arrow is a segment of its own, and it opens and closes the grid. The cards of the grid attach to the row as one list.
 
 ```yaml
 type: custom:materia-room
@@ -1503,7 +1503,12 @@ The gesture is a separate part, `<materia-drag-confirm>`, so a card for a garage
 
 #### `materia-expander`
 
-A row with a switch. A tap on the row opens or closes the cards below it. A tap on the switch turns the entity on or off.
+A row with a switch, which unfolds to show other cards. The row has two segments:
+
+- The name and the switch. A tap on the name opens or closes the cards. A tap on the switch turns the entity on or off.
+- The arrow, which opens or closes the cards.
+
+The cards attach to the row as one list. A card without a background gets the background of the row.
 
 ```yaml
 type: custom:materia-expander
@@ -2363,6 +2368,15 @@ entity: vacuum.robot
 | `working_color` / `working_color_on` | string | | Background and text color while the vacuum works |
 | `tap_action` | object | more-info | Tap |
 
+An alert with `severity: info` can show what the next clean does, in the colors of the card. The button that starts the vacuum can then have a short text, such as "Start":
+
+```yaml
+alerts:
+  - severity: info
+    icon: mdi:broom
+    text: "{{ states('select.cleaning_mode') }} · {{ states('sensor.selected_rooms') }} rooms"
+```
+
 The default of `no_progress_states` is:
 
 - `return`
@@ -2896,7 +2910,7 @@ art_size: 220
 | `live_logo` | boolean | `true` | `player`: show the complete logo of a radio station on a white background |
 | `show_titles` | boolean | `true` | `player`: show the title and the subtitle |
 | `scroll_title` | boolean | `true` | `player`: move a title that is too long. `false` cuts it |
-| `show_app` | boolean | `true` | `player`: show the name of the app |
+| `show_app` | boolean | `true` | `player`: show the name of the app. In a `materia-art-scope` with a `materia-media-header` for the same player, the header shows it. Without this name, the title is in the middle below the cover art |
 | `off_animation` | boolean | `true` | `player`: show a moving shape in place of the cover art while the player is off |
 | `tap_action` | object | `{ action: "more-info" }` | Tap on the card. With `variant: player` the default is `none` |
 
