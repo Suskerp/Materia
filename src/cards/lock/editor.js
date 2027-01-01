@@ -41,6 +41,7 @@ class MateriaLockEditor extends SmartEditorBase {
     const shape = config.shape !== false;
     const choice = (name, label, options, field) => choiceField(this, { name, label, options, write: (value) => this._setField(name, value), ...field });
     const placeholder = (key) => t(key, this.hass);
+    const holdField = secondsField("hold_ms", "ed_al_hold", 0.3, 5, { step: 0.05, helper: "e_keep_above_500ms", sub: true });
 
     return [
       {
@@ -58,7 +59,7 @@ class MateriaLockEditor extends SmartEditorBase {
         fields: [
           choice("gesture", "ed_lk_how", [["slide", "ed_lk_slide"], ["hold", "e_press_hold"]]),
           hold
-            ? secondsField("hold_ms", "ed_al_hold", 0.3, 5, { step: 0.05, helper: "e_keep_above_500ms", sub: true })
+            ? holdField
             : slideField("threshold"),
           ...(isLock ? [choice("unlock_service", "ed_lk_unlock", [["unlock", "ed_lk_unlock_only"], ["open", "ed_lk_unlock_open"]]), { render: () => html`<div class="field-helper">${t("e_open_for_strike", this.hass)}</div>` }] : []),
         ],
@@ -70,8 +71,9 @@ class MateriaLockEditor extends SmartEditorBase {
           { name: "open_action", label: "ed_lk_open_tap", helper: "e_separa_extra_action", selector: { ui_action: { default_action: "none" } } },
           ...(config.open_action
             ? [
-                { name: "open_button_label", label: "e_text", sub: true, placeholder: placeholder("lock_open_button"), selector: { text: {} } },
+                { name: "open_button_label", label: "e_text", sub: true, placeholder: placeholder("lock_hold_to_open"), selector: { text: {} } },
                 { name: "open_button_icon", label: "e_icon", sub: true, placeholder: "m3o:door-open", selector: { icon: {} } },
+                ...(hold ? [] : [holdField]),
               ]
             : []),
         ],

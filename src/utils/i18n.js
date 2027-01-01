@@ -115,7 +115,7 @@ export const STRINGS = {
   lock_locking: { en: "Locking…", nl: "Gaat op slot…" },
   lock_unlocking: { en: "Unlocking…", nl: "Gaat open…" },
   lock_demo_note: { en: "Demo · no entity", nl: "Demo · geen entiteit" },
-  lock_open_button: { en: "Open", nl: "Open" },
+  lock_hold_to_open: { en: "Hold to open", nl: "Houd vast om te openen" },
 
   /* ---- materia-climate-panel ----------------------------------------- */
   cp_currently: { en: "Currently", nl: "Nu" },

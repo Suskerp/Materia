@@ -43,7 +43,7 @@ export const styles = [
     }
 
     .touch-target:focus-visible {
-      outline: 3px solid var(--md-sys-color-primary, currentColor);
+      outline: 3px solid var(--md-sys-color-secondary, currentColor);
       outline-offset: 2px;
       border-radius: calc(var(--mb-h, 56px) / 2);
     }
@@ -218,7 +218,7 @@ export const styles = [
       background: transparent;
       /* Expressive spec: outline-variant, not outline — the border is a shape
          cue, not a second ink. */
-      border: 1px solid var(--md-sys-color-outline-variant, var(--md-sys-color-outline));
+      border: 1px solid var(--materia-button-outline, var(--md-sys-color-outline-variant, var(--md-sys-color-outline)));
       color: var(--mb-label);
     }
     .variant-text {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { find, openCard, text } from "./helpers/card.js";
+import { actedOn, click, find, openCard, text } from "./helpers/card.js";
 import { t } from "../src/utils/i18n.js";
 await import("../src/cards/lock/index.js");
 
@@ -14,7 +14,7 @@ for (const state of ["unavailable", "unknown"]) {
       assert.equal(text(find(card, ".gone")), t("unavailable", more));
       assert.equal(find(card, "materia-drag-confirm"), undefined);
       assert.doesNotMatch(find(card, "ha-icon").props.icon, /lock/);
-      assert.equal(find(card, ".open-btn").attrs.disabled, "");
+      assert.equal(find(card, ".open-btn").props.config.disabled, true);
     }
   });
 }
@@ -32,3 +32,19 @@ test("a locked lock keeps its icon and its gesture", () => {
   assert.equal(find(card, "ha-icon").props.icon, "m3o:lock");
   assert.equal(find(card, "materia-drag-confirm").props.label, t("lock_slide_to_unlock", { language: "en" }));
 });
+
+for (const state of ["locked", "unlocked", "locking", "jammed"]) {
+  test(`${state}: the door opens after a hold, and not after a tap`, () => {
+    for (const [language, label] of [["en", "Hold to open"], ["nl", "Houd vast om te openen"]]) {
+      const card = open(state, { open_action: { action: "toggle", entity: "switch.door" } }, { language, locale: { language } });
+      const button = () => find(card.drawn(), ".open-btn");
+      assert.deepEqual([button().props.config.confirm, button().props.config.label, button().props.config.disabled], ["hold", label, false]);
+      click(button(), card);
+      assert.equal(actedOn(card), "");
+      assert.equal(button().props.config.label, t("al_hint_holding", { language }));
+      button().on.confirm.call(card);
+      assert.equal(actedOn(card), "switch.door");
+      card.disconnectedCallback();
+    }
+  });
+}

@@ -9,7 +9,7 @@ import { settledLockState, isLockBusy } from "../../utils/lock-state.js";
 import { styles } from "./styles.js";
 import "../../primitives/drag-confirm.js";
 import { loadEditors } from "../../utils/load-editors.js";
-import { PressController } from "../../utils/press.js";
+import "../../elements/button/index.js";
 
 /** Silhouettes the shape can take, drawn in a 180x180 box.
  *
@@ -71,13 +71,11 @@ const SHAPE_STYLES = {
  * unlocked on a relay strike and locked on plenty of other things.
  *
  * OPEN/UNLATCH is a SEPARATE control (below the gesture), not a third
- * position on it — a square outlined button, disabled while locked (opening
- * only makes sense once already unlocked; the gesture itself still owns
- * locked <-> unlocked). `unlock_service: open` covers hardware whose
- * "unlock" IS the swing-open action; `open_action` covers the OTHER case,
- * a distinct extra action available once unlocked (a relay pulse, a
- * multi-step "let them in" sequence) that the gesture must never fire by
- * itself.
+ * position on it. It is a materia-button that needs a hold, in every state of
+ * the lock: a tap must never open a door. `unlock_service: open` covers
+ * hardware whose "unlock" IS the swing-open action; `open_action` covers the
+ * OTHER case, a distinct extra action (a relay pulse, a multi-step "let them
+ * in" sequence) that the gesture must never fire by itself.
  *
  * `state_remap` treats one reported raw state as another before ANYTHING
  * else reads it (locked/unlocked, in-flight, jammed, colour, icon, spin) —
@@ -85,8 +83,6 @@ const SHAPE_STYLES = {
  * settling reported as "unlocking" seconds after a door that was never
  * locked). */
 class MateriaLock extends ActionMixin(LitElement) {
-  /** Holds the pressed shape on touch (see utils/press.js). */
-  _pressController = new PressController(this, ".open-btn");
   static properties = {
     hass: { attribute: false },
     config: { state: true },
@@ -100,14 +96,16 @@ class MateriaLock extends ActionMixin(LitElement) {
     /** One-shot flourish on the OPEN button — a quick single full turn,
      *  distinct from the continuous in-flight spin above (which tracks a
      *  real busy lock/unlock and eases to an aligned pose). This is just a
-     *  tap receipt: it always completes one full turn and never touches
+     *  receipt: it always completes one full turn and never touches
      *  the shape's actual pose. */
     _openSpin: { state: true },
-    /** Optimistic OPEN: set the instant the button is tapped, cleared once
+    /** Optimistic OPEN: set the instant the hold completes, cleared once
      *  the real entity actually reports open/opening (or a safety timeout)
      *  — the same bridge-over-the-ack-gap `_pending` already is for the
      *  gesture, so the open face doesn't wait out the round-trip either. */
     _openPending: { state: true },
+    /** A tap on OPEN: the button says for a moment that it needs a hold. */
+    _openHint: { state: true },
   };
 
   static styles = styles;
@@ -133,6 +131,7 @@ class MateriaLock extends ActionMixin(LitElement) {
     this._local = null;
     this._openSpin = false;
     this._openPending = false;
+    this._openHint = false;
   }
 
   get _stateObj() {
@@ -394,12 +393,13 @@ class MateriaLock extends ActionMixin(LitElement) {
     clearTimeout(this._pendingTimer);
     clearTimeout(this._openSpinTimer);
     clearTimeout(this._openPendingTimer);
+    clearTimeout(this._openHintTimer);
     if (this._spinRaf) cancelAnimationFrame(this._spinRaf);
     this._spinRaf = null;
     this._spinMode = null;
   }
 
-  /** A quick single turn as the OPEN button's tap receipt — always exactly
+  /** A quick single turn as the OPEN button's receipt — always exactly
    *  one full rotation, never eased into an aligned pose the way the
    *  continuous in-flight spin is, because this isn't tracking anything
    *  ongoing. Re-toggling the class within the same frame is a no-op in
@@ -461,11 +461,21 @@ class MateriaLock extends ActionMixin(LitElement) {
     }
   }
 
-  /** The OPEN button: a separate, deliberate extra action reachable only
-   *  once already unlocked — never a substitute for the gesture, and never
-   *  usable to skip past "locked" in one step. */
-  _openTap() {
-    if (this._locked || !this.config.open_action) return;
+  /** A tap does not open the door: the button says what it needs. A hold that
+   *  completes sends no click (see materia-button). */
+  _showOpenHint() {
+    if (this._gone) return;
+    this._openHint = true;
+    clearTimeout(this._openHintTimer);
+    this._openHintTimer = setTimeout(() => {
+      this._openHint = false;
+    }, 2000);
+  }
+
+  /** The OPEN button, after a completed hold. */
+  _open() {
+    if (this._gone || !this.config.open_action) return;
+    this._openHint = false;
     this._spinOpenShape();
 
     if (!this._selfContained) {
@@ -623,14 +633,25 @@ class MateriaLock extends ActionMixin(LitElement) {
 
           ${this.config.open_action
             ? html`
-                <button
+                <materia-button
                   class="open-btn"
-                  ?disabled=${locked || gone}
-                  @click=${this._openTap}
-                >
-                  <ha-icon .icon=${this.config.open_button_icon ?? "m3o:door-open"}></ha-icon>
-                  <span>${this.config.open_button_label ?? t("lock_open_button", this.hass)}</span>
-                </button>
+                  .hass=${this.hass}
+                  .config=${{
+                    variant: "outlined",
+                    shape: "square",
+                    wide: true,
+                    icon: this.config.open_button_icon ?? "m3o:door-open",
+                    label: this._openHint
+                      ? t("al_hint_holding", this.hass)
+                      : (this.config.open_button_label ?? t("lock_hold_to_open", this.hass)),
+                    confirm: "hold",
+                    confirm_hold_ms: this.config.hold_ms,
+                    tap_action: { action: "none" },
+                    disabled: gone,
+                  }}
+                  @confirm=${this._open}
+                  @click=${this._showOpenHint}
+                ></materia-button>
               `
             : nothing}
 

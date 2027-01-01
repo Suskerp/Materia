@@ -1475,14 +1475,14 @@ Pair it with `materia-hero` for the title block. The hero's default active state
 | `shape` | boolean | `true` | Show the morphing lock shape |
 | `shape_style` | `cookie9` \| `squircle` \| `pill` \| `gem` | `cookie9` | Which shape |
 | `threshold` | number | `0.55` | How much of the track the handle must pass, from 0 to 1 |
-| `hold_ms` | number | `800` | How long to hold, in ms. Keep it above 500, the normal time for press and hold. Otherwise the lock can operate by accident |
+| `hold_ms` | number | `800` | How long to hold, in ms, for the gesture `hold` and for the open button. Keep it above 500, the normal time for press and hold. Otherwise the lock can operate by accident |
 | `locked_state` | string | `locked` / `off` | Which state counts as locked. Defaults to `off` for a switch: an electric strike gets power to *release* the door |
 | `initial_locked` | boolean | `true` | State at the start, without an entity |
 | `pending_timeout_ms` | number | `10000` | How long the card waits for the entity to answer, in ms. Then it shows the real state again |
 | `state_remap` | object | | Read one state as another, for example `{ unlatched: unlocked }`. For a lock that reports its own words |
 | `unlock_service` | `unlock` \| `open` | `unlock` | What the gesture does to unlock. Use `open` for a lock that must also open the door |
-| `open_action` | action | | Adds a separate button below the gesture, for example to open the door. It works only while unlocked |
-| `open_button_label` / `open_button_icon` | string | `Open` / `m3o:door-open` | Text and icon of that button |
+| `open_action` | action | | Adds a separate button below the gesture, for example to open the door. It needs a hold, also while the lock is locked |
+| `open_button_label` / `open_button_icon` | string | `Hold to open` / `m3o:door-open` | Text and icon of that button |
 | `unlock_hint` / `lock_hint` | string | `Slide to unlock` / `Slide to lock` | Track hint per state |
 | `unlock_hold_hint` / `lock_hold_hint` | string | `Hold to unlock` / `Hold to lock` | Track hint in `hold` mode |
 | `locking_label` / `unlocking_label` / `jammed_label` | string | `Locking…` / `Unlocking…` / `Jammed: check the door` | Text while the lock moves, and when it is jammed |

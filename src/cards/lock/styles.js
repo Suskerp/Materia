@@ -309,51 +309,13 @@ export const styles = [
 
     /* ---- the open button ---- */
 
-    /* M3 Outlined Button, full width, square-ish shape (16px — noticeably
-       LESS round than the gesture's own stadium track above it, so the two
-       don't compete for the same "this is the primary control" reading).
-       Disabled per M3's flat 38%-opacity convention while locked — opening
-       only makes sense once the gesture has already unlocked the door. */
+    /* An outlined materia-button over the full width, in the text color of the
+       card. */
     .open-btn {
-      width: 100%;
-      height: 56px;
-      border-radius: 16px;
-      border: 1px solid color-mix(in srgb, var(--ml-fg) 40%, transparent);
-      background: transparent;
-      color: var(--ml-fg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-      transition: opacity var(--md-sys-motion-fast-effects),
-        background-color var(--md-sys-motion-fast-effects),
-        border-color var(--md-sys-motion-default-effects),
-        color var(--md-sys-motion-default-effects);
-    }
-
-    .open-btn:disabled {
-      opacity: 0.38;
-      pointer-events: none;
-      cursor: default;
-    }
-
-    .open-btn:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--ml-fg) 8%, transparent);
-    }
-
-    .open-btn:active:not(:disabled),
-    .open-btn[data-pressed]:not(:disabled) {
-      background: color-mix(in srgb, var(--ml-fg) 12%, transparent);
-    }
-
-    .open-btn ha-icon {
-      --mdc-icon-size: 20px;
+      align-self: stretch;
+      flex: none;
+      --materia-button-label: var(--ml-fg);
+      --materia-button-outline: var(--ml-fg);
     }
 
     .pending {
