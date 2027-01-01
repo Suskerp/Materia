@@ -8,6 +8,46 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## Unreleased
+
+### Breaking changes
+
+- `materia-switch`: only the switch turns the entity on or off. A tap on the rest of the row does nothing. To keep the old behavior, add `tap_action: { action: toggle }`.
+- `materia-switch` with a `tap_action`: the action runs beside the switch. A tap on the switch turns the entity on or off.
+- `materia-lock`: the button of `open_action` needs a hold. A tap does not open the door. The button also works while the lock is locked. Its default text is "Hold to open".
+- `materia-lock`: `hold_ms` also sets the time of the open button.
+
+### Changed
+
+- `materia-lock`: a lock that does not answer has its own look. The card shows the word "Unavailable" and no position of the lock.
+- `materia-heading`: the title and the subtitle are less bold.
+- `materia-forecast-daily`: the selected day has the color `primary`.
+- `materia-glance-tile`:
+  - A `percent` tile shows its level in a tube beside the number. The line of the water no longer crosses the text.
+  - A plant that is too dry or too wet has the warning color and a warning icon. A healthy plant has the color of a card.
+  - A `percent` tile with a humidity sensor has the blue of cooling.
+  - An `energy` tile uses `precision`.
+- `materia-bars`: the track is a tint of `primary`, so it is visible on a card.
+- `materia-select-hero`:
+  - The buttons are a connected group, and the selected button is round.
+  - Without `secondary`, the card has no empty line.
+- `materia-button`: the focus ring has the color `secondary`.
+
+### Fixed
+
+- The second line of a tile is readable on every color, in a light and a dark theme. This applies to:
+  - `materia-card` and `materia-room`
+  - `materia-switch` and `materia-expander`
+  - `materia-weather` and `materia-weather-glance`
+  - `materia-pill` and `materia-badge`
+- `materia-forecast-daily` and `materia-forecast-hourly`: the chance of rain and the low temperature are readable.
+- `materia-room`: the arrow has a touch target of 48 px. Screen readers get its name and its state. The cards of a closed room no longer get the keyboard focus.
+- `materia-switch`: the switch works with the keyboard, and screen readers get its name and its state.
+- `materia-button`:
+  - `disabled` with a template that gives `False` no longer disables the button.
+  - Screen readers no longer read the code of the icon for a button without a text.
+- `materia-split-button`: screen readers no longer read a template as the name of the button.
+
 ## 0.104.0 — 2026-12-31
 
 ### Breaking changes

@@ -1031,6 +1031,16 @@ only in a separate change.
 10. **Energy bar of `materia-card`.** The gaps are 2px (spec 4), and the ends at a
     gap have the 2px inside corners of the slider. The track is a tint of `primary`.
     In a light theme, `secondary-container` is almost the color of a filled card.
+    `materia-bars` has the same track.
+11. **Level tube of `materia-glance-tile`.** M3 has no such part. The widths are 20, 28, 36
+    and 48px, by the width of the tile. The ends are full corners. The empty part is a tint
+    of the level color.
+12. **Buttons of `materia-select-hero`.** On the colored card, an unselected button is a
+    12 % tint of the text color. The selected button swaps the two colors of the card. A
+    theme role does not fit on a color from `color`. A `sidekick` uses `secondary-container`
+    and `secondary`.
+13. **Size of the switch.** `materia-switch` and `materia-expander` draw it at 44 by 26px
+    (spec 52 by 32). Its touch target is 48px.
 
 ---
 

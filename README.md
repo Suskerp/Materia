@@ -1223,7 +1223,7 @@ battery_entity: sensor.roborock_qrevo_battery
 | `auto_unit` | boolean | `false` | Show W or kW, and Wh or kWh, whichever fits the value |
 | `show_value` | boolean | `true` | `zones`, `spark` and `sparkline`: show the value |
 | `min` / `max` | number | per variant | Ends of the scale, for a variant with a scale. `temperature` ignores them when `max` is not above `min` |
-| `critical_dry` / `dry_below` / `soggy_above` | number | 10/20/60 | `percent` + `device_class: moisture` limits of the ideal range |
+| `critical_dry` / `dry_below` / `soggy_above` | number | 10/20/60 | `percent` + `device_class: moisture` limits of the ideal range. Too dry or too wet has the warning color and an icon |
 | `dry_label` / `soon_label` / `optimal_label` / `wet_label` | string | translated | `percent` + `device_class: moisture`: the text for each level |
 | `ramp` | array | | Colors by value, `{ below, color }`, with `below` in percent of the scale. For a gauge |
 | `good` | `low` \| `high` | | `scale`: which end is green. Without `good` and `ramp`, the scale has one color |
@@ -1447,6 +1447,8 @@ A lock that you operate with a **gesture**: drag the handle across, or press and
 `entity` is **optional**. Without an entity the card changes only its own state. So you can place it and try the gesture before you have a lock in Home Assistant.
 
 Unlocked is the **high-emphasis** state, with a filled surface, because an open lock needs attention. Locked has low emphasis. The two states differ in fill *and* in shape, so the card does not depend on color alone.
+
+If the lock does not answer, the card shows "Unavailable" in neutral colors. It then shows no position of the lock, and the gesture is not available.
 
 ```yaml
 # self-contained -- nothing to control, just the interaction
