@@ -1,4 +1,4 @@
-import { twoRowsStyles } from "../../utils/two-rows.js";
+import { overflowStyles } from "../../utils/overflow.js";
 import { css } from "lit";
 import { heroShellStyles } from "../hero/shell.js";
 
@@ -9,7 +9,7 @@ import { heroShellStyles } from "../hero/shell.js";
  * them, as its own copy of the shell used to. */
 export const styles = [
   heroShellStyles,
-  twoRowsStyles,
+  overflowStyles,
   css`
     /* The head row: the glyph and the decision, side by side. */
     .head {
@@ -109,14 +109,11 @@ export const styles = [
          the space back: the buttons are 8px below the text. */
       padding: 5px;
       margin: 3px -5px -5px;
-      /* When two rows are also too narrow, the group scrolls. */
-      overflow-x: auto;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
     }
 
-    .pills::-webkit-scrollbar {
-      display: none;
+    /* Only the options are choices. The button of the menu is beside them. */
+    .options {
+      display: contents;
     }
 
     /* M3 connected button group, size M, and size S for the sidekick: the outer
@@ -164,18 +161,34 @@ export const styles = [
       inset: min(0px, (var(--h) - 48px) / 2) 0;
     }
 
-    /* In two rows, the touch areas are larger at the outside of the group. */
-    .two-rows .pill::before {
-      inset: min(0px, var(--h) - 48px) 0 0;
+    /* The button of the menu with the other options: an icon only. */
+    .more.more {
+      flex: none;
+      box-sizing: border-box;
+      width: max(48px, var(--h));
+      min-width: 0;
+      padding: 0;
     }
 
-    .two-rows .row-break ~ .pill::before {
-      inset: 0 0 min(0px, var(--h) - 48px);
+    .more ha-icon {
+      --mdc-icon-size: 24px;
+      display: flex;
     }
 
-    :host([variant="sidekick"]) .two-rows {
-      padding-block: 8px;
-      margin-block: 0 -8px;
+    :host([variant="sidekick"]) .more ha-icon {
+      --mdc-icon-size: 20px;
+    }
+
+    /* Two options and the menu do not fit: the texts end in an ellipsis. */
+    .tight .pill {
+      flex-shrink: 1;
+      min-width: 0;
+    }
+
+    .pill span {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* State layer */
@@ -195,11 +208,11 @@ export const styles = [
       }
     }
 
-    .pill:is(:active, [data-pressed]) {
+    .pill:is(:active, [data-pressed], [aria-expanded="true"]) {
       --inner: 4px;
     }
 
-    .pill:is(:active, [data-pressed])::after {
+    .pill:is(:active, [data-pressed], [aria-expanded="true"])::after {
       opacity: 0.1;
     }
 

@@ -5,7 +5,7 @@ import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.j
 import { HeroShellMixin } from "../hero/shell.js";
 import { OptimisticMixin } from "../../utils/optimistic.js";
 import { t } from "../../utils/i18n.js";
-import { TwoRowsController, outerCorners, rowBreak, sizer } from "../../utils/two-rows.js";
+import { OverflowController, outerCorners, sizer } from "../../utils/overflow.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 
@@ -58,7 +58,7 @@ class MateriaSelectHero extends OptimisticMixin(DisabledMixin(HeroShellMixin(Act
     return { entity };
   }
 
-  _rows = new TwoRowsController(this);
+  _overflow = new OverflowController(this);
 
   setConfig(config) {
     if (!config.entity) throw new Error("Materia Select Hero: entity is required");
@@ -143,29 +143,43 @@ class MateriaSelectHero extends OptimisticMixin(DisabledMixin(HeroShellMixin(Act
     }
   }
 
+  /** The options in the row, and those in the menu behind its last button. */
+  get _split() {
+    const active = this._options.findIndex((o) => String(o.value) === this._current);
+    return this._overflow.split(this._options.length, active < 0 ? [] : [active]);
+  }
+
+  /** Selects option `i`, and puts the focus on it. */
+  _choose(i) {
+    this._select(this._options[i]);
+    this._overflow.focus(`[data-option="${i}"]`);
+  }
+
   /** Arrow keys move the selection, as a radio group must: the pills are one
    *  control with N positions, not N independent buttons, so they take ONE tab
-   *  stop (roving tabindex) and the arrows walk it. */
+   *  stop (roving tabindex) and the arrows walk it. The menu button comes last:
+   *  an arrow gives it the focus, and selects nothing. */
   _onKeydown(ev) {
-    const KEYS = ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"];
-    if (!KEYS.includes(ev.key)) return;
-    const options = this._options;
-    if (!options.length) return;
+    if (ev.target.localName === "materia-options-menu") return;
+    const { row: shown, rest } = this._split;
+    if (!shown.length) return;
+    const last = shown.length - 1;
+    const onMenu = !!ev.target.closest(".more");
+    const at = onMenu ? last + 1 : Math.max(0, shown.indexOf(Number(ev.target.closest(".pill")?.dataset.option)));
+    const next = {
+      ArrowRight: at + 1,
+      ArrowDown: at + 1,
+      ArrowLeft: at - 1,
+      ArrowUp: at - 1,
+      Home: 0,
+      End: last,
+    }[ev.key];
+    if (next === undefined) return;
     ev.preventDefault();
-    const cur = this._current;
-    const n = options.length;
-    let i = options.findIndex((o) => String(o.value) === cur);
-    if (i < 0) i = 0;
-    const next =
-      ev.key === "Home"
-        ? 0
-        : ev.key === "End"
-        ? n - 1
-        : ev.key === "ArrowRight" || ev.key === "ArrowDown"
-        ? (i + 1) % n
-        : (i - 1 + n) % n;
-    this._select(options[next]);
-    this.shadowRoot?.querySelectorAll(".pill")[next]?.focus();
+    const stops = shown.length + (rest.length ? 1 : 0);
+    const stop = (next + stops) % stops;
+    if (stop > last) this.renderRoot.querySelector(".more").focus();
+    else this._choose(shown[stop]);
   }
 
   render() {
@@ -178,7 +192,8 @@ class MateriaSelectHero extends OptimisticMixin(DisabledMixin(HeroShellMixin(Act
     const described = options.some((o) => o.secondary);
     const alert = this._activeAlert;
     const label = (o) => o.short ?? o.label ?? o.value;
-    const first = this._rows.first < options.length ? this._rows.first : 0;
+    const { row: shown, rest, tight } = this._split;
+    const corners = (place) => `--corners:${outerCorners(place, shown.length + (rest.length ? 1 : 0)).map((outer) => `var(--${outer ? "full" : "inner"})`).join(" ")}`;
 
     // Two emphasis tiers, straight from the shell: HERO is the filled device
     // block — the loudest thing on its panel. SIDEKICK is its quiet companion
@@ -219,26 +234,32 @@ class MateriaSelectHero extends OptimisticMixin(DisabledMixin(HeroShellMixin(Act
                   ${described ? html`<div class="blurb">${active?.secondary}</div>` : nothing}
                 </div>
               </div>
-              <div
-                class="pills ${first ? "two-rows" : ""}"
-                role="radiogroup"
-                aria-label=${this.config.name ?? st?.attributes?.friendly_name ?? this.config.entity}
-                @keydown=${this._onKeydown}
-              >
-                ${options.map((o, i) => {
-                  const on = String(o.value) === cur;
-                  const corners = outerCorners(i, options.length, first).map((outer) => `var(--${outer ? "full" : "inner"})`).join(" ");
-                  return html`${first && i === first ? rowBreak : nothing}<button
-                    class="pill ${on ? "on" : ""}"
-                    style="--corners:${corners}"
-                    role="radio"
-                    aria-checked=${on ? "true" : "false"}
-                    tabindex=${on ? "0" : "-1"}
-                    @click=${() => this._select(o)}
-                  >${label(o)}</button>`;
-                })}
+              <div class="pills ${tight ? "tight" : ""}" @keydown=${this._onKeydown}>
+                <div
+                  class="options"
+                  role="radiogroup"
+                  aria-label=${this.config.name ?? st?.attributes?.friendly_name ?? this.config.entity}
+                >
+                  ${shown.map((i, place) => {
+                    const o = options[i];
+                    const on = o === active;
+                    return html`<button
+                      class="pill ${on ? "on" : ""}"
+                      style=${corners(place)}
+                      role="radio"
+                      data-option=${i}
+                      aria-checked=${on ? "true" : "false"}
+                      tabindex=${on || (!active && !place) ? "0" : "-1"}
+                      @click=${() => this._select(o)}
+                    ><span>${label(o)}</span></button>`;
+                  })}
+                </div>
+                ${this._overflow.button(
+                  rest.map((i) => ({ label: options[i].label ?? options[i].value, icon: options[i].icon, pick: () => this._choose(i) })),
+                  { cls: "pill", style: corners(shown.length) }
+                )}
               </div>
-              ${sizer(options.map((o) => html`<span class="pill">${label(o)}</span>`))}
+              ${sizer(options.map((o) => html`<span class="pill">${label(o)}</span>`), html`<span class="pill more"></span>`)}
             </div>
           </div>
           ${this._renderAlertStrip(alert, this.config.entity)}

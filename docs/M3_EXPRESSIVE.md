@@ -952,7 +952,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Button (XS–XL, round/square, toggle morph) | `materia-button` | ✓ | Sizes and radii match §8.1. Outlined width is fixed at 1px (spec: L 2, XL 3). |
 | Icon button | `materia-button` (icon-only) | ✓ | Square footprint follows the height. |
 | Standard button group | `materia-button-group` `group: standard` | ≈ | No 15 % width morph. Gap defaults to 8 (spec S: 12). |
-| Connected button group | `materia-button-group` (default) | ≈ | 2px gaps ✓, selected → pill ✓. Two rows when one is too narrow (not in the spec). No pressed inner-corner morph in single-select. S pressed corner is 8 (spec 4). |
+| Connected button group | `materia-button-group` (default) | ≈ | 2px gaps ✓, selected → pill ✓. Options that do not fit go in a menu behind the last button. No pressed inner-corner morph in single-select. S pressed corner is 8 (spec 4). |
 | Segmented button (deprecated) | `materia-icon-row` → forwards to button group | ✓ | Legacy alias, as intended. |
 | Split button | `materia-split-button` | ≈ | 2px gap ✓, chevron rotation ✓. Inner corners use the button's square radii (12/12/16/28/28; spec 4/4/4/8/12). Trailing icon 20–40 (spec 22–50). |
 | Split button, trailing part | `src/primitives/unfold.js`: `materia-room`, `materia-expander` | ≈ | 48px wide, gap 2, inner corner 4, icon 26. Open: round and `secondary-container`. As high as its row. |

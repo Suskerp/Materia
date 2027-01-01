@@ -609,6 +609,7 @@ second_dot: true
 The M3 **button group**. Material 3 describes one component with two configurations. This card has both, and `group` selects one:
 
 - **`connected`** (default): a row of joined buttons, with one selected. The selection follows the state or an attribute of an entity. Set the buttons with `options`.
+  Options that do not fit are in a menu behind the last button. The selected option is always in the row. In a very narrow card, two options stay in the row, and their text ends in an ellipsis. With `equal_width` or `multi_select`, all options stay visible.
 - **`standard`**: separate buttons in a row, each with its own action and variant. Set them with `buttons`. A button with `type: split` or with `options` is a `materia-split-button`.
 
 `size` applies to the **whole group**, as in Material 3. The card ignores a `size` on a single button. `variant` sets only the color style, filled or tonal.
@@ -1866,7 +1867,7 @@ off_option: "off"
 
 #### `materia-select-hero`
 
-A select as a large card. The current option fills the card, and each option has a button.
+A select as a large card. The current option fills the card, and each option has a button. Options that do not fit are in a menu behind the last button.
 
 ```yaml
 type: custom:materia-select-hero

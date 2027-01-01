@@ -223,25 +223,32 @@ export const styles = [
       font-weight: 500;
     }
 
-    /* A small button is less high than its target of 48px. The targets are
-       larger at the outside, so the rows are 2px from each other. */
-    .group.two-rows {
-      --target: max(0px, 48px - var(--visual-height));
-      padding-block: var(--target);
+    /* The button of the menu with the other options: an icon only. */
+    .more.more {
+      flex: none;
+      width: max(48px, var(--visual-height));
     }
 
-    .group.two-rows button {
-      height: var(--visual-height);
+    .more .button-surface {
+      padding: 0;
     }
 
-    .group.two-rows button::before {
-      content: "";
-      position: absolute;
-      inset: calc(-1 * var(--target)) 0 0;
+    .more[aria-expanded="true"] .button-surface {
+      border-radius: var(--pressed-radius) !important;
     }
 
-    .group.two-rows .row-break ~ button::before {
-      inset: 0 0 calc(-1 * var(--target));
+    .more[aria-expanded="true"] .button-surface::before {
+      opacity: 0.1;
+    }
+
+    /* Two options and the menu do not fit: the texts end in an ellipsis. */
+    .tight > button,
+    .tight > .more.more {
+      flex-shrink: 1;
+    }
+
+    .tight .button-surface {
+      padding-inline: 8px;
     }
 
     .group.multi {

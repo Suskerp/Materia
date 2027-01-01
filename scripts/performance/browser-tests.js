@@ -144,6 +144,44 @@ export const TESTS = {
     }
     return faults.join("; ");
   },
+  "options menu: the keyboard reaches every option, and the group stays on one line": async ({ card, wait }) => {
+    const faults = [];
+    const names = ["Standard", "Deep", "Ultra deep", "Fast", "Custom mode"];
+    for (const type of ["button-group", "select-hero"]) {
+      const group = await card({ type: `custom:materia-${type}`, entity: "select.mode", options: names.map((label) => ({ label, value: label === "Fast" ? "Quiet" : label })) });
+      const root = group.shadowRoot;
+      const key = (at, name) => at.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, composed: true, cancelable: true }));
+      for (const width of [360, 300, 220]) {
+        group.style.width = `${width}px`;
+        await wait(60);
+        const buttons = [...root.querySelectorAll("button")];
+        const edge = group.getBoundingClientRect().right;
+        if (new Set(buttons.map((button) => button.getBoundingClientRect().top)).size !== 1) faults.push(`${type} at ${width} px: more than one line`);
+        if (buttons.some((button) => button.getBoundingClientRect().right > edge + 1)) faults.push(`${type} at ${width} px: wider than the card`);
+        if (buttons.length < 3) faults.push(`${type} at ${width} px: ${buttons.length} buttons`);
+      }
+      group.style.width = "360px";
+      await wait(60);
+      const more = root.querySelector("button.more");
+      const menu = root.querySelector("materia-options-menu");
+      more.focus();
+      key(more, "ArrowDown");
+      await wait(60);
+      const rows = [...menu.shadowRoot.querySelectorAll(".prow")];
+      if (menu.shadowRoot.activeElement !== rows[0]) faults.push(`${type}: the focus is not on the first option of the menu`);
+      if (more.getAttribute("aria-expanded") !== "true") faults.push(`${type}: the button does not say that the menu is open`);
+      key(rows[0], "ArrowUp");
+      if (menu.shadowRoot.activeElement !== rows.at(-1)) faults.push(`${type}: the arrow does not go around`);
+      key(rows.at(-1), "Escape");
+      await wait(60);
+      if (menu.open || root.activeElement !== more) faults.push(`${type}: Escape does not go back to the button`);
+      key(more, "ArrowLeft");
+      await wait(60);
+      if (root.activeElement === more) faults.push(`${type}: the arrow does not leave the menu button`);
+      group.remove();
+    }
+    return faults.join("; ");
+  },
   "tabs and attention: a card inside keeps its own layout": async ({ card, wait }) => {
     const spacer = { type: "custom:materia-spacer", height: 20 };
     const inner = [{ type: "custom:materia-switcher", items: [{ name: "A", card: spacer }, { name: "B", card: spacer }] }, { type: "custom:materia-toggle-chip", entity: "switch.pump", variant: "switch" }];

@@ -51,6 +51,7 @@ export const STRINGS = {
      Every other editor-only e_ / ed_ / f_ key lives in i18n-editor.js, in
      the lazy editors chunk; a card must never read one from there. */
   e_options: { en: "Options", nl: "Opties" },
+  more_options: { en: "More options", nl: "Meer opties" },
   menu_more: { en: "Menu", nl: "Menu" },
   e_disabled: { en: "Disabled", nl: "Uitgeschakeld" },
   e_sections: { en: "Sections", nl: "Secties" },

@@ -6,7 +6,7 @@ import { PressController } from "../../utils/press.js";
 import { unavailableStyles } from "../../styles/card-styles.js";
 import { MOTION } from "../../utils/motion.js";
 import { styles, PRESETS, SIZES } from "./styles.js";
-import { TwoRowsController, outerCorners, rowBreak, sizer, twoRowsStyles } from "../../utils/two-rows.js";
+import { OverflowController, outerCorners, overflowStyles, sizer, walk } from "../../utils/overflow.js";
 import { isSplitButton } from "./kind.js";
 import { SheetOpenerMixin } from "../../primitives/sheet.js";
 import {
@@ -47,7 +47,7 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
   /** Standard group: marks the pressed button (held briefly after a quick tap) so it can widen. */
   _rowPress = new PressController(this, ".row > materia-button, .row > materia-split-button");
 
-  _rows = new TwoRowsController(this);
+  _overflow = new OverflowController(this);
 
   static properties = {
     hass: { attribute: false },
@@ -80,7 +80,7 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
     return { options: [1, 2].map((n) => ({ label: t("stub_option", hass, { n }), value: String(n) })) };
   }
 
-  static styles = [unavailableStyles, styles, twoRowsStyles, mediaGroupStyles, disabledConditionStyles];
+  static styles = [unavailableStyles, styles, overflowStyles, mediaGroupStyles, disabledConditionStyles];
 
   setConfig(config) {
     if (MEDIA_GROUPS.has(config.group)) {
@@ -243,25 +243,30 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
 
     const multiSelect = this.config.multi_select;
     const columns = this.config.columns || 0;
-    // Too wide for one row: two rows. See utils/two-rows.js.
+    // Too wide for one row: the rest is in a menu. See utils/overflow.js.
     const connected = !multiSelect && !this.config.equal_width && options.length > 1;
-    const first = connected && this._rows.first < options.length ? this._rows.first : 0;
+    const active = options.flatMap((opt, i) => (this._isOptionActive(opt, i) ? [i] : []));
+    const { row: shown, rest, tight } = connected ? this._overflow.split(options.length, active) : { row: options.map((_, i) => i), rest: [] };
+    const places = shown.length + (rest.length ? 1 : 0);
     // Without its own icon and text, the button shows the icon of its entity.
     const entityOnly = (opt) => opt.entity && !opt.icon && !opt.label;
+    const nameOf = (opt, i) =>
+      opt.aria_label || opt.label || (entityOnly(opt) && this.hass.states[opt.entity]?.attributes.friendly_name) || String(opt.value ?? `Option ${i + 1}`);
     const content = (opt) => html`
       ${opt.icon ? html`<ha-icon .icon=${opt.icon}></ha-icon>` : entityOnly(opt) ? entityIcon(this.hass, this.hass.states[opt.entity]) : ""}
       ${opt.label ? html`<span>${opt.label}</span>` : ""}
     `;
 
     return html`
-      <ha-card>
-        <div class="group ${unavailable ? 'unavailable' : ''} ${multiSelect ? 'multi' : ''} ${this.config.equal_width ? 'equal-width' : ''} ${first ? 'two-rows' : ''}"
+      <ha-card style="--visual-height:var(--bg-height, ${height}px);">
+        <div class="group ${unavailable ? 'unavailable' : ''} ${multiSelect ? 'multi' : ''} ${this.config.equal_width ? 'equal-width' : ''} ${tight ? 'tight' : ''}"
           role="group"
           aria-label=${this.config.aria_label || this.config.name || t("e_options", this.hass)}
-          style="--visual-height:var(--bg-height, ${height}px);${multiSelect || first ? "--btn-height" : "height"}:max(48px, var(--visual-height)); ${columns ? `--btn-columns: ${columns};` : ''}">
-          ${options.map((opt, i) => {
-            const isActive = this._isOptionActive(opt, i);
-            const state = entityOnly(opt) ? this.hass.states[opt.entity] : null;
+          style="${multiSelect ? "--btn-height" : "height"}:max(48px, var(--visual-height)); ${columns ? `--btn-columns: ${columns};` : ''}"
+          @keydown=${(e) => walk(e, [...this.renderRoot.querySelectorAll(".group > button:not([disabled])")])}>
+          ${shown.map((i, place) => {
+            const opt = options[i];
+            const isActive = active.includes(i);
 
             // M3 Expressive icon-toggle morph: selected buttons go SQUARE
             // (rounded-square) instead of pill when active_shape: square.
@@ -269,8 +274,7 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
             // morph is invisible at large sizes.
             const squareActive = this.config.active_shape === "square";
             const activeR = squareActive ? `${innerCorner}px` : outerR;
-            const outer = outerCorners(i, options.length, first);
-            const shape = (or, ir) => outer.map((o) => (o ? or : ir)).join(" ");
+            const shape = (or, ir) => outerCorners(place, places).map((o) => (o ? or : ir)).join(" ");
             // A multi-select is a set of independent toggle buttons, not a
             // segmented control with shared seams. M3 toggle buttons invert
             // their resting shape on selection: round -> square here.
@@ -284,12 +288,12 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
             const bg = isActive ? opt.colors?.[0] ?? colors.active : undefined;
             const fg = isActive ? opt.colors?.[1] ?? colors.onActive : undefined;
             return html`
-              ${first && i === first ? rowBreak : nothing}
               <button
                 type="button"
+                data-option=${i}
                 style="--pressed-radius: ${pressed};"
                 aria-pressed=${isActive ? "true" : "false"}
-                aria-label=${opt.aria_label || opt.label || state?.attributes.friendly_name || String(opt.value ?? `Option ${i + 1}`)}
+                aria-label=${nameOf(opt, i)}
                 ?disabled=${unavailable || opt.disabled === true}
                 @click=${(event) => this._handleOptionTap(opt, event)}
               >
@@ -302,8 +306,25 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
               </button>
             `;
           })}
+          ${this._overflow.button(
+            rest.map((i) => ({
+              label: nameOf(options[i], i),
+              icon: options[i].icon,
+              active: active.includes(i),
+              disabled: options[i].disabled === true,
+              pick: () => {
+                this._handleOptionTap(options[i]);
+                this._overflow.focus(`[data-option="${i}"]`);
+              },
+            })),
+            {
+              style: `--pressed-radius: ${[pressedCorner, "", "", pressedCorner].map((px) => (px ? `${sizeKey === "s" ? 4 : px}px` : outerR)).join(" ")};`,
+              disabled: unavailable,
+              content: (icon) => html`<span class="button-surface inactive ${variant}" style="border-radius: ${innerCorner}px ${outerR} ${outerR} ${innerCorner}px;">${icon}</span>`,
+            }
+          )}
         </div>
-        ${connected ? sizer(options.map((opt) => html`<span class="button-surface">${content(opt)}</span>`)) : nothing}
+        ${connected ? sizer(options.map((opt) => html`<span class="button-surface">${content(opt)}</span>`), html`<span class="more"></span>`) : nothing}
       </ha-card>
     `;
   }

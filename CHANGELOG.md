@@ -57,7 +57,8 @@ dashboard, or "None".
 - `materia-room` and `materia-expander`: the arrow is a segment of its own, as in an M3 split button. The opened cards attach to the row as one list.
 - `materia-expander`: the switch is before the arrow.
 - `materia-media` with `variant: player`: in a `materia-art-scope` with a header for the same player, the name of the app is only in the header. The title is then in the middle below the cover art.
-- `materia-button-group` and `materia-select-hero`: options that do not fit in one row are in two rows.
+- `materia-button-group` and `materia-select-hero`: the group stays on one line. Options that do not fit are in a menu behind the last button. The selected option is always in the row.
+- `materia-button-group`: the arrow keys move between the buttons.
 - `materia-bars`: the track is a tint of `primary`, so it is visible on a card.
 - `materia-select-hero`:
   - The buttons are a connected group, and the selected button is round.
