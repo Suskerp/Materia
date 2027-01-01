@@ -434,7 +434,7 @@ export const heroShellStyles = [
 export const HeroShellMixin = (Base) =>
   class extends Base {
     /** Holds the pressed shape on touch (see utils/press.js). */
-    _pressController = new PressController(this, ".hero.tap, .alert-action");
+    _pressController = new PressController(this, ".hero.tap, .alert-action, .pill");
 
     /** Reflected so the whole shell can restyle from one attribute, including
      *  parts (the alert strip) that are not inside the container. */

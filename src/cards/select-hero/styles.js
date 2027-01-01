@@ -71,30 +71,43 @@ export const styles = [
       font-size: clamp(18px, 5.5cqi, 22px);
     }
 
-    /* One line of consequence — what picking this option actually does.
-       Two lines are RESERVED even when the text needs one: options have
-       different sentence lengths, and without the reservation every tap
-       resized the card and shoved the rest of the page up or down. */
+    /* body-small. The card draws it when an option has a text. It keeps the
+       height of two lines for every option, so a choice never moves the page. */
     .blurb {
-      font-size: clamp(12px, 3.6cqi, 13px);
-      line-height: 1.45;
-      opacity: 0.72;
+      font-size: 12px;
+      line-height: 16px;
+      letter-spacing: 0.4px;
       text-wrap: pretty;
-      min-height: 2.9em;
+      min-height: 32px;
+    }
+
+    .eyebrow {
+      opacity: 1;
+    }
+
+    .eyebrow + .head {
+      margin-top: 4px;
+    }
+
+    :host([variant="sidekick"]) :is(.eyebrow, .blurb) {
+      color: var(--md-sys-color-on-surface-variant);
+    }
+
+    /* No option has a text: the name is in the middle of its glyph. */
+    .head.plain {
+      align-items: center;
     }
 
     /* The option pills live INSIDE the block: choosing is part of the same
        object as the explanation. */
     .pills {
       display: flex;
-      gap: 3px;
-      /* Real separation from the text above. The blurb reserves two lines, and
-         on wide screens its unused second line LOOKED like a gap — on narrow
-         screens the sentence wraps into both lines and the text sat flush
-         against the pills. Spacing must not depend on leftover reservation. */
-      margin-top: clamp(10px, 3.2cqi, 14px);
-      /* Never squeezed below their own labels: a select with six or seven
-         options scrolls rather than shrinking to unreadable slivers. */
+      gap: 2px;
+      /* Room for the focus ring and for the touch area of 48px. The margin gives
+         the space back: the buttons are 8px below the text. */
+      padding: 5px;
+      margin: 3px -5px -5px;
+      /* A select with many options scrolls. The labels keep their width. */
       overflow-x: auto;
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
@@ -104,37 +117,84 @@ export const styles = [
       display: none;
     }
 
+    /* M3 connected button group, size M, and size S for the sidekick: the outer
+       corners are full, the inner corners are 8px, and the selected button is a
+       full pill. The full radius is half the height. A larger value makes the
+       browser scale the small corners too. */
     .pill {
+      --h: 56px;
+      --full: calc(var(--h) / 2);
+      --inner: 8px;
+      position: relative;
       flex: 1 1 auto;
       min-width: max-content;
-      height: 52px;
-      padding: 0 14px;
+      height: var(--h);
+      /* The smallest space. The buttons share the rest of the row. */
+      padding: 0 8px;
       display: grid;
       place-items: center;
       font: inherit;
-      font-size: 13px;
-      font-weight: 700;
+      /* label-large */
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      letter-spacing: 0.1px;
       border: none;
       cursor: pointer;
       color: inherit;
-      background: color-mix(in srgb, currentColor 14%, transparent);
-      border-radius: 26px;
+      background: color-mix(in srgb, currentColor 12%, transparent);
+      border-radius: var(--inner);
       white-space: nowrap;
       -webkit-tap-highlight-color: transparent;
-      /* CONNECTED-GROUP physics: selection is not just a recolour — the chosen
-         segment EARNS WIDTH and its neighbours yield, animated on the same
-         expressive spatial beat as the radius morph. This is M3E's connected
-         button group interaction, and it is what makes the row read as one
-         object reacting rather than four buttons taking turns. */
       transition: border-radius var(--md-sys-motion-expressive-fast-spatial),
-        flex-grow var(--md-sys-motion-expressive-default-spatial),
         background-color var(--md-sys-motion-fast-effects),
         color var(--md-sys-motion-fast-effects);
     }
 
+    .pill:first-child {
+      border-start-start-radius: var(--full);
+      border-end-start-radius: var(--full);
+    }
+
+    .pill:last-child {
+      border-start-end-radius: var(--full);
+      border-end-end-radius: var(--full);
+    }
+
     :host([variant="sidekick"]) .pill {
-      /* The 40px small-button rung — 44 was on no scale (see chips). */
-      height: 40px;
+      --h: 40px;
+    }
+
+    /* Touch area */
+    .pill::before {
+      content: "";
+      position: absolute;
+      inset: min(0px, (var(--h) - 48px) / 2) 0;
+    }
+
+    /* State layer */
+    .pill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: currentColor;
+      opacity: 0;
+      transition: opacity var(--md-sys-motion-fast-effects);
+    }
+
+    @media (hover: hover) {
+      .pill:hover::after {
+        opacity: 0.08;
+      }
+    }
+
+    .pill:is(:active, [data-pressed]) {
+      --inner: 4px;
+    }
+
+    .pill:is(:active, [data-pressed])::after {
+      opacity: 0.1;
     }
 
     /* Selected inverts against the hero's coloured container — the pair can
@@ -142,9 +202,7 @@ export const styles = [
     .pill.on {
       background: var(--mh-fg);
       color: var(--mh-bg);
-      /* CornerMedium (12dp), the small rung's square shape. */
-      border-radius: 12px;
-      flex-grow: 1.6;
+      border-radius: var(--full);
     }
 
     /* On the SIDEKICK's neutral surface an ink-inverse fill would be a content
@@ -164,8 +222,9 @@ export const styles = [
     }
 
     .pill:focus-visible {
-      outline: 2px solid currentColor;
+      outline: 3px solid var(--md-sys-color-secondary, currentColor);
       outline-offset: 2px;
+      z-index: 1;
     }
   `,
 ];

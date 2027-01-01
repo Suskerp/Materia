@@ -172,6 +172,7 @@ class MateriaSelectHero extends OptimisticMixin(DisabledMixin(HeroShellMixin(Act
     const cur = this._current;
     const options = this._options;
     const active = options.find((o) => String(o.value) === cur) || null;
+    const described = options.some((o) => o.secondary);
     const alert = this._activeAlert;
 
     // Two emphasis tiers, straight from the shell: HERO is the filled device
@@ -200,7 +201,7 @@ class MateriaSelectHero extends OptimisticMixin(DisabledMixin(HeroShellMixin(Act
             ${this._renderBurst({ alarm: !!alert })}
             <div class="content">
               ${this.config.name ? html`<div class="eyebrow"><span>${this.config.name}</span></div>` : nothing}
-              <div class="head">
+              <div class="head ${described ? "" : "plain"}">
                 ${active?.glyph
                   ? html`<svg class="route" viewBox="0 0 48 34" aria-hidden="true">
                       ${svg`<path d=${active.glyph} pathLength="100" />`}
@@ -210,7 +211,7 @@ class MateriaSelectHero extends OptimisticMixin(DisabledMixin(HeroShellMixin(Act
                   : nothing}
                 <div class="text">
                   <div class="title">${unavailable ? t("unavailable", this.hass) : name}</div>
-                  ${active?.secondary ? html`<div class="blurb">${active.secondary}</div>` : nothing}
+                  ${described ? html`<div class="blurb">${active?.secondary}</div>` : nothing}
                 </div>
               </div>
               <div
@@ -227,7 +228,7 @@ class MateriaSelectHero extends OptimisticMixin(DisabledMixin(HeroShellMixin(Act
                     aria-checked=${on ? "true" : "false"}
                     tabindex=${on ? "0" : "-1"}
                     @click=${() => this._select(o)}
-                  >${o.short ?? o.label}</button>`;
+                  >${o.short ?? o.label ?? o.value}</button>`;
                 })}
               </div>
             </div>
