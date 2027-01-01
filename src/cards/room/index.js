@@ -12,11 +12,14 @@ import {
 import { styles as cardStyles } from "../card/styles.js";
 import { styles as roomStyles } from "./styles.js";
 import { t } from "../../utils/i18n.js";
+import { attachCards, unfoldButton, unfoldStyles } from "../../primitives/unfold.js";
+import { PressController } from "../../utils/press.js";
 import { motionTokens } from "../../utils/motion.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { followFold } from "../../utils/follow-fold.js";
 
 class MateriaRoom extends MateriaCard {
+  _pressController = new PressController(this, ".sub-btn, .unfold");
   static properties = {
     ...MateriaCard.properties,
     _expanded: { state: true },
@@ -31,6 +34,7 @@ class MateriaRoom extends MateriaCard {
     unavailableStyles,
     motionTokens,
     cardStyles,
+    unfoldStyles,
     roomStyles,
   ];
 
@@ -139,9 +143,12 @@ class MateriaRoom extends MateriaCard {
     const columns = this.config.columns || 2;
 
     return html`
-      <ha-card>
+      <ha-card
+        class="unfold-head ${this._expanded ? "open" : ""}"
+        style="--unfold-bg:${containerBg};color:${textColor}"
+      >
         <div
-          class="container ${containerBg === NEUTRAL ? "neutral" : ""} ${unavailable ? "unavailable" : ""} ${showSlider ? "slider-active" : ""}"
+          class="container unfold-main ${containerBg === NEUTRAL ? "neutral" : ""} ${unavailable ? "unavailable" : ""} ${showSlider ? "slider-active" : ""}"
           style="background-color: ${containerBg}; color: ${textColor};"
           @pointerdown=${showSlider ? this._onPointerDown : undefined}
           @click=${showSlider ? undefined : () => this._handleTap()}
@@ -162,24 +169,17 @@ class MateriaRoom extends MateriaCard {
             ${stateLine ? html`<div class="state">${stateLine}</div>` : nothing}
           </div>
 
-          <div class="sub-buttons ${this._subButtonsClass(subButtons)}">
-            ${subButtons.map((btn) => this._renderSubButton(btn))}
-            <button
-              class="sub-btn room-expand"
-              aria-expanded=${this._expanded ? "true" : "false"}
-              aria-label="${this._name}: ${t(this._expanded ? "expander_collapse" : "expander_expand", this.hass)}"
-              @click=${this._toggleExpand}
-            >
-              <ha-icon icon=${this._expanded ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
-            </button>
-          </div>
+          ${subButtons.length
+            ? html`<div class="sub-buttons ${this._subButtonsClass(subButtons)}">${subButtons.map((btn) => this._renderSubButton(btn))}</div>`
+            : nothing}
         </div>
+        ${unfoldButton({ open: this._expanded, name: this._name, hass: this.hass, onClick: this._toggleExpand })}
       </ha-card>
 
       <div class="collapsible ${this._expanded ? "expanded" : ""}" ?inert=${!this._expanded}>
         <div class="collapsible-inner">
-          <div class="grid" style="--room-columns: ${columns}">
-            ${this._childCards?.map(c => html`<div class="grid-item">${c}</div>`)}
+          <div class="unfold-body" style="grid-template-columns:repeat(${columns},1fr)">
+            ${attachCards(this._childCards, this.config.cards ?? [], columns)}
           </div>
         </div>
       </div>

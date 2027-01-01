@@ -9,6 +9,7 @@ import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
 import { motionTiming } from "../../utils/motion.js";
+import { attachCards, unfoldButton } from "../../primitives/unfold.js";
 import { followFold } from "../../utils/follow-fold.js";
 import { glideTime, progressRing, progressValue } from "../../utils/progress-ring.js";
 
@@ -40,7 +41,7 @@ import { glideTime, progressRing, progressValue } from "../../utils/progress-rin
  */
 class MateriaExpander extends DisabledMixin(RulesMixin(ActionMixin(LitElement))) {
   /** Holds the pressed shape on touch (see utils/press.js). */
-  _pressController = new PressController(this, ".switch-target, .m3-switch");
+  _pressController = new PressController(this, ".switch-target, .m3-switch, .unfold");
   static properties = {
     hass: { attribute: false },
     config: { state: true },
@@ -229,7 +230,8 @@ class MateriaExpander extends DisabledMixin(RulesMixin(ActionMixin(LitElement)))
 
   _renderRing(p) {
     const ring = progressRing(p);
-    return html`<svg class="ring" viewBox="0 0 48 48" aria-hidden="true"
+    const percent = new Intl.NumberFormat(this.hass.locale?.language || this.hass.language, { style: "percent" }).format(p);
+    return html`<svg class="ring" viewBox="0 0 48 48" role="img" aria-label=${percent}
       style=${this._glide ? `--exp-glide:${this._glide}ms linear` : ""}>
       ${ring.track
         ? svg`<path class="ring-track" pathLength="360" d=${ring.circle}
@@ -306,24 +308,15 @@ class MateriaExpander extends DisabledMixin(RulesMixin(ActionMixin(LitElement)))
     const accent = this._isTemplate(this.config.progress_color)
       ? (this._resolvedProgressColor || "").trim()
       : this.config.progress_color;
-    const label = progress === null
-      ? name
-      : `${name}, ${new Intl.NumberFormat(this.hass.locale?.language || this.hass.language, { style: "percent" }).format(progress)}`;
 
     return html`
       <ha-card
         class="row exp ${tone} ${open ? "open" : ""} ${bg ? "colored" : ""} ${progress === null ? "" : "has-progress"} ${this.config.flat ? "flat" : ""} ${this.config.size === "large" ? "large" : ""} ${unavailable ? "unavailable" : ""}"
-        style="${bg ? `background:${bg};` : ""}${fg ? `color:${fg};` : ""}${accent ? `--exp-progress:${accent};` : ""}"
+        style="${bg ? `--unfold-bg:${bg};` : ""}${fg ? `color:${fg};` : ""}${accent ? `--exp-progress:${accent};` : ""}"
       >
-        <div class="head">
-          <button
-            type="button"
-            class="disclosure"
-            aria-expanded=${foldable ? (open ? "true" : "false") : nothing}
-            aria-label=${foldable ? `${label}: ${t(open ? "expander_collapse" : "expander_expand", this.hass)}` : label}
-            ?disabled=${!foldable}
-            @click=${this._toggleOpen}
-          >
+        <div class="unfold-head ${open ? "open" : ""}">
+        <div class="head unfold-main">
+          <div class="disclosure ${foldable ? "tappable" : ""}" @click=${this._toggleOpen}>
             <span class="lead">
               ${progress === null ? nothing : this._renderRing(progress)}
               <ha-icon class="r-icon" .icon=${icon}></ha-icon>
@@ -332,9 +325,7 @@ class MateriaExpander extends DisabledMixin(RulesMixin(ActionMixin(LitElement)))
               <span class="r-name">${name}</span>
               ${secondary ? html`<span class="r-sub">${secondary}</span>` : ""}
             </span>
-            ${foldable ? html`<ha-icon class="chev" .icon=${"mdi:chevron-down"}></ha-icon>` : nothing}
-          </button>
-          ${showSwitch && foldable ? html`<span class="split" aria-hidden="true"></span>` : nothing}
+          </div>
           ${showSwitch
             ? html`<button
                 type="button"
@@ -349,6 +340,8 @@ class MateriaExpander extends DisabledMixin(RulesMixin(ActionMixin(LitElement)))
                 ><i></i></span></button>`
             : nothing}
         </div>
+        ${foldable ? unfoldButton({ open, name, hass: this.hass, onClick: this._toggleOpen }) : nothing}
+        </div>
         ${this._mounted && this._cards
           ? html`<div
               class="fold ${this._unfolded ? "open" : ""}"
@@ -356,10 +349,7 @@ class MateriaExpander extends DisabledMixin(RulesMixin(ActionMixin(LitElement)))
               aria-hidden=${this._unfolded ? "false" : "true"}
             >
               <div class="fold-inner">
-                <div class="body">
-                  <div class="sep"></div>
-                  ${this._cards}
-                </div>
+                <div class="unfold-body">${attachCards(this._cards, this._cardConfigs())}</div>
               </div>
             </div>`
           : nothing}

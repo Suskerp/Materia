@@ -30,7 +30,7 @@ test("switch: a tap_action runs beside the switch, and the switch still toggles"
 
 test("room: the arrow tells its name and state, and a closed room hides its cards", () => {
   const card = openCard("room", { entity: "light.a", name: "Studio", cards: [] }, { "light.a": "on" });
-  const arrow = () => find(card.drawn(), ".room-expand");
+  const arrow = () => find(card.drawn(), ".unfold");
   assert.deepEqual([arrow().attrs["aria-expanded"], arrow().attrs["aria-label"]], ["false", "Studio: Expand"]);
   assert.equal(find(card.drawn(), ".collapsible").attrs.inert, "");
   click(arrow(), card);

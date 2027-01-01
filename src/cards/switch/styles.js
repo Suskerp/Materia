@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { corners, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [
@@ -14,7 +14,8 @@ export const styles = [
       align-items: center;
       gap: 12px;
       padding: 12px 14px;
-      border-radius: 16px;
+      border-radius: ${corners(16)};
+      background: var(--row-bg);
       transition:
         background-color var(--md-sys-motion-fast-effects),
         border-radius var(--md-sys-motion-expressive-fast-spatial),
@@ -22,18 +23,18 @@ export const styles = [
     }
 
     ha-card.row.on {
-      background: color-mix(in srgb, var(--md-sys-color-on-surface, #444) 7%, var(--ha-card-background, var(--card-background-color)));
+      --row-bg: color-mix(in srgb, var(--md-sys-color-on-surface, #444) 7%, var(--ha-card-background, var(--card-background-color)));
     }
 
     ha-card.row.off {
-      background: color-mix(in srgb, var(--md-sys-color-on-surface, #444) 3%, var(--ha-card-background, var(--card-background-color)));
+      --row-bg: color-mix(in srgb, var(--md-sys-color-on-surface, #444) 3%, var(--ha-card-background, var(--card-background-color)));
       opacity: 0.75;
     }
 
     /* A colored row (template escalation, e.g. calling for heat) pops its
        radius a notch, like the ladder's calling state did. */
     ha-card.row.colored {
-      border-radius: 20px;
+      border-radius: ${corners(20)};
       opacity: 1;
     }
 
@@ -44,11 +45,11 @@ export const styles = [
     }
 
     ha-card.row.flat.on {
-      background: color-mix(in srgb, var(--md-sys-color-on-surface, #444) 7%, transparent);
+      --row-bg: color-mix(in srgb, var(--md-sys-color-on-surface, #444) 7%, transparent);
     }
 
     ha-card.row.flat.off {
-      background: color-mix(in srgb, var(--md-sys-color-on-surface, #444) 3%, transparent);
+      --row-bg: color-mix(in srgb, var(--md-sys-color-on-surface, #444) 3%, transparent);
     }
 
     ha-card.row.colored[style*="background"] {
