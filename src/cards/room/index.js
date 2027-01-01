@@ -1,5 +1,5 @@
 import { html, nothing } from "lit";
-import { MateriaCard } from "../card/index.js";
+import { MateriaCard, NEUTRAL } from "../card/index.js";
 import { updateCards } from "../../utils/child-cards.js";
 import { EditedCard } from "../../utils/edited-card.js";
 import {
@@ -141,7 +141,7 @@ class MateriaRoom extends MateriaCard {
     return html`
       <ha-card>
         <div
-          class="container ${unavailable ? "unavailable" : ""} ${showSlider ? "slider-active" : ""}"
+          class="container ${containerBg === NEUTRAL ? "neutral" : ""} ${unavailable ? "unavailable" : ""} ${showSlider ? "slider-active" : ""}"
           style="background-color: ${containerBg}; color: ${textColor};"
           @pointerdown=${showSlider ? this._onPointerDown : undefined}
           @click=${showSlider ? undefined : () => this._handleTap()}

@@ -6,7 +6,7 @@ export const styles = css`
     position: relative;
   }
 
-  .room-expand:not(:first-child) {
+  .sub-buttons:not(.rich) .room-expand:not(:first-child) {
     margin-inline-start: 2px;
   }
 
