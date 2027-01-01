@@ -1525,6 +1525,24 @@ export const styles = [
       background: none;
     }
 
+    /* A name with its value opens its own entity. The area for a tap goes up to the next row. */
+    .opens {
+      position: relative;
+      cursor: pointer;
+    }
+    .opens:not(.thermo) {
+      border-radius: 4px;
+    }
+    :is(.legend, .part-names) .opens::after {
+      content: "";
+      position: absolute;
+      inset: -4px 0;
+    }
+    .opens:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+
     /* ---- timeline: a strip for each entity ---------------------------------- */
     .timeline {
       display: grid;
@@ -1554,9 +1572,35 @@ export const styles = [
       white-space: nowrap;
     }
 
+    .strip-side {
+      grid-column: 1 / -1;
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+    .strip-keys {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 16px;
+      font-size: 12px;
+      line-height: 16px;
+      letter-spacing: 0.4px;
+    }
+    .strip-keys em {
+      font-style: normal;
+    }
+    .strip-keys em::before {
+      content: "";
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin-inline-end: 6px;
+      border-radius: 50%;
+      background: var(--sign);
+    }
+
     .strip {
       position: relative;
-      grid-column: 1 / -1;
       height: 12px;
     }
     .strip s {
@@ -1575,7 +1619,7 @@ export const styles = [
 
     .timeline.beside {
       grid-template-columns: fit-content(40%) minmax(0, 1fr);
-      align-items: center;
+      align-items: start;
     }
     .timeline.beside.timed {
       grid-template-columns: fit-content(35%) minmax(0, 1fr) auto;
@@ -1583,8 +1627,15 @@ export const styles = [
     .beside .lane {
       display: contents;
     }
-    .beside .strip {
+    .beside .strip-side {
       grid-column: 2;
+    }
+    /* The strip is in the middle of the first line of the name. */
+    .beside .strip {
+      margin-top: 4px;
+    }
+    .beside .strip:only-child {
+      margin-bottom: 4px;
     }
     .beside b {
       grid-column: 3;

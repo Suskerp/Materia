@@ -336,6 +336,17 @@ export function shownStates(item) {
   return list.length ? list.map((one, i) => ({ state: String(one.state), color: one.color || (i === 0 && item.color) || CHART_COLORS[i % CHART_COLORS.length] })) : null;
 }
 
+/** The colors of a strip with the states of each, `[{ color, states }]`. Empty for a strip with one color. */
+export function stripColors(item) {
+  const keys = [];
+  for (const { state, color } of shownStates(item) ?? []) {
+    const key = keys.find((one) => one.color === color);
+    if (key) key.states.push(state);
+    else keys.push({ color, states: [state] });
+  }
+  return keys.length > 1 ? keys : [];
+}
+
 /**
  * The parts of the strip of one entity, `{ runs: [{ from, to, state, color }], time, times }`.
  * - `time`: the total time in ms

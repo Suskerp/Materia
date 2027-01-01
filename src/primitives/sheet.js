@@ -12,6 +12,9 @@ import { PANEL_OPEN_EVENT, openPanel } from "./panel-protocol.js";
 /** From this size, a sheet is a dialog. The styles below have the same condition. */
 const DIALOG = "(min-width: 840px) and (min-height: 480px)";
 
+/** Events that Home Assistant handles on its own element, for example to open the more-info dialog. */
+const FOR_HOME_ASSISTANT = ["hass-more-info", "show-dialog", "hass-notification", "hass-action"];
+
 /** The focused element, also in shadow roots. */
 function focused() {
   let at = document.activeElement;
@@ -316,6 +319,15 @@ class MateriaSheet extends LitElement {
       e.stopPropagation();
       this.close();
     });
+    // The sheet is beside the element of Home Assistant, so these events do not reach it by themselves.
+    for (const type of FOR_HOME_ASSISTANT) {
+      this.addEventListener(type, (e) => {
+        const app = document.querySelector("home-assistant");
+        if (!app) return;
+        e.stopPropagation();
+        app.dispatchEvent(new CustomEvent(type, { detail: e.detail, bubbles: true, composed: true }));
+      });
+    }
     // The sheet is on the page, not in the card that opened it. That card looks for the panel.
     this.addEventListener(PANEL_OPEN_EVENT, (e) => {
       e.stopPropagation();

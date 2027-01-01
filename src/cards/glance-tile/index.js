@@ -10,7 +10,7 @@ import { fetchNumericHistory, fetchStates, segments, bucketDays, fillDays, delta
 import { layoutZones, findForecast, forecastBars, unitFactor, weatherBars, weatherUnit, valueAxis, ACTIVE_STATES, configuredMetrics } from "./model.js";
 import {
   asPoints, CHART_COLORS, chartAxis, chartData, chartEntities, colorSet, converter, currentLook, fetchPast, isChart, isParts, isPercent, lookPeriod, lookSlots, measure, measuredKind,
-  PART_COLORS, partsOf, readFrom, ringArcs, smoothLine, sparkPoints, stackEnds, timelineRuns, usesList,
+  PART_COLORS, partsOf, readFrom, ringArcs, smoothLine, sparkPoints, stackEnds, stripColors, timelineRuns, usesList,
 } from "./chart-model.js";
 import { autoUnit } from "../../utils/units.js";
 import { rampStep } from "../../utils/ramp.js";
@@ -355,6 +355,37 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
         ${body}
       </ha-card>
     `;
+  }
+
+  /** The attributes of a name in a list: a tap opens its own entity, not the entity of the tile.
+   *  A `tap_action` of the tile stays the action of the whole tile. */
+  _opens(entity) {
+    if (this.config.tap_action) return {};
+    const run = (ev) => {
+      ev.stopPropagation();
+      this._handleAction({ action: "more-info", entity });
+    };
+    const press = (ev) => {
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      ev.preventDefault();
+      run(ev);
+    };
+    return { role: "button", tab: "0", name: "opens", run, press };
+  }
+
+  /** A value of another entity than the one of the tile. A tap opens that entity. */
+  _ownPart(entity, content, className = "", label) {
+    const own = this._opens(entity);
+    return html`<span class="${className} ${own.name ?? ""}" role=${own.role ?? nothing} tabindex=${own.tab ?? nothing} aria-label=${label ?? nothing} @click=${own.run ?? nothing} @keydown=${own.press ?? nothing}>${content}</span>`;
+  }
+
+  /** The bar of a battery beside another value. `battery_entity` can be missing: a vacuum finds its battery itself. */
+  _batteryBar(share, color) {
+    const bar = html`<i style="height:${Math.max(8, share * 100)}%;background:${color}"></i>`;
+    const { battery_entity: id } = this.config;
+    if (!id) return html`<div class="thermo">${bar}</div>`;
+    const state = this.hass.states[id];
+    return this._ownPart(id, bar, "thermo", `${state?.attributes?.friendly_name ?? id} ${this._fmtObj(state)}`);
   }
 
   _header(fallbackIcon, valueName) {
@@ -1082,7 +1113,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       <div class="rect-tile left row-tile">
         ${picked
           ? this._rowHead("m3of:bar-chart", hourText(picked), [hourUnit(picked).unit, clock(picked.t)].filter(Boolean).join(" · "))
-          : this._rowHead("m3of:bar-chart", reading, this._dataPending ? BLANK : state == null ? "" : day.unit)}
+          : this._rowHead("m3of:bar-chart", sum == null || this._dataPending ? reading : html`${this._ownPart(this.config.actual_entity, day.fmt(sum))} / ${expected}`, this._dataPending ? BLANK : state == null ? "" : day.unit)}
         ${bars.length
           ? this._hourPlot(bars, {
               picked,
@@ -1226,7 +1257,10 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
   _legend(sensors, textOf) {
     return html`<div class="legend">
       ${sensors.map(
-        (sensor, i) => html`<span class=${sensor.state ? "" : "missing"}><i class=${["lines", "spark"].includes(this._variant) && i > 1 ? `stroke-${i}` : ""} style="--sign:${sensor.color}"></i><em>${sensor.name}</em><b>${textOf(sensor, i)}</b></span>`
+        (sensor, i) => {
+          const line = ["lines", "spark"].includes(this._variant) && i > 1 ? `stroke-${i}` : "";
+          return this._ownPart(sensor.item.entity, html`<i class=${line} style="--sign:${sensor.color}"></i><em>${sensor.name}</em><b>${textOf(sensor, i)}</b>`, sensor.state ? "" : "missing");
+        }
       )}
     </div>`;
   }
@@ -1441,7 +1475,8 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       // The color alone does not tell which state it is, so the name of the strip has the states.
       const stateName = (s) => (item.attribute ? this.hass.formatEntityAttributeValue?.(state, item.attribute, s) : this.hass.formatEntityState?.(state, s)) || s;
       const states = state ? Object.entries(times).map(([s, ms]) => `${stateName(s)} ${this._duration(ms)}`) : [];
-      return { name: item.name || state?.attributes?.friendly_name || item.entity, runs, text, spoken: [text, ...states].join(", ") };
+      const keys = state ? stripColors(item).map(({ color, states: list }) => ({ color, name: list.map(stateName).join(", ") })) : [];
+      return { own: this._opens(item.entity), name: item.name || state?.attributes?.friendly_name || item.entity, runs, text, keys, spoken: [text, ...states].join(", ") };
     });
     const done = percent(Math.min(now, period.end));
     return html`
@@ -1449,12 +1484,15 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
         ${this._graphHead("m3of:view-timeline", this._pastName(period))}
         <div class="timeline ${beside ? "beside" : ""} ${timed ? "timed" : ""}">
           ${lanes.map(
-            ({ name, runs, text, spoken }) => html`<div class="lane">
-              <span>${name}</span>
+            ({ own, name, runs, text, keys, spoken }) => html`<div class="lane" @click=${own.run ?? nothing}>
+              <span class=${own.name ?? nothing} role=${own.role ?? nothing} tabindex=${own.tab ?? nothing} @keydown=${own.press ?? nothing}>${name}</span>
               ${timed ? html`<b>${text}</b>` : nothing}
+              <div class="strip-side">
               <div class="strip ${this._dataPending ? "first-load" : ""}" role="img" aria-label=${`${name}, ${spoken}`}>
                 <s style="width:${done}%"></s>
                 ${runs.map((run) => html`<i style="left:${percent(run.from)}%;width:${(((run.to - run.from) / length) * 100).toFixed(2)}%;background:${run.color}"></i>`)}
+              </div>
+              ${keys.length ? html`<div class="strip-keys">${keys.map((key) => html`<em style="--sign:${key.color}">${key.name}</em>`)}</div>` : nothing}
               </div>
             </div>`
           )}
@@ -1492,7 +1530,10 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const counter = counterOf(state);
     if (!counter && this._isUnavailable(state)) return null;
     if (!counter && !this.config.from) return this._num(state.state);
-    return measure({ ...source, points: this._pointsOf(source, state), counter }, period.start, period.end - period.start, Date.now());
+    const points = this._pointsOf(source, state);
+    const amount = measure({ ...source, points, counter }, period.start, period.end - period.start, Date.now());
+    // A meter that was off during the whole period, but had a reading before it, counted nothing.
+    return amount ?? (counter && points.some(({ t, v }) => v != null && t < period.start) ? 0 : null);
   }
 
   _parts() {
@@ -1525,7 +1566,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const percent = pending ? BLANK : share == null ? "-" : `${share}%`;
     const named = this.config.show_names !== false;
     const text = (part, i) => (part.own == null ? this._noValue(part.state) : null) ?? (pending ? BLANK : part.fits ? this._withUnit(amounts[i], part.unit) : this._withUnit(part.own, part.unit));
-    const names = named ? html`<div class="part-names">${parts.map((part, i) => html`<span><i style="--sign:${part.color}"></i><em>${part.name}</em><b>${text(part, i)}</b></span>`)}</div>` : nothing;
+    const names = named ? html`<div class="part-names">${parts.map((part, i) => this._ownPart(part.id, html`<i style="--sign:${part.color}"></i><em>${part.name}</em><b>${text(part, i)}</b>`))}</div>` : nothing;
     const spoken = [this._name, center === "share" && share != null ? [percent, words].filter(Boolean).join(" ") : "", total, ...parts.map((part, i) => `${part.name} ${text(part, i)}`)].filter((one) => one && one !== BLANK).join(", ");
     const head = ring ? (named && center !== "total" ? total : null) : center === "none" ? null : center === "total" ? total : [percent, words].filter(Boolean).join(" ");
     const middle = center === "none" ? nothing : center === "share"
@@ -1721,9 +1762,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
               ${value}
               ${this._label ? html`<div class="sub">${this._label}</div>` : ""}
             </div>
-            <div class="thermo">
-              <i style="height:${Math.max(8, frac * 100)}%;background:${color}"></i>
-            </div>
+            ${this._batteryBar(frac, color)}
           </div>
         </div>
       `;
@@ -1797,10 +1836,10 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
         <div class="vacuum-row">
           <div class="vacuum-main">
             <div class="vacuum-state"><div class="big small-big">${stateText}</div></div>
-            <div class="sub">${roomText}</div>
+            <div class="sub">${roomSt && roomText && !hero?.error ? this._ownPart(this.config.room_entity, roomText) : roomText}</div>
           </div>
           ${battFrac != null
-            ? html`<div class="thermo"><i style="height:${Math.max(8, battFrac * 100)}%;background:${battColor}"></i></div>`
+            ? this._batteryBar(battFrac, battColor)
             : ""}
         </div>
       </div>
@@ -1960,8 +1999,10 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const reads = ids.map((id, i) => {
       if (isParts(config) && !kinds[i] && !config.from) return async () => ({});
       const aggregate = this._variant === "weekbars" ? this._barAggregate : undefined;
+      // A meter also needs its last reading before the period. It can be off for a night or a dark day.
+      const first = isParts(config) && kinds[i] ? start - 2 * DAY : start;
       return async () => {
-        const past = await fetchPast(this.hass, id, { start, end: period.end, counter: kinds[i], aggregate, detail, now, old: (this._oldStatistics ??= new Map()) });
+        const past = await fetchPast(this.hass, id, { start: first, end: period.end, counter: kinds[i], aggregate, detail, now, old: (this._oldStatistics ??= new Map()) });
         return past && small ? asPoints(past) : past;
       };
     });
@@ -2214,6 +2255,8 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       ? Math.max(0, picked.v)
       : cumulative && (this.config.aggregate || "delta") === "delta" && todayBucket?.t === midnight
       ? Math.max(0, todayBucket.v)
+      : cumulative && v == null && !this._dataPending && (this.config.aggregate || "delta") === "delta"
+      ? 0
       : v;
     const locale = this.hass?.locale?.language || "en";
     const dayLabel = (t) => new Date(t).toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });

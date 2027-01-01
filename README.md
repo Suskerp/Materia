@@ -1326,7 +1326,7 @@ cards:
 | `footer_icon` | string | `m3of:trending-up` | `progress_summary` footer icon |
 | `accent` | string | | Color of the drawing, such as the bars, the ring or the line. Not for `plain`, `scale` and a list with more than one entity. *Color picker / templatable* |
 | `color` / `color_on` | string | | Background and text color. *Color picker / templatable* |
-| `tap_action` | object | more-info | Tap |
+| `tap_action` | object | more-info | Tap. Without `tap_action`, a tap on the value of another entity opens that entity |
 
 ##### Sensors in one chart
 
@@ -1401,7 +1401,7 @@ entities:
         color: var(--md-sys-cust-color-weather-sun)
 ```
 
-Without `states`, the strip shows each state in which something happens. States such as `off`, `idle` and `closed` do not show.
+Without `states`, the strip shows each state in which something happens. States such as `off`, `idle` and `closed` do not show. When a strip has more than one color, the names of the states are below it.
 
 ##### Parts of a whole
 
@@ -1423,7 +1423,7 @@ center_label: Own energy
 
 - A sensor that counts shows what it counted in the period. Another sensor shows its current value, or its average when `from` is set.
 - `minus` is an entity to subtract. The result is never below zero.
-- The card leaves out an entity that is not available or that measures something else. A sensor that counts keeps what it counted before, such as a solar inverter that is off at night.
+- The card leaves out an entity that is not available or that measures something else. A sensor that counts keeps what it counted before, such as a solar inverter that is off at night. It is 0 when the sensor was off during the whole period, and had a reading in the two days before it.
 
 ##### Colors by value
 

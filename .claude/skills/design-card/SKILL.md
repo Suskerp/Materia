@@ -181,6 +181,9 @@ recommend one. Their choice wins. Record it as a divergence in §12.
 | On or off | Switch |
 | Steps with no known level | Minus and plus as icons |
 
+- **A value opens its own entity.** In a card with values of several entities, a tap on a
+  name or a value opens the entity of that value. The rest of the card opens the main
+  entity. A `tap_action` of the card wins.
 - One way per card: rows fold **or** open pop-ups, never a mix.
 - Something tappable must look tappable. Something not tappable must not react.
 - Disable what is not available now. Keep its place, so nothing shifts.

@@ -1,7 +1,7 @@
 process.env.TZ = "Europe/Brussels";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { find, findAll, openCard, text } from "./helpers/card.js";
+import { click, find, findAll, openCard, text } from "./helpers/card.js";
 import {
   chartAxis, chartData, chartEntities, colorSet, converter, currentLook, fetchPast, lookPeriod, lookSlots, measure, PART_COLORS, partsOf, ringArcs, smoothLine, stackEnds, timelineRuns,
 } from "../src/cards/glance-tile/chart-model.js";
@@ -292,6 +292,41 @@ test("a timeline shows how long each entity was on", async () => {
   assert.equal(findAll(card.drawn(), "b").length, 0);
 });
 
+test("a tap on a name opens its own entity", async () => {
+  for (const [variant, part] of [["ring", ".part-names"], ["lines", ".legend"]]) {
+    const card = open({ variant, entities: PANELS }, { "sensor.east": watt(3), "sensor.west": watt(5) }, { "sensor.east": [[3, 3]], "sensor.west": [[3, 5]] });
+    const opened = [];
+    card._handleAction = ({ action, entity }) => opened.push(action, entity);
+    const west = findAll(find(await loaded(card), part), "span")[1];
+    click(west, card);
+    assert.deepEqual(opened, ["more-info", "sensor.west"], variant);
+    card.setConfig({ ...card.config, tap_action: { action: "navigate", navigation_path: "/a" } });
+    assert.equal(findAll(find(card.drawn(), part), "span")[1].on.click?.name, undefined, "the tap is for the tile");
+  }
+});
+
+test("a tap on a measured amount or a battery opens that entity", async () => {
+  const forecast = Array.from({ length: 24 }, (_, i) => ({ datetime: new Date(new Date().setHours(i, 0, 0, 0)).toISOString(), value: 1 }));
+  const home = { "sensor.f": ["14.2", { unit_of_measurement: "kWh", forecast }], "sensor.a": KWH(104), "sensor.t": "20", "sensor.battery": ["80", { unit_of_measurement: "%" }] };
+  const own = async (config) => {
+    const card = open(config, home, { "sensor.a": [[24, 100], [0.01, 104]] });
+    const opened = [];
+    card._handleAction = ({ entity }) => opened.push(entity);
+    click(find(await loaded(card), ".opens"), card);
+    return opened[0];
+  };
+  assert.equal(await own({ variant: "forecast", entity: "sensor.f", actual_entity: "sensor.a" }), "sensor.a");
+  assert.equal(await own({ variant: "plain", entity: "sensor.t", battery_entity: "sensor.battery" }), "sensor.battery");
+});
+
+test("a strip with more than one color names its colors", async () => {
+  const draw = (states) => loaded(open({ variant: "timeline", from: "4 hours", entities: [{ entity: "sensor.washer", name: "Washer", states }] }, { "sensor.washer": "off" }, { "sensor.washer": [[9, "off"]] }));
+  const keys = async (states) => findAll(find(await draw(states), ".strip-keys"), "em").map(text);
+  assert.deepEqual(await keys([{ state: "washing" }, { state: "rinsing" }, { state: "spinning", color: "red" }]), ["washing", "rinsing", "spinning"]);
+  assert.deepEqual(await keys([{ state: "washing", color: "red" }, { state: "rinsing", color: "red" }, "spinning"]), ["washing, rinsing", "spinning"]);
+  assert.equal(find(await draw(["washing"]), ".strip-keys"), undefined);
+});
+
 const ENERGY = (state) => [String(state), { unit_of_measurement: "kWh", device_class: "energy" }];
 const PARTS = [{ entity: "sensor.solar", name: "Solar", minus: "sensor.returned" }, { entity: "sensor.grid", name: "Grid" }];
 
@@ -361,6 +396,10 @@ test("a meter that is off now keeps what it counted", async (t) => {
   const draw = (variant, history = past) => loaded(open({ variant, from: "0 days", whole: true, entities }, home, history));
   assert.deepEqual(findAll(find(await draw("ring"), ".part-names"), "span").map(text), ["A 4 kWh", "B 2 kWh"]);
   for (const variant of ["columns", "weekbars"]) assert.deepEqual(legend(await draw(variant)), ["A 4 kWh", "B 2 kWh"], variant);
+  const asleep = await draw("ring", { ...past, "sensor.a": [[30, 100], [20, "unavailable"]] });
+  assert.deepEqual(findAll(find(asleep, ".part-names"), "span").map(text), ["A 0 kWh", "B 2 kWh"], "off since yesterday");
+  const woke = await draw("ring", { "sensor.a": [[30, 100], [20, "unavailable"], [3, 101], [2, 103]], "sensor.b": past["sensor.b"] });
+  assert.equal(text(findAll(find(woke, ".part-names"), "span")[0]), "A 3 kWh", "what it counted before its first state of today");
   const never = await draw("ring", { ...past, "sensor.a": [[20, "unavailable"]] });
   assert.equal(text(findAll(find(never, ".part-names"), "span")[0]), "A Unavailable");
 });

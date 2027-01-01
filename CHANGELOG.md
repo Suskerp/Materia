@@ -8,6 +8,27 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.8 — 2027-01-02
+
+### Breaking changes
+
+None.
+
+### Changed
+
+- `materia-glance-tile`: a tap on a value opens the entity of that value. Before, it opened the first entity of the tile. This is for:
+  - the lists of a chart
+  - the measured amount of `forecast`
+  - `battery_entity`
+  - `room_entity`
+- `materia-glance-tile`: in `timeline`, a strip with more than one color has the names of its states below it.
+
+### Fixed
+
+- A tap that opens the more-info dialog now works in a pop-up of Materia. Before, nothing happened. This was the same for all cards.
+- `materia-glance-tile`: in `ring` and `bar`, a meter that was off during the whole period shows 0 instead of "Unavailable". An example is a solar inverter at night. The meter must have a reading in the two days before the period.
+- `materia-glance-tile`: `detail` shows 0 for today instead of "-" while such a meter is off.
+
 ## 1.0.0-beta.7 — 2027-01-02
 
 ### Breaking changes

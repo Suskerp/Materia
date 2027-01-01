@@ -86,7 +86,7 @@ export const homeAssistant = (home, more) => ({
   config: { unit_system: { temperature: "°C" } },
   user: { id: "1" },
   states: statesOf(home),
-  formatEntityState: ({ state, attributes }) => [state, attributes.unit_of_measurement].filter(Boolean).join(" "),
+  formatEntityState: ({ state, attributes }, other) => [other ?? state, attributes.unit_of_measurement].filter(Boolean).join(" "),
   ...more,
 });
 

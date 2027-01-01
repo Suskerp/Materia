@@ -326,6 +326,11 @@ export const TESTS = {
     long.style.height = "3000px";
     await wait(20);
     if (held(long)) faults.push("a long sheet does not scroll");
+    const app = document.querySelector("home-assistant") ?? document.body.appendChild(document.createElement("home-assistant"));
+    let asked = 0;
+    app.addEventListener("hass-more-info", () => asked++, { once: true });
+    sheet.firstElementChild.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: "switch.pump" }, bubbles: true, composed: true }));
+    if (asked !== 1) faults.push("the more-info dialog does not open from a sheet");
     sheet.close();
     if (root.style.overflow !== before || held(page)) faults.push("the page stays held");
     page.remove();
