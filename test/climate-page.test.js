@@ -82,24 +82,19 @@ test("a scale without a reading has no texts of marks", () => {
   assert.equal(findAll(gone, ".scale-labels").length, findAll(scale("5"), ".scale-labels").length);
 });
 
-test("the marks of the target and the current value never touch", () => {
-  const centers = (attributes, mode = "heat") => {
-    const drawn = dial(heater(mode, { min_temp: 7, max_temp: 30, ...attributes }), { dial_size: "small" });
-    const at = (name) => findAll(drawn, name).map(({ attrs }) => [Number(attrs.cx), Number(attrs.cy)])[0];
-    return { target: at(".thumb"), current: at(".current-knob"), reached: at(".reached") };
+test("the target never moves the mark of the current value, and its text keeps its decimals", () => {
+  const seen = (temperature, current_temperature = 20) => {
+    const drawn = dial(heater("heat", { min_temp: 7, max_temp: 30, temperature, current_temperature, target_temp_step: 0.5 }), { dial_size: "small" });
+    const at = (name) => findAll(drawn, name).map(({ attrs }) => [Number(attrs.cx), Number(attrs.cy)].map((n) => n.toFixed(3)).join())[0];
+    return { target: at(".thumb"), current: at(".current-knob"), reached: at(".reached"), text: text(find(drawn, ".target")) };
   };
-  const distance = ([x1, y1], [x2, y2]) => Math.hypot(x1 - x2, y1 - y2);
-  for (const mode of ["heat", "off"]) {
-    for (const current_temperature of [5, 12, 19, 20, 21, 22, 29]) {
-      const { target, current } = centers({ current_temperature }, mode);
-      assert.ok(distance(target, current) > 5.5 + 3.4 + 2, `${mode} ${current_temperature}`);
-      assert.equal(current[0] > target[0], current_temperature > 20.5, `${mode} ${current_temperature}: on its own side`);
-    }
-    const same = centers({ current_temperature: 20.5 }, mode);
-    assert.equal(same.current, undefined);
-    assert.deepEqual(same.reached, same.target);
-  }
-  assert.ok(centers({ temperature: 30, current_temperature: 31 }).reached, "past the end of the ring");
+  const place = seen(28).current;
+  for (const target of [8, 15, 18.5, 19, 21, 22, 25]) assert.equal(seen(target).current, place, `target ${target}`);
+  const same = seen(20);
+  assert.equal(same.current, undefined, "the target covers the mark");
+  assert.equal(same.reached, same.target);
+  assert.match(seen(18).text, /^18\.0/);
+  assert.match(seen(18.5).text, /^18\.5/);
 });
 
 test("without a target the large number is the current value, with its name", () => {

@@ -36,6 +36,8 @@ None.
 ### Fixed
 
 - `materia-glance-tile` with `variant: spark` or `sparkline`: the line of the past hours stays while the sensor is unavailable. An example is a sensor of solar panels at night.
+- `materia-climate-panel`: the mark of the current value stays at its place while you change the target. Before, the target pushed it away.
+- `materia-climate-panel`: the texts in the dial do not move while you change the target. The number always shows the decimals of the step, for example `18.0` and `18.5`.
 - `materia-climate-panel`: the wave on the dial runs without work for the page, so it stays smooth on a slow device. The wave is a little lower. With reduced motion, the line is flat.
 
 ## 0.105.0-beta.2 — 2027-01-01

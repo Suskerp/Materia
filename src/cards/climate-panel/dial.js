@@ -307,15 +307,13 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     return this._end * (2 * frac - 1);
   }
 
-  /** The place of the mark for the current value. Close to the target, it stays
-   *  beside the target, on its own side. Null: it is in the middle of the target. */
+  /** The place of the mark for the current value: always its real place, so the target
+   *  moves over it and never pushes it away. Null: the target covers the whole mark. */
   _currentAt(current, target, { min, max }) {
     const at = this._angleFor(current, min, max);
     if (target == null) return at;
     const goal = this._angleFor(target, min, max);
-    if (Math.abs(at - goal) >= APART) return at;
-    const beside = goal + Math.sign(current - target) * APART;
-    return Math.abs(current - target) < this._step / 2 || Math.abs(beside) > this._end ? null : beside;
+    return Math.abs(at - goal) < degrees(THUMB - KNOB) ? null : at;
   }
 
   _pointAt(deg, r, waveOffset = 0) {
@@ -484,6 +482,9 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     // The large number is the target, also while the device is off, so that the values
     // have the same place in each card. Its name is above it, and the current value below it.
     const number = (value) => formatNumber(Math.round(value * 10) / 10, this.hass);
+    // The target has the same decimals at each step, so the texts do not move while it changes.
+    const decimals = this._step % 1 ? 1 : 0;
+    const fixed = (value) => formatNumber(value, this.hass, { minimumFractionDigits: decimals, maximumFractionDigits: 1 });
     const both = target != null && current != null && this.config.show_current !== false;
     const off = mode === "off";
     const big = target ?? current;
@@ -557,7 +558,7 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
             ${unavailable
               ? ""
               : html`<div class="target ${off ? "off" : ""}">
-                  ${big != null ? number(big) : "—"}<span class="deg">${unit}</span>
+                  ${big == null ? "—" : target == null ? number(big) : fixed(big)}<span class="deg">${unit}</span>
                 </div>`}
             ${both ? html`<div class="current-label">${now} ${number(current)}\u00a0${unit}</div>` : ""}
           </div>

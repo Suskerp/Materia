@@ -124,6 +124,13 @@ export const styles = [
       stroke-width: 1.4;
     }
 
+    /* The target moves over the mark of the current value: a line keeps them apart. */
+    .thumb {
+      stroke: var(--ha-card-background, var(--card-background-color));
+      stroke-width: 1.4;
+      paint-order: stroke;
+    }
+
     .thumb-cookie {
       fill: var(--ha-card-background, var(--card-background-color));
     }

@@ -1245,9 +1245,9 @@ only in a separate change.
     that is almost the color of a filled card. While the device is idle, the active part of the
     dial is a tint of 45 %. The reason is the same: in a light theme, `climate-heat` is almost
     as light as a filled card.
-17. **Marks on the dial of `materia-climate-panel`.** When the current value is close to the
-    target, its mark is 15 degrees from the target, so that the two marks do not touch. The
-    number in the dial gives the exact value. The sizes of the marks are not tokens.
+17. **Marks on the dial of `materia-climate-panel`.** The mark of the current value is always
+    at its real place. The target moves over it, with a line of the card color between them. The
+    sizes of the marks are not tokens.
 18. **Corners of a card and of a group.** They are 28. M3 has 12 for a card and 16 for a segmented
     list, and advises caution with large corners on dense cards. This is a choice: all cards on a
     page have the same corners.
