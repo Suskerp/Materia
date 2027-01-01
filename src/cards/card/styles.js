@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { corners } from "../../styles/card-styles.js";
 
 export const styles = css`
   ha-card {
@@ -8,7 +9,7 @@ export const styles = css`
   /* A joined materia-stack sets the corners, and the height of a row. */
   .container {
     min-height: var(--materia-row-height, 88px);
-    border-radius: var(--materia-corner-top, 28px) var(--materia-corner-top, 28px) var(--materia-corner-bottom, 28px) var(--materia-corner-bottom, 28px);
+    border-radius: ${corners(28)};
   }
 
   /* One row of the grid: 56px, as the rows of a menu and the climate panel. */

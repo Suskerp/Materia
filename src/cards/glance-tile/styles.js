@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { corners, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [
@@ -178,7 +178,7 @@ export const styles = [
       container-type: inline-size;
       position: relative;
       background: var(--ms-color, var(--ha-card-background, var(--card-background-color)));
-      border-radius: 28px;
+      border-radius: ${corners(28)};
       padding: clamp(12px, 7cqi, 20px);
       display: flex;
       flex-direction: column;
@@ -687,12 +687,7 @@ export const styles = [
     }
 
     /* ---- scale: a ramp, the value on it, and reference marks ------------
-       Geometry is the concept's. The marker OFFSETS are not: it centres each
-       mark by subtracting half its own width in px (-2px on a 5px mark, -1px
-       on a 2px one), which only stays centred while the widths never change.
-       translateX(-50%) says the same thing about the mark rather than about
-       one arithmetic result, so it survives a restyle — the same reason the
-       level card's value column is measured rather than counted. */
+       translateX(-50%) keeps a mark on its value, whatever its width is. */
 
     .ramp {
       position: relative;
@@ -757,6 +752,8 @@ export const styles = [
 
     .scale-labels {
       position: relative;
+      display: flex;
+      justify-content: space-between;
       height: 16px;
       width: 100%;
       /* label-medium */
@@ -764,17 +761,7 @@ export const styles = [
       font-weight: 500;
       line-height: 16px;
       letter-spacing: 0.5px;
-      opacity: 0.7;
-    }
-
-    .scale-labels .lo {
-      position: absolute;
-      left: 0;
-    }
-
-    .scale-labels .hi {
-      position: absolute;
-      right: 0;
+      color: var(--ms-color-on, var(--md-sys-color-on-surface-variant, currentColor));
     }
 
     /* Centred under its mark by the same mechanism, not by guessing at half a
@@ -788,9 +775,28 @@ export const styles = [
     .rect-tile.scale-tile {
       aspect-ratio: auto;
       justify-content: flex-start;
-      /* The concept's 16px value-row-to-ramp and 8px ramp-to-labels. A single
-         flex gap cannot be two values, so the ramp carries the difference. */
       gap: 8px;
+    }
+
+    /* What the value means comes first, in headline-small. The value is
+       title-medium, on the same line. */
+    .value-row.level {
+      align-items: baseline;
+    }
+
+    .level-text {
+      flex: 1;
+      min-width: 0;
+      font: 500 24px / 32px var(--materia-font-display, inherit);
+    }
+
+    .level-value {
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 24px;
+      letter-spacing: 0.15px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ms-color-on, var(--md-sys-color-on-surface-variant, currentColor));
     }
 
     /* The name and the number, as on the other cards of a page. */
@@ -810,29 +816,10 @@ export const styles = [
       letter-spacing: 0;
     }
 
-    .rect-tile.scale-tile .ramp {
-      margin-top: 8px;
-    }
-
-    /* A landscape card, so it fills its column rather than sitting in the
-       squares' 200px cap — the same escape the area spark uses. This is not
-       cosmetic: at 200px the concept's OWN labels collide ("zuinig 13" runs
-       into "gem. 15,6", because a reference at 29% of 180px lands at 52px and
-       the left label is about 50px wide). At the width the concept draws it
-       they clear each other comfortably. */
+    /* The labels need the width, so the tile fills its column. */
     .rect-tile.left.scale-tile {
       padding: 16px;
       max-width: var(--ms-size-row, none);
-    }
-
-    /* The texts of the marks come first, next to their marks. The ends of the
-       scale are on the line below. */
-    .scale-labels.two {
-      height: 32px;
-    }
-
-    .scale-labels.two :is(.lo, .hi) {
-      top: 16px;
     }
 
     /* No reading: the name and the word stay readable, the rest is quiet. */
@@ -846,6 +833,10 @@ export const styles = [
     /* As high as the number that stands here. */
     .rect-tile.scale-tile.gone .word {
       line-height: calc(clamp(24px, 19cqi, 36px) * 1.28);
+    }
+
+    .rect-tile.scale-tile.gone .named {
+      line-height: 32px;
     }
 
     .rect-tile.gone .header ha-icon {
@@ -884,14 +875,24 @@ export const styles = [
       width: 36px;
       border-radius: 18px; /* half the width */
       overflow: hidden;
-      background: color-mix(in srgb, currentColor 8%, transparent);
+      /* The level, and a tint of its color, as the ring of the climate panel. */
+      --level: var(--ms-accent, var(--md-sys-color-primary, #6750a4));
+      background: color-mix(in srgb, var(--level) 20%, transparent);
     }
 
+    .glass .level-fill {
+      fill: var(--level);
+    }
+
+    .gone .glass {
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+
+    /* The number is below the name, with or without a text below it. */
     .glass-tile .overlay {
       flex: 1;
       min-width: 0;
       align-items: flex-start;
-      justify-content: space-between;
       gap: 0;
       text-align: start;
     }
@@ -913,17 +914,27 @@ export const styles = [
       font-weight: 500;
       line-height: 44px;
       letter-spacing: 0;
+      margin-top: 4px;
+    }
+
+    .rect-tile.glass-tile .word {
+      margin-block: 16px;
     }
 
     .glass-tile .big .unit {
+      margin-inline-start: 2px;
       font-size: 16px;
       font-weight: 500;
+      color: var(--ms-color-on, var(--md-sys-color-on-surface-variant, currentColor));
+      opacity: 1;
     }
 
     .glass-tile .sub {
       text-wrap: balance;
       font-size: 12px;
       line-height: 16px;
+      opacity: 1;
+      color: var(--ms-color-on, var(--md-sys-color-on-surface-variant, currentColor));
     }
 
     /* Two tiles beside each other on a small phone, and in a narrow column. */
@@ -961,6 +972,16 @@ export const styles = [
       .glass-tile .sub {
         font-size: 14px;
         line-height: 20px;
+      }
+
+      .glass-tile .big {
+        font-size: 45px; /* display-medium */
+        line-height: 52px;
+      }
+
+      .glass {
+        width: 48px;
+        border-radius: 24px;
       }
     }
 

@@ -25,6 +25,12 @@ const HUMIDIFIER_ICONS = {
   baby: "mdi:baby-face-outline",
 };
 
+const SIZES = ["xs", "s", "m", "l"];
+
+/** The size of the mode buttons: size M, and size S below a small dial. More than
+ *  three names stand below their icons, and need the height of size M. */
+export const modeSize = ({ mode_size, dial_size }, count) => (SIZES.includes(mode_size) ? mode_size : dial_size === "small" && count <= 3 ? "s" : "m");
+
 const normalized = (mode) => String(mode).toLowerCase().replace(/[^a-z0-9]+/g, "_");
 
 /** The modes of a thermostat that have a button. */

@@ -10,8 +10,15 @@ import { sensorAverage } from "../../utils/sensor-average.js";
 import { OnScreenController } from "../../utils/on-screen.js";
 import { formatNumber } from "../../utils/locale.js";
 
-const DIAL_START = -135; // degrees, 0 = 12 o'clock
-const DIAL_SWEEP = 270;
+const R = 42; // the ring, in units of the 100 x 100 drawing
+// The marks on the ring: the radius of the target and of the current value,
+// and the space that stays free around them (4 px on a small dial).
+const THUMB = 5.5;
+const KNOB = 3.4;
+const GAP = 2.4;
+const degrees = (length) => (length / R) * (180 / Math.PI);
+/** The smallest angle between the two marks. */
+const APART = degrees(THUMB + KNOB + GAP);
 const TARGET_ROOM = 0.64; // share of the dial's width the big number may take
 const INNER_RADIUS = 0.36; // the handle's inner edge, as a share of the dial's width
 // How far from the handle (degrees of the ring) a drag may start. About a
@@ -267,7 +274,8 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     const width = el.offsetWidth;
     if (!(room > 0) || width <= room) return;
     const size = parseFloat(getComputedStyle(el).fontSize);
-    el.style.fontSize = `${Math.floor(((size * room) / width) * 10) / 10}px`;
+    // Never smaller than label-small.
+    el.style.fontSize = `${Math.max(11, Math.floor(((size * room) / width) * 10) / 10)}px`;
   }
 
   /** Fits the number again only when its text or the size of the dial changed.
@@ -302,9 +310,27 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
   }
 
   /* ---- Geometry ----------------------------------------------------------- */
+
+  /** Where the ring ends, in degrees on each side of 12 o'clock. A small dial is
+   *  open as far as its texts reach, so the card is lower. */
+  get _end() {
+    return this.config.dial_size === "small" ? 120 : 135;
+  }
+
   _angleFor(temp, min, max) {
     const frac = Math.min(1, Math.max(0, (temp - min) / (max - min)));
-    return DIAL_START + DIAL_SWEEP * frac;
+    return this._end * (2 * frac - 1);
+  }
+
+  /** The place of the mark for the current value. Close to the target, it stays
+   *  beside the target, on its own side. Null: it is in the middle of the target. */
+  _currentAt(current, target, { min, max }) {
+    const at = this._angleFor(current, min, max);
+    if (target == null) return at;
+    const goal = this._angleFor(target, min, max);
+    if (Math.abs(at - goal) >= APART) return at;
+    const beside = goal + Math.sign(current - target) * APART;
+    return Math.abs(current - target) < this._step / 2 || Math.abs(beside) > this._end ? null : beside;
   }
 
   _pointAt(deg, r, waveOffset = 0) {
@@ -321,7 +347,8 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     const span = endDeg - startDeg;
     const boost = 1 + 0.55 * Math.max(0, Math.min(1, (90 - span) / 70));
     const fade = Math.min(20, Math.max(6, span / 3));
-    const amp = 3.2 * boost * this._amp;
+    // A short piece has no room for a wave.
+    const amp = span < 2 * APART ? 0 : 3.2 * boost * this._amp;
     const pts = [];
     const step = 2;
     for (let a = startDeg; a <= endDeg; a += step) {
@@ -432,8 +459,8 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     const deg = this._angleOfPointer(e);
     if (deg == null) return;
     // Only react within the dial's sweep (leave the bottom gap dead).
-    if (deg < DIAL_START - 8 || deg > DIAL_START + DIAL_SWEEP + 8) return;
-    const frac = Math.min(1, Math.max(0, (deg - DIAL_START) / DIAL_SWEEP));
+    if (Math.abs(deg) > this._end + 8) return;
+    const frac = Math.min(1, Math.max(0, (deg / this._end + 1) / 2));
     const { min, max } = this._scale;
     this._setTarget(min + frac * (max - min));
   }
@@ -459,30 +486,19 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     const own = this._isHumidifier && mode !== "off" ? ACCENTS.humidity : ACCENTS[mode] || ACCENTS.off;
     const active = !unavailable && mode !== "off" && target != null;
 
-    const R = 42;
-    const endDeg = active ? this._angleFor(target, min, max) : DIAL_START;
-    // Even when OFF, the dial should show WHERE the setpoint sits — a muted
-    // thumb on the track instead of an empty ring.
+    const start = -this._end;
+    const end = this._end;
     const tgtDeg = target != null ? this._angleFor(target, min, max) : null;
-    const [tx, ty] = this._pointAt(active ? endDeg : (tgtDeg ?? endDeg), R);
-    const curDeg = current != null ? this._angleFor(current, min, max) : null;
-    // Sweep layout: solid accent → current knob → wavy segment → target knob
-    // → gray remainder. Without a current temp, the whole sweep waves.
-    let solidEnd = null;
-    let waveStart = null;
-    let waveEnd = null;
-    if (active && action === "holding") {
-      // Equilibrium: the WHOLE filled arc breathes gently.
-      waveStart = DIAL_START;
-      waveEnd = curDeg != null ? Math.max(curDeg, endDeg) : endDeg;
-    } else if (active && curDeg != null) {
-      solidEnd = Math.min(curDeg, endDeg);
-      waveStart = solidEnd;
-      waveEnd = Math.max(curDeg, endDeg);
-    } else if (active) {
-      waveStart = DIAL_START;
-      waveEnd = endDeg;
-    }
+    const curDeg = current != null ? this._currentAt(current, target, { min, max }) : null;
+    // The sweep: a solid line to the first mark, then a wave to the second one.
+    // Marks that are beside each other have nothing between them.
+    const near = Math.min(curDeg ?? tgtDeg, tgtDeg);
+    const far = Math.max(curDeg ?? tgtDeg, tgtDeg);
+    const last = far - near < APART + 0.5 ? near : far;
+    const whole = action === "holding" || current == null;
+    const solidEnd = active && !whole ? near : start;
+    const waveStart = solidEnd;
+    const waveEnd = active ? last : start;
 
     // Wave/accent color follows the *action* when running, else the mode.
     const accent =
@@ -497,16 +513,20 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
     const unit = this._isHumidifier ? "%" : this.hass.config?.unit_system?.temperature ?? "°C";
 
     // Stash wave geometry for the rAF loop (which mutates the path directly).
-    this._waveGeom = active && waveEnd != null && waveEnd > waveStart + 0.5
+    const [tx, ty] = this._pointAt(tgtDeg ?? start, R);
+    this._waveGeom = active && waveEnd > waveStart + 0.5
       ? { start: waveStart, end: waveEnd, r: R }
       : null;
 
-    // The large number is always the target, and its label says so. Only a
-    // device without a target shows the current value there.
+    // The large number is the target. While the device is off, it is the current
+    // value. Each label names its own value: the target above, the current one below.
     const number = (value) => formatNumber(Math.round(value * 10) / 10, this.hass);
-    const big = target ?? current;
-    const showCurrent = target != null && current != null && this.config.show_current !== false;
+    const both = target != null && current != null && this.config.show_current !== false;
+    const off = mode === "off";
+    const waits = off && both;
+    const big = waits ? current : target ?? current;
     const word = this.config.mode_word;
+    const now = t("cp_currently", this.hass);
 
     const side = this.config.steppers === "side";
 
@@ -522,7 +542,7 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
                  zone. Swipes/scrolls starting elsewhere on the card pass
                  through untouched (e.g. to a surrounding swipe-card). -->
             <path
-              d=${this._arcPath(DIAL_START, DIAL_START + DIAL_SWEEP, R)}
+              d=${this._arcPath(start, end, R)}
               class="hit-ring"
               @pointerdown=${this._dialPointer}
               @pointermove=${this._dialPointer}
@@ -530,53 +550,41 @@ class MateriaClimateDial extends ActionMixin(LitElement) {
               @pointercancel=${this._endDialDrag}
             />
             ${(() => {
-              // Gray track only covers the REMAINDER (past the furthest knob),
-              // M3-slider style, with a small gap — never under the sweep.
-              const end = DIAL_START + DIAL_SWEEP;
-              const furthest = active ? Math.max(endDeg, curDeg ?? endDeg) : DIAL_START;
-              const from = active ? Math.min(furthest + 8, end) : DIAL_START;
-              return from < end - 0.5
-                ? svg`<path d=${this._arcPath(from, end, R)} class="track" />`
-                : "";
+              // The rest of the ring starts after the last mark.
+              const from = active ? far + degrees((far === tgtDeg ? THUMB : KNOB) + 2.5 + GAP) : start;
+              return from < end - 0.5 ? svg`<path d=${this._arcPath(from, end, R)} class="track" />` : "";
             })()}
-            ${!active && curDeg != null
-              ? svg`<circle
-                  cx=${this._pointAt(curDeg, R)[0]} cy=${this._pointAt(curDeg, R)[1]}
-                  r="1.6" class="current-dot" />`
+            ${solidEnd > start + 0.5
+              ? svg`<path d=${this._arcPath(start, solidEnd, R)} class="sweep" style="stroke:${accent}" />`
               : ""}
-            ${active && solidEnd != null && solidEnd > DIAL_START + 0.5
-              ? svg`<path d=${this._arcPath(DIAL_START, solidEnd, R)} class="sweep" style="stroke:${accent}" />`
-              : ""}
-            ${active && waveEnd != null && waveEnd > waveStart + 0.5
+            ${this._waveGeom
               ? svg`<path d=${this._wavePath(waveStart, waveEnd, R)} class="sweep wave-seg" style="stroke:${accent}" />`
               : ""}
-            ${active && curDeg != null
+            ${curDeg != null
               ? svg`<circle
                   cx=${this._pointAt(curDeg, R)[0]} cy=${this._pointAt(curDeg, R)[1]}
-                  r="3.4" class="current-knob" style="fill:${accent}" />`
+                  r=${KNOB} class="current-knob" style=${active ? `fill:${accent}` : ""} />`
               : ""}
-            ${active
-              ? svg`<g>
-                  <circle cx=${tx} cy=${ty} r="5.5" class="thumb" style="fill:${accent}" />
+            ${tgtDeg != null
+              ? svg`<g style=${active ? `fill:${accent}` : ""} class=${active ? "" : "muted"}>
+                  <circle cx=${tx} cy=${ty} r=${THUMB} class="thumb" />
                   <path d=${materialCookiePath(tx, ty, 3.7, 12)} class="thumb-cookie" />
+                  ${curDeg == null && current != null ? svg`<circle cx=${tx} cy=${ty} r="1.6" class="reached" />` : ""}
                 </g>`
-              : tgtDeg != null
-                ? svg`<g>
-                    <circle cx=${tx} cy=${ty} r="5.5" class="thumb muted" />
-                    <path d=${materialCookiePath(tx, ty, 3.7, 12)} class="thumb-cookie" />
-                  </g>`
-                : ""}
+              : ""}
           </svg>
           <div class="center" @click=${() => this._fireMoreInfo(this.config.entity)}>
             <div class="mode-label">${unavailable
               ? t("unavailable", this.hass)
-              : html`${word ? html`<span class="mode-word ${word}">${modeLabel}<span class="wide"> · </span></span>` : ""}<span class=${word ? "wide" : ""}>${t(target != null || current == null ? "cp_target" : "cp_currently", this.hass)}</span>`}</div>
+              : waits
+                ? `${t("cp_target", this.hass)} ${number(target)}\u00a0${unit}`
+                : html`${word ? html`<span class="mode-word ${word}">${modeLabel}<span class="wide"> · </span></span>` : ""}<span class=${word ? "wide" : ""}>${target != null || current == null ? t("cp_target", this.hass) : now}</span>`}</div>
             ${unavailable
               ? ""
-              : html`<div class="target ${mode === "off" ? "off" : ""}">
+              : html`<div class="target ${off && !waits ? "off" : ""}">
                   ${big != null ? number(big) : "—"}<span class="deg">${unit}</span>
                 </div>`}
-            ${showCurrent ? html`<div class="current-label">${t("cp_currently", this.hass)} ${number(current)}\u00a0${unit}</div>` : ""}
+            ${both ? html`<div class="current-label">${waits ? `${word === "always" ? `${modeLabel} · ` : ""}${now}` : `${now} ${number(current)}\u00a0${unit}`}</div>` : ""}
           </div>
         </div>
         ${side

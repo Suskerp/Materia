@@ -92,7 +92,7 @@ class MateriaMenuEditor extends SmartEditorBase {
               ]),
           ...(substate || source
             ? [{ name: "substate_separator", label: "ed_mn_separator", helper: "ed_mn_separator_help", selector: { select: { mode: "dropdown", custom_value: true, options: [
-                { value: "•", label: "e_dot" },
+                { value: "·", label: "e_dot" },
                 { value: "–", label: "e_dash" },
                 { value: "/", label: "e_slash" },
               ] } } }]

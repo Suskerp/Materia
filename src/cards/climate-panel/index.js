@@ -6,7 +6,7 @@ import { updateCards } from "../../utils/child-cards.js";
 import { EditedCard } from "../../utils/edited-card.js";
 import { t } from "../../utils/i18n.js";
 import { humidifierAction, humidifierModes } from "../humidifier/model.js";
-import { CLIMATE_MODES, climateModeIcon, climateModeLabel, humidifierModeIcons, humidifierModeLabel, switchesInfo } from "./modes.js";
+import { CLIMATE_MODES, climateModeIcon, climateModeLabel, humidifierModeIcons, humidifierModeLabel, modeSize, switchesInfo } from "./modes.js";
 import { SIZES } from "../../elements/button-group/styles.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -240,19 +240,20 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
 
   /* ---- fragments ------------------------------------------------------------ */
 
-  /** `m` is 56 dp high. */
   get _modeSize() {
-    return SIZES[this.config.mode_size] ? this.config.mode_size : "m";
+    return modeSize(this.config, this._modes.length + (this._isHumidifier ? 1 : 0));
   }
 
   /** The modes with a button. A device that is unavailable may leave out its
-   *  modes: then these are the ones in the config, or the last ones it had. */
+   *  modes: then these are the last ones it had, or the ones in the config. */
   get _modes() {
     const a = this._entity?.attributes ?? {};
-    const wanted = !this._isHumidifier && this.config.hvac_modes?.length ? this.config.hvac_modes : null;
-    const own = this._isHumidifier ? humidifierModes(a) : (a.hvac_modes ?? []).filter((m) => CLIMATE_MODES.includes(m) && (!wanted || wanted.includes(m)));
+    const chosen = this._isHumidifier ? this.config.modes : this.config.hvac_modes;
+    const wanted = chosen?.length ? chosen : null;
+    const known = (modes) => (this._isHumidifier ? modes : modes.filter((m) => CLIMATE_MODES.includes(m)));
+    const own = known(this._isHumidifier ? humidifierModes(a) : a.hvac_modes ?? []).filter((m) => !wanted || wanted.includes(m));
     if (own.length || !this._isUnavailable(this._entity)) return (this._lastModes = own);
-    return this._lastModes?.length ? this._lastModes : (wanted ?? []).filter((m) => CLIMATE_MODES.includes(m));
+    return this._lastModes?.length ? this._lastModes : known(wanted ?? []);
   }
 
   /** Where the names of the modes are not on their buttons, the dial shows the mode:
@@ -267,15 +268,14 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
   _modeGroup() {
     if (!this._isHumidifier && this.config.show_modes === false) return nothing;
     const modes = this._modes;
-    const unavailable = this._isUnavailable(this._entity);
-    if (!modes.length && (unavailable || !this._isHumidifier)) return nothing;
+    if (!modes.length && !this._isHumidifier) return nothing;
     const options = this._isHumidifier ? this._humidifierOptions(modes) : this._climateOptions(modes);
     const [act, on] = MODE_COLORS[this._isHumidifier ? this._accentKey : this._entity?.state] ?? MODE_COLORS[this._isHumidifier ? "humidity" : "off"];
     // Three names fit beside their icons. More of them stand below the icons, which needs 56 px.
     const below = options.length > 3;
     const iconsOnly = below && SIZES[this._modeSize].height < 56;
     return html`
-      <div class="modes ${below ? "below" : ""}">
+      <div class="modes ${below ? "below" : ""} ${!SIZES[this.config.mode_size] && this._modeSize === "s" ? "auto" : ""}">
         <materia-button-group
           .hass=${this.hass}
           .config=${{
@@ -590,7 +590,8 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
   _tank() {
     if (!hasTank(this.config) || this._tankFull) return nothing;
     const level = tankLevel(this.hass, this.config);
-    const action = emptiedAction(this.config);
+    // A helper that marks a full tank is off now, so there is nothing to turn off.
+    const action = !this.config.tank_emptied_action && this.config.tank_full_entity?.startsWith("input_boolean.") ? null : emptiedAction(this.config);
     // The dial already says that the device is unavailable.
     if (level == null && (!this.config.tank_entity || this._isUnavailable(this._entity))) return nothing;
     const value = level == null ? "—" : `${Math.round(level)}\u00a0%`;
@@ -623,14 +624,15 @@ class MateriaClimatePanel extends ActionMixin(LitElement) {
     const sync = mode !== "off" && MODE_COLORS[mode];
     const modes = this._modeGroup();
     const head = this._head();
-    const tucked = head !== nothing && this.config.dial_size === "small" && (this.config.steppers ?? "side") === "side";
+    const small = this.config.dial_size === "small";
+    const tucked = head !== nothing && small && (this.config.steppers ?? "side") === "side";
     // The accordion sections LIVE IN the connected stack (2px seams, group
     // silhouette), below the device: closed bars are compact segments, the
     // open one grows tall.
     return html`
       <ha-card class="panel" style=${sync ? `--ms-track:${sync[0]};--ms-thumb:${sync[1]};` : ""}>
         <div class="stack ${this.config.reserve_height ? "reserve" : ""}">
-        <div class="seg hero ${modes === nothing && this._isUnavailable(this._entity) ? "no-modes" : ""} ${tucked ? "tucked" : ""}" style="--modes:${Math.max(48, SIZES[this._modeSize].height)}px">
+        <div class="seg hero ${small ? "small" : ""} ${tucked ? "tucked" : ""}">
         ${head}
         <materia-climate-dial
           class=${this.config.dial_size === "large" ? "large" : nothing}

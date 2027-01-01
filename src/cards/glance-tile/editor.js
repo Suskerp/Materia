@@ -129,7 +129,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
             ]),
         ...(v === "percent" ? [this._surfaceField] : []),
         ...(v === "scale"
-          ? [{ name: "ramp", render: (value) => rampField(this, { ramp: value, commit: (steps) => this._setField("ramp", steps.length ? steps : undefined), title: "e_scale_colors" }) },
+          ? [{ name: "ramp", render: (value) => rampField(this, { ramp: value, commit: (steps) => this._setField("ramp", steps.length ? steps : undefined), title: "e_scale_colors", named: true }) },
              ...(this._config?.ramp?.length ? [{ name: "active_band", label: "ed_gt_active_band", sub: true, selector: toggle }] : [])]
           : []),
         ...(usesAccent(v, this._stateObj) ? [{ name: "accent", label: "ed_gt_accent", color: true, template: true, selector: text }] : []),

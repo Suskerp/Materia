@@ -50,13 +50,22 @@ export const styles = [
       height: 24px;
     }
 
-    /* The steppers start beside the name. */
+    .stack > .seg.hero.small {
+      padding: 12px;
+    }
+
+    /* The steppers start beside the name. The top 8 px of the drawing of the dial
+       are empty, so they are behind the name. */
     .tucked {
-      --th-head: 24px;
+      --th-head: 16px;
+    }
+
+    .tucked materia-climate-dial {
+      margin-top: -8px;
     }
 
     .tucked .head {
-      margin-inline-end: 68px;
+      margin-inline: 4px 64px;
     }
 
     /* A button of 32 px keeps clear of the steppers below it. */
@@ -139,9 +148,9 @@ export const styles = [
     .stack > .seg.tank-full {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 17px;
       min-height: 56px;
-      padding: 4px 16px;
+      padding: 4px 16px 4px 17px; /* the columns of the rows */
       background: var(--md-sys-color-error-container);
       color: var(--md-sys-color-on-error-container);
       font-size: 16px;
@@ -197,14 +206,23 @@ export const styles = [
       margin-top: 12px;
     }
 
-    /* Unavailable without known modes: the dial takes the middle of the same height. */
-    .hero.no-modes materia-climate-dial {
-      margin-block: calc((var(--modes) + 12px) / 2);
+    .small .modes {
+      margin-top: 8px;
     }
 
-    .hero.no-modes.tucked {
-      --th-foot: calc((var(--modes) + 12px) / 2);
-      --th-head: calc(24px + var(--th-foot));
+    /* M3 button, size S: 40 px in a target of 48 px. A wide card has size M. */
+    .modes.auto {
+      margin-block: 4px -4px;
+      --bg-icon: 20px;
+    }
+
+    @container (min-width: 420px) {
+      .modes.auto {
+        margin-block: 8px 0;
+        --bg-height: 56px;
+        --bg-icon: 24px;
+        --bg-label: 500 16px / 24px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
+      }
     }
 
     /* The names stand below the icons: an M3 connected group has them beside
@@ -219,19 +237,29 @@ export const styles = [
     }
 
     @container (max-width: 300px) {
+      .modes:not(.auto) {
+        --bg-direction: column;
+        --bg-gap: 2px;
+        --bg-inset: 4px;
+        --bg-flex: 1 1 auto;
+        --bg-icon: 20px;
+        --bg-label: 500 12px / 16px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
+      }
+
+      .modes.auto {
+        --bg-inset: 8px;
+      }
+    }
+
+    @container (max-width: 280px) {
       /* The name needs the whole width. */
       .tucked .head {
-        margin-inline-end: 0;
+        margin-inline-end: 4px;
       }
 
-      .tucked:not(.no-modes) materia-climate-dial {
+      .tucked materia-climate-dial {
         --th-head: 0px;
         margin-top: 8px;
-      }
-
-      .tucked.no-modes materia-climate-dial {
-        --th-head: 0px;
-        --th-foot: 0px;
       }
 
       .tank-word {
@@ -242,8 +270,12 @@ export const styles = [
       .modes.below {
         --bg-label-display: none;
       }
+    }
 
-      .modes {
+    @container (max-width: 240px) {
+      .modes.auto {
+        margin-block: 8px 0;
+        --bg-height: 56px;
         --bg-direction: column;
         --bg-gap: 2px;
         --bg-inset: 4px;

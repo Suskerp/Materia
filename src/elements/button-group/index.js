@@ -227,7 +227,8 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
 
     const sizeKey = this.config.size || "m";
     const { height, innerCorner, pressedCorner } = SIZES[sizeKey] || SIZES.m;
-    const outerR = height / 2;
+    // A card that builds the group can set another height on a wide screen.
+    const outerR = "calc(var(--visual-height) / 2)";
     const activeValue = this._activeValue;
     const colors = this._getActiveColors();
     const options = this._resolvedOptions;
@@ -245,7 +246,7 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
         <div class="group ${unavailable ? 'unavailable' : ''} ${multiSelect ? 'multi' : ''} ${this.config.equal_width ? 'equal-width' : ''}"
           role="group"
           aria-label=${this.config.aria_label || this.config.name || t("e_options", this.hass)}
-          style="--visual-height:${height}px;${!multiSelect ? `height: max(48px, ${height}px);` : `--btn-height:max(48px, ${height}px);`} ${columns ? `--btn-columns: ${columns};` : ''}">
+          style="--visual-height:var(--bg-height, ${height}px);${multiSelect ? "--btn-height" : "height"}:max(48px, var(--visual-height)); ${columns ? `--btn-columns: ${columns};` : ''}">
           ${options.map((opt, i) => {
             const isActive = this._isOptionActive(opt, i);
             // Without its own icon and text, the button shows the icon of its entity.
@@ -259,16 +260,17 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
             // Must be visibly SQUARER than the inactive inner corners, or the
             // morph is invisible at large sizes.
             const squareActive = this.config.active_shape === "square";
-            const activeR = squareActive ? innerCorner : outerR;
+            const activeR = squareActive ? `${innerCorner}px` : outerR;
             let radius;
+            const pressed = `${!multiSelect && sizeKey === "s" ? 4 : pressedCorner}px`;
             if (multiSelect) {
               // A multi-select is a set of independent toggle buttons, not a
               // segmented control with shared seams. M3 toggle buttons invert
               // their resting shape on selection: round -> square here.
-              radius = `${isActive ? activeR : outerR}px`;
+              radius = isActive ? activeR : outerR;
             } else {
-              const ir = isActive ? `${activeR}px` : `${innerCorner}px`;
-              const or = isActive && squareActive ? `${activeR}px` : `${outerR}px`;
+              const ir = isActive ? activeR : `${innerCorner}px`;
+              const or = isActive && squareActive ? activeR : outerR;
               if (options.length === 1) {
                 radius = or;
               } else if (isFirst) {
@@ -287,7 +289,7 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
             return html`
               <button
                 type="button"
-                style="--pressed-radius: ${multiSelect ? `${pressedCorner}px` : options.length === 1 ? `${outerR}px` : isFirst ? `${outerR}px ${sizeKey === 's' ? 4 : pressedCorner}px ${sizeKey === 's' ? 4 : pressedCorner}px ${outerR}px` : isLast ? `${sizeKey === 's' ? 4 : pressedCorner}px ${outerR}px ${outerR}px ${sizeKey === 's' ? 4 : pressedCorner}px` : `${sizeKey === 's' ? 4 : pressedCorner}px`};"
+                style="--pressed-radius: ${multiSelect ? pressed : options.length === 1 ? outerR : isFirst ? `${outerR} ${pressed} ${pressed} ${outerR}` : isLast ? `${pressed} ${outerR} ${outerR} ${pressed}` : pressed};"
                 aria-pressed=${isActive ? "true" : "false"}
                 aria-label=${opt.aria_label || opt.label || state?.attributes.friendly_name || String(opt.value ?? `Option ${i + 1}`)}
                 ?disabled=${unavailable || opt.disabled === true}

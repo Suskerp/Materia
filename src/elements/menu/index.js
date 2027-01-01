@@ -79,7 +79,7 @@ class MateriaMenu extends ActionMixin(LitElement) {
     return this.hass?.states[this.config.entity]?.state ?? "";
   }
 
-  /** Optional secondary text shown after the state, e.g. "Playing • Spotify".
+  /** Optional secondary text shown after the state, e.g. "Playing · Spotify".
    *  Source order: substate (literal/template) → substate_entity(+attribute). */
   get _substate() {
     const cfg = this.config;
@@ -439,7 +439,7 @@ class MateriaMenu extends ActionMixin(LitElement) {
             <div class="value">
               <span class="value-main">${currentLabel}</span>
               ${substate
-                ? html`<span class="value-sep">${this.config.substate_separator || "•"}</span><span class="value-sub">${substate}</span>`
+                ? html`<span class="value-sep">${this.config.substate_separator || "·"}</span><span class="value-sub">${substate}</span>`
                 : ""}
             </div>
           </div>

@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { corners } from "../../styles/card-styles.js";
 
 export const styles = css`
   .field {
@@ -12,7 +13,7 @@ export const styles = css`
     align-items: center;
     column-gap: 16px;
     row-gap: 2px;
-    border-radius: var(--materia-corner-top, 20px) var(--materia-corner-top, 20px) var(--materia-corner-bottom, 20px) var(--materia-corner-bottom, 20px);
+    border-radius: ${corners(20)};
     background: var(--md-sys-color-surface-container-high, var(--ha-card-background));
     color: var(--md-sys-color-on-surface, var(--primary-text-color));
     cursor: pointer;
@@ -62,14 +63,28 @@ export const styles = css`
     text-overflow: ellipsis;
   }
 
-  .value {
+  /* The value looks like a button: M3 tonal, size S (40 px, full corners). Its
+     text is title-medium, as the value of other rows. */
+  .value,
+  .field > .unset {
+    box-sizing: border-box;
     flex: 0 1 auto;
     min-width: 0;
     max-width: 100%;
+    height: 40px;
     margin-inline-start: auto;
+    padding-inline: 16px;
     display: flex;
     align-items: center;
     column-gap: 8px;
+    border-radius: 20px;
+    background: var(--md-sys-color-secondary-container, var(--secondary-background-color));
+    color: var(--md-sys-color-on-secondary-container, var(--primary-text-color));
+    font: 500 16px / 24px var(--materia-font-display, inherit);
+    letter-spacing: 0.15px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    --mdc-icon-size: 20px;
   }
 
   input {
@@ -80,40 +95,27 @@ export const styles = css`
     field-sizing: content;
     flex: 0 1 auto;
     max-width: 100%;
-    margin-inline-start: auto;
-    min-width: 5.5ch;
+    min-width: 5ch;
     min-height: 0;
     padding: 0;
     border: 0;
     outline: 0;
     background: transparent;
-    color: var(--md-sys-color-primary, var(--primary-color));
-    font: 500 22px/28px var(--materia-font-display, inherit);
-    text-align: right;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: center;
     color-scheme: light dark;
     cursor: pointer;
   }
 
-  /* A date (+ time) is longer than 22:00: a smaller numeral keeps it on one line. */
   input.datetime,
   input.date {
-    font-size: 17px;
     min-width: 0;
   }
 
   /* A passed date-time: "Not set" in its place; the input stays (invisible)
      so a tap still opens the picker. */
-  .unset {
-    flex: none !important;
-    font-size: 15px !important;
-    font-weight: 600;
-    color: var(--md-sys-color-on-surface-variant, var(--secondary-text-color));
-  }
-  .short {
-    color: var(--md-sys-color-primary, var(--primary-color));
-    font: 700 17px/1.2 var(--materia-font-display, inherit);
-    white-space: nowrap;
-  }
   .clear {
     /* Above the invisible input that covers the row. */
     position: relative;
@@ -121,11 +123,11 @@ export const styles = css`
     flex: none;
     width: 40px;
     height: 40px;
-    margin-inline-end: -8px;
+    margin-inline-end: -16px;
     border: 0;
     border-radius: 20px;
     background: transparent;
-    color: var(--md-sys-color-on-surface-variant, var(--secondary-text-color));
+    color: inherit;
     display: grid;
     place-items: center;
     cursor: pointer;
@@ -155,10 +157,9 @@ export const styles = css`
     cursor: pointer;
   }
 
-  input:focus-visible {
-    outline: 2px solid var(--md-sys-color-primary, var(--primary-color));
-    outline-offset: 4px;
-    border-radius: 4px;
+  .field:has(input:focus-visible) :is(.value, .unset) {
+    outline: 3px solid var(--md-sys-color-secondary, var(--primary-color));
+    outline-offset: 2px;
   }
 
   input::selection {

@@ -1036,6 +1036,11 @@ only in a separate change.
 12. **Dial track and stepper buttons of `materia-climate-panel`, and the track of
     `materia-level` with a `slider_color`.** The track is a tint of the active color, and the
     steppers use `surface-container`. M3 has `secondary-container` for both. In a light theme, that is almost the color of a filled card.
+13. **Value of `materia-time-input`.** The button is size S (40px), and its text is
+    title-medium. M3 has label-large. The value has the size of the values in the rows around it.
+14. **Marks on the dial of `materia-climate-panel`.** When the current value is close to the
+    target, its mark is 15 degrees from the target, so that the two marks do not touch. The
+    number in the dial gives the exact value. The sizes of the marks are not tokens.
 
 ---
 

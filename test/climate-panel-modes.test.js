@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { CLIMATE_MODES, climateModeIcon, climateModeLabel, humidifierModeIcons, humidifierModeLabel, switchesInfo } from "../src/cards/climate-panel/modes.js";
+import { CLIMATE_MODES, climateModeIcon, climateModeLabel, humidifierModeIcons, humidifierModeLabel, modeSize, switchesInfo } from "../src/cards/climate-panel/modes.js";
 
 const hass = (states = {}, language = "en") => ({ language, states: Object.fromEntries(Object.entries(states).map(([id, state]) => [id, { entity_id: id, state, attributes: { friendly_name: id } }])) });
 
@@ -31,7 +30,9 @@ test("a row with only switches says which ones are on", () => {
   assert.equal(switchesInfo(hass(), []), "");
 });
 
-test("the row with the labels of the marks is not the row with the ends of the scale", () => {
-  const styles = readFileSync(new URL("../src/cards/glance-tile/styles.js", import.meta.url), "utf8");
-  assert.match(styles, /\.scale-labels\.two :is\(\.lo, \.hi\) \{\s*top: 16px;/);
+test("the mode buttons are size S below a small dial, when their names fit beside the icons", () => {
+  assert.equal(modeSize({ dial_size: "small" }, 3), "s");
+  assert.equal(modeSize({ dial_size: "small" }, 4), "m");
+  assert.equal(modeSize({}, 2), "m");
+  assert.equal(modeSize({ dial_size: "small", mode_size: "l" }, 2), "l");
 });

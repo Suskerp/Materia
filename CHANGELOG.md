@@ -18,9 +18,12 @@ None.
 
 - `materia-climate-panel`:
   - `name` shows the name of the device above the dial.
-  - `dial_size: small` shows two thermostats on one phone screen.
-- `materia-stack`: `joined: true` draws the cards of a column as one group.
-- `materia-glance-tile`: `active_band: true` colors only the step of `ramp` that holds the value, for a `scale`.
+  - `dial_size: small` shows two thermostats on one phone screen. On a wide card, the dial is larger.
+  - `modes` selects the modes of a humidifier that get a button.
+- `materia-stack`: `joined: true` draws the cards of a column or a row as one group.
+- `materia-glance-tile`, for a `scale`:
+  - `active_band: true` colors only the step of `ramp` that holds the value.
+  - `label` of a step of `ramp` says what the value means. The tile shows that text first.
 - `materia-weekly-scheduler`:
   - `show_title: false` hides the title of the overview, for a pop-up that has its own title.
   - The overview shows the target below each period.
@@ -30,20 +33,27 @@ None.
 - `materia-climate-panel`:
   - The dial, the buttons and the modes are on one surface, with the same corners as other cards.
   - Each mode shows its name, and no two modes have the same icon. Four or more modes show the name below the icon.
-  - The large number in the dial is always the target, with the word "Target" above it. The current value is below it.
+  - The large number in the dial is the target, with the word "Target" above it. The current value is below it.
+  - While the device is off, the large number is the current value. The target is above it.
+  - The marks of the target and the current value no longer overlap.
+  - The line between two marks that are close has no wave.
+  - With `dial_size: small`, two or three mode buttons are size `s`. On a wide card, they are size `m`.
   - The dial names the mode only when the mode buttons do not.
   - The plus and minus buttons are 56 px wide, and have the same corners as the mode buttons.
   - The level of the water tank is beside the name of the device. A full tank has a red row with the button "Emptied".
+  - A tap on the level marks the tank as emptied only with your own `tank_emptied_action`, or with a button entity in `tank_full_entity`.
   - A row with only switches shows which ones are on, unless it has its own `info`.
-- `materia-menu`: the corners are 28 px, as on other cards.
+- `materia-menu`: the corners are 28 px, as on other cards. The default `substate_separator` is `·`, as on other cards.
 - `materia-card`, `materia-menu`, `materia-switch`, `materia-level` and `materia-time-input`: the name has the same text size on each card. On a wide card, the name is 16 px and the second line is 14 px.
 - `materia-switch`: a row is 56 px high. The corners are 20 px, as on `materia-level`.
 - `materia-level`: with `slider_color` and without `slider_track_color`, the rest of the slider has a tint of the same color.
 - `materia-heading`: the title and the subtitle are less bold.
 - `materia-weekly-scheduler`: the room temperature has the word "Now" below it.
 - `materia-glance-tile`:
-  - The labels of `markers` have their own line below a `scale`, so they do not overlap the texts at the ends.
+  - The labels of `markers` have their own line above a `scale`, so they do not overlap the texts at the ends.
+  - A `percent` tile with a humidity sensor has the blue of cooling and of a humidifier.
   - With a number of `rows` in `grid_options`, the tile fills that height. A `percent` tile then shows its level in a tube beside the number.
+- `materia-time-input`: the value looks like a button, and a time has a clock icon.
 - `materia-card`: with `rows: 1` in `grid_options`, the card is 56 px high.
 
 ### Fixed

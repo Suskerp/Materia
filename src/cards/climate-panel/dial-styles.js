@@ -67,9 +67,9 @@ export const styles = [
       stroke-linejoin: round;
     }
 
-    .current-dot {
-      fill: var(--md-sys-color-on-surface-variant);
-      opacity: 0.7;
+    .current-knob,
+    .reached {
+      fill: var(--md-sys-color-on-surface, currentColor);
     }
 
     .current-knob {
@@ -77,20 +77,13 @@ export const styles = [
       stroke-width: 1.4;
     }
 
-    /* Handle: a SOLID accent circle with the cookie as negative space inside
-       (two layers — not a ring around a disc around a cookie). */
-    .thumb {
-      stroke: none;
-    }
-
     .thumb-cookie {
       fill: var(--ha-card-background, var(--card-background-color));
     }
 
-    /* Off: setpoint still visible, just quiet. */
-    .thumb.muted {
-      fill: var(--md-sys-color-on-surface-variant, #888);
-      opacity: 0.8;
+    /* Off: the target is visible, and quiet. */
+    .muted {
+      fill: var(--md-sys-color-outline, #888);
     }
 
     .center {
@@ -102,7 +95,7 @@ export const styles = [
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* label-large, and title-medium on a wide card */
+    /* label-large. The name of the target is title-medium on a wide card. */
     .mode-label,
     .current-label {
       font-size: 14px;
@@ -112,9 +105,15 @@ export const styles = [
       color: var(--md-sys-color-on-surface-variant, var(--primary-text-color));
     }
 
-    @container (min-width: 400px) {
-      .mode-label,
-      .current-label {
+    /* title-medium: the current value is easy to read beside the target. */
+    .current-label {
+      font-size: 16px;
+      line-height: 24px;
+      color: var(--md-sys-color-on-surface, var(--primary-text-color));
+    }
+
+    @container (min-width: 420px) {
+      .mode-label {
         font-size: 16px;
         line-height: 24px;
       }
@@ -125,7 +124,7 @@ export const styles = [
       display: none;
     }
 
-    @container (max-width: 300px) {
+    @container (max-width: 280px) {
       .mode-word.narrow {
         display: inline;
       }
@@ -143,7 +142,7 @@ export const styles = [
       font-weight: 500;
       line-height: 64px;
       display: flex;
-      align-items: flex-start;
+      align-items: baseline;
       font-variant-numeric: tabular-nums;
     }
 
@@ -154,10 +153,10 @@ export const styles = [
 
     /* title-large, and title-medium beside a smaller number */
     .target .deg {
+      margin-inline-start: 2px;
       font-size: 22px;
-      font-weight: 500;
       line-height: 28px;
-      margin-top: 4px;
+      color: var(--md-sys-color-on-surface-variant, currentColor);
     }
 
     .nudge {
@@ -174,11 +173,7 @@ export const styles = [
     }
 
     /* The steppers end on the right edge of the modes. The dial is in the middle
-       of the space that is left. */
-    .dial-row.side {
-      gap: 12px;
-    }
-
+       of the space that is left, with the same space on both sides. */
     .dial-row.side .dial-wrap {
       margin-inline: auto;
     }
@@ -192,19 +187,20 @@ export const styles = [
     }
 
     /* dial_size: small: two devices fit on one phone screen. The ring is open at
-       the bottom, and nothing is drawn in the last 17% of it. */
+       the bottom, and nothing is drawn in the last 26% of it. */
     .dial-row.small .dial-wrap {
       --dial: min(100cqi, 176px);
-      margin-bottom: calc(var(--dial) * -0.17);
+      margin-bottom: calc(var(--dial) * -0.26);
     }
 
     .dial-row.small.side .dial-wrap {
-      --dial: min(100cqi - 68px, 176px);
+      --dial: min(100cqi - 60px, 176px);
     }
 
     .dial-row.small .target {
       font-size: 45px; /* display-medium */
       line-height: 52px;
+      margin-block: -4px; /* digits leave this space empty */
     }
 
     .dial-row.small .deg {
@@ -212,8 +208,7 @@ export const styles = [
       line-height: 24px;
     }
 
-    /* The steppers are as high as the dial and the name above it (--th-head),
-       and the space of missing modes (--th-foot). */
+    /* The steppers are as high as the dial and the name above it (--th-head). */
     .dial-row.small.side {
       align-items: stretch;
     }
@@ -221,14 +216,14 @@ export const styles = [
     .dial-row.small .nudge.vertical {
       height: auto;
       min-height: 98px; /* two targets of 48 px and the seam */
-      margin-block: calc(var(--th-head, 0px) * -1) calc(var(--th-foot, 0px) * -1);
+      margin-top: calc(var(--th-head, 0px) * -1);
     }
 
     /* A wide card, as on a wall tablet: larger, to read from a distance. */
-    @container (min-width: 400px) {
+    @container (min-width: 420px) {
       .dial-row.small .dial-wrap,
       .dial-row.small.side .dial-wrap {
-        --dial: 224px;
+        --dial: 336px;
       }
 
       .dial-row.small .target {
@@ -236,23 +231,23 @@ export const styles = [
         line-height: 64px;
       }
 
-      .dial-row.small .deg {
-        font-size: 22px;
+      .dial-row.small :is(.deg, .mode-label, .current-label) {
+        font-size: 22px; /* title-large */
         line-height: 28px;
       }
     }
 
     /* A small dial between narrow edges: headline-large and label-medium. */
-    @container (max-width: 300px) {
+    @container (max-width: 280px) {
       .dial-row.side .target {
         font-size: 32px;
         line-height: 40px;
+        margin-block: 0;
       }
 
       .dial-row.side .deg {
         font-size: 16px;
         line-height: 24px;
-        margin-top: 2px;
       }
 
       .dial-row.side :is(.mode-label, .current-label) {

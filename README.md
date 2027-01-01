@@ -735,7 +735,8 @@ sections:
 | `reserve_height` | boolean | `false` | Always keep the height of the tallest section |
 | `show_modes` | boolean | `true` | Show the mode buttons of a thermostat. A humidifier always shows them |
 | `hvac_modes` | list | all | The modes of a thermostat that get a button: `off`, `heat`, `cool`, `heat_cool`, `auto` |
-| `mode_size` | `xs` \| `s` \| `m` \| `l` | `m` | Size of the mode buttons. With more than three buttons, `xs` and `s` show only the icons |
+| `modes` | list | all | The modes of a humidifier that get a button, such as `auto` or `night`. The button to switch it off is always there. While the humidifier is unavailable, the card can show only these modes |
+| `mode_size` | `xs` \| `s` \| `m` \| `l` | see description | Size of the mode buttons. The default is `m`. With `dial_size: small` and at most three buttons, it is `s` on a phone and `m` on a wide card. With more than three buttons, `xs` and `s` show only the icons |
 | `temperature_entity` | string \| list | entity | Sensor for the current temperature, a mark on the dial. With more sensors, the card uses the average |
 | `humidity_entity` | string \| list | entity | Sensor for the current humidity, a mark on a humidity dial. With more sensors, the card uses the average |
 | `show_current` | boolean | `true` | Show the current temperature or humidity in the dial |
@@ -743,11 +744,11 @@ sections:
 | `min_temp` / `max_temp` | number | entity | Temperature dial scale |
 | `min_humidity` / `max_humidity` | number | entity | Humidity dial scale |
 | `steppers` | `side` \| `below` | `side` | Place of the minus and plus buttons |
-| `dial_size` | `small` \| `default` \| `large` | `default` | `small` shows two thermostats on one phone screen. `large` lets the dial fill its width, for a wall panel |
+| `dial_size` | `small` \| `default` \| `large` | `default` | `small` shows two thermostats on one phone screen, and is larger on a wide card. `large` lets the dial fill its width, for a wall panel |
 | `wave` | `auto` \| `always` \| `never` | `auto` | Wave animation on the dial |
 | `tank_entity` | string | | Humidifier: sensor for the water level in the tank, from 0 to 100 %. The level is beside the name |
 | `tank_full_entity` | string | | Humidifier: entity that is on when the tank is full. Without it, the tank is full at 100 %. A full tank shows a red row below the modes |
-| `tank_emptied_action` | action | see description | Humidifier: action of the button "Emptied" on a full tank. A tap on the level asks first, then does the same. By default, it turns off an `input_boolean` in `tank_full_entity`, or presses a button entity. `none` removes the button |
+| `tank_emptied_action` | action | see description | Humidifier: action of the button "Emptied" on a full tank. If you set this option, a tap on the level asks first, then does the same. By default, it turns off an `input_boolean` in `tank_full_entity`, or presses a button entity. `none` removes the button |
 | `hold_default` | `next` \| `1` \| `2` \| `4` | `next` | RoomMind room: how long a change on this card stays. `next` is until the schedule changes, a number is in hours |
 | `hold_choices` | boolean | `true` | RoomMind room: show buttons to keep a change for another time |
 
@@ -1228,10 +1229,10 @@ By default, most tiles are square. With a number of `rows` in `grid_options`, a 
 | `min` / `max` | number | per variant | Ends of the scale, for a variant with a scale. `temperature` ignores them when `max` is not above `min` |
 | `critical_dry` / `dry_below` / `soggy_above` | number | 10/20/60 | `percent` + `device_class: moisture` limits of the ideal range |
 | `dry_label` / `soon_label` / `optimal_label` / `wet_label` | string | translated | `percent` + `device_class: moisture`: the text for each level |
-| `ramp` | array | | Colors by value, `{ below, color }`, with `below` in percent of the scale. For a gauge |
+| `ramp` | array | | Colors by value, `{ below, color }`, with `below` in percent of the scale. For a gauge. `scale` also takes a `label` for each step: what the value means, in a few words. The tile then shows that text first, and the value beside it. `label` is *templatable* |
 | `active_band` | boolean | `false` | `scale` with `ramp`: color only the step that holds the value |
 | `good` | `low` \| `high` | | `scale`: which end is green. Without `good` and `ramp`, the scale has one color |
-| `markers` | array | | `scale`: marks on the scale, `{ value, label, color }`. `value` is a number or an entity. `label` is *templatable* and has its own line below the scale |
+| `markers` | array | | `scale`: marks on the scale, `{ value, label, color }`. `value` is a number or an entity. `label` is *templatable* and has its own line above the scale |
 | `min_label` / `max_label` | string | the number | `scale`: your own text at the ends. Supports `{bound}` and `{unit}`. *Templatable* |
 | `zones` | array | | `zones`: the parts of the scale, `{ label, to, entity }`. Each part ends at the number `to` or at the value of `entity` |
 | `battery_entity` | string | | `plain` / `vacuum`: a battery sensor, shown as a vertical bar |
@@ -2424,7 +2425,7 @@ cards:
 |---|---|---|---|
 | `cards` | array | **required** | The cards |
 | `direction` | `column` \| `row` | `column` | Below each other, or beside each other |
-| `joined` | boolean | `false` | `column`: show the cards as one group, with 2 px between them and large corners only on the outside. `gap` and `grow` then do nothing |
+| `joined` | boolean | `false` | Show the cards as one group, with 2 px between them and large corners only on the outside. A joined row can be a part of a joined column. `gap` and `grow` then do nothing |
 | `gap` | number | `16` | Space between the cards, in px |
 | `grow` | number | last card | `column`: the card that takes the space that is left. The first card is `0` |
 
@@ -2808,7 +2809,7 @@ options:
 | `color` / `color_on` | string | | Background and text color of the button. *Templatable*. `mode: list`: `color` is the icon color, and `error` gives red |
 | `substate` | string | | Text after the state. *Templatable* |
 | `substate_entity` / `substate_attribute` | string | | The state or an attribute of this entity, in place of `substate` |
-| `substate_separator` | string | `•` | Sign between the state and that text |
+| `substate_separator` | string | `·` | Sign between the state and that text |
 | `menu_variant` | `surface` \| `expressive` | `surface` | Style of the menu |
 | `menu_color` / `menu_color_on` | string | tertiary | `expressive`: background and text color of the menu |
 | `variant` | `default` \| `kiosk` | `default` | `mode: list`: a button of 48 px, or a round one of 44 px |

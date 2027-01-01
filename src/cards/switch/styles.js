@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { corners, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [
@@ -20,7 +20,7 @@ export const styles = [
       min-height: 56px;
       box-sizing: border-box;
       padding: 6px 16px;
-      border-radius: var(--materia-corner-top, 20px) var(--materia-corner-top, 20px) var(--materia-corner-bottom, 20px) var(--materia-corner-bottom, 20px);
+      border-radius: ${corners(20)};
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition:

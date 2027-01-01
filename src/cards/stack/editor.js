@@ -18,7 +18,7 @@ class MateriaStackEditor extends SmartEditorBase {
   }
 
   get _joined() {
-    return this._config?.joined === true && this._config.direction !== "row";
+    return this._config?.joined === true;
   }
 
   get _sections() {
@@ -33,7 +33,7 @@ class MateriaStackEditor extends SmartEditorBase {
             options: [["column", "ed_ly_below"], ["row", "ed_ly_beside"]],
             write: (value) => this._setField("direction", value),
           }),
-          ...(this._config?.direction === "row" ? [] : [{ name: "joined", label: "ed_ly_joined", selector: { boolean: {} } }]),
+          { name: "joined", label: "ed_ly_joined", selector: { boolean: {} } },
           ...(this._joined ? [] : [{ name: "gap", label: "ed_ph_gap", selector: { number: { min: 0, max: 64, mode: "box", unit_of_measurement: "px" } } }]),
           ...(this._config?.direction === "row" || this._joined
             ? []

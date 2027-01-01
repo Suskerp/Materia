@@ -16,13 +16,40 @@ const dial = (home, config) => {
   return tree(el.render());
 };
 
-test("the large number is the target in each state, and the current value is named", () => {
+test("the large number is the target, and the current value while the device is off", () => {
+  const on = dial(heater("heat"));
+  assert.equal(text(find(on, ".mode-label")), "Target");
+  assert.match(text(find(on, ".target")), /^20\.5/);
+  assert.match(text(find(on, ".current-label")), /^Now 19\.2/);
+
+  const off = dial(heater("off"));
+  assert.match(text(find(off, ".mode-label")), /^Target 20\.5/);
+  assert.match(text(find(off, ".target")), /^19\.2/);
+  assert.equal(text(find(off, ".current-label")), "Now");
+
+  const alone = dial(heater("off"), { show_current: false });
+  assert.equal(text(find(alone, ".mode-label")), "Target");
+  assert.match(text(find(alone, ".target")), /^20\.5/);
+});
+
+test("the marks of the target and the current value never touch", () => {
+  const centers = (attributes, mode = "heat") => {
+    const drawn = dial(heater(mode, { min_temp: 7, max_temp: 30, ...attributes }), { dial_size: "small" });
+    const at = (name) => findAll(drawn, name).map(({ attrs }) => [Number(attrs.cx), Number(attrs.cy)])[0];
+    return { target: at(".thumb"), current: at(".current-knob"), reached: at(".reached") };
+  };
+  const distance = ([x1, y1], [x2, y2]) => Math.hypot(x1 - x2, y1 - y2);
   for (const mode of ["heat", "off"]) {
-    const drawn = dial(heater(mode));
-    assert.equal(text(find(drawn, ".mode-label")), "Target", mode);
-    assert.match(text(find(drawn, ".target")), /^20\.5/, mode);
-    assert.match(text(find(drawn, ".current-label")), /^Now 19\.2/, mode);
+    for (const current_temperature of [5, 12, 19, 20, 21, 22, 29]) {
+      const { target, current } = centers({ current_temperature }, mode);
+      assert.ok(distance(target, current) > 5.5 + 3.4 + 2, `${mode} ${current_temperature}`);
+      assert.equal(current[0] > target[0], current_temperature > 20.5, `${mode} ${current_temperature}: on its own side`);
+    }
+    const same = centers({ current_temperature: 20.5 }, mode);
+    assert.equal(same.current, undefined);
+    assert.deepEqual(same.reached, same.target);
   }
+  assert.ok(centers({ temperature: 30, current_temperature: 31 }).reached, "past the end of the ring");
 });
 
 test("without a target the large number is the current value, with its name", () => {
@@ -60,12 +87,42 @@ test("an unavailable card shows no old second line, and still opens its page", (
   assert.equal(find(card("unavailable", { tap_action: { action: "toggle" } }), ".opens"), undefined);
 });
 
-test("a joined stack is one group, and only in a column", () => {
+test("a full tank can be marked as emptied, a tank that is not full cannot", () => {
+  assert.equal(find(openCard("climate-panel", TANK, dryer("72")).drawn(), ".tank").tag, "div");
+  const action = { action: "perform-action", perform_action: "script.tank" };
+  assert.equal(find(openCard("climate-panel", { ...TANK, tank_emptied_action: action }, dryer("72")).drawn(), ".tank").tag, "button");
+});
+
+test("an unavailable humidifier shows the modes of the config", () => {
+  const names = (config, home) => findAll(openCard("climate-panel", { entity: "humidifier.home", ...config }, home).drawn(), "materia-button-group")[0].props.config.options.map((option) => option.value);
+  const gone = { "humidifier.home": "unavailable" };
+  assert.deepEqual(names({ modes: ["auto", "night"] }, gone), ["__power__", "auto", "night"]);
+  assert.deepEqual(names({}, gone), ["__power__"]);
+  assert.deepEqual(names({ modes: ["night", "boost"] }, dryer("72")), ["__power__", "night"]);
+});
+
+test("a joined stack is one group, in a column and in a row", () => {
   const stack = (config) => find(openCard("stack", { cards: [], gap: 12, ...config }, {}).drawn(), ".stack").attrs;
-  assert.match(stack({ joined: true }).class, /joined/);
-  assert.match(stack({ joined: true }).style, /gap:2px/);
-  assert.doesNotMatch(stack({ joined: true, direction: "row" }).class, /joined/);
+  for (const direction of ["column", "row"]) {
+    const joined = stack({ joined: true, direction });
+    assert.match(joined.class, /joined/);
+    assert.match(joined.style, /gap:2px/);
+  }
   assert.match(stack({}).style, /gap:12px/);
+});
+
+test("a step of the ramp says what the value means", () => {
+  const ramp = [{ below: 50, color: "red", label: "Low" }, { color: "green", label: "{{ 'High' }}" }];
+  const scale = (state, more) => openCard("glance-tile", { variant: "scale", entity: "sensor.a", min: 0, max: 10, ramp, ...more }, { "sensor.a": [state, { unit_of_measurement: "°C" }] });
+  const low = scale("2").drawn();
+  assert.equal(text(find(low, ".level-text")), "Low");
+  assert.match(text(find(low, ".level-value")), /^2.°C$/);
+  const high = scale("8");
+  high._tplResults = { level_1: "High" };
+  assert.equal(text(find(high.drawn(), ".level-text")), "High");
+  const plain = scale("2", { ramp: [{ color: "red" }] }).drawn();
+  assert.equal(find(plain, ".level-text"), undefined);
+  assert.match(text(find(plain, ".gauge-value")), /^2/);
 });
 
 test("active_band colors only the step that holds the value", () => {

@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { corners, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens, css`
@@ -20,7 +20,7 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
     min-height: 56px;
     background-color: var(--ha-card-background, var(--card-background-color));
     /* extra-large, as the cards around it. A joined materia-stack sets other corners. */
-    border-radius: var(--materia-corner-top, 28px) var(--materia-corner-top, 28px) var(--materia-corner-bottom, 28px) var(--materia-corner-bottom, 28px);
+    border-radius: ${corners(28)};
     display: flex;
     align-items: center;
     box-sizing: border-box;
@@ -112,7 +112,6 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
   }
 
   .value-sep {
-    opacity: 0.55;
     flex-shrink: 0;
   }
 

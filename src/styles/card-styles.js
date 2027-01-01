@@ -1,4 +1,9 @@
-import { css } from "lit";
+import { css, unsafeCSS } from "lit";
+
+/** The corners of a card: `px` by itself. In a joined materia-stack, the stack
+ *  sets the two corners at the top, at the bottom, at the start or at the end. */
+export const corners = (px) =>
+  unsafeCSS(["start,top", "end,top", "end,bottom", "start,bottom"].map((corner) => corner.split(",").reduceRight((rest, side) => `var(--materia-corner-${side},${rest})`, `${px}px`)).join(" "));
 
 export const haCardReset = css`
   ha-card {
