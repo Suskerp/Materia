@@ -17,9 +17,10 @@ import { motionTokens } from "../../utils/motion.js";
      from M3's 4dp linear progress indicator, because this is a data
      comparison the reader is meant to measure by eye rather than a progress
      readout to glance at — flagged as the one derived dimension here.
-   * Track and indicator roles from the M3 progress indicator pair:
-     secondary-container for the track, the row's own colour for the
-     indicator. Default row colour is primary.
+   * M3 gives a progress track secondary-container. In a light theme that is
+     almost the color of a filled card. The track takes the tint of primary
+     that the energy bar of materia-card has. The indicator has the color of
+     its row.
    * M3 shape scale for the card surface: extra-large 28dp.
    * Motion from src/utils/motion.js only.
    * Colours are --md-sys-color-* and the repo custom roles. No literals. */
@@ -45,6 +46,7 @@ export const styles = [
       border-radius: 28px;
       padding: clamp(14px, 4cqi, 20px);
       background: var(--mb-bg);
+      --mb-track: color-mix(in srgb, var(--md-sys-color-primary, currentColor) 22%, transparent);
       color: var(--mb-fg);
       display: flex;
       flex-direction: column;
@@ -195,7 +197,7 @@ export const styles = [
       min-width: 48px;
       height: 14px;
       border-radius: 7px;
-      background: var(--md-sys-color-secondary-container, color-mix(in srgb, var(--mb-fg) 12%, transparent));
+      background: var(--mb-track);
       overflow: hidden;
       position: relative;
     }
@@ -224,7 +226,7 @@ export const styles = [
     .track.unknown {
       background: repeating-linear-gradient(
         -45deg,
-        var(--md-sys-color-secondary-container, transparent) 0 5px,
+        var(--mb-track) 0 5px,
         color-mix(in srgb, var(--md-sys-color-outline-variant, var(--mb-fg)) 55%, transparent) 5px 10px
       );
     }
@@ -264,10 +266,6 @@ export const styles = [
       letter-spacing: 0.15px;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
-    }
-
-    .value.unknown {
-      opacity: 0.55;
     }
 
     /* M3 label-medium. */
