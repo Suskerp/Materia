@@ -383,7 +383,9 @@ The power sensors can use W, kW or MW. `subtitle` replaces the text that the car
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-room-light.png" width="432" alt="materia-room">
 </picture>
 
-A card for a room, which unfolds to show a grid of other cards. The title row shows and controls the main entity. It accepts the title row options of `materia-card`. A tap on the title row toggles the entity, or runs `tap_action`. The arrow is a segment of its own, and it opens and closes the grid. The cards of the grid attach to the row as one list.
+A card for a room, which unfolds to show a grid of other cards. The title row shows and controls the main entity. It accepts the title row options of `materia-card`.
+
+A tap on the title row toggles the entity, or runs `tap_action`. The arrow is a segment of its own, and it opens and closes the grid. The cards of the grid attach to the row as one list.
 
 ```yaml
 type: custom:materia-room
@@ -609,6 +611,7 @@ second_dot: true
 The M3 **button group**. Material 3 describes one component with two configurations. This card has both, and `group` selects one:
 
 - **`connected`** (default): a row of joined buttons, with one selected. The selection follows the state or an attribute of an entity. Set the buttons with `options`.
+
   Options that do not fit are in a menu behind the last button. The selected option is always in the row. In a very narrow card, two options stay in the row, and their text ends in an ellipsis. With `equal_width` or `multi_select`, all options stay visible.
 - **`standard`**: separate buttons in a row, each with its own action and variant. Set them with `buttons`. A button with `type: split` or with `options` is a `materia-split-button`.
 
@@ -675,7 +678,10 @@ buttons:
 
 The full climate card, for `climate` and `humidifier` entities. From top to bottom it has:
 
-- the device on one surface: its name, a dial for the temperature or humidity, and its modes as a connected button group
+- the device on one surface, with:
+  - its name
+  - a dial for the temperature or humidity
+  - its modes, as a connected button group
 - rows that you set up yourself, with `sections`
 
 When the device reports what it does (`hvac_action`, or `action` of a humidifier), a word such as
@@ -1165,7 +1171,7 @@ A row to turn something on or off. It shows:
 - a secondary line
 - a Material 3 switch
 
-Only the switch turns the entity on or off. A tap beside it does nothing, unless the row has a `tap_action`. So a touch during a scroll changes nothing.
+Only the switch turns the entity on or off. A tap beside it does nothing, unless the row has a `tap_action`. So a tap during a scroll changes nothing.
 
 Use several of these to build a list, for example of heating zones or plugs.
 
@@ -1575,7 +1581,7 @@ cards:
 | `rules` | array | | Color and icon for a state. See below |
 | `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
 
-The card uses the first of the `rules` that fits. A rule has a `color`, an `icon` or both. On `materia-card`, it can also have a `subtitle`. Each rule has one of these tests:
+The card uses the first of the `rules` that fits. A rule has a `color`, an `icon` or both, and on `materia-card` it can also have a `subtitle`. Each rule has one of these tests:
 
 | Rule option | Fits when |
 |---|---|
@@ -2403,7 +2409,7 @@ entity: vacuum.robot
 | `working_color` / `working_color_on` | string | | Background and text color while the vacuum works |
 | `tap_action` | object | more-info | Tap |
 
-An alert with `severity: info` can show what the next clean does, in the colors of the card. The button that starts the vacuum can then have a short text, such as "Start":
+An alert with `severity: info` can show what the next cleaning does, in the colors of the card. The button that starts the vacuum can then have a short text, such as "Start":
 
 ```yaml
 alerts:
@@ -3086,9 +3092,7 @@ Every card you can tap supports these actions for `tap_action`. [`materia-badge`
   - `panel`: the ID of a panel in the `materia-panel-host` around the card
   - `card` or `cards`: the content of a bottom sheet, instead of `panel`
   - `heading` and `actions` (optional): the title and the buttons at the top of the bottom sheet
-  - `size` (optional):
-    - `large`: more room, for a map or 3D view
-    - `fullscreen`: fills the screen below 840 px, with a close button at the top. It is for content that is long or complex, such as a weekly schedule. On a larger screen it is a dialog. A panel that opens from it is on top of it, and closes back to it
+  - `size` (optional): `large` gives more room, for a map or 3D view. `fullscreen` is for long or complex content, such as a weekly schedule. Below 840 px it fills the screen and has a close button at the top. On a larger screen it is a dialog. A panel that opens from it is on top of it, and closes back to it
 - `more-info`: opens the more-info dialog of the entity
 - `fire-dom-event`: sends an `ll-custom` DOM event with the configuration, for example for browser_mod pop-ups
 - `none`: does nothing

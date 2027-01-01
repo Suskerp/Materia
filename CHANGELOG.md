@@ -8,14 +8,18 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## Unreleased
+## 0.105.0-beta.1 — 2027-01-01
 
 ### Breaking changes
 
 - `materia-switch`: only the switch turns the entity on or off. A tap on the rest of the row does nothing. To keep the old behavior, add `tap_action: { action: toggle }`.
-- `materia-switch` with a `tap_action`: the action runs beside the switch. A tap on the switch turns the entity on or off.
-- `materia-lock`: the button of `open_action` needs a hold. A tap does not open the door. The button also works while the lock is locked. Its default text is "Hold to open".
-- `materia-lock`: `hold_ms` also sets the time of the open button.
+- `materia-switch` with a `tap_action`: a tap on the rest of the row runs the action. A tap on the switch still turns the entity on or off.
+- `materia-lock`: the button of `open_action` changes:
+  - It needs a hold. A tap does not open the door.
+  - It also works while the lock is locked.
+  - Its default text is "Hold to open".
+  - `hold_ms` also sets its hold time.
+- `materia-stack`: a card with `visibility` shows only while its conditions are true. Before, it always showed.
 
 ### Added
 
@@ -34,13 +38,14 @@ dashboard, or "None".
   - `active_band: true` colors only the step of `ramp` that holds the value.
   - `label` of a step of `ramp` says what the value means. The tile shows that text first. `label` of the tile is then the name of the value.
 - `materia-panel` action: `size: fullscreen` fills the screen of a phone, with a close button at the top. A panel that opens from it is on top of it, and closes back to it.
+- Full screen of a `materia-panel` action: the back button or gesture closes the top layer, and does not leave the page.
 - `materia-weekly-scheduler`:
   - `show_title: false` hides the title of the overview, for a pop-up that has its own title.
   - The overview shows the target below each period.
 
 ### Changed
 
-- `materia-lock`: a lock that does not answer has its own look. The card shows the word "Unavailable" and no position of the lock.
+- `materia-lock`: an unavailable lock has its own look. The card shows the word "Unavailable" and no position of the lock.
 - `materia-heading`: the title and the subtitle are less bold.
 - `materia-forecast-daily`: the selected day has the color `primary`.
 - `materia-glance-tile`:
@@ -50,7 +55,7 @@ dashboard, or "None".
   - An `energy` tile uses `precision`.
   - An almost empty battery has a warning icon.
   - In a narrow tile, the name has two lines. A line that does not fit ends in an ellipsis.
-  - In a narrow tile, a text that does not fit is hidden.
+  - A narrow tile hides a text that does not fit.
   - A `spark` chart of a percentage runs from 0 to 100. A small drop no longer looks empty.
   - The labels of `markers` have their own line above a `scale`, so they do not overlap the texts at the ends.
   - With a number of `rows` in `grid_options`, the tile fills that height.
@@ -67,13 +72,13 @@ dashboard, or "None".
   - Without `secondary`, the card has no empty line.
 - `materia-button`: the focus ring has the color `secondary`.
 - `materia-climate-panel`:
-  - The dial, the buttons and the modes are on one surface, with the same corners as other cards.
+  - All controls of the device are on one surface, with the same corners as other cards.
   - Each mode shows its name, and no two modes have the same icon. Four or more modes show the name below the icon.
   - The large number in the dial is the target, with the word "Target" above it. The current value is below it.
   - While the device is off, the large number is the current value. Its name is above it, and the target is below it.
-  - The chosen mode has a container color, so the number in the dial is the strongest part.
+  - The selected mode has a container color, so the number in the dial gets the most attention.
   - Four or more mode buttons have the same width, and so do two.
-  - The space at the sides is 16 px for the name, the dial, the modes and the rows.
+  - All parts of the card have 16 px of space at the sides.
   - The plus and minus buttons start below the name.
   - The marks of the target and the current value no longer overlap.
   - The line between two marks that are close has no wave.
@@ -83,7 +88,10 @@ dashboard, or "None".
   - The level of the water tank is beside the name of the device. A full tank has a red row with the button "Emptied".
   - A tap on the level marks the tank as emptied only with your own `tank_emptied_action`, or with a button entity in `tank_full_entity`.
   - A row with only switches shows which ones are on, unless it has its own `info`.
-- Modes of a humidifier: "Continuous" is now "Nonstop". In Dutch, "Automatisch" is "Auto" and "Was drogen" is "Was". The names fit in five buttons beside each other.
+- Modes of a humidifier have shorter names, so they fit in five buttons beside each other:
+  - "Continuous" is now "Nonstop".
+  - In Dutch, "Automatisch" is now "Auto".
+  - In Dutch, "Was drogen" is now "Was".
 - `materia-menu`: the corners are 28 px, as on other cards. The default `substate_separator` is `·`, as on other cards.
 - `materia-card`, `materia-room`, `materia-menu`, `materia-switch`, `materia-expander`, `materia-level` and `materia-time-input`: the name has the same text size on each card. On a wide card, the name is 16 px and the second line is 14 px.
 - `materia-switch` and `materia-expander`: a row is 56 px high. The corners are 20 px, as on `materia-level`.
@@ -92,8 +100,7 @@ dashboard, or "None".
 - `materia-weekly-scheduler`:
   - The room temperature has the word "Now" below it.
   - The rooms of the overview are one group.
-  - The days that are not chosen have a neutral color.
-- `materia-stack`: a card with `visibility` shows only while its conditions are true. Before, it always showed.
+  - The days that are not selected have a neutral color.
 - `materia-climate-panel` and `materia-stack` with `joined: true`: the inner corners are 4 px, as in an M3 segmented list.
 - `materia-card` and `materia-menu`: the icon is 16 px from the edge, as in the other rows.
 - `materia-card`, `materia-switch` and `materia-expander`: the second line has the color of the second line in other rows, unless the card has its own color.
@@ -110,7 +117,10 @@ dashboard, or "None".
   - `materia-weather` and `materia-weather-glance`
   - `materia-pill` and `materia-badge`
 - `materia-forecast-daily` and `materia-forecast-hourly`: the chance of rain and the low temperature are readable.
-- `materia-room`: the arrow has a touch target of 48 px. Screen readers get its name and its state. The cards of a closed room no longer get the keyboard focus.
+- `materia-room`:
+  - The arrow has a touch target of 48 px.
+  - Screen readers get the name and the state of the arrow.
+  - The cards of a closed room no longer get the keyboard focus.
 - `materia-switch`: the switch works with the keyboard, and screen readers get its name and its state.
 - `materia-lock`, `materia-doorbell` and `materia-confirm`: the text on the slider is readable in a light and a dark theme. A slider without room for the text shows only the arrow.
 - `materia-lock`: a narrow card shows the full text of the open button.
@@ -122,7 +132,11 @@ dashboard, or "None".
   - `disabled` with a template that gives `False` no longer disables the button.
   - Screen readers no longer read the code of the icon for a button without a text.
 - `materia-split-button`: screen readers no longer read a template as the name of the button.
-- Unavailable entities: the name and the word "Unavailable" stay readable in `materia-climate-panel`, `materia-card`, `materia-menu` and `materia-glance-tile`.
+- Unavailable entities: the name and the word "Unavailable" stay readable. This applies to:
+  - `materia-climate-panel`
+  - `materia-card`
+  - `materia-menu`
+  - `materia-glance-tile`
 - `materia-climate-panel`: an unavailable humidifier does not show "Off", and the modes of an unavailable thermostat keep their place.
 - `materia-climate-panel`: `show_modes: false` does not leave an empty strip.
 - `materia-menu`: an unavailable entity does not show its last `substate` and does not open.

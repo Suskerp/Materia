@@ -309,7 +309,7 @@ buttons is:
 | Resting, round variant | full |
 | Resting, square variant | per size: M → large 16, L/XL → extra-large 28, XS/S → medium 12 |
 | **Pressed** | a *smaller* radius that is the same for round and square (XS/S 8, M 12, L/XL 16) |
-| Selected (toggle) | round becomes square **[T]**; square becomes round **[P]** (in Compose, the default checked shape is the square) |
+| Selected (toggle) | round becomes square **[T]**; square becomes round **[P]** (in Compose, the default selected shape is the square) |
 
 On the web, a corner morph between rounded rectangles is a `border-radius` transition:
 
@@ -447,7 +447,8 @@ springs to `cubic-bezier` curves for the web **[P]**:
 
 - The overshoot of both sources is almost equal. The expressive curves of the page peak at 9.2,
   1.4 and 1.9 %.
-- The large difference is in the standard spatial springs: the page is more than twice as long.
+- The large difference is in the standard spatial springs: the times on the
+  page are more than twice as long.
 - M3 prefers a real spring. The page gives the curves only for motion without interruption or
   gesture.
 
@@ -501,12 +502,12 @@ Rules:
 - Use these durations and easings for keyframe loops such as the loading indicator's
   rotation, not for state changes.
 - M3 no longer maintains this system, but its own transitions between views still use it **[P]**.
-  A common transition, such as a sheet that enters, has no bounce.
+  A common transition, such as a sheet that enters, has no overshoot.
 
 > **Divergence:** Materia's current `motion.js` curves do not match §6.2. Its
 > expressive spatial springs overshoot 15 %, 12 % and 8 %, and its standard
 > spatial springs settle in 250, 392 and 575 ms. That is longer than the computed times and
-> shorter than those of the M3 page. See §12. Do not correct single cards. Generate the table
+> shorter than those of the M3 page. Do not correct single cards (see §12). Generate the table
 > again when the open point of §6.3 has an answer.
 
 ### 6.4 Reduced motion
@@ -746,7 +747,7 @@ icon-only buttons. Do not add a card.
 ### 8.6 Loading indicator [T]
 
 This is for waits **between 200 ms and five seconds** **[P]**. A shorter wait gets no indicator.
-It replaces most indeterminate
+The loading indicator replaces most indeterminate
 circular spinners [T, MCA]. A wait with a known end
 gets a determinate indicator instead.
 
@@ -760,7 +761,7 @@ gets a determinate indicator instead.
   - Each morph adds a quarter turn.
   - A continuous linear rotation of 360° takes **4666 ms**.
 - The determinate version morphs Circle → SoftBurst and rotates −180° across
-  0 → 100 %. It exists in Compose. The M3 pages describe only the indeterminate one, and advise
+  0 → 100 %. It exists in Compose. The M3 pages describe only the indeterminate one. They advise
   against a change from a loading indicator to a determinate progress indicator **[P]**.
 
 Web recipe: precompute the seven outlines with `shapes.js` at one vertex count,
@@ -823,7 +824,8 @@ This is the most detailed M3E redesign, and the one Materia is closest to.
 | L | 56 | 16 | 68 | 24 |
 | XL | 96 | 28 | 108 | 32 |
 
-**Open: the handle height of size M.** The other sizes are equal in all sources. Materia uses 44.
+**Open: the handle height of size M.** The sources give 44 or 52. For the other sizes, all
+sources agree. Materia uses 44.
 
 - 52: the measurements on the [slider specs page](https://m3.material.io/components/sliders/specs) **[P]**
 - 44: the token `slider.medium.active.handle.height` **[T]**, in both
@@ -903,26 +905,45 @@ true` is a scrolling rail of equal tiles, which is closest to *uncontained*.
 
 ### 8.10 Lists
 
-M3E lists have two styles, **standard** and **segmented** **[P]**. In the segmented style, each
-item is its own rounded surface, with small gaps between items. The first and last items have the
-outer radius of 16 **[P]**. The inner corners are extra-small (4) and the gap is 2 [T,
-`ItemContainerExpressiveShape`, `SegmentedGap`]. An item has 16 at both sides [T]. The baseline
-list has 24 at the trailing side **[P]**. `ExpandedListTokens` are for a list that opens and
-closes, not for selection.
+M3E lists have two styles, **standard** and **segmented** **[P]**. In the segmented style:
 
-- **Modes [P]:** no action, one action, several actions, single-select or multi-select. A list has
-  one mode at a time. Items that can be selected have no second action.
+- each item is its own rounded surface
+- the first and last items have the outer radius of 16 **[P]**
+- the inner corners are extra-small (4) [T, `ItemContainerExpressiveShape`]
+- the gap between items is 2 [T, `SegmentedGap`]
+
+An item has 16 at both sides [T]. The baseline list has 24 at the trailing side **[P]**.
+`ExpandedListTokens` are for a list that opens and closes, not for selection.
+
+- **Modes [P]:** a list has one mode at a time. Items that can be selected have no second action.
+  The modes are:
+  - no action
+  - one action
+  - several actions
+  - single-select
+  - multi-select
 - **Selection:** the fill is `secondary-container` [T], and all corners become 16 **[P]**. Color
-  alone is not enough: add a check, a radio button or a checkbox **[P]**.
+  alone is not enough **[P]**. Add one of these:
+  - a check
+  - a radio button
+  - a checkbox
 - **Trailing part [P]:** an icon shows a status and does nothing. An action needs an icon button.
 
 `materia-list` with its tonal surface is the foundation for this.
 
 **One rule for groups of cards.** Cards and rows that form one group are a segmented list:
-inner corners 4, gap 2, outer corners those of a card (28). The 28 is a choice of Materia, because
-M3 has 16 (§12). This applies to a joined
-`materia-stack` (also with `columns`: only the corners of the whole grid are 28), the rows of `materia-climate-panel`, and the rooms, presets and devices of
-`materia-weekly-scheduler` (outer corners 20 and 12). Connected **buttons** keep the inner corners of
+
+- inner corners 4
+- gap 2
+- outer corners those of a card (28)
+
+The 28 is a choice of Materia, because M3 has 16 (§12). This rule applies to:
+
+- a joined `materia-stack` (also with `columns`: only the corners of the whole grid are 28)
+- the rows of `materia-climate-panel`
+- the rooms, presets and devices of `materia-weekly-scheduler` (outer corners 20 and 12)
+
+Connected **buttons** keep the inner corners of
 §8.2, which are 8 at S and M. So a row of choices and a list of items stay different components.
 
 ### 8.11 Navigation [P except where marked]
@@ -936,10 +957,13 @@ M3 has 16 (§12). This applies to a joined
   grows to hold the label. A rail stands at the edge of the window, never inside the content, and
   not on a phone. `materia-tabs` (vertical tab rail) has the look of a rail inside a card. That is
   a Materia pattern (§12).
-- **Tabs:** they form one row. Primary tabs use an indicator under the content's width: 3 dp high,
-  2 dp inset at each side and at least 24 dp wide. Secondary tabs use an underline of 2 dp over
+- **Tabs:** they form one row. Secondary tabs use an underline of 2 dp over
   the full width **[U]** (the page gives no width). `ScrollableTabRow` is deprecated
-  in favor of the primary and secondary scrollable variants [T, Compose].
+  in favor of the primary and secondary scrollable variants [T, Compose]. Primary tabs use an
+  indicator under the content's width:
+  - 3 dp high
+  - 2 dp inset at each side
+  - at least 24 dp wide
 
 Home Assistant itself does the page navigation. Materia only implements *in-card*
 navigation (tabs, segmented choices). Do not rebuild Home Assistant's sidebar or header.
@@ -973,8 +997,13 @@ In a button, a circular progress indicator stays correct for a wait under five s
 
 ### 8.14 Other parts that Materia uses [P]
 
-**Card.** Medium corners (12), 16 at the sides, and at most 8 between cards. M3 advises caution with
-large or full corners on a dense card. There are three variants:
+**Card.** M3 gives these values:
+
+- medium corners (12)
+- 16 at the sides
+- at most 8 between cards
+
+M3 advises caution with large or full corners on a dense card. There are three variants:
 
 - filled: `surface-container-highest`
 - elevated: `surface-container-low`
@@ -983,25 +1012,45 @@ large or full corners on a dense card. There are three variants:
 A card is one large target, or its controls are the targets. On a phone, the content of a card does
 not scroll, and a card contains nothing that the user swipes, such as a carousel.
 
-**Filter chip.** 32 high [T] with corners of 12. A selected chip is fully round and
-`secondary-container`. The gap between chips is 8, and a label has at most 20 characters. Chips form
-a set: one chip alone is not a filter.
+**Filter chip.** Chips form a set: one chip alone is not a filter.
 
-**Switch.** The track is 52 × 32, in a target of 48. The handle is 16, 24 when on or with an icon, and
-28 when pressed. On: `primary` with an `on-primary` handle. Off: `surface-container-highest` with an
-`outline` border and handle. It works at once and always has a label. A choice between two opposite
-options is a connected button group.
+- 32 high [T], with corners of 12
+- when selected: fully round and `secondary-container`
+- a gap of 8 between chips
+- a label of at most 20 characters
 
-**Text field.** Corners of 16 (baseline 4) and `surface-container` (baseline
-`surface-container-highest`). The filled one is the default. The label is always visible and is never
-cut off. An error text takes the place of the supporting text, so the height does not change.
+**Switch.** A choice between two opposite options is not a switch, but a connected button group.
 
-**Dialog.** 280 to 560 wide, corners 28, padding 24, `surface-container-high`. The confirming action
-stands at the trailing edge. A full-screen dialog is only for a phone.
+- track 52 × 32, in a target of 48
+- handle 16; 24 when on or with an icon; 28 when pressed
+- on: `primary` with an `on-primary` handle
+- off: `surface-container-highest` with an `outline` border and handle
+- works at once
+- always has a label
 
-**Bottom sheet.** At most 640 wide, `surface-container-low`, top corners 28 [T]. A modal one has a
-scrim and closes with a tap on it. The drag handle also works with a tap. On a wide screen, a side
-sheet can replace it: at most 400 wide, always with a close button.
+**Text field.** The filled one is the default.
+
+- corners of 16 (baseline 4)
+- `surface-container` (baseline `surface-container-highest`)
+- a label that is always visible and never cut off
+- an error text in the place of the supporting text, so the height does not change
+
+**Dialog.** A full-screen dialog is only for a phone. A basic dialog has these values:
+
+- 280 to 560 wide
+- corners 28
+- padding 24
+- `surface-container-high`
+- the confirming action at the trailing edge
+
+**Bottom sheet.** On a wide screen, a side sheet can replace it: at most 400 wide, always with a
+close button. A bottom sheet has these values:
+
+- at most 640 wide
+- `surface-container-low`
+- top corners 28 [T]
+- a drag handle that also works with a tap
+- a modal one has a scrim and closes with a tap on it
 
 ---
 
@@ -1086,7 +1135,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Connected button group | `materia-button-group` (default) | ≈ | 2px gaps ✓, selected → pill ✓. Options that do not fit go in a menu behind the last button. No pressed inner-corner morph in single-select. S pressed corner is 8 (spec 4). |
 | Segmented button (deprecated) | `materia-icon-row` → forwards to button group | ✓ | Legacy alias, as intended. |
 | Split button | `materia-split-button` | ≈ | 2px gap ✓, chevron rotation ✓. Inner corners use the button's square radii (12/12/16/28/28; spec 4/4/4/8/12). Trailing icon 20–40 (spec 22–50). |
-| Split button, trailing part | `src/primitives/unfold.js`: `materia-room`, `materia-expander` | ≈ | 48px wide, gap 2, inner corner 4, icon 26. Open: round and `secondary-container` (the spec keeps the color). As high as its row. |
+| Split button, trailing part | `src/primitives/unfold.js`: `materia-room`, `materia-expander` | ≈ | 48px wide, gap 2, inner corner 4, icon 26. When it is open: round and `secondary-container` (the spec keeps the color). As high as its row. |
 | FAB / FAB menu | — | — | Rarely right on a dashboard (§8.4). |
 | Floating toolbar | `materia-button-group` with `bar: true` | ✓ | — |
 | Docked toolbar | — | — | — |
@@ -1187,8 +1236,8 @@ only in a separate change.
     `materia-level` with a `slider_color`.** The track is a tint of the active color, and the
     steppers use `surface-container`. M3 has `secondary-container` for both. In a light theme,
     that is almost the color of a filled card. While the device is idle, the active part of the
-    dial is a tint of 45 %, for the same reason: in a light theme, `climate-heat` is almost as
-    light as a filled card.
+    dial is a tint of 45 %. The reason is the same: in a light theme, `climate-heat` is almost
+    as light as a filled card.
 17. **Value of `materia-time-input`.** The button is size S (40px), and its text is
     title-medium. M3 has label-large. The value has the size of the values in the rows around it.
 18. **Marks on the dial of `materia-climate-panel`.** When the current value is close to the
@@ -1207,14 +1256,24 @@ only in a separate change.
     selected.
 23. **Open trailing part.** In `materia-room` and `materia-expander` it becomes
     `secondary-container`. M3 changes only its shape and adds a state layer.
-24. **State layers of 12 %.** The pressed layer is 12 % in the tabs, chips, bar-select, carousel,
-    menu and split button, and in the shared card styles. M3 has 10 %. The disabled fill of
-    `materia-button` is also 12 % (spec 10 %).
-25. **Chips.** `materia-chips` are 40 high, round when off, and have corners of 12 when on. An M3
-    filter chip is 32 high and does the opposite: corners of 12 when off, and round when on.
-26. **Text in a card.** Materia has no explanatory text, one emphasized element per card and no
-    emphasized headings. M3 allows supporting text in cards and lists, and suggests emphasized
-    styles for headlines.
+24. **State layers of 12 %.** The disabled fill of `materia-button` is 12 % (spec 10 %). The pressed
+    layer is also 12 %, where M3 has 10 %, in:
+    - the tabs
+    - the chips
+    - bar-select
+    - the carousel
+    - the menu
+    - the split button
+    - the shared card styles
+25. **Chips.** `materia-chips` are 40 high, round when unselected, and have corners of 12 when
+    selected. An M3
+    filter chip is 32 high and does the opposite: corners of 12 when
+    unselected, and round when selected.
+26. **Text in a card.** M3 allows supporting text in cards and lists, and suggests emphasized
+    styles for headlines. Materia has:
+    - no explanatory text
+    - one emphasized element per card
+    - no emphasized headlines
 27. **Reduced motion.** The tokens become 1 ms, so a fade is also instant. M3 keeps a soft fade.
 
 ---
