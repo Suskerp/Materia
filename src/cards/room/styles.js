@@ -6,10 +6,6 @@ export const styles = css`
     position: relative;
   }
 
-  .sub-buttons:not(.rich) .room-expand:not(:first-child) {
-    margin-inline-start: 2px;
-  }
-
   .room-expand::after {
     content: "";
     position: absolute;
