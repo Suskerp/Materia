@@ -131,7 +131,7 @@ export const styles = [hostStyles, motionTokens, css`
   /* The empty track tints whatever it sits on, so it reads on the card and in a filled card alike. */
   .bar { position: relative; display: block; border-radius: 8px; background: color-mix(in srgb, var(--on-surface) 10%, transparent); }
   .bar.mini { height: 16px; margin-top: 8px; }
-  .bar.mini.on-container { height: 8px; border-radius: 4px; background: var(--surface); }
+  .bar.mini.on-container { height: 8px; border-radius: 4px; background: color-mix(in srgb, currentColor 10%, transparent); }
   .bar .seg { position: absolute; top: 0; bottom: 0; min-width: 3px; border-radius: inherit; background: var(--k-accent); }
   .now { position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--on-surface); box-shadow: 0 0 0 2px var(--s-mid); pointer-events: none; }
 
@@ -140,7 +140,7 @@ export const styles = [hostStyles, motionTokens, css`
   .week-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 12px; height: 40px; padding: 0 12px; border-radius: 20px; text-align: start; }
   .week-row .bar.mini { height: 8px; margin: 0; border-radius: 4px; }
   .week-row[aria-checked="true"] { background: var(--secondary-container); color: var(--on-secondary-container); }
-  .week-row[aria-checked="true"] .bar { background: var(--surface); }
+  .week-row[aria-checked="true"] .bar { background: color-mix(in srgb, currentColor 10%, transparent); }
   .week-day { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: .5px; text-transform: capitalize; }
   .week-day.today { color: var(--primary); }
   .week-row[aria-checked="true"] .week-day.today { color: inherit; }

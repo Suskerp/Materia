@@ -6,6 +6,7 @@ import { loadCardHelpers } from "../styles/shared.js";
 import { volumePanelCard } from "../utils/media.js";
 import { t } from "../utils/i18n.js";
 import { openLayer } from "../utils/back.js";
+import { lockScroll, unlockScroll } from "../utils/scroll-lock.js";
 import { PANEL_OPEN_EVENT, openPanel } from "./panel-protocol.js";
 
 /** From this size, a sheet is a dialog. The styles below have the same condition. */
@@ -42,6 +43,7 @@ const stops = (root) =>
  *   opens from it is on top of it, and closes back to it.
  * - `fullscreen` fills a small screen, with a bar with a close button.
  * - "Back" closes a full screen, and first the sheet on top of it. See utils/back.js.
+ * - The page behind it does not scroll. See utils/scroll-lock.js.
  * - The focus stays in the sheet, and goes back to the opener when it closes.
  */
 class MateriaSheet extends LitElement {
@@ -100,6 +102,10 @@ class MateriaSheet extends LitElement {
       }
       :host([open]) .scrim {
         opacity: 0.32;
+      }
+      /* While the sheet closes, the page already reacts to touch. */
+      :host([closing]) :is(.scrim, .sheet) {
+        pointer-events: none;
       }
       /* Enter (and the snap back after a short drag): the standard spring, no bounce. */
       :host([open]) .sheet {
@@ -399,6 +405,7 @@ class MateriaSheet extends LitElement {
     this.replaceChildren(content);
     this.content = content;
     document.body.appendChild(this);
+    lockScroll(this);
     document.addEventListener("keydown", this._onKey);
     window.addEventListener("resize", this._resize);
     this._resize();
@@ -410,11 +417,18 @@ class MateriaSheet extends LitElement {
     );
   }
 
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    unlockScroll(this);
+  }
+
   close() {
     if (this._closing) return;
     this._closing = true;
     const at = focused();
     this.removeAttribute("open");
+    this.setAttribute("closing", "");
+    unlockScroll(this);
     document.removeEventListener("keydown", this._onKey);
     window.removeEventListener("resize", this._resize);
     setTimeout(() => {

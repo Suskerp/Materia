@@ -8,6 +8,25 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.5 — 2027-01-01
+
+### Breaking changes
+
+None.
+
+### Changed
+
+- The standard and effects motion tokens use the curves that M3 publishes for the web. The expressive tokens do not change.
+
+### Fixed
+
+- Sheets and the dialogs of `materia-weekly-scheduler`:
+  - The page behind them does not scroll.
+  - On an iPhone, they open and close smoothly, also while the page is busy.
+  - While a sheet closes, the page reacts to touch at once.
+- `materia-climate-panel`: a pressed button is one tone away from its normal color. Before, it was black in a dark theme.
+- `materia-weekly-scheduler`: the bar of the chosen day has a tint of its row, as the bars of the other days have. Before, it was almost black in a dark theme.
+
 ## 1.0.0-beta.4 — 2027-01-01
 
 ### Breaking changes

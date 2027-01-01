@@ -434,7 +434,7 @@ rounded):
 | expressive default spatial | ≈ 410 ms | 1.5 % |
 | expressive slow spatial | ≈ 570 ms | 1.5 % |
 | standard fast / default / slow spatial | ≈ 155 / 220 / 335 ms | 0.15 % |
-| fast / default / slow effects | ≈ 140 / 210 / 300 ms (0.5 % settle; motion.js uses 150 / 233 / 329 ms at a tighter threshold, keep those) | 0 |
+| fast / default / slow effects | ≈ 140 / 210 / 300 ms (0.5 % settle) | 0 |
 
 **Open: the M3 web page has other times.** The page on the motion physics system converts the
 springs to `cubic-bezier` curves for the web **[P]**:
@@ -508,11 +508,12 @@ Rules:
 - M3 no longer maintains this system, but its own transitions between views still use it **[P]**.
   A common transition, such as a sheet that enters, has no overshoot.
 
-> **Divergence:** Materia's current `motion.js` curves do not match §6.2. Its
-> expressive spatial springs overshoot 15 %, 12 % and 8 %, and its standard
-> spatial springs settle in 250, 392 and 575 ms. That is longer than the computed times and
-> shorter than those of the M3 page. Do not correct single cards (see §12). Generate the table
-> again when the open point of §6.3 has an answer.
+> **Materia:** large surfaces, such as sheets, must use the standard and effects tokens in
+> `motion.js`. These tokens are the curves that M3 publishes for the web (§6.3).
+>
+> Safari runs a `cubic-bezier` on `transform` and `opacity` outside the page. It runs `linear()`
+> in the page, so a busy page stops the movement. Low power mode also limits it to 30 frames per
+> second. The expressive tokens are still `linear()` and overshoot too much (§12).
 
 ### 6.4 Reduced motion
 
@@ -1177,17 +1178,13 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 This is a list of places where Materia differs from the spec. Do not copy them. Fix each one
 only in a separate change.
 
-1. **`motion.js` spatial springs.** The shipped expressive spatial curves peak
-   at about 1.148, 1.12 and 1.08 (fast, default, slow). The tokens (800/0.6,
-   380/0.8, 200/0.8) peak at about 1.095, 1.015 and 1.015. Default and slow
-   are therefore visibly bouncier than spec.
+1. **Expressive springs of `motion.js`.** The expressive spatial curves peak at about 15, 12 and
+   8 %. M3 has 9.5, 1.5 and 1.5 %. Fix: take the curves of the M3 page (§6.3), then look again at:
+   - the humidifier
+   - the button group
+   - the lock
 
-   The standard spatial curves settle in 250, 392 and 575 ms, against roughly 155, 220 and
-   335 ms for 1400, 700 and 300 at damping 0.9. The M3 page gives 350, 500 and 750 ms, so
-   the source for these times is **open** (§6.3). The expressive overshoot is too high by both
-   sources. The effects curves match. Fix, after that decision: regenerate
-   the table in one change, then look at the humidifier, button group and lock
-   again. `springAt()` defaults (560 / 0.56) are not a token either.
+   The defaults of `springAt()` (560 / 0.56) are not a token either.
 2. **Hand-written curves.** Do not write `cubic-bezier` by hand. Hand-written curves
    remain in:
    - lock and alarm
@@ -1241,8 +1238,9 @@ only in a separate change.
     and plus buttons use `surface-container`. M3 has `secondary-container` for both. In a light
     theme, that is almost the color of a filled card. While the device is idle, the active part
     is a tint of 55 %. While it is off, the slider has the color `outline`.
-    A pressed button becomes `surface-container-lowest`. A button below the mouse is halfway
-    to that color. M3 has a state layer in the content color. With that layer, these buttons
+    A pressed button becomes `surface-container-low`, one tone away. It does not become
+    `surface-container-lowest`, because a dark theme can have black there. A button below the
+    mouse is halfway. M3 has a state layer in the content color. With that layer, these buttons
     get almost the color of the card (contrast 1.07 in a dark theme).
 17. **Touch on the slider of `materia-climate-panel`.** Only a drag of the handle changes the
     target. M3 also changes it with a tap on the track. On a phone that stays on this page, a

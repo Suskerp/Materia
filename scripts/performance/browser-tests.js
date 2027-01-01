@@ -281,6 +281,36 @@ export const TESTS = {
     }
     return seen.length !== 4 ? `${seen.length} cards` : seen.filter(([, display]) => display !== "flex").map((part) => part.join(": ")).join(", ");
   },
+  "sheet: the page behind it does not scroll": async ({ card, wait }) => {
+    const row = { type: "custom:materia-switch", entity: "switch.pump", tap_action: { action: "none" } };
+    const button = await card({ type: "custom:materia-button", label: "Open", tap_action: { action: "materia-panel", heading: "a", cards: [row] } });
+    const root = document.documentElement;
+    const page = document.body.appendChild(document.createElement("div"));
+    page.style.height = "5000px";
+    const before = root.style.overflow;
+    const held = (el) => {
+      const touch = new Touch({ identifier: 1, target: el, clientX: 5, clientY: 5 });
+      const event = (type) => new TouchEvent(type, { touches: [touch], bubbles: true, composed: true, cancelable: true });
+      el.dispatchEvent(event("touchstart"));
+      return !el.dispatchEvent(event("touchmove"));
+    };
+    const faults = [];
+    button.shadowRoot.querySelector("button").click();
+    await wait(60);
+    const sheet = document.querySelector("materia-sheet");
+    const parts = [".scrim", ".heading"].map((part) => sheet.shadowRoot.querySelector(part));
+    if (getComputedStyle(root).overflowY !== "hidden") faults.push("the page is free");
+    if (!parts.every(held)) faults.push("a touch moves the page");
+    const long = sheet.appendChild(document.createElement("div"));
+    long.style.height = "3000px";
+    await wait(20);
+    if (held(long)) faults.push("a long sheet does not scroll");
+    sheet.close();
+    if (root.style.overflow !== before || held(page)) faults.push("the page stays held");
+    page.remove();
+    await wait(600);
+    return faults.join(", ");
+  },
   "full screen: a panel on top of it closes back to it": async ({ card, wait }) => {
     const open = (panel, extra) => ({ type: "custom:materia-button", label: `to ${panel}`, tap_action: { action: "materia-panel", panel, heading: panel, ...extra } });
     const row = { type: "custom:materia-switch", entity: "switch.pump", tap_action: { action: "none" } };

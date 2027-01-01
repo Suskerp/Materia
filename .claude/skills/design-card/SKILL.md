@@ -145,6 +145,13 @@ recommend one. Their choice wins. Record it as a divergence in §12.
   of device.
 - **Measure a button also below the mouse and while it is pressed**, against the card
   around it. A state layer can give it the color of the card.
+- **A role that is one step away in one theme can be black in another.** Look up the
+  value of a role in the theme of the user, in light and dark, before you choose it.
+  `surface` and `surface-container-lowest` are for the page, not for a part on a card.
+- **Judge a sheet on a phone with touch**: swipe on the scrim, on a part that does not
+  scroll, and at both ends of the content. The page behind it stays still. Large
+  surfaces move with the standard tokens, because Safari stops `linear()` while the
+  page is busy.
 - **A large card with an arrow is navigation, for the first page.** Prefer not to
   use it on a subview: a tonal button S beside the title opens what belongs to
   the page, and a joined row opens what belongs to one device.

@@ -12,6 +12,7 @@ import { hasScheduler, syncScheduler } from "./runner.js";
 import { renderSettings, choiceGroup } from "./controls.js";
 import { styles } from "./styles.js";
 import { MOTION } from "../../utils/motion.js";
+import { lockScroll, unlockScroll } from "../../utils/scroll-lock.js";
 import { PressController } from "../../utils/press.js";
 import "../../elements/button-group/index.js";
 import { formatNumber } from "../../utils/locale.js";
@@ -125,6 +126,12 @@ class MateriaWeeklyScheduler extends LitElement {
     super.disconnectedCallback();
     clearInterval(this._timer);
     this._closeLayer?.();
+    unlockScroll(this);
+  }
+
+  updated(changed) {
+    super.updated(changed);
+    if (!this._sheet) unlockScroll(this);
   }
 
   getCardSize() { return this._overview ? 2 + (this.config?.rooms.length || 1) * 2 : 10; }
@@ -497,6 +504,7 @@ class MateriaWeeklyScheduler extends LitElement {
     const dialog = this.renderRoot.querySelector("dialog");
     if (dialog && !dialog.open) {
       dialog.showModal();
+      lockScroll(this);
       this._closeLayer = openLayer(() => this._closeSheet());
       this._animateSheet(dialog, true, this._origin);
     }

@@ -13,7 +13,7 @@ export const styles = [
       /* The buttons on this card use a color with more contrast, not a state layer. With a
          state layer in the content color, they get almost the color of the card. */
       --bg-layer: 0;
-      --bg-pressed: var(--md-sys-color-surface-container-lowest, var(--primary-background-color));
+      --bg-pressed: var(--md-sys-color-surface-container-low, var(--primary-background-color));
       --bg-hover: color-mix(in srgb, var(--bg-pressed) 50%, var(--md-sys-color-surface-container, var(--card-background-color)));
       display: flex;
       flex-direction: column;
