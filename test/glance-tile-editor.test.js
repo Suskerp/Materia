@@ -71,6 +71,7 @@ for (const [variant, state, config, hidden, shown] of [
   ["vacuum", entity("vacuum.a", "docked"), {}, ["label"], ["accent"]],
   ["battery", entity("sensor.a", "76", { device_class: "battery" }), {}, ["accent"], ["label", "icon"]],
   ["percent", entity("sensor.a", "58", { device_class: "humidity" }), {}, ["accent"], ["label"]],
+  ["energy", entity("sensor.a", "5"), {}, [], ["precision", "label"]],
   ["events", entity("sensor.a", "5"), {}, ["icon", "show_icon", "unit", "precision"], ["accent", "size"]],
   ["events", entity("sensor.a", "5"), { caption: "{value} {unit}" }, ["icon"], ["unit", "precision"]],
 ]) {

@@ -1216,7 +1216,7 @@ battery_entity: sensor.roborock_qrevo_battery
 | `active_state` / `active_states` | string / list | usual active states | `binary`: the state, or states, that count as active. `active_state` is *templatable* |
 | `surface` | `wave` \| `still` | by device class | `percent`: show the top of the fill as moving water, or still. By default, humidity and moisture move |
 | `icon` | string | per variant | Another icon. Not for `events` |
-| `precision` | number | at most 1 | Number of decimals. `events` and `progress_summary` use it only in your own texts, for example in `{value}`. Not for `percent`, `battery`, `temperature`, `energy`, `binary`, `plain` and `vacuum` |
+| `precision` | number | at most 1 | Number of decimals. `events` and `progress_summary` use it only in your own texts, for example in `{value}`. Not for `percent`, `battery`, `temperature`, `binary`, `plain` and `vacuum` |
 | `unit` | string | from the entity | Another text for the unit. `events` and `progress_summary` use it only in your own texts, as `{unit}`. Not for `percent`, `battery`, `power`, `binary` and `vacuum` |
 | `auto_unit` | boolean | `false` | Show W or kW, and Wh or kWh, whichever fits the value |
 | `show_value` | boolean | `true` | `zones`, `spark` and `sparkline`: show the value |

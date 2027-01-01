@@ -17,6 +17,9 @@ const VARIANT_ALIAS = {
   standard: "text",
 };
 
+/** Home Assistant sends the result of a template as a text, a boolean or a number. */
+const isTrue = (value) => ["true", "on", "yes", "1"].includes(String(value ?? "").trim().toLowerCase());
+
 class MateriaButton extends ActionMixin(LitElement) {
   /** Holds the pressed shape on touch (see utils/press.js). */
   _pressController = new PressController(this, ".touch-target");
@@ -56,15 +59,9 @@ class MateriaButton extends ActionMixin(LitElement) {
     // config carries a truthy `disabled`, so that name is HA's, not ours.
     // The old key is still read: booleans/templates predate the collision.
     const val = this.config?.disabled_when ?? this.config?.disabled;
-    if (val === undefined || val === null) return false;
-    if (typeof val === "boolean") return val;
     // HA condition list — the same schema as card visibility, evaluated live.
     if (Array.isArray(val)) return conditionsMet(val, this.hass);
-    if (this._isTemplate(val)) {
-      const r = this._resolvedDisabled;
-      return r === "True" || r === "true" || r === "1";
-    }
-    return val === "true" || val === "True";
+    return isTrue(this._isTemplate(val) ? this._resolvedDisabled : val);
   }
 
   updated(changedProps) {
@@ -138,8 +135,7 @@ class MateriaButton extends ActionMixin(LitElement) {
   /** `active` (boolean or template) wins over the entity's state. */
   _isActive(stateObj) {
     if (this.config.active != null) {
-      const value = this._isTemplate(this.config.active) ? this._resolvedActive : this.config.active;
-      return ["true", "on", "yes", "1"].includes(String(value ?? "").trim().toLowerCase());
+      return isTrue(this._isTemplate(this.config.active) ? this._resolvedActive : this.config.active);
     }
     if (!stateObj) return false;
     const domain = stateObj.entity_id.split(".")[0];
@@ -159,6 +155,13 @@ class MateriaButton extends ActionMixin(LitElement) {
       if (mapped) return mapped;
     }
     return this.config.tap_action || this._defaultTapAction();
+  }
+
+  /** The name of the entity that the tap controls. */
+  get _targetName() {
+    const action = this._resolveTapAction();
+    const [id] = [action?.target?.entity_id ?? action?.entity].flat();
+    return this.hass?.states?.[id]?.attributes.friendly_name;
   }
 
   _handleTap(ev) {
@@ -454,7 +457,7 @@ class MateriaButton extends ActionMixin(LitElement) {
     const confirm = this._confirmMode;
     const g = confirm ? this._syncGesture() : null;
     const accessibleName = this.config.aria_label || label || subtitle ||
-      stateObj?.attributes?.friendly_name || this.config.name || icon || t("sched_action", this.hass);
+      stateObj?.attributes?.friendly_name || this.config.name || this._targetName || t("sched_action", this.hass);
 
     return html`
       <button

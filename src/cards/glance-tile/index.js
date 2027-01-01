@@ -1039,14 +1039,11 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
   _energy() {
     const v = this._num(this._stateObj.state);
     if (v == null) return this._plain();
-    const locale = this.hass?.locale?.language || navigator.language || "en";
-    const { factor, unit, small } = this._scaled(v);
-    const shown = v * factor;
-    const display = formatNumber(small ? Math.round(shown) : Math.round(shown * 10) / 10, this.hass);
+    const { unit, fmt } = this._scaled(v);
     return html`
       <div class="rect-tile left">
         ${this._header("mdi:lightning-bolt")}
-        <div class="big">${display}<span class="unit"> ${unit}</span></div>
+        <div class="big">${fmt(v)}<span class="unit"> ${unit}</span></div>
         <div class="energy-bottom">
           ${this._label ? html`<div class="sub">${this._label}</div>` : html`<span></span>`}
           <ha-icon class="glyph" icon="mdi:lightning-bolt"></ha-icon>

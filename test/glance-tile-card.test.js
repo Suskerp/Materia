@@ -33,6 +33,14 @@ test("a size between two sizes", () => {
   assert.doesNotMatch(find(tile.drawn(), "ha-card").attrs.style, /undefined/);
 });
 
+test("energy follows `precision`", () => {
+  const value = (config) => text(find(openCard("glance-tile", { variant: "energy", entity: "sensor.today", ...config }, { "sensor.today": ["0.1734", { unit_of_measurement: "kWh" }] }).drawn(), ".big"));
+  assert.equal(value({}), "0.2 kWh");
+  assert.equal(value({ precision: 2 }), "0.17 kWh");
+  assert.equal(value({ precision: 0 }), "0 kWh");
+  assert.equal(value({ precision: 2, auto_unit: true }), "173 Wh");
+});
+
 test("a plant with a problem has a warning, and a healthy plant does not", () => {
   const tile = (moisture, config) => openCard("glance-tile", { variant: "percent", entity: "sensor.plant", ...config }, { "sensor.plant": [moisture, { device_class: "moisture", unit_of_measurement: "%" }] }).drawn();
   for (const [moisture, word, problem] of [["5", "Needs water now", true], ["15", "Water soon", true], ["40", "Optimal", false], ["92", "Overwatered", true]]) {

@@ -21,6 +21,7 @@ class MateriaSplitButton extends DisabledMixin(ActionMixin(LitElement)) {
     _open: { state: true },
     _resolvedColor: { state: true },
     _resolvedColorOn: { state: true },
+    _resolvedLabel: { state: true },
   };
 
   static styles = [styles, disabledConditionStyles];
@@ -51,6 +52,7 @@ class MateriaSplitButton extends DisabledMixin(ActionMixin(LitElement)) {
     if (this.hass && this.config) {
       this._resolveField("color", "_resolvedColor");
       this._resolveField("color_on", "_resolvedColorOn");
+      this._resolveField("label", "_resolvedLabel");
       const options = this.config.options || [];
       // Also past the end of a shorter list, so that removed options stop.
       this._iconCount = Math.max(this._iconCount ?? 0, options.length);
@@ -184,6 +186,7 @@ class MateriaSplitButton extends DisabledMixin(ActionMixin(LitElement)) {
 
     const bg = this._isTemplate(this.config.color) ? this._resolvedColor : this.config.color;
     const fg = this._isTemplate(this.config.color_on) ? this._resolvedColorOn : this.config.color_on;
+    const label = this._isTemplate(this.config.label) ? this._resolvedLabel : this.config.label;
     const vars =
       `--sb-h:${h}px;--sb-inner:${inner}px;--sb-ticon:${ticon}px;` +
       `${bg ? `--sb-bg:${bg};` : ""}${fg ? `--sb-fg:${fg};` : ""}`;
@@ -199,7 +202,7 @@ class MateriaSplitButton extends DisabledMixin(ActionMixin(LitElement)) {
             @keydown=${this._triggerKeydown}
             aria-haspopup="menu"
             aria-expanded=${this._open ? "true" : "false"}
-            aria-label=${t("e_x_options", this.hass, { x: this.config.label || t("sched_action", this.hass) })}
+            aria-label=${t("e_x_options", this.hass, { x: label || t("sched_action", this.hass) })}
             ?disabled=${this._disabledByCondition}
           >
             <span class="trailing-surface">

@@ -24,7 +24,7 @@ const DAYS = ["weekbars", "events", "detail"];
 /** The looks with a scale from `min` to `max`. */
 const SCALED = ["temperature", "power", "fill", "bar", "ladder", "ring", "scale", "zones", "progress_summary"];
 /** The looks that have a fixed number of decimals. */
-const FIXED_DECIMALS = ["percent", "battery", "temperature", "energy", "binary", "plain", "vacuum"];
+const FIXED_DECIMALS = ["percent", "battery", "temperature", "binary", "plain", "vacuum"];
 /** The looks that do not show the unit of the entity. */
 const NO_UNIT = ["percent", "battery", "binary", "vacuum", "power"];
 const AUTO_UNIT = ["energy", "detail", "forecast"];
