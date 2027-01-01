@@ -306,6 +306,11 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     </div>`;
   }
 
+  /** A problem: an icon, so that the color is not the only sign. */
+  get _warning() {
+    return html`<ha-icon icon="m3o:warning"></ha-icon>`;
+  }
+
   /** Soil moisture has an ideal range: too little and too much are both a
    *  problem. The word and the level tell which one. The limits depend on the
    *  plant and are configurable. The defaults fit a common houseplant. */
@@ -330,8 +335,11 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     let fill = null;
     let status = null;
     let problem = false;
+    let critical = false;
     if (dc === "battery") {
-      fill = frac > 0.4 ? SCALE.green : frac > 0.15 ? SCALE.orange : SCALE.red;
+      fill = this._batteryColor(frac);
+      critical = fill === SCALE.red;
+      status = critical ? t("attention_battery_low", this.hass) : null;
     } else if (isMoisture) {
       const moisture = this._moistureZone(v);
       // A problem takes the text color of its container pair.
@@ -373,8 +381,8 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
         <div class="overlay">
           ${this._header(icon)}
           <div class="big">${Math.round(v)}<span class="unit">%</span></div>
-          ${line || problem
-            ? html`<div class="sub">${problem ? html`<ha-icon icon="m3o:warning"></ha-icon>` : nothing}<span>${line}</span></div>`
+          ${line || problem || critical
+            ? html`<div class="sub state">${problem || critical ? this._warning : nothing}<span>${line}</span></div>`
             : nothing}
         </div>
       </div>
@@ -427,13 +435,16 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     if (v == null) return this._plain();
     const frac = Math.min(1, Math.max(0, v / 100));
     const color = this._batteryColor(frac);
+    const critical = color === SCALE.red;
     return html`
       <div class="rect-tile left">
         ${this._header("mdi:battery")}
         <div class="split-row">
           <div class="split-main">
             <div class="big">${Math.round(v)}<span class="unit">%</span></div>
-            ${this._label ? html`<div class="sub">${this._label}</div>` : ""}
+            ${critical || this._label
+              ? html`<div class="sub state">${critical ? this._warning : nothing}<span>${this._label ?? t("attention_battery_low", this.hass)}</span></div>`
+              : ""}
           </div>
           <div class="thermo">
             <i style="height:${Math.max(8, frac * 100)}%;background:${color}"></i>

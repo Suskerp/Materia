@@ -53,3 +53,12 @@ test("a plant with a problem has a warning, and a healthy plant does not", () =>
   assert.equal(find(own, ".problem"), undefined, "a configured color wins");
   assert.ok(find(find(own, ".sub"), "ha-icon"));
 });
+
+test("an almost empty battery has a warning icon and a word", () => {
+  for (const variant of ["percent", "battery"]) {
+    const state = (level) => find(openCard("glance-tile", { variant, entity: "sensor.b" }, { "sensor.b": [level, { device_class: "battery", unit_of_measurement: "%" }] }).drawn(), ".state");
+    assert.equal(text(state("9")), "Battery low");
+    assert.ok(find(state("9"), "ha-icon"));
+    assert.equal(state("60"), undefined);
+  }
+});

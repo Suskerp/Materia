@@ -291,7 +291,13 @@ export const styles = [
       overflow-wrap: anywhere;
     }
 
-    .glass-tile .sub ha-icon {
+    .state {
+      display: flex;
+      gap: 4px;
+      line-height: 16px;
+    }
+
+    .state ha-icon {
       --mdc-icon-size: 16px;
       flex: none;
     }
@@ -334,26 +340,82 @@ export const styles = [
       }
     }
 
-    @container (max-width: 110px) {
+    /* Three tiles beside each other. The name is above the tube, so it has the
+       full width, and two lines. */
+    @container (max-width: 125px) {
+      .rect-tile.glass-tile {
+        display: grid;
+        grid-template: auto auto 1fr / minmax(0, 1fr) auto;
+        gap: 0 4px;
+        padding: 12px;
+      }
+
+      .glass-tile .overlay {
+        display: contents;
+      }
+
       .glass {
+        grid-area: 2 / 2 / 4 / 3;
         width: 20px;
         border-radius: 10px;
       }
 
-      /* headline-medium, emphasized */
-      .glass-tile .big {
-        font-size: 28px;
-        line-height: 36px;
+      /* label-medium */
+      .glass-tile .header {
+        grid-area: 1 / 1 / 2 / 3;
+        justify-content: flex-start;
+        font-size: 12px;
+        line-height: 16px;
+        letter-spacing: 0.5px;
       }
 
-      /* One line. The color of the tile shows a problem. */
-      .glass-tile .sub ha-icon {
+      .glass-tile .header span {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        white-space: normal;
+        overflow-wrap: break-word;
+      }
+
+      /* title-large, emphasized */
+      .glass-tile .big {
+        margin: 0;
+        font-size: 22px;
+        line-height: 28px;
+      }
+
+      .glass-tile .state {
+        align-self: end;
+      }
+
+      /* No tube without a value: the word has the full width. */
+      .gone .glass {
         display: none;
       }
 
-      .glass-tile .sub span {
+      .glass-tile .word {
+        grid-column: 1 / 3;
+        margin-top: 4px;
+        font-size: 12px;
+        line-height: 16px;
+      }
+
+      /* The word shows only when it fits. If not, it goes to a second line,
+         which the tile does not show. The icon of a problem always stays. */
+      .state {
+        flex-wrap: wrap;
+        height: 16px;
         overflow: hidden;
-        text-overflow: ellipsis;
+      }
+
+      .state::before {
+        content: "";
+        height: 16px;
+        margin-inline-end: -4px;
+      }
+
+      .state span {
+        flex: none;
         white-space: nowrap;
       }
     }
@@ -445,6 +507,7 @@ export const styles = [
     }
 
     .split-main {
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 4px;
