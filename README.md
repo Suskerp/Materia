@@ -2487,7 +2487,7 @@ cards:
     entity: light.hallway
 ```
 
-A grid of four cards, connected as one group. Each card is one row high:
+A grid of four cards, joined as one group. Each card is one row high:
 
 ```yaml
 type: custom:materia-stack

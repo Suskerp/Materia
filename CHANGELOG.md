@@ -27,8 +27,8 @@ None.
 ### Changed
 
 - `materia-climate-panel`:
-  - The selected mode has the strong color of the mode, so it stands out on the card. A selected "Off" has the color `secondary`.
-  - With more than four modes, there is a button for the power and a button that opens a menu with the modes.
+  - The selected mode has the strong color of the mode, so it is easy to see on the card. A selected "Off" has the color `secondary`.
+  - With more than four modes, there is a button for the power. A second button opens a menu with the modes.
   - The water tank has a row of its own below the modes. When the tank is full, the row is red and keeps its height.
   - The button "Emptied" is in the row of the tank. A tap on the level no longer does anything.
 - Editor of `materia-stack`:
@@ -36,10 +36,18 @@ None.
   - "Arrangement" is one choice: column, row or grid.
   - "Connect the cards" makes one group of them.
   - The card that fills the height has a name in the list, not a number. After a move in the list, it is still the same card.
-- The list is above the settings in the editors of `materia-tabs`, `materia-switcher`, `materia-carousel`, `materia-tile-grid` and `materia-weekly-scheduler`.
-- Fields of the editors that had the same name as another field, or an unclear name, have a new name. Examples are "Text on the second button" in `materia-attention` and "Find bypassed zones automatically" in `materia-alarm`.
+- The list is above the settings in the editors of:
+  - `materia-tabs`
+  - `materia-switcher`
+  - `materia-carousel`
+  - `materia-tile-grid`
+  - `materia-weekly-scheduler`
+- Editor fields with a duplicate or unclear name have a new name. Examples are "Text on the second button" in `materia-attention` and "Find bypassed zones automatically" in `materia-alarm`.
 - `materia-expander` looks as it did before the last beta. The arrow is in the row, and the opened cards are on the same card.
-- `materia-switch` and `materia-expander`: the row has its earlier height, corners and icon size.
+- `materia-switch` and `materia-expander`: the row has its earlier:
+  - height
+  - corners
+  - icon size
 - The name of a row is 14 px and its second line is 12 px, on a narrow and on a wide card. Before, both were larger on a wide card. The weather cards and the value of `materia-time-input` have the same sizes.
 
 ### Fixed
@@ -47,7 +55,7 @@ None.
 - `materia-weekly-scheduler`: in a full-screen pop-up, the texts and the buttons touched the edge of the card. In a pop-up, the card no longer has a background of its own.
 - `materia-weekly-scheduler`: after the last period of today, the card shows "Nothing more today". Before, it showed "Nothing scheduled today".
 - Editor of `materia-weekly-scheduler`: for a preset without a name, the choice "This card" gave an error.
-- `materia-climate-panel`: the chosen time below "Holding" has the same color as the chosen mode. The other times also have the color of the other modes.
+- `materia-climate-panel`: the selected time below "Holding" has the same color as the selected mode. The other times also have the color of the other modes.
 
 ## 0.105.0-beta.1 — 2027-01-01
 
