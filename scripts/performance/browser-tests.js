@@ -269,6 +269,27 @@ export const TESTS = {
     }
     return new Set(heights).size === 1 ? "" : `heights ${heights}`;
   },
+  "glance tile: a narrow tile holds a long number, and the names of its parts": async ({ set, card, find, wait }) => {
+    const faults = [];
+    const energy = { unit_of_measurement: "kWh", device_class: "energy" };
+    set("sensor.power", "12345.6", energy);
+    set("sensor.heat_pump", "2345.6", energy);
+    const inside = (tile, part) => part.getBoundingClientRect().bottom <= find(tile, ".rect-tile").getBoundingClientRect().bottom;
+    const plain = await card({ type: "custom:materia-glance-tile", variant: "energy", entity: "sensor.power" });
+    plain.style.cssText = "display:block;width:128px";
+    await wait(60);
+    const number = find(plain, ".fit");
+    if (!inside(plain, find(plain, ".glyph"))) faults.push("the icon is below the tile");
+    if (number.scrollWidth > number.clientWidth) faults.push("the number is too wide");
+    for (const variant of ["ring", "bar"]) {
+      const parts = await card({ type: "custom:materia-glance-tile", variant, entities: [{ entity: "sensor.power", name: "Battery" }, { entity: "sensor.heat_pump", name: "Kitchen" }] });
+      parts.style.cssText = "display:block;width:128px";
+      await wait(60);
+      const names = [...parts.renderRoot.querySelectorAll(".part-names em")];
+      if (names.length !== 2 || names.some((name) => name.scrollWidth > name.clientWidth || name.scrollHeight > 24)) faults.push(`${variant}: a name is not complete`);
+    }
+    return faults.join(", ");
+  },
   "tabs and attention: a card inside keeps its own layout": async ({ card, wait }) => {
     const spacer = { type: "custom:materia-spacer", height: 20 };
     const inner = [{ type: "custom:materia-switcher", items: [{ name: "A", card: spacer }, { name: "B", card: spacer }] }, { type: "custom:materia-toggle-chip", entity: "switch.pump", variant: "switch" }];

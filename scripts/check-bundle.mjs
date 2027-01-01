@@ -76,7 +76,8 @@ const limits = {
   // 0.104.0: looks with pictures for the glance tile, one list of values for the weather glance: +3 KB gzip (last 92_000).
   // 0.104.0: colors by name for the badge, a page for each row of the list: +1.5 KB gzip (last 95_000).
   // 0.104.0: one editor for a button inside and outside a group, colors with a sample: +0.5 KB gzip (last 96_500).
-  editors: { size: 383_000, gzipSize: 97_000 },
+  // 1.0.0: period, colors, timeline and parts of a whole in the editor of the glance tile: +5 KB gzip (last 97_000).
+  editors: { size: 383_000, gzipSize: 102_000 },
 };
 
 const files = (await readdir(dist)).filter((name) => /^materia(-.+)?\.js$/.test(name)).sort();

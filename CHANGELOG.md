@@ -8,6 +8,51 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.7 — 2027-01-02
+
+### Breaking changes
+
+None.
+
+### Added
+
+- `materia-glance-tile`: charts of one or more entities, with the list `entities`.
+  - `lines` and `columns` have axes. `columns` can stack its bars with `stacked`.
+  - `timeline` shows when each entity was on, as a strip. It works for any entity.
+  - `spark` and `weekbars` can also show more than one entity.
+- `materia-glance-tile`: `ring` and `bar` with more than one entity show the parts of a whole. For example, how much energy came from the sun and how much from the grid. The middle can show a share, the total or nothing.
+- `materia-glance-tile`: choose any period with `from` and `until`, such as the past 36 hours or only yesterday. `bar` sets the time of one bar. For older days, the card uses the long-term statistics.
+- `materia-glance-tile`: `colors` chooses how the value gets its color. The choices are:
+  - one color
+  - the battery colors
+  - the temperature colors
+  - your own limits
+
+### Changed
+
+- `materia-glance-tile`: the editor has fewer looks, with a name for what they draw. Each look has more settings. The older names in a dashboard still work and look the same:
+  - `battery` and `temperature` are now `upright`
+  - `power` is now `ladder` with `auto_unit`
+  - `energy` is now `plain` with an icon in the corner
+  - `sparkline` is now `spark` without the fill
+  - `events` is now `weekbars` without the value
+- `materia-glance-tile`: a percentage with the word "battery" in its name also gets the battery colors. Set `colors: one` to stop this.
+- `materia-glance-tile`: in `percent`, the card uses the color `accent` instead of the battery colors.
+- `materia-glance-tile`: `sparkline` shows the change over the period when `show_delta` is `true`. Before, it ignored this option.
+- `materia-glance-tile`: `temperature` shows no bar when the unit is not °C or °F. With a `max`, it does show the bar.
+- `materia-glance-tile`: `forecast` counts a measured value with the state class `total` as the statistics of Home Assistant do. With `last_reset`, the count starts again only when that attribute changes. Without it, a large drop is a new start, as before.
+- `materia-glance-tile`: in the forecast, one bar is in the tab order. The arrow keys go to the other bars.
+
+### Fixed
+
+- `materia-glance-tile`: in the forecast with a measured value, a small drop of a meter reading no longer adds the whole reading.
+- `materia-glance-tile`: `energy` keeps its icon inside the tile when the number is long.
+- `materia-glance-tile`: `forecast` shows no measured value while the history is not available. Before, a meter showed 0.
+- `materia-glance-tile`: the bars of a day are right in a country that changes the clock at midnight.
+- `materia-glance-tile`: a temperature uses the decimal sign of the language.
+- `materia-glance-tile`: `plain` uses `precision`.
+- `materia-glance-tile`: `events` keeps its low height when its entity is not available.
+
 ## 1.0.0-beta.6 — 2027-01-01
 
 ### Breaking changes

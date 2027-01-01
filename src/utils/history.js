@@ -52,6 +52,9 @@ function readNumber(sample) {
   return Number.isFinite(n) ? n : null;
 }
 
+/** The start of the current count of a meter, or undefined. */
+const readReset = (attributes) => attributes?.last_reset ?? undefined;
+
 /**
  * One entity's numeric history, oldest first.
  * Returns `[{ t, v }]` where `v: null` marks a known gap (the entity reported
@@ -61,8 +64,11 @@ function readNumber(sample) {
  * Never throws. Returns an empty array for an entity that never existed and for
  * a window past retention. Returns null for a failed request, so the caller can
  * keep the series it has.
+ *
+ * `resets`: also read `last_reset`, for a meter with the state class `total`. A point has it as
+ * `reset`. The answer then holds all attributes, so it is much larger.
  */
-export async function fetchNumericHistory(hass, entityId, hours, now = Date.now()) {
+export async function fetchNumericHistory(hass, entityId, hours, now = Date.now(), { resets = false } = {}) {
   if (!hass?.connection || !entityId || !(hours > 0)) return [];
   const start = new Date(now - hours * 3600 * 1000).toISOString();
   try {
@@ -71,18 +77,61 @@ export async function fetchNumericHistory(hass, entityId, hours, now = Date.now(
       start_time: start,
       end_time: new Date(now).toISOString(),
       entity_ids: [entityId],
-      minimal_response: true,
-      no_attributes: true,
+      minimal_response: !resets,
+      no_attributes: !resets,
     });
     const rows = result?.[entityId] || [];
     const out = [];
     for (const row of rows) {
       const t = readTime(row);
       if (t == null) continue;
-      out.push({ t, v: readNumber(row) });
+      const reset = resets ? readReset(row.a ?? row.attributes) : undefined;
+      out.push({ t, v: readNumber(row), ...(reset !== undefined && { reset }) });
     }
     out.sort((a, b) => a.t - b.t);
     return out;
+  } catch (_) {
+    return null;
+  }
+}
+
+/**
+ * The long-term statistics of an entity, oldest first: `[{ start, end, mean, min, max, state, change }]`.
+ * Home Assistant keeps them after it removes the history. Null: a failed request.
+ * `period`: "hour" or "day".
+ */
+export async function fetchStatistics(hass, entityId, { start, end, period = "hour" }) {
+  try {
+    const result = await hass.connection.sendMessagePromise({
+      type: "recorder/statistics_during_period",
+      start_time: new Date(start).toISOString(),
+      end_time: new Date(end).toISOString(),
+      statistic_ids: [entityId],
+      period,
+      types: ["change", "mean", "min", "max", "state"],
+    });
+    return result?.[entityId] ?? [];
+  } catch (_) {
+    return null;
+  }
+}
+
+/** The states of an entity, or the values of an `attribute`: `[{ t, s }]`, oldest first. Null: a failed request. */
+export async function fetchStates(hass, entityId, { start, end, attribute }) {
+  try {
+    const result = await hass.connection.sendMessagePromise({
+      type: "history/history_during_period",
+      start_time: new Date(start).toISOString(),
+      end_time: new Date(end).toISOString(),
+      entity_ids: [entityId],
+      minimal_response: !attribute,
+      no_attributes: !attribute,
+      ...(attribute && { significant_changes_only: false }),
+    });
+    return (result?.[entityId] ?? [])
+      .map((row) => ({ t: readTime(row), s: String((attribute ? (row.a ?? row.attributes)?.[attribute] : row.s ?? row.state) ?? "") }))
+      .filter((row) => row.t != null)
+      .sort((a, b) => a.t - b.t);
   } catch (_) {
     return null;
   }
@@ -147,39 +196,37 @@ const AGGREGATES = {
 
 export const AGGREGATE_NAMES = Object.keys(AGGREGATES);
 
-/**
- * Daily buckets, oldest first, ending with the day `now` falls in.
- *
- * A day with neither samples nor a known state at its boundary is omitted:
- * "nothing was known" and "the known counter did not move" are different
- * facts. A carried boundary value makes the latter a truthful zero bucket;
- * an out-of-retention day still remains absent.
- *
- * Buckets are cut on LOCAL midnights, because "yesterday" is a local idea.
- */
-export function bucketDays(series, { days = 7, aggregate = "delta", now = Date.now() } = {}) {
+/** The index of the first point after `t`, in points from old to new. `from`: a point at `t` counts too. */
+export function indexAfter(points, t, from = false) {
+  let low = 0;
+  let high = points.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (points[middle].t < t || (!from && points[middle].t === t)) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+const sortedLists = new WeakMap();
+
+/** The points from old to new. It checks the order of a list only once. */
+function fromOldToNew(series) {
+  if (!sortedLists.has(series)) {
+    const sorted = series.every((p, i) => !i || series[i - 1].t <= p.t);
+    sortedLists.set(series, sorted ? null : [...series].sort((a, b) => a.t - b.t));
+  }
+  return sortedLists.get(series) ?? series;
+}
+
+/** One bucket for each of `spans`, `[{ start, end }]`. A span without a known state has no bucket. */
+export function bucketSpans(series, spans, aggregate = "delta") {
   const fn = AGGREGATES[aggregate] || AGGREGATES.delta;
-  const nDays = Math.max(1, Math.min(90, Math.round(days)));
-  if (!series?.length) return [];
-
-  // Build LOCAL calendar boundaries with setDate. Subtracting fixed 24-hour
-  // chunks from a local midnight shifts a bucket by an hour at DST changes —
-  // exactly where a Brussels "day" is 23 or 25 elapsed hours.
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  const starts = Array.from({ length: nDays + 1 }, (_, index) => {
-    const date = new Date(today);
-    date.setDate(today.getDate() - (nDays - 1) + index);
-    return date.getTime();
-  });
-
-  const sorted = series.every((p, i) => !i || series[i - 1].t <= p.t);
-  const ordered = sorted ? series : [...series].sort((a, b) => a.t - b.t);
+  const ordered = fromOldToNew(series);
   const out = [];
-  for (let d = 0; d < nDays; d++) {
-    const start = starts[d];
-    const end = starts[d + 1];
-    const inDay = ordered.filter((p) => p.t >= start && p.t < end);
+  for (const { start, end } of spans) {
+    const first = indexAfter(ordered, start, true);
+    const inDay = ordered.slice(first, indexAfter(ordered, end, true));
     let vs = inDay.filter((p) => p.v != null).map((p) => p.v);
 
     if (aggregate === "delta") {
@@ -187,7 +234,7 @@ export function bucketDays(series, { days = 7, aggregate = "delta", now = Date.n
       // movement starts at the value already in effect at midnight, not at the
       // first state change after breakfast. Seed the bin with that boundary
       // value; it also lets an unchanged counter truthfully render a zero day.
-      const before = ordered.findLast((p) => p.t < start);
+      const before = ordered[first - 1];
       const atStart = inDay.findLast((p) => p.t === start);
       const boundary = atStart ?? before;
       if (boundary?.v != null && (!inDay.length || inDay[0] !== boundary)) {
@@ -202,6 +249,35 @@ export function bucketDays(series, { days = 7, aggregate = "delta", now = Date.n
   return out;
 }
 
+/**
+ * Daily buckets, oldest first, ending with the day `now` falls in.
+ *
+ * A day with neither samples nor a known state at its boundary is omitted:
+ * "nothing was known" and "the known counter did not move" are different
+ * facts. A carried boundary value makes the latter a truthful zero bucket;
+ * an out-of-retention day still remains absent.
+ *
+ * Buckets are cut on LOCAL midnights, because "yesterday" is a local idea.
+ */
+export function bucketDays(series, { days = 7, aggregate = "delta", now = Date.now() } = {}) {
+  const nDays = Math.max(1, Math.min(90, Math.round(days)));
+  if (!series?.length) return [];
+
+  // Build LOCAL calendar boundaries with setDate. Subtracting fixed 24-hour
+  // chunks from a local midnight shifts a bucket by an hour at DST changes —
+  // exactly where a Brussels "day" is 23 or 25 elapsed hours.
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  const starts = Array.from({ length: nDays + 1 }, (_, index) => {
+    const date = new Date(today);
+    date.setDate(today.getDate() - (nDays - 1) + index);
+    date.setHours(0, 0, 0, 0);
+    return date.getTime();
+  });
+
+  return bucketSpans(series, starts.slice(0, -1).map((start, i) => ({ start, end: starts[i + 1] })), aggregate);
+}
+
 /** Every day of the window, oldest first: the day's bucket, or `v: null` for a
  *  day the recorder knows nothing about. Nothing at all stays nothing. */
 export function fillDays(buckets, { days = 7, now = Date.now() } = {}) {
@@ -210,8 +286,8 @@ export function fillDays(buckets, { days = 7, now = Date.now() } = {}) {
   const n = Math.max(1, Math.min(90, Math.round(days)));
   return Array.from({ length: n }, (_, i) => {
     const day = new Date(now);
-    day.setHours(0, 0, 0, 0);
     day.setDate(day.getDate() - (n - 1) + i);
+    day.setHours(0, 0, 0, 0);
     return byDay.get(day.getTime()) ?? { t: day.getTime(), v: null };
   });
 }
@@ -237,10 +313,14 @@ export function fillDays(buckets, { days = 7, now = Date.now() } = {}) {
  */
 export function withLiveSample(series, stateObj, now = Date.now()) {
   const base = series || [];
-  const raw = stateObj?.state;
-  if (raw == null || GAP_STATES.has(String(raw).toLowerCase())) return base;
-  const v = Number(raw);
-  if (!Number.isFinite(v)) return base;
+  const sample = liveSample(base, stateObj, now);
+  return sample ? [...base, sample].sort((a, b) => a.t - b.t) : base;
+}
+
+/** The current state as a new point of the series, or null. */
+function liveSample(base, stateObj, now = Date.now()) {
+  const v = readNumber(stateObj);
+  if (v == null) return null;
 
   // No usable timestamp means we cannot place this honestly, so we do not
   // place it at all. Stamping it `now` would be worse than useless: resample
@@ -248,15 +328,30 @@ export function withLiveSample(series, stateObj, now = Date.now()) {
   // silently changes nothing while looking like it did something. Every real
   // hass state object carries last_changed.
   const t = readTime({ lu: stateObj.last_changed ?? stateObj.last_updated });
-  if (t == null) return base;
+  if (t == null) return null;
   const at = Math.min(t, now);
   const last = base[base.length - 1];
   // Already covered: the recorder's own last row is this value, at or after
   // the moment it took effect.
-  if (last && last.v === v && last.t >= at) return base;
-  const out = [...base, { t: at, v }];
-  out.sort((a, b) => a.t - b.t);
-  return out;
+  if (last && last.v === v && last.t >= at) return null;
+  const reset = readReset(stateObj.attributes);
+  return { t: at, v, ...(reset !== undefined && { reset }) };
+}
+
+const liveLists = new WeakMap();
+
+/** The same as `withLiveSample`, for a card that asks again with each new state. Each new state goes
+ *  to the end of one list, so the card does not copy and sort a long history again. */
+export function liveSeries(series, stateObj) {
+  let live = liveLists.get(series);
+  if (!live) liveLists.set(series, (live = { points: [...series] }));
+  if (live.state === stateObj) return live.points;
+  live.state = stateObj;
+  const sample = liveSample(live.points, stateObj);
+  if (!sample) return live.points;
+  if (sample.t >= (live.points.at(-1)?.t ?? 0)) live.points.push(sample);
+  else live.points = [...live.points, sample].sort((a, b) => a.t - b.t);
+  return live.points;
 }
 
 /**

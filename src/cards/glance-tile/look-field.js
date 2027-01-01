@@ -52,6 +52,15 @@ const picture = css`
   .line {
     stroke-width: 2.5;
   }
+  .soft-line {
+    opacity: 0.45;
+  }
+  .axis {
+    fill: none;
+    stroke: var(--primary-text-color);
+    stroke-width: 2;
+    opacity: 0.3;
+  }
 `;
 
 const pictureOf = (look) => html`<svg viewBox="0 0 96 48" aria-hidden="true">${lookPicture(look)}</svg>`;

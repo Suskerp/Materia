@@ -576,7 +576,19 @@ export const styles = [
       background: var(--ms-accent, var(--md-sys-color-primary, #6750a4));
     }
 
-    .energy-bottom {
+    /* A long number gets smaller, so the number and its unit stay on one line. */
+    .fit {
+      max-width: 100%;
+      white-space: nowrap;
+    }
+    .fit .big {
+      font-size: clamp(14px, min(24cqi, (100cqi - var(--unit) * 7px - 6px) / var(--chars) / 0.55), 52px);
+    }
+    .fit .unit {
+      font-size: max(0.42em, 12px);
+    }
+
+    .corner {
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
@@ -584,12 +596,12 @@ export const styles = [
       gap: 8px;
     }
 
-    .energy-bottom .sub {
+    .corner .sub {
       max-width: 62%;
       line-height: 1.35;
     }
 
-    .energy-bottom .glyph {
+    .corner .glyph {
       --mdc-icon-size: clamp(30px, 14cqi, 44px);
       opacity: 0.6;
     }
@@ -1214,8 +1226,12 @@ export const styles = [
       }
 
       /* Room for the first and the last hour. */
-      .axis-labels:not(.values) span:not(:first-child, :last-child) {
+      .axis-labels:not(.values, .each) span:not(:first-child, :last-child) {
         display: none;
+      }
+      /* Below a bar, the other labels keep their place. */
+      .axis-labels.each span:not(:first-child, :last-child) {
+        visibility: hidden;
       }
     }
 
@@ -1283,7 +1299,7 @@ export const styles = [
     }
 
     /* The whole column is the target, seams included, however low its bar is. */
-    .hours button {
+    .hours :is(button, .slot) {
       flex: 1 1 0;
       min-width: 0;
       height: 100%;
@@ -1295,15 +1311,17 @@ export const styles = [
       border-radius: 4px;
       background: none;
       color: inherit;
-      cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition: opacity var(--md-sys-motion-default-effects);
     }
-    .hours button:first-child {
+    .hours :is(button, .slot):first-child {
       padding-inline-start: 0;
     }
-    .hours button:last-child {
+    .hours :is(button, .slot):last-child {
       padding-inline-end: 0;
+    }
+    .hours button {
+      cursor: pointer;
     }
     .hours button:focus-visible {
       outline: 2px solid var(--g-accent);
@@ -1336,6 +1354,390 @@ export const styles = [
       background: linear-gradient(to top, var(--g-accent) var(--at), color-mix(in srgb, var(--g-accent) 74%, currentColor) 0);
     }
 
+    /* ---- chart: sensors with axes ------------------------------------------ */
+    .chart-tile .hours {
+      position: relative;
+      height: 96px;
+    }
+
+    .chart-tile .hours button {
+      position: relative;
+      align-items: stretch;
+      gap: 1px;
+    }
+
+    /* The tapped hour. In a chart with bars, the other hours also get paler. */
+    .chart-tile .hours button[aria-pressed="true"] {
+      background: color-mix(in srgb, currentColor 10%, transparent);
+    }
+    .chart-tile .hours.picking button[aria-pressed="false"] {
+      opacity: 0.45;
+    }
+
+    .hours s {
+      position: absolute;
+      inset-inline: 0;
+      height: 1px;
+      background: var(--md-sys-color-outline-variant, currentColor);
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .hours svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    :is(.hours, .small-lines) .area {
+      opacity: 0.16;
+    }
+
+    :is(.hours, .small-lines) .line {
+      fill: none;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .hours u {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .hours em {
+      position: absolute;
+      inset-inline: 0;
+      min-height: 2px;
+      border-radius: 4px;
+    }
+
+    .hours .stack em {
+      min-height: 1px;
+    }
+
+    /* The third and the fourth line: color is not the only sign. */
+    .stroke-2 {
+      stroke-dasharray: 7 6;
+    }
+    .stroke-3 {
+      stroke-dasharray: 0.1 5;
+    }
+
+    /* body-medium. Each name keeps its place when the values change. */
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+      gap: 4px 16px;
+    }
+    /* An entity that does not exist has a long text, so it gets its own row. */
+    .legend .missing {
+      grid-column: 1 / -1;
+    }
+    .part-names {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 16px;
+      min-width: 0;
+    }
+
+    :is(.legend, .part-names) {
+      font-size: 14px;
+      line-height: 20px;
+      letter-spacing: 0.25px;
+    }
+
+    :is(.legend, .part-names) span {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    :is(.legend, .part-names) i {
+      flex: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--sign);
+    }
+    :is(.legend, .part-names) i[class^="stroke"] {
+      width: 16px;
+      height: 0;
+      border-radius: 0;
+      background: none;
+      border-top: 3px dashed var(--sign);
+    }
+    :is(.legend, .part-names) i.stroke-3 {
+      border-top-style: dotted;
+    }
+
+    :is(.legend, .part-names) em {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-style: normal;
+    }
+
+    :is(.legend, .part-names) b {
+      flex: none;
+      min-height: 20px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* ---- spark and weekbars with more than one sensor ----------------------- */
+    .chart-tile {
+      overflow: hidden;
+    }
+
+    .small-lines {
+      position: relative;
+      height: 76px;
+    }
+    .small-lines svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    /* With the fill, the graph goes to the edges of the tile. */
+    .small-lines.bleed {
+      margin: 0 -16px -16px;
+    }
+
+    .weekbars span {
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      gap: 1px;
+      min-width: 0;
+      max-width: 96px;
+    }
+    .weekbars i.none {
+      background: none;
+    }
+
+    /* ---- timeline: a strip for each entity ---------------------------------- */
+    .timeline {
+      display: grid;
+      gap: 12px;
+      font-size: 14px;
+      line-height: 20px;
+      letter-spacing: 0.25px;
+    }
+    .timeline .axis-labels {
+      margin-top: 0;
+    }
+
+    .lane {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px 8px;
+      align-items: center;
+    }
+    .lane span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .lane b {
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .strip {
+      position: relative;
+      grid-column: 1 / -1;
+      height: 12px;
+    }
+    .strip s {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      border-radius: 6px;
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+    .strip i {
+      position: absolute;
+      inset-block: 0;
+      min-width: 2px;
+      border-radius: 4px;
+    }
+
+    .timeline.beside {
+      grid-template-columns: fit-content(40%) minmax(0, 1fr);
+      align-items: center;
+    }
+    .timeline.beside.timed {
+      grid-template-columns: fit-content(35%) minmax(0, 1fr) auto;
+    }
+    .beside .lane {
+      display: contents;
+    }
+    .beside .strip {
+      grid-column: 2;
+    }
+    .beside b {
+      grid-column: 3;
+      order: 1;
+    }
+    .beside .axis-labels {
+      grid-column: 2;
+      order: 2;
+    }
+
+    /* ---- parts of a whole ------------------------------------------------------- */
+    .part-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .part-row .part-names {
+      flex: 1;
+      display: grid;
+      gap: 8px;
+    }
+    .part-row em {
+      flex: 1;
+    }
+    /* A long name takes a second line. */
+    .part-names em {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+    .bare .part-row {
+      justify-content: center;
+    }
+
+    .part-ring {
+      position: relative;
+      flex: none;
+      width: 116px;
+      height: 116px;
+    }
+    .part-ring svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+    .part-ring circle {
+      fill: none;
+      stroke-width: 9;
+      stroke-linecap: round;
+    }
+
+    .part-center {
+      position: absolute;
+      inset: 16px;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      text-align: center;
+    }
+    /* headline-small, smaller for a long number */
+    .part-center b {
+      font-family: var(--materia-font-display, inherit);
+      font-size: 24px;
+      font-weight: 500;
+      line-height: 32px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    /* body-small */
+    .part-center small {
+      max-width: 100%;
+      font-size: 12px;
+      line-height: 16px;
+      letter-spacing: 0.4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--md-sys-color-on-surface-variant, inherit);
+    }
+
+    .part-track {
+      display: flex;
+      gap: 3px;
+      height: 16px;
+    }
+    .part-track :is(i, s) {
+      flex: 1 1 0;
+      min-width: 4px;
+      border-radius: 8px;
+    }
+    .part-track s {
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+
+    /* A narrow tile has the names below the ring. */
+    @container (max-width: 260px) {
+      .part-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .part-ring {
+        align-self: center;
+      }
+    }
+
+    /* In half the width of a phone, the amount stands below the name. */
+    @container (max-width: 200px) {
+      .parts .row-head {
+        flex-wrap: wrap;
+      }
+      .parts .row-head .header {
+        flex-basis: 100%;
+      }
+      .legend,
+      .part-names,
+      .part-row .part-names {
+        display: grid;
+        gap: 8px;
+      }
+      :is(.legend, .part-names) span {
+        display: grid;
+        grid-template-columns: 12px minmax(0, 1fr);
+        gap: 0 8px;
+      }
+      :is(.legend, .part-names) b {
+        grid-column: 2;
+      }
+    }
+
+    /* label-large */
+    .chart-when {
+      flex: none;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      letter-spacing: 0.1px;
+      opacity: 0.75;
+    }
+
+    /* title-medium */
+    .chart-total {
+      flex: none;
+      min-height: 24px;
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 24px;
+      letter-spacing: 0.15px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
     /* body-small */
     .axis-labels {
       grid-column: 1;
@@ -1355,6 +1757,25 @@ export const styles = [
       margin: -8px 0;
       padding-inline-start: 8px;
       text-align: end;
+    }
+    /* A scale with limits of the user: its ends have no value. 96px: the height of the chart. */
+    .axis-labels.placed {
+      display: grid;
+      justify-content: end;
+    }
+    .axis-labels.placed span {
+      grid-area: 1 / 1;
+      align-self: start;
+      position: relative;
+      top: calc((1 - var(--at)) * 96px);
+    }
+    /* A few wide bars: each has its time below it. */
+    .axis-labels.each span {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-align: center;
+      white-space: nowrap;
     }
 
     .facts {

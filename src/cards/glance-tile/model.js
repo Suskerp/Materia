@@ -3,6 +3,8 @@
  * free of the DOM so it can be tested against a fixed clock.
  */
 
+import { indexAfter } from "../../utils/history.js";
+
 const HOUR = 3600 * 1000;
 
 const num = (v) => {
@@ -106,34 +108,53 @@ export function forecastHours(points, now = Date.now()) {
   return [...hours].sort((a, b) => a[0] - b[0]).map(([t, vs]) => ({ t, v: vs.reduce((a, b) => a + b, 0) / vs.length }));
 }
 
-/** What really happened in the hour that starts at `t`, or null when it is not
- *  known. `counter`: how far a meter moved in the hour. Otherwise the average
- *  over the elapsed part of the hour, each value weighted by how long it held. */
-export function actualInHour(series, t, { counter, energy, now = Date.now() }) {
-  if (t >= now || !series?.length) return null;
-  const end = Math.min(t + HOUR, now);
-  let held = null;
-  let seen = false;
-  const steps = [];
-  for (const p of series) {
-    if (p.t > end) break;
-    if (p.t <= t) {
-      held = p.v;
-      seen = true;
-    } else steps.push(p);
-  }
-  if (counter) {
-    let last = held;
-    let sum = 0;
-    let known = seen && held != null;
-    for (const p of steps) {
-      if (p.v == null) continue;
-      // A meter that starts again from zero has moved by its new reading.
-      if (last != null) sum += p.v >= last ? p.v - last : p.v;
-      last = p.v;
-      known = true;
+const meters = new WeakMap();
+
+/** The readings of a meter as one count that starts at the first reading. It continues when the
+ *  meter starts again.
+ *  - `total_increasing`: a reading below 90% of the last one is a new start, as in Home Assistant.
+ *    A smaller drop is an error of the meter, and does not count.
+ *  - `total`: the meter can also go down. Only another `last_reset` is a new start, as in the
+ *    statistics of Home Assistant.
+ *  The function reads each point once, also when the series gets new points at its end. */
+function counted(series, kind) {
+  let known = meters.get(series);
+  if (known?.kind !== kind) meters.set(series, (known = { kind, points: [], read: 0, last: null, sum: 0, reset: undefined }));
+  for (; known.read < series.length; known.read++) {
+    const { t, v, reset } = series[known.read];
+    if (v == null) continue;
+    const { last } = known;
+    const again = reset !== undefined && reset !== known.reset;
+    if (again) known.reset = reset;
+    if (last != null) {
+      if (kind === "total") known.sum += again ? v : v - last;
+      else if (v >= last) known.sum += v - last;
+      else if (v < last * 0.9) known.sum += v;
+      else continue;
     }
-    return known ? sum : null;
+    known.last = v;
+    known.points.push({ t, v: known.sum });
+  }
+  return known.points;
+}
+
+/** What really happened in the hour that starts at `t`, or null when it is not
+ *  known. `counter`: how far a meter moved in the hour, with the `state_class` of the meter or
+ *  true for one that only goes up. Otherwise the average
+ *  over the elapsed part of the hour, each value weighted by how long it held.
+ *  `length`: another time than an hour. */
+export function actualInHour(series, t, { counter, energy, now = Date.now(), length = HOUR }) {
+  if (t >= now || !series?.length) return null;
+  const end = Math.min(t + length, now);
+  const first = indexAfter(series, t);
+  let held = series[first - 1]?.v ?? null;
+  const steps = series.slice(first, indexAfter(series, end));
+  if (counter) {
+    if (held == null && steps.every((p) => p.v == null)) return null;
+    const count = counted(series, counter === "total" ? counter : "total_increasing");
+    const to = count[indexAfter(count, end) - 1];
+    const from = count[indexAfter(count, t) - 1] ?? count[0];
+    return to ? to.v - from.v : null;
   }
   let at = t;
   let area = 0;
@@ -153,8 +174,11 @@ export function actualInHour(series, t, { counter, energy, now = Date.now() }) {
 /** The hours to draw, each with `v` (expected) and `actual` (null when there is
  *  none). Empty hours at both ends, a solar forecast's night, are left out. */
 export function forecastBars(points, { series = null, counter = false, energy = false, factor = 1, now = Date.now() } = {}) {
+  // A meter of the class `total` without `last_reset` does not tell when it starts again. A
+  // forecast expects no negative hours, so a large drop is a new start there.
+  const meter = counter === "total" && !series?.some((p) => p.reset !== undefined) ? "total_increasing" : counter;
   const bars = forecastHours(points, now).map(({ t, v }) => {
-    const actual = series ? actualInHour(series, t, { counter, energy, now }) : null;
+    const actual = series ? actualInHour(series, t, { counter: meter, energy, now }) : null;
     return { t, v, actual: actual == null ? null : actual * factor, current: now >= t && now < t + HOUR };
   });
   const used = (b) => b.v !== 0 || (b.actual ?? 0) !== 0;

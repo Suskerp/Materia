@@ -56,11 +56,15 @@ https://github.com/Suskerp/Materia. Cards without a table there are in
 
 | Question | Variant |
 |---|---|
-| What is it now? | `plain` (default choice), `percent`, `battery`, `temperature`, `power`, `energy`, `binary` |
+| What is it now? | `plain` (default choice), `percent`, `upright` (battery, temperature), `binary` |
 | Is it a good value within a range? | `bar`, `scale`, `ladder`, `ring`, `fill`, `zones` |
-| How did it change? | `spark`, `sparkline`, `weekbars`, `events` |
+| How did it change? | `spark` (small line), `weekbars` (small bars). With axes, or to compare sensors: `lines`, `columns` |
+| When was it on? | `timeline`, for any entity |
+| What is it made of? | `ring` or `bar` with more than one of `entities`, `stacked: true` in `columns` for the parts over time |
 | What is coming? | `forecast` |
 | Several facts about one subject | `detail`, `progress_summary` |
+
+The looks over time share `entities`, `from`, `until`, `whole` and `bar`. Put sensors of the same quantity in one chart. A meter needs the state class `total_increasing`, or `total` with `last_reset`. Two different quantities need two tiles.
 
 A status that nobody operates, such as a pump that runs: choose by the space there is.
 

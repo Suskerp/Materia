@@ -85,3 +85,37 @@ test("the value axis has two or three round steps and never cuts a bar off", () 
     assert.ok(values.every((v) => Math.abs(Number(v.toFixed(digits)) - v) < 1e-9), `${top}: ${values} at ${digits}`);
   }
 });
+
+test("a small drop of a meter is an error, and a net meter can go down", () => {
+  const read = (values, counter) => actualInHour(values.map((v, i) => ({ t: at(8, i * 10), v })), at(8), { counter, now: at(12) });
+  assert.equal(read([1000, 1010, 1009.5, 1020], "total_increasing"), 20);
+  assert.equal(read([1000, 1010, 2, 5], "total_increasing"), 15);
+  assert.equal(read([12, 10, 11], "total"), -1);
+  assert.equal(read([2, 0, -2], "total"), -4, "zero is a reading as any other one");
+});
+
+test("a meter with `last_reset` starts again when that changes, as in the statistics", () => {
+  const [monday, tuesday] = ["2026-06-09T00:00:00+02:00", "2026-06-10T00:00:00+02:00"];
+  const day = (rows) => rows.map(([h, m, v, reset]) => ({ t: at(h, m), v, reset }));
+  const read = (series, h) => actualInHour(series, at(h), { counter: "total", now: at(12) });
+  const daily = day([[-1, 48, 18.2, monday], [0, 5, 0.3, tuesday], [0, 50, 0.8, tuesday], [1, 50, 1.3, tuesday]]);
+  assert.ok(Math.abs(read(daily, 0) - 0.8) < 1e-9, "without a reading of 0");
+  assert.ok(Math.abs(read(daily, 1) - 0.5) < 1e-9);
+  assert.ok(Math.abs(read(day([[7, 50, 5.3, monday], [8, 5, 0.1, tuesday], [8, 10, 0.4, tuesday]]), 8) - 0.4) < 1e-9);
+  assert.equal(read(day([[7, 50, 2, monday], [8, 5, 0, monday], [8, 10, -2, monday]]), 8), -4, "a step to 0 is no new start");
+});
+
+test("a forecast has no negative hour when a `total` meter starts again without `last_reset`", () => {
+  const points = [1, 1].map((v, i) => ({ t: at(i), v }));
+  const series = [[-1, 48, 18.2], [0, 5, 0.3], [0, 50, 0.8], [1, 50, 1.3]].map(([h, m, v]) => ({ t: at(h, m), v }));
+  const actual = forecastBars(points, { series, counter: "total", energy: true, now: at(12) }).map((bar) => Number(bar.actual.toFixed(3)));
+  assert.deepEqual(actual, [0.8, 0.5]);
+});
+
+test("a meter counts on when its series gets a new point", () => {
+  const series = [{ t: at(8), v: 10 }, { t: at(8, 20), v: 12 }];
+  const read = () => actualInHour(series, at(8), { counter: "total_increasing", now: at(12) });
+  assert.equal(read(), 2);
+  series.push({ t: at(8, 40), v: 15 });
+  assert.equal(read(), 5);
+});

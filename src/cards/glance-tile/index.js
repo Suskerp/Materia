@@ -6,8 +6,12 @@ import { vacuumReading } from "../../utils/vacuum-status.js";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { RulesMixin } from "../../utils/rules.js";
 import { roundedPolygonPath } from "../../utils/shapes.js";
-import { fetchNumericHistory, resample, segments, bucketDays, fillDays, delta, withLiveSample, lastDistinctChange } from "../../utils/history.js";
+import { fetchNumericHistory, fetchStates, segments, bucketDays, fillDays, delta, liveSeries, lastDistinctChange } from "../../utils/history.js";
 import { layoutZones, findForecast, forecastBars, unitFactor, weatherBars, weatherUnit, valueAxis, ACTIVE_STATES, configuredMetrics } from "./model.js";
+import {
+  asPoints, CHART_COLORS, chartAxis, chartData, chartEntities, colorSet, converter, currentLook, fetchPast, isChart, isParts, isPercent, lookPeriod, lookSlots, measure, measuredKind,
+  PART_COLORS, partsOf, readFrom, ringArcs, smoothLine, sparkPoints, stackEnds, timelineRuns, usesList,
+} from "./chart-model.js";
 import { autoUnit } from "../../utils/units.js";
 import { rampStep } from "../../utils/ramp.js";
 import { styles } from "./styles.js";
@@ -16,7 +20,7 @@ import { PressController } from "../../utils/press.js";
 import { clockOptions, formatNumber } from "../../utils/locale.js";
 
 /** The looks that fill the width of their column. */
-const ROW_LOOKS = ["scale", "zones", "forecast", "spark", "detail", "progress_summary"];
+const ROW_LOOKS = ["scale", "zones", "forecast", "lines", "columns", "timeline", "spark", "detail", "progress_summary"];
 
 // Severity/temperature scale — same harmonizable tokens as the weather metrics.
 const SCALE = {
@@ -46,7 +50,7 @@ const VACUUM_STATE_KEYS = {
 
 /** The 19b variants: these draw the measurement's recent PAST, so they need
  *  the recorder. Everything else renders from the current state alone. */
-const SPARK_VARIANTS = new Set(["spark", "sparkline", "weekbars", "events", "detail"]);
+const SPARK_VARIANTS = new Set(["lines", "columns", "timeline", "spark", "weekbars", "detail"]);
 
 /** Per-variant window defaults. Deliberately SHORT: a window longer than the
  *  recorder's retention comes back as no series at all — not a truncated one —
@@ -56,6 +60,10 @@ const SPARK_VARIANTS = new Set(["spark", "sparkline", "weekbars", "events", "det
 const SPARK_DEFAULT_HOURS = 24;
 const SPARK_DEFAULT_DAYS = 3;
 
+/** How a meter counts, or false for another sensor. */
+const counterOf = (stateObj) => ["total", "total_increasing"].find((kind) => kind === stateObj?.attributes?.state_class) ?? false;
+const DAY = 86_400_000;
+
 /**
  * Expressive view-only sensor tile (materia-glance-tile): the weather-metric look
  * for ANY entity. One entity per card; `variant` is an explicit, required
@@ -64,12 +72,8 @@ const SPARK_DEFAULT_DAYS = 3;
  *   percent      — a glass beside the number FILLS with the value (humidity,
  *                  valve position, any 0–100%); humidity gets a gently
  *                  drifting liquid surface; moisture gets sweet-spot zones.
- *   battery      — value + a vertical bar, battery-tiered green→orange→red.
- *   temperature  — value + a vertical thermometer pill, colored along a
- *                  cool→comfort→warm scale (min/max configurable).
- *   power        — value + equalizer bars that light up with load (max
- *                  configurable, default 3000 W).
- *   energy       — value with a quiet bolt glyph (cumulative kWh).
+ *   upright      — value + a vertical bar, for a battery, a temperature or
+ *                  any other value on a scale.
  *   binary       — a MaterialShapes sunny star that slowly ROTATES while the
  *                  entity is active (pumps, motion…), still + muted when off;
  *                  the whole tile washes with the accent color when active.
@@ -96,10 +100,11 @@ const SPARK_DEFAULT_DAYS = 3;
  *                  boundary. Reads at any aspect ratio.
  *   bar          — big value over a 6dp track, plus a caption.
  *   ladder       — N discrete bars, the first k lit, heights ramping across
- *                  the run. The `power` variant IS this renderer fed through
- *                  a compatibility adapter, not a second copy of it.
+ *                  the run. Power in W or kW has a scale of its own.
  *   ring         — circular progress BESIDE the value rather than behind it,
  *                  so the number is never read through its own gauge.
+ *                  `ring` and `bar` with more than one of `entities` show the
+ *                  parts of a whole.
  *   scale        — the value's POSITION on a ramp, with any number of
  *                  author-supplied reference marks beside it. A number only
  *                  means something next to something else. Passes no
@@ -115,6 +120,12 @@ const SPARK_DEFAULT_DAYS = 3;
  *                  electricity prices), with what really happened filled in
  *                  when `actual_entity` is set. Or a bar per hour of the
  *                  forecast of a weather entity.
+ *
+ *   lines        — one or more sensors in one chart with axes.
+ *   columns      — the same chart with bars beside or on each other.
+ *   timeline     — when each entity was in a state, as a strip.
+ *
+ * Older names of a look still work: see `currentLook` in chart-model.js.
  *
  * View only: tap opens more-info (or any configured tap_action).
  */
@@ -134,6 +145,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     _resolvedMaxLabel: { state: true },
     _resolvedHeadline: { state: true },
     _resolvedFooter: { state: true },
+    _resolvedCenterLabel: { state: true },
     _resolvedActiveState: { state: true },
     /** Detail variant: the day (bucket start) whose bar was tapped, or null. */
     _detailDay: { state: true },
@@ -161,9 +173,12 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
   }
 
   setConfig(config) {
-    if (!config.entity) throw new Error("Materia Glance Tile: entity is required");
+    const shown = currentLook(config);
+    this._items = usesList(shown.variant) ? chartEntities(shown) : [];
+    const entity = this._items[0]?.entity ?? config.entity;
+    if (!entity) throw new Error("Materia Glance Tile: entity is required");
     if (!config.variant) throw new Error("Materia Glance Tile: variant is required — pick the value category");
-    this.config = { ...config };
+    this.config = { ...shown, entity };
     this._hourly.reset();
     this.toggleAttribute("fixed-height", typeof config.grid_options?.rows === "number");
   }
@@ -180,6 +195,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       this._resolveField("max_label", "_resolvedMaxLabel");
       this._resolveField("headline", "_resolvedHeadline");
       this._resolveField("footer", "_resolvedFooter");
+      this._resolveField("center_label", "_resolvedCenterLabel");
       this._resolveField("active_state", "_resolvedActiveState");
       // Marker labels live inside a list, so they take the per-item template
       // path (same machinery materia-bars and materia-schedule use).
@@ -227,7 +243,14 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
   }
 
   get _name() {
-    return this.config.name ?? this._stateObj?.attributes?.friendly_name ?? this.config.entity;
+    if (this.config.name != null) return this.config.name;
+    const names = (this._items.length ? this._items : [this.config]).map((item) => (item !== this.config && item.name) || this.hass?.states[item.entity]?.attributes?.friendly_name || item.entity);
+    return names.join(", ");
+  }
+
+  /** The look shows a list of entities, or a period that the older looks do not know. */
+  get _listed() {
+    return isChart(this._variant) || this._variant === "timeline" || this._items.length > 1 || (this._variant === "weekbars" && !!this.config.from);
   }
 
   _icon(fallback) {
@@ -249,31 +272,32 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     if (!this.hass || !this.config) return html``;
     const st = this._stateObj;
     // A solar inverter goes offline every night; the days it measured are still known.
-    const line = this._variant === "spark" || this._variant === "sparkline";
+    const line = this._variant === "spark";
     const pastOnly = (this._variant === "detail" && this._hist?.length > 0) || (line && this._histSeries?.some((p) => p.v != null));
-    if (!st || (this._isUnavailable(st) && !pastOnly && !this._weather)) {
+    // A chart names each sensor that is not available, and keeps the lines of the other ones.
+    const several = isChart(this._variant) || this._variant === "timeline" || this._items.length > 1;
+    if (!several && (!st || (this._isUnavailable(st) && !pastOnly && !this._weather))) {
       return this._surface(this._gone(st ? t("unavailable", this.hass) : t("entity_not_found", this.hass)));
     }
     const bodies = {
       percent: () => this._percent(),
-      battery: () => this._battery(),
-      temperature: () => this._temperature(),
-      // power is the ladder with a watts-aware scale — one implementation.
+      upright: () => this._upright(),
+      // An older name of the ladder, for power. Its limits are in W.
       power: () => this._ladder({ power: true }),
-      ladder: () => this._ladder({}),
+      ladder: () => this._ladder({ power: this._showsLoad }),
       fill: () => this._fill(),
-      bar: () => this._bar(),
-      ring: () => this._ring(),
+      bar: () => (isParts(this.config) ? this._parts() : this._bar()),
+      ring: () => (isParts(this.config) ? this._parts() : this._ring()),
       scale: () => this._scale(),
       zones: () => this._zones(),
       forecast: () => (this._weather ? this._weatherForecast() : this._forecast()),
-      spark: () => this._spark({ area: true }),
-      sparkline: () => this._spark({ area: false }),
-      weekbars: () => this._bucketBars({ events: false }),
-      events: () => this._bucketBars({ events: true }),
+      lines: () => this._chart(),
+      columns: () => this._chart(),
+      timeline: () => this._timeline(),
+      spark: () => (several ? this._smallGraph() : this._spark({ area: this.config.fill !== false })),
+      weekbars: () => (several ? this._smallGraph() : this._bucketBars()),
       detail: () => this._detail(),
       progress_summary: () => this._progressSummary(),
-      energy: () => this._energy(),
       binary: () => this._binary(),
       plain: () => this._plain(),
       vacuum: () => this._vacuum(),
@@ -289,7 +313,10 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const scale = this._variant === "scale" ? this._range() : null;
     if (scale) scale.unit = this._unit;
     const named = scale && this.config.ramp?.some?.((step) => step?.label);
-    const wide = ROW_LOOKS.includes(this._variant);
+    const wide = ROW_LOOKS.includes(this._variant) && !(this._variant === "spark" && this.config.fill === false);
+    if (this._variant === "weekbars" && this.config.show_value === false) {
+      return html`<div class="event-row gone">${this._barsTitle}<div class="word">${word}</div></div>`;
+    }
     if (this._variant === "percent") {
       return html`<div class="rect-tile gone glass-tile">
         <div class="glass"></div>
@@ -297,7 +324,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       </div>`;
     }
     return html`<div class="rect-tile gone ${scale ? "left gauge scale-tile" : wide ? "left row-tile" : this._variant === "binary" ? "left binary" : ""}">
-      ${this._header({ percent: "mdi:water-percent", battery: "mdi:battery" }[this._variant] ?? "mdi:help-circle-outline")}
+      ${this._header(this._variant === "upright" && colorSet(this.config, this._stateObj) === "battery" ? "mdi:battery" : "mdi:help-circle-outline")}
       <div class="word ${named ? "named" : ""}">${word}</div>
       ${scale ? html`${this._scaleMarks(this._scaleMarkers(scale), true)}<div class="ramp"></div>${this._scaleEnds(scale)}` : nothing}
     </div>`;
@@ -368,9 +395,10 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     let status = null;
     let problem = false;
     let critical = false;
-    if (dc === "battery") {
-      fill = this._batteryColor(frac);
-      critical = fill === SCALE.red;
+    const set = colorSet(this.config, this._stateObj);
+    if (!isMoisture && dc !== "humidity" && set !== "one") {
+      fill = this._gaugeAccent(frac, v);
+      critical = set === "battery" && fill === SCALE.red;
       status = critical ? t("attention_battery_low", this.hass) : null;
     } else if (isMoisture) {
       const moisture = this._moistureZone(v);
@@ -421,7 +449,12 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     `;
   }
 
-  /* ---- temperature: value + vertical thermometer pill ---------------------- */
+  /** "°C" or "°F". Undefined: the entity has another unit, which has no temperature colors. */
+  get _degrees() {
+    const unit = this._stateObj?.attributes?.unit_of_measurement || this._unit || "°C";
+    return ["°C", "°F"].find((one) => one === unit);
+  }
+
   _tempColor(v, unit) {
     const c = unit === "°F" ? ((v - 32) * 5) / 9 : v;
     if (c < 16) return SCALE.blue;
@@ -430,53 +463,40 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     return SCALE.red;
   }
 
-  _temperature() {
-    const v = this._num(this._stateObj.state);
-    if (v == null) return this._plain();
-    const unit = this._unit || "°C";
-    const [low, high] = unit === "°F" ? [50, 86] : [10, 30];
-    let min = this._num(this.config.min) ?? low;
-    let max = this._num(this.config.max) ?? high;
-    if (!(max > min)) [min, max] = [low, high];
-    const frac = Math.min(1, Math.max(0, (v - min) / (max - min)));
-    const color = this._tempColor(v, unit);
-    return html`
-      <div class="rect-tile left">
-        ${this._header("mdi:thermometer")}
-        <div class="split-row">
-          <div class="split-main">
-            <div class="big">${Math.round(v * 10) / 10}<span class="unit">${unit}</span></div>
-            ${this._label ? html`<div class="sub">${this._label}</div>` : ""}
-          </div>
-          <div class="thermo">
-            <i style="height:${Math.max(8, frac * 100)}%;background:${color}"></i>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  /* ---- battery: value + the SAME vertical thermometer pill, battery-tiered
-     coloring (green → orange → red) instead of temperature's cool→warm ---- */
+  /* ---- battery ------------------------------------------------------------- */
   _batteryColor(frac) {
     return frac > 0.4 ? SCALE.green : frac > 0.15 ? SCALE.orange : SCALE.red;
   }
 
-  _battery() {
+  /* ---- upright: value + vertical bar ---------------------------------------- */
+  _upright() {
     const v = this._num(this._stateObj.state);
     if (v == null) return this._plain();
-    const frac = Math.min(1, Math.max(0, v / 100));
-    const color = this._batteryColor(frac);
-    const critical = color === SCALE.red;
+    const set = colorSet(this.config, this._stateObj);
+    // The unit of the entity decides the scale. A text of the user in its place does not.
+    const own = this._stateObj.attributes.unit_of_measurement || this._unit;
+    const percent = set === "battery" && (!own || isPercent(own));
+    const unit = percent ? "%" : this._unit || (set === "temperature" ? "°C" : "");
+    const degrees = set === "temperature" && this._degrees;
+    const usual = percent ? [0, 100] : degrees === "°F" ? [50, 86] : degrees ? [10, 30] : null;
+    let range = this._range(unit);
+    if (usual) {
+      const [min, max] = [this._num(this.config.min) ?? usual[0], this._num(this.config.max) ?? usual[1]];
+      range = max > min ? { min, max } : { min: usual[0], max: usual[1] };
+    }
+    if (!range) return this._plain();
+    const frac = Math.min(1, Math.max(0, (v - range.min) / (range.max - range.min)));
+    const color = this._gaugeAccent(frac, v);
+    const critical = set === "battery" && color === SCALE.red;
+    const text = this._label ?? (critical ? t("attention_battery_low", this.hass) : "");
+    const shown = unit === "%" && this.config.precision == null ? Math.round(v) : this._fmtNum(v);
     return html`
       <div class="rect-tile left">
-        ${this._header("mdi:battery")}
+        ${this._header({ battery: "mdi:battery", temperature: "mdi:thermometer" }[measuredKind(this._stateObj) ?? set] ?? "m3o:speed")}
         <div class="split-row">
           <div class="split-main">
-            <div class="big">${Math.round(v)}<span class="unit">%</span></div>
-            ${critical || this._label
-              ? html`<div class="sub state">${critical ? this._warning : nothing}<span>${this._label ?? t("attention_battery_low", this.hass)}</span></div>`
-              : ""}
+            <div class="big">${shown}<span class="unit">${unit}</span></div>
+            ${critical ? html`<div class="sub state">${this._warning}<span>${text}</span></div>` : text ? html`<div class="sub ${set === "battery" ? "state" : ""}"><span>${text}</span></div>` : ""}
           </div>
           <div class="thermo">
             <i style="height:${Math.max(8, frac * 100)}%;background:${color}"></i>
@@ -510,10 +530,10 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
    *  survives HERE, as an adapter, so 3000 is the last rung of this variant's
    *  max chain instead of a rule anyone else inherits. */
   static _POWER_PRESET = {
-    adapt(raw, stateObj) {
-      const u = stateObj.attributes.unit_of_measurement || "W";
-      const watts = u === "kW" ? raw * 1000 : raw;
-      return { value: watts, unit: watts >= 1000 ? "kW" : "W", maxDefault: 3000 };
+    adapt(raw, stateObj, variant) {
+      const factor = stateObj.attributes.unit_of_measurement === "kW" ? 1000 : 1;
+      const watts = raw * factor;
+      return { value: watts, unit: watts >= 1000 ? "kW" : "W", maxDefault: 3000, factor: variant === "power" ? 1 : factor };
     },
     // Returns the NUMBER to show, not a string, so the shared locale-aware
     // formatter still owns the decimal separator. The old code built the
@@ -540,7 +560,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const raw = this._num(st?.state);
     if (raw == null) return null;
 
-    const adapted = preset?.adapt ? preset.adapt(raw, st) : {};
+    const adapted = preset?.adapt ? preset.adapt(raw, st, this._variant) : {};
     const value = adapted.value ?? raw;
     const unit = adapted.unit ?? this._unit;
     const range = this._range(unit, adapted);
@@ -549,7 +569,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
 
     const frac = Math.min(1, Math.max(0, (value - min) / (max - min)));
     const shown = preset?.displayValue ? preset.displayValue(value) : value;
-    const g = { value, min, max, frac, unit, display: this._fmtNum(shown), accent: this._gaugeAccent(frac) };
+    const g = { value, min, max, frac, unit, display: this._fmtNum(shown), accent: this._gaugeAccent(frac, value) };
     // The bare-scale default belongs to `bar` alone, because that is the
     // presentation the concept captioned. Everywhere else an unset caption
     // means no caption — but a caption the AUTHOR set is honoured by all four.
@@ -561,13 +581,15 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
    *  value: its limits are still true while the reading is unknown. */
   _range(unit = this._unit, adapted = {}) {
     const a = this._stateObj?.attributes || {};
-    const min = this._num(this.config.min) ?? this._num(a.min) ?? adapted.minDefault ?? 0;
+    // A limit is in the unit of the entity, and the preset can show another unit.
+    const limit = (n) => (this._num(n) == null ? null : this._num(n) * (adapted.factor ?? 1));
+    const min = limit(this.config.min) ?? limit(a.min) ?? adapted.minDefault ?? 0;
     // A "%" here is the ENTITY declaring its own range, not this card
     // special-casing a unit — the same reading of unit_of_measurement the
     // formatting uses. Any other unit without a max simply has no gauge.
     const max =
-      this._num(this.config.max) ??
-      this._num(a.max) ??
+      limit(this.config.max) ??
+      limit(a.max) ??
       adapted.maxDefault ??
       (unit === "%" ? 100 : null);
     return max == null || !(max > min) ? null : { min, max };
@@ -629,24 +651,25 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
   }
 
   get _accent() {
-    return this._isTemplate(this.config.accent) ? this._resolvedAccent : this.config.accent;
+    const accent = this._isTemplate(this.config.accent) ? this._resolvedAccent : this.config.accent;
+    return (this._items.length === 1 && this._items[0].color) || accent;
   }
 
-  /** The gauge's colour, as a chain rather than a rule.
-   *
-   *  `accent` pins it outright. `ramp` is a generic severity scale — a list
-   *  of { below, color } stops in percent of the range, so ANY measurement
-   *  can carry a warning colour, not only the one device class this card
-   *  happened to know about. Only if neither is given does a battery fall
-   *  back to the tiered ramp this card already shipped, because a battery is
-   *  the reading whose COLOUR is the warning and dropping it would be a
-   *  regression. That is the last rung, and it is overridable. */
-  _gaugeAccent(frac) {
-    if (this._accent) return this._accent;
-    const step = rampStep(this.config.ramp, frac * 100);
-    if (step) return step.color || "var(--md-sys-color-primary, #6750a4)";
-    if (this._stateObj?.attributes?.device_class === "battery") return this._batteryColor(frac);
-    return "var(--md-sys-color-primary, #6750a4)";
+  /** The ladder shows power in W or kW, as the older look `power`. It does that with `auto_unit`, and
+   *  when nothing sets the end of the scale. */
+  get _showsLoad() {
+    const { unit_of_measurement: unit, max } = this._stateObj?.attributes ?? {};
+    return ["W", "kW"].includes(unit) && (this.config.auto_unit === true || (this._num(this.config.max) == null && this._num(max) == null));
+  }
+
+  /** The color of a value: see `colorSet`. With one color, that is `accent` or the primary color.
+   *  The steps of `ramp` are in percent of the scale. */
+  _gaugeAccent(frac, value = this._num(this._stateObj?.state)) {
+    const set = this._accent && !this.config.colors ? "one" : colorSet(this.config, this._stateObj);
+    if (set === "battery") return this._batteryColor(frac);
+    if (set === "temperature" && value != null && this._degrees) return this._tempColor(value, this._degrees);
+    const color = set === "own" ? rampStep(this.config.ramp, frac * 100)?.color : this._accent;
+    return color || "var(--md-sys-color-primary, #6750a4)";
   }
 
   /** The M3 step for the big number, chosen by how much of it there is:
@@ -1028,8 +1051,9 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const actual = this.config.actual_entity ? this.hass.states[this.config.actual_entity] : null;
     const unit = this._unit;
     const bars = forecastBars(points, {
-      series: actual ? this._histSeries : null,
-      counter: ["total", "total_increasing"].includes(actual?.attributes?.state_class),
+      // Without an answer of Home Assistant, the state of now does not tell what happened in an hour.
+      series: actual && this._hist?.length ? this._histSeries : null,
+      counter: counterOf(actual),
       energy: /h$/.test(unit),
       factor: unitFactor(actual?.attributes?.unit_of_measurement, unit),
     });
@@ -1123,6 +1147,414 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     `;
   }
 
+  /* ---- chart: one or more sensors over time, with axes ---------------------- */
+
+  /** The sensors of a list with their history. Each value is in the unit of the first sensor. A
+   *  sensor that measures something else keeps its own unit, and `fits` is false. */
+  _sensors() {
+    const states = this._items.map((item) => this.hass.states[item.entity]);
+    const shared = states.find((st) => st?.attributes?.unit_of_measurement)?.attributes.unit_of_measurement ?? "";
+    return this._items.map((item, i) => {
+      const own = states[i]?.attributes?.unit_of_measurement ?? "";
+      const convert = converter(own, shared);
+      const past = this._hist?.[i] ?? {};
+      return {
+        item,
+        state: states[i],
+        ...past,
+        points: this._pointsOf(past, states[i]),
+        counter: counterOf(states[i]),
+        ...(this._variant === "weekbars" && { aggregate: this._barAggregate }),
+        base: shared,
+        fits: !!convert,
+        convert: convert ?? ((value) => value),
+        unit: convert ? this.config.unit ?? shared : own,
+        color: item.color || (this._items.length === 1 && this._accent) || CHART_COLORS[i % CHART_COLORS.length],
+        name: item.name || states[i]?.attributes?.friendly_name || item.entity,
+      };
+    });
+  }
+
+  /** The history of an entity with its state of now. Without an answer of Home Assistant, a meter has
+   *  no points: its state alone does not tell what it counted. */
+  _pointsOf(past, state) {
+    if (!past?.points) return counterOf(state) ? [] : liveSeries([], state);
+    return liveSeries(past.points, state);
+  }
+
+  /** The sensors with their bars and lines. Calculated again with new history, a new state or
+   *  another part of the hour. */
+  get _chartData() {
+    const states = this._items.map((item) => this.hass.states[item.entity]);
+    const part = Math.floor(Date.now() / 300_000);
+    const memo = this._chartMemo;
+    const same = memo && memo.config === this.config && memo.hist === this._hist && memo.part === part && memo.accent === this._accent && states.every((st, i) => st === memo.states[i]);
+    if (same) return memo.data;
+    const sensors = this._sensors();
+    const data = { sensors, ...chartData(sensors, this.config) };
+    this._chartMemo = { config: this.config, hist: this._hist, part, accent: this._accent, states, data };
+    return data;
+  }
+
+  _withUnit(value, unit) {
+    return value == null ? "-" : `${this._fmtNum(value)}${unit === "%" ? "%" : unit ? ` ${unit}` : ""}`;
+  }
+
+  /** The word in place of a value: the entity is gone or not available. */
+  _noValue(state) {
+    return !state ? t("entity_not_found", this.hass) : this._isUnavailable(state) ? t("unavailable", this.hass) : null;
+  }
+
+  /** The value of a sensor without a tap. A meter shows what it counted in the chart. Any other
+   *  sensor shows its state, but not for a period that ended before now. */
+  _chartValue({ state, counter, convert }, slots, i, period) {
+    if (!counter || this._variant === "spark") {
+      const value = this._num(state?.state);
+      return period.past || value == null ? null : convert(value);
+    }
+    const known = slots.map((slot) => slot.values[i]).filter((value) => value != null);
+    return known.length ? known.reduce((sum, value) => sum + value, 0) : null;
+  }
+
+  /** How `weekbars` calculates a bar. Several sensors choose it themselves: what a meter counted, and the average of the other ones. */
+  get _barAggregate() {
+    return this.config.aggregate || (this._items.length > 1 ? undefined : "delta");
+  }
+
+  /** The names and the values of the sensors. The third and the fourth line also have another
+   *  stroke, so the color is not the only sign. */
+  _legend(sensors, textOf) {
+    return html`<div class="legend">
+      ${sensors.map(
+        (sensor, i) => html`<span class=${sensor.state ? "" : "missing"}><i class=${["lines", "spark"].includes(this._variant) && i > 1 ? `stroke-${i}` : ""} style="--sign:${sensor.color}"></i><em>${sensor.name}</em><b>${textOf(sensor, i)}</b></span>`
+      )}
+    </div>`;
+  }
+
+  /** The head of a graph: the name, the time and a value. */
+  _graphHead(icon, when, value) {
+    return html`<div class="row-head">
+      ${this._header(icon)}
+      ${when ? html`<div class="chart-when">${when}</div>` : nothing}
+      ${value == null ? nothing : html`<div class="chart-total">${value}</div>`}
+      ${this._hasNavigateAction ? html`<ha-icon class="row-chevron" icon="mdi:chevron-right"></ha-icon>` : nothing}
+    </div>`;
+  }
+
+  /** The name of a period that ended before today. */
+  _pastName(period, yesterday = period.yesterday) {
+    if (yesterday) return this._dataPending ? null : t("yesterday", this.hass);
+    if (!period.past) return null;
+    const last = period.end - 1;
+    return new Date(period.start).toDateString() === new Date(last).toDateString() ? this._date(last) : `${this._date(period.start)} - ${this._date(last)}`;
+  }
+
+  /** The texts of the time of a bar: `axis` below the chart, and `full` for the tapped bar. */
+  _slotTimes(slots) {
+    // The first and the last bar can be shorter than the other ones.
+    const length = Math.max(0, ...slots.map((slot) => slot.length));
+    const time = slots.length ? slots.at(-1).t + slots.at(-1).length - slots[0].t : 0;
+    const language = this.hass?.locale?.language || "en";
+    const date = (options) => (ms) => new Date(ms).toLocaleDateString(language, options);
+    if (length >= 27 * DAY) return { axis: date({ month: "short" }), full: date({ month: "long", year: "numeric" }) };
+    if (length > 1.1 * DAY) return { axis: (ms) => this._date(ms), full: (ms) => {
+      const last = ms + (slots.find((slot) => slot.t === ms)?.length ?? length) - DAY / 2;
+      return [...new Set([ms, last].map((t) => this._date(t)))].join(" - ");
+    } };
+    if (length > DAY / 2) return { axis: slots.length <= 7 ? date({ weekday: "short" }) : (ms) => this._date(ms), full: date({ weekday: "short", day: "numeric", month: "short" }) };
+    const clock = (ms) => this._clock(ms, time > 1.1 * DAY);
+    return { axis: clock, full: clock };
+  }
+
+  _chart() {
+    const { sensors, slots, lines, yesterday, period } = this._chartData;
+    const pending = this._dataPending;
+    const bars = this._variant === "columns";
+    const stacked = bars && this.config.stacked === true && sensors.length > 1;
+    const drawn = !bars ? lines.flat().map((point) => point.v) : stacked ? stackEnds(slots) : slots.flatMap((slot) => slot.values);
+    const axis = chartAxis(drawn, { bars, min: this._num(this.config.min), max: this._num(this.config.max) });
+    const at = (value) => Math.min(100, Math.max(0, ((value - axis.min) / (axis.max - axis.min)) * 100));
+    const { axis: clock, full } = this._slotTimes(slots);
+    const picked = slots.find((slot) => slot.t === this._pickedHour) ?? null;
+    const valueOf = (sensor, i) => (picked ? picked.values[i] : this._chartValue(sensor, slots, i, period));
+    const text = (sensor, i) => {
+      const gone = this._noValue(sensor.state);
+      if (gone && !picked) return gone;
+      if (pending && sensor.counter) return BLANK;
+      const value = valueOf(sensor, i);
+      return value == null && !picked && period.past ? "" : this._withUnit(value, sensor.unit);
+    };
+    const total = (values) => {
+      const known = values.filter((value, i) => value != null && sensors[i].fits);
+      return known.length ? this._withUnit(known.reduce((sum, value) => sum + value, 0), sensors.find((sensor) => sensor.fits).unit) : null;
+    };
+    const sum = stacked ? (pending ? BLANK : total(sensors.map(valueOf))) : null;
+    return html`
+      <div class="rect-tile left row-tile chart-tile">
+        ${this._graphHead(bars ? "m3of:bar-chart" : "m3of:show-chart", picked ? full(picked.t) : this._pastName(period, yesterday), sum)}
+        ${this._legend(sensors, text)}
+        ${this._hourPlot(slots, {
+          picked,
+          axis: this.config.show_y_axis === false ? null : { ...axis, at },
+          clock,
+          named: full,
+          summary: [sensors.map((sensor, i) => `${sensor.name} ${text(sensor, i)}`).join(", "), sum].filter((part) => part && part !== BLANK).join(", "),
+          spoken: (slot) => [...sensors.map((sensor, i) => `${sensor.name} ${this._withUnit(slot.values[i], sensor.unit)}`), stacked && total(slot.values)].filter(Boolean).join(", "),
+          behind: html`${axis.values.map((value) => html`<s style="bottom:${at(value).toFixed(1)}%"></s>`)}${bars ? nothing : this._chartLines(sensors, lines, at, axis.min <= 0 && axis.max >= 0)}`,
+          column: bars ? (slot) => (stacked ? this._stack(slot, sensors, at) : this._columns(slot, sensors, at)) : () => nothing,
+        })}
+      </div>
+    `;
+  }
+
+  /** The bars of one slot beside each other. */
+  _columns(slot, sensors, at) {
+    const zero = at(0);
+    return slot.values.map((value, i) => {
+      if (value == null) return html`<u></u>`;
+      const end = at(value);
+      return html`<u><em style="bottom:${Math.min(zero, end).toFixed(1)}%;height:${Math.abs(end - zero).toFixed(1)}%;background:${sensors[i].color}"></em></u>`;
+    });
+  }
+
+  /** The bars of one slot on each other. Values below zero go down. */
+  _stack(slot, sensors, at) {
+    const ends = { up: 0, down: 0 };
+    return html`<u class="stack">${slot.values.map((value, i) => {
+      if (!value) return nothing;
+      const side = value > 0 ? "up" : "down";
+      const from = at(ends[side]);
+      const to = at((ends[side] += value));
+      return html`<em style="bottom:${Math.min(from, to).toFixed(1)}%;height:calc(${Math.abs(to - from).toFixed(1)}% - 1px);background:${sensors[i].color}"></em>`;
+    })}</u>`;
+  }
+
+  /** All areas lie below all lines, so each line stays visible. An area shows an amount, so a
+   *  chart that does not start at zero has none. */
+  _chartLines(sensors, lines, at, filled, base = at(0)) {
+    const zero = (100 - base).toFixed(2);
+    const runs = lines.map((points) => segments(points).map((run) => run.map(({ v, x }) => [x * 100, 100 - at(v)])));
+    const draw = (part) => runs.map((list, i) => list.map((points) => part(points, sensors[i].color, i)));
+    return html`<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      ${filled ? draw((points, color) => svg`<path class="area" style="fill:${color}" d="${smoothLine(points)}L${points.at(-1)[0].toFixed(2)} ${zero}L${points[0][0].toFixed(2)} ${zero}Z"></path>`) : nothing}
+      ${draw((points, color, i) => svg`<path class="line stroke-${i}" style="stroke:${color}" d=${smoothLine(points)}></path>`)}
+    </svg>`;
+  }
+
+  /** `spark` and `weekbars` with more than one sensor: the names with their values, and the graph without axes. */
+  _smallGraph() {
+    const { sensors, slots, period } = this._chartData;
+    const pending = this._dataPending;
+    const line = this._variant === "spark";
+    const text = (sensor, i) => {
+      const gone = this._noValue(sensor.state);
+      if (gone) return gone;
+      if (pending && sensor.counter && !line) return BLANK;
+      const value = this._chartValue(sensor, slots, i, period);
+      return value == null && period.past ? "" : this._withUnit(value, sensor.unit);
+    };
+    let graph;
+    if (line) {
+      const lines = sensors.map((sensor) => sparkPoints(asPoints(sensor), period, this._num(this.config.points) ?? 48).map(({ v }, i, all) => ({ v: v == null ? null : sensor.convert(v), x: i / (all.length - 1) })));
+      const known = lines.flat().map(({ v }) => v).filter((v) => v != null);
+      const [low, high] = [Math.min(...known), Math.max(...known)];
+      const at = (v) => (high === low ? 50 : 8 + ((v - low) / (high - low)) * 84);
+      const fill = this.config.fill !== false;
+      graph = html`<div class="small-lines ${fill ? "bleed" : ""} ${pending ? "first-load" : ""}">${this._chartLines(sensors, lines, at, fill, 0)}</div>`;
+    } else {
+      const top = Math.max(0, ...slots.flatMap((slot) => slot.values));
+      const today = period.past ? slots.length - 1 : slots.findLastIndex((slot) => slot.t <= Date.now());
+      graph = html`<div class="weekbars ${pending ? "first-load" : ""}">
+        ${slots.map((slot, n) => html`<span>${slot.values.map((value, i) => {
+          if (value == null) return html`<i class="none"></i>`;
+          const pale = this.config.color_today_only !== false ? n !== today : value <= 0;
+          return html`<i style="height:${top > 0 ? Math.max(6, (Math.max(0, value) / top) * 34).toFixed(1) : 6}px;background:${pale ? `color-mix(in srgb, ${sensors[i].color} 32%, transparent)` : sensors[i].color}"></i>`;
+        })}</span>`)}
+      </div>`;
+    }
+    const [first] = sensors;
+    const value = this._num(first.state?.state);
+    const caption = this._graphCaption({
+      value: value == null ? "" : this._fmtNum(first.convert(value)),
+      unit: first.unit,
+      ...this._lengthTexts((period.end - period.start) / 3_600_000),
+      buckets: String(slots.length),
+      ...this._monthTexts(asPoints(first), first.convert),
+    });
+    return html`
+      <div class="rect-tile left row-tile chart-tile">
+        ${this._graphHead(line ? "m3of:show-chart" : "m3of:bar-chart", this._pastName(period))}
+        ${this.config.show_value === false ? nothing : this._legend(sensors, text)}
+        ${caption ? html`<div class="gauge-caption">${caption}</div>` : nothing}
+        <div role="img" aria-label=${[this._name, ...sensors.map((sensor, i) => `${sensor.name} ${text(sensor, i)}`)].join(", ")}>${graph}</div>
+      </div>
+    `;
+  }
+
+  /** The length of a period, for `{hours}` and `{days}`. */
+  _lengthTexts(hours) {
+    return { hours: formatNumber(Math.round(hours * 10) / 10, this.hass), days: String(Math.round(hours / 24)) };
+  }
+
+  /** The change of this month, for a caption of `weekbars` with `summary_period`. */
+  _monthTexts(series, convert = (value) => value) {
+    if (this._variant !== "weekbars" || this.config.summary_period !== "current_month") return {};
+    const start = new Date();
+    start.setDate(1);
+    start.setHours(0, 0, 0, 0);
+    const before = series.findLast((p) => p.v != null && p.t < start.getTime());
+    const during = series.filter((p) => p.v != null && p.t >= start.getTime());
+    const summary = delta((before ? [before, ...during] : during).map((p) => ({ ...p, v: convert(p.v) })));
+    return {
+      summary_delta: summary ? this._fmtNum(Math.abs(summary.abs)) : "",
+      summary_delta_signed: summary ? this._fmtSigned(summary.abs) : "",
+      summary_delta_pct: summary?.pct == null ? "" : `${this._fmtSigned(summary.pct)}%`,
+      summary_period: "current_month",
+    };
+  }
+
+  /** The text below the value of a graph, with the values of `vars` filled in. */
+  _graphCaption(vars, g = null) {
+    const { caption } = this.config;
+    if (!caption) return this._label ?? "";
+    return this._interpolate(this._isTemplate(caption) ? this._resolvedCaption ?? (this._firstLoad.late ? "" : BLANK) : caption, g, vars);
+  }
+
+  /* ---- timeline: when each entity was in a state ----------------------------- */
+  _timeline() {
+    const period = lookPeriod(this.config);
+    const now = Date.now();
+    const length = period.end - period.start;
+    const beside = this.config.labels === "beside";
+    const timed = this.config.show_time ?? !beside;
+    const percent = (t) => (((t - period.start) / length) * 100).toFixed(2);
+    const lanes = this._items.map((item, i) => {
+      const state = this.hass.states[item.entity];
+      const rows = [...(this._hist?.[i] ?? [])];
+      if (state) {
+        const s = String((item.attribute ? state.attributes?.[item.attribute] : state.state) ?? "");
+        const t = Date.parse(item.attribute ? state.last_updated ?? state.last_changed : state.last_changed);
+        if (Number.isFinite(t) && rows.at(-1)?.s !== s) rows.push({ t: Math.max(t, rows.at(-1)?.t ?? 0), s });
+      }
+      const { runs, time, times } = timelineRuns(rows, item, { ...period, now });
+      const text = this._noValue(state) ?? (this._dataPending ? BLANK : this._duration(time));
+      // The color alone does not tell which state it is, so the name of the strip has the states.
+      const stateName = (s) => (item.attribute ? this.hass.formatEntityAttributeValue?.(state, item.attribute, s) : this.hass.formatEntityState?.(state, s)) || s;
+      const states = state ? Object.entries(times).map(([s, ms]) => `${stateName(s)} ${this._duration(ms)}`) : [];
+      return { name: item.name || state?.attributes?.friendly_name || item.entity, runs, text, spoken: [text, ...states].join(", ") };
+    });
+    const done = percent(Math.min(now, period.end));
+    return html`
+      <div class="rect-tile left row-tile chart-tile">
+        ${this._graphHead("m3of:view-timeline", this._pastName(period))}
+        <div class="timeline ${beside ? "beside" : ""} ${timed ? "timed" : ""}">
+          ${lanes.map(
+            ({ name, runs, text, spoken }) => html`<div class="lane">
+              <span>${name}</span>
+              ${timed ? html`<b>${text}</b>` : nothing}
+              <div class="strip ${this._dataPending ? "first-load" : ""}" role="img" aria-label=${`${name}, ${spoken}`}>
+                <s style="width:${done}%"></s>
+                ${runs.map((run) => html`<i style="left:${percent(run.from)}%;width:${(((run.to - run.from) / length) * 100).toFixed(2)}%;background:${run.color}"></i>`)}
+              </div>
+            </div>`
+          )}
+          ${this.config.show_x_axis === false ? nothing : html`<div class="axis-labels">${this._timeLabels(period).map((label) => html`<span>${label}</span>`)}</div>`}
+        </div>
+      </div>
+    `;
+  }
+
+  /** Four moments of a period, with the same time between them. The end of a day is 24:00. */
+  _timeLabels({ start, end }) {
+    const days = end - start > 2.1 * DAY;
+    return [0, 1, 2, 3].map((i) => {
+      const t = start + ((end - start) * i) / 3;
+      if (days) return this._date(i === 3 ? t - 1 : t);
+      const text = this._clock(t, end - start > 1.1 * DAY);
+      return i === 3 && new Date(t).getHours() + new Date(t).getMinutes() === 0 && text === "00:00" ? "24:00" : text;
+    });
+  }
+
+  _duration(ms) {
+    const minutes = Math.round(ms / 60_000);
+    const [h, m] = [Math.floor(minutes / 60), minutes % 60];
+    if (!h) return t("gt_minutes", this.hass, { m });
+    return m ? t("gt_hours_minutes", this.hass, { h, m: String(m).padStart(2, "0") }) : t("gt_hours", this.hass, { h });
+  }
+
+  /* ---- parts: what a whole is made of, as a ring or a track ------------------- */
+
+  /** The amount of an entity in the period, or its value of now. Null: not known. */
+  _amount(id, source, period) {
+    const state = this.hass.states[id];
+    if (!state || this._isUnavailable(state)) return null;
+    const counter = counterOf(state);
+    if (!counter && !this.config.from) return this._num(state.state);
+    return measure({ ...source, points: this._pointsOf(source, state), counter }, period.start, period.end - period.start, Date.now());
+  }
+
+  _parts() {
+    const pending = this._dataPending;
+    const period = lookPeriod(this.config);
+    const ring = this._variant === "ring";
+    const sources = this._hist ?? [];
+    const ids = this._pastIds;
+    const sensors = this._sensors();
+    const shared = this.config.unit ?? sensors[0].base;
+    const parts = sensors.map((sensor, i) => {
+      const { item } = sensor;
+      const value = this._amount(item.entity, sources[ids.indexOf(item.entity)], period);
+      const other = item.minus ? converter(this.hass.states[item.minus]?.attributes?.unit_of_measurement ?? "", sensor.base) : null;
+      const less = item.minus ? this._amount(item.minus, sources[ids.indexOf(item.minus)], period) : undefined;
+      return {
+        ...sensor,
+        id: item.entity,
+        color: item.color || PART_COLORS[i % PART_COLORS.length],
+        value: value == null || !sensor.fits ? null : sensor.convert(value),
+        own: value,
+        minus: less === undefined ? undefined : less === null || !other ? null : other(less),
+      };
+    });
+    const { amounts, sum, share } = partsOf(parts, this.config.share_of);
+    const center = this.config.center ?? (this.config.share_of?.length ? "share" : "total");
+    const words = this._isTemplate(this.config.center_label) ? this._resolvedCenterLabel ?? "" : this.config.center_label ?? "";
+    const known = amounts.some((value) => value != null);
+    const total = pending ? BLANK : this._withUnit(known ? sum : null, shared);
+    const percent = pending ? BLANK : share == null ? "-" : `${share}%`;
+    const named = this.config.show_names !== false;
+    const text = (part, i) => this._noValue(part.state) ?? (pending ? BLANK : part.fits ? this._withUnit(amounts[i], part.unit) : this._withUnit(part.own, part.unit));
+    const names = named ? html`<div class="part-names">${parts.map((part, i) => html`<span><i style="--sign:${part.color}"></i><em>${part.name}</em><b>${text(part, i)}</b></span>`)}</div>` : nothing;
+    const spoken = [this._name, center === "share" && share != null ? [percent, words].filter(Boolean).join(" ") : "", total, ...parts.map((part, i) => `${part.name} ${text(part, i)}`)].filter((one) => one && one !== BLANK).join(", ");
+    const head = ring ? (named && center !== "total" ? total : null) : center === "none" ? null : center === "total" ? total : [percent, words].filter(Boolean).join(" ");
+    const middle = center === "none" ? nothing : center === "share"
+      ? html`<b>${percent}</b>${words ? html`<small>${words}</small>` : nothing}`
+      : html`<b>${pending ? BLANK : known ? this._fmtNum(sum) : "-"}</b><small>${shared || BLANK}</small>`;
+    return html`
+      <div class="rect-tile left row-tile parts ${named ? "" : "bare"}">
+        ${this._graphHead(ring ? "m3of:donut-large" : "m3o:speed", this._pastName(period), head)}
+        ${ring
+          ? html`<div class="part-row">
+              <div class="part-ring" role="img" aria-label=${spoken}>
+                <svg viewBox="0 0 100 100" aria-hidden="true" class=${pending ? "first-load" : ""}>
+                  ${sum > 0 ? nothing : svg`<circle class="ring-track" cx="50" cy="50" r="43"></circle>`}
+                  ${ringArcs(amounts).map(({ at, length, index }) => svg`<circle class="ring-arc" cx="50" cy="50" r="43" pathLength="100" style="stroke:${parts[index].color}" stroke-dasharray="${length.toFixed(2)} 100" stroke-dashoffset="${(-at).toFixed(2)}"></circle>`)}
+                </svg>
+                <div class="part-center">${middle}</div>
+              </div>
+              ${names}
+            </div>`
+          : html`<div class="part-track ${pending ? "first-load" : ""}" role="img" aria-label=${spoken}>
+                ${sum > 0 ? amounts.map((value, i) => (value > 0 ? html`<i style="flex-grow:${value};background:${parts[i].color}"></i>` : nothing)) : html`<s></s>`}
+              </div>
+              ${names}`}
+      </div>
+    `;
+  }
+
+  _date(ms) {
+    return new Date(ms).toLocaleDateString(this.hass?.locale?.language || "en", { day: "numeric", month: "short" });
+  }
+
   _clock(ms, day = false) {
     const locale = this.hass?.locale?.language || "en";
     return new Date(ms).toLocaleTimeString(locale, clockOptions(this.hass, { ...(day && { weekday: "short" }), hour: "2-digit", minute: "2-digit" }));
@@ -1136,36 +1568,60 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     if (this._pickedHour != null) this._pickedHourTimer = setTimeout(() => { this._pickedHour = null; }, 10000);
   }
 
+  _hourKey(ev, bars) {
+    const step = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity }[ev.key];
+    if (!step) return;
+    ev.preventDefault();
+    const buttons = [...ev.currentTarget.querySelectorAll("button")];
+    const to = Math.min(buttons.length - 1, Math.max(0, buttons.indexOf(ev.target) + step));
+    this._stopHour = bars[to]?.t;
+    buttons[to]?.focus();
+    this.requestUpdate();
+  }
+
   /**
    * A bar per hour, with the hours below it and the values at the side.
    *   shape(bar): its height, the part with the full color, and where the forecast was (all %)
    *   spoken(bar): its value for a screen reader
    *   empty: the word in place of the bars. The plot keeps its height.
+   *   column(bar): another drawing in the place of the bar
+   *   behind: what stands behind all columns
+   *   named: the time of a bar for a screen reader
+   * One bar is in the tab order, and the arrow keys go to the other ones. A bar of a chart that
+   * is still to come is no button.
    */
-  _hourPlot(bars, { picked, axis, summary, spoken, shape, empty = "", clock = (ms) => this._clock(ms) }) {
+  _hourPlot(bars, { picked, axis, summary, spoken, shape, column, behind = nothing, empty = "", clock = (ms) => this._clock(ms), named = clock }) {
+    const now = Date.now();
+    const coming = (b) => !!column && b.t > now;
+    const stop = bars.find((b) => b.t === this._stopHour) ?? picked ?? bars.findLast((b) => b.t <= now) ?? bars[0];
+    const few = !!column && bars.length <= 7;
+    const labels = few ? bars : [...new Set([0, 1, 2, 3].map((i) => bars[Math.round((i * (bars.length - 1)) / 3)]))];
     return html`<div class="plot ${this._dataPending ? "first-load" : ""}">
       <div class="hours ${picked ? "picking" : ""}" style="--g-accent:${this._accent || "var(--md-sys-color-primary, #6750a4)"}"
-        role="group" aria-label=${[this._name, summary].filter(Boolean).join(", ")}>
+        role="group" aria-label=${[this._name, summary].filter(Boolean).join(", ")} @keydown=${(ev) => this._hourKey(ev, bars.filter((b) => !coming(b)))}>
         ${empty ? html`<span class="empty">${empty}</span>` : nothing}
+        ${behind}
         ${bars.map((b) => {
-          const { height, share, beaten } = shape(b);
+          if (coming(b)) return html`<span class="slot"></span>`;
+          const { height, share, beaten } = column ? {} : shape(b);
           return html`<button
             type="button"
+            tabindex=${b === stop ? "0" : "-1"}
             aria-pressed=${b === picked ? "true" : "false"}
-            aria-label=${`${clock(b.t)}: ${spoken(b)}`}
+            aria-label=${`${named(b.t)}: ${spoken(b)}`}
             @click=${(ev) => this._pickHour(ev, b.t)}
-          ><i class=${beaten == null ? "" : "beaten"} style="height:${height.toFixed(1)}%;--at:${(beaten ?? 0).toFixed(1)}%"><b style="height:${share.toFixed(1)}%"></b></i></button>`;
+          >${column ? column(b) : html`<i class=${beaten == null ? "" : "beaten"} style="height:${height.toFixed(1)}%;--at:${(beaten ?? 0).toFixed(1)}%"><b style="height:${share.toFixed(1)}%"></b></i>`}</button>`;
         })}
       </div>
       ${axis
-        ? html`<div class="axis-labels values" aria-hidden="true">
-            ${axis.values.map((n) => html`<span>${formatNumber(n, this.hass, n ? { minimumFractionDigits: axis.digits, maximumFractionDigits: axis.digits } : {})}</span>`)}
+        ? html`<div class="axis-labels values ${axis.at ? "placed" : ""}" aria-hidden="true">
+            ${axis.values.map((n) => html`<span style=${axis.at ? `--at:${(axis.at(n) / 100).toFixed(4)}` : nothing}>${formatNumber(n, this.hass, n ? { minimumFractionDigits: axis.digits, maximumFractionDigits: axis.digits } : {})}</span>`)}
           </div>`
         : nothing}
       ${this.config.show_x_axis === false
         ? nothing
-        : html`<div class="axis-labels">
-            ${bars.length ? [0, 1, 2, 3].map((i) => html`<span>${clock(bars[Math.round((i * (bars.length - 1)) / 3)].t)}</span>`) : BLANK}
+        : html`<div class="axis-labels ${few ? "each" : ""}">
+            ${bars.length ? labels.map((b) => html`<span>${clock(b.t)}</span>`) : BLANK}
           </div>`}
     </div>`;
   }
@@ -1188,23 +1644,6 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
         );
       })}
     </div>`;
-  }
-
-  /* ---- energy: value + quiet bolt glyph ------------------------------------ */
-  _energy() {
-    const v = this._num(this._stateObj.state);
-    if (v == null) return this._plain();
-    const { unit, fmt } = this._scaled(v);
-    return html`
-      <div class="rect-tile left">
-        ${this._header("mdi:lightning-bolt")}
-        <div class="big">${fmt(v)}<span class="unit"> ${unit}</span></div>
-        <div class="energy-bottom">
-          ${this._label ? html`<div class="sub">${this._label}</div>` : html`<span></span>`}
-          <ha-icon class="glyph" icon="mdi:lightning-bolt"></ha-icon>
-        </div>
-      </div>
-    `;
   }
 
   /** The tile has a configured background or text color. */
@@ -1261,8 +1700,10 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
   _plain() {
     const st = this._stateObj;
     const n = this._num(st.state);
+    const { corner_icon: corner, auto_unit, precision } = this.config;
+    const { unit, fmt } = corner || auto_unit || precision != null ? this._scaled(n) : { unit: this._unit, fmt: (v) => Math.round(v * 10) / 10 };
     const value = n != null
-      ? html`<div class="big">${Math.round(n * 10) / 10}<span class="unit"> ${this._unit}</span></div>`
+      ? html`<div class="big">${fmt(n)}<span class="unit"> ${unit}</span></div>`
       : html`<div class="big small-big">${this._fmtState()}</div>`;
 
     const battSt = this.config.battery_entity ? this.hass.states[this.config.battery_entity] : null;
@@ -1281,6 +1722,20 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
             <div class="thermo">
               <i style="height:${Math.max(8, frac * 100)}%;background:${color}"></i>
             </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // A quiet glyph in the corner says what the number is about.
+    if (corner && n != null) {
+      return html`
+        <div class="rect-tile left">
+          ${this._header(corner)}
+          <div class="fit" style="--chars:${fmt(n).length};--unit:${unit.length}">${value}</div>
+          <div class="corner">
+            ${this._label ? html`<div class="sub">${this._label}</div>` : html`<span></span>`}
+            <ha-icon class="glyph" icon=${corner}></ha-icon>
           </div>
         </div>
       `;
@@ -1368,7 +1823,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       // start, which is what a meter's first hour is measured from.
       return Math.ceil((Date.now() - new Date().setHours(0, 0, 0, 0)) / 3600000) + 1;
     }
-    if (this._variant === "weekbars" || this._variant === "events" || this._variant === "detail") {
+    if (this._variant === "weekbars" || this._variant === "detail") {
       const days = this._num(this.config.days) ?? (this._variant === "detail" ? 7 : SPARK_DEFAULT_DAYS);
       let wanted = Math.max(1, Math.min(90, Math.round(days)));
       // A compact row may show only the last seven days while its caption
@@ -1380,6 +1835,10 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       }
       return wanted * 24;
     }
+    if (this._variant === "spark" && this.config.from) {
+      const { start, end } = lookPeriod(this.config);
+      return (end - start) / 3_600_000;
+    }
     return Math.max(1, Math.min(2160, Math.round(this._num(this.config.hours) ?? SPARK_DEFAULT_HOURS)));
   }
 
@@ -1389,7 +1848,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
    *  the recorder a fetch it will not draw. */
   get _needsHistory() {
     if (this._variant === "forecast") return !this._weather && !!this.config.actual_entity;
-    return SPARK_VARIANTS.has(this._variant) || this.config?.show_delta === true;
+    return SPARK_VARIANTS.has(this._variant) || isParts(this.config) || this.config?.show_delta === true;
   }
 
   /** True until the first history arrives. Until then, the card hides the
@@ -1398,6 +1857,8 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
   get _dataPending() {
     if (this._firstLoad.late) return false;
     if (this._weather) return !this._hourly.list && !this._hourly.failed && !this._isUnavailable(this._stateObj);
+    // Parts that show their value of now need no history.
+    if (isParts(this.config) && !this.config.from && !this._pastIds.some((id) => counterOf(this.hass.states[id]))) return false;
     return this._needsHistory && this._hist === undefined;
   }
 
@@ -1415,7 +1876,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const st = this.hass?.states[this._histEntity];
     const memo = this._histMemo;
     if (memo && memo.hist === this._hist && memo.st === st) return memo.series;
-    const series = withLiveSample(this._hist || [], st);
+    const series = liveSeries(this._hist || [], st);
     this._histMemo = { hist: this._hist, st, series, days: new Map() };
     return series;
   }
@@ -1460,27 +1921,71 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     if (!this._histLate) this._loadHistory(true);
   }
 
+  /** The entities of a list whose past is read. The parts of a whole also have entities to subtract. */
+  get _pastIds() {
+    const ids = this._items.map((item) => item.entity);
+    return isParts(this.config) ? [...new Set([...ids, ...this._items.map((item) => item.minus).filter(Boolean)])] : ids;
+  }
+
+  /**
+   * What to read, for the look and its period:
+   *   reads: one function for each entity
+   *   source: the settings that the answer belongs to
+   *   key: the same, with the edges of the period. It changes at midnight.
+   */
+  get _request() {
+    const { config } = this;
+    const small = this._variant === "spark" && this._items.length === 1 && config.from;
+    if (!this._listed && !small) {
+      const id = this._histEntity;
+      const hours = this._histHours;
+      const resets = this._variant === "forecast" && counterOf(this.hass.states[id]) === "total";
+      return { reads: [() => fetchNumericHistory(this.hass, id, hours, Date.now(), { resets })], source: [this._variant, id, config.days, config.hours].join("|"), key: [this._variant, id, hours, resets].join("|") };
+    }
+    const now = Date.now();
+    const period = lookPeriod(config, now);
+    const ids = this._pastIds;
+    const settings = [this._variant, config.from, config.until, config.whole, config.bar, config.hours, config.days, config.aggregate, config.summary_period];
+    const kinds = ids.map((id) => counterOf(this.hass.states[id]));
+    const source = JSON.stringify([settings, ids, kinds, this._items.map((item) => item.attribute)]);
+    const key = `${source}|${period.whole ? `${period.start}|${period.end}` : ""}`;
+    if (this._variant === "timeline") return { source, key, reads: this._items.map((item) => () => fetchStates(this.hass, item.entity, { start: period.start, end: Math.min(now, period.end), attribute: item.attribute })) };
+
+    let start = readFrom(config, period);
+    const month = this._variant === "weekbars" && config.summary_period === "current_month";
+    if (month) start = Math.min(start, new Date(now).setDate(1) - DAY);
+    const detail = month || (!isParts(config) && !small && (lookSlots(config, period, ids.length)[0]?.length ?? 0) < 3_600_000);
+    const reads = ids.map((id, i) => {
+      if (isParts(config) && !kinds[i] && !config.from) return async () => ({});
+      const aggregate = this._variant === "weekbars" ? this._barAggregate : undefined;
+      return async () => {
+        const past = await fetchPast(this.hass, id, { start, end: period.end, counter: kinds[i], aggregate, detail, now, old: (this._oldStatistics ??= new Map()) });
+        return past && small ? asPoints(past) : past;
+      };
+    });
+    return { source, key, reads };
+  }
+
   /** Fetch once per (entity, window), then only on the poll tick. `_histToken`
    *  drops a reply that a later request has already superseded — otherwise a
    *  slow answer for the previous entity can land after the new one's. */
   _loadHistory(force = false) {
     if (!this._needsHistory || !this.hass || !this._histEntity) return;
-    const key = `${this._histEntity}|${this._histHours}`;
+    const { reads, source, key } = this._request;
     if (!force && this._histKey === key) return;
     this._histKey = key;
     clearTimeout(this._histRetry);
-    // A failed request keeps the series, unless the series belongs to other settings.
-    const source = [this._histEntity, this._variant, this.config.days, this.config.hours].join("|");
+    // The history of other settings is not the history of this look.
+    if (this._histFor !== undefined && this._histFor !== source) this._hist = this._histFor = undefined;
     const token = (this._histToken = (this._histToken || 0) + 1);
-    fetchNumericHistory(this.hass, this._histEntity, this._histHours).then((series) => {
+    Promise.all(reads.map((read) => read())).then((answers) => {
       if (token !== this._histToken) return;
-      if (series) {
-        this._hist = series;
-        this._histFor = source;
-        return;
-      }
-      if (this._histFor !== source) this._hist = [];
-      if (this.isConnected) this._histRetry = setTimeout(() => this._pollHistory(), 15_000);
+      const failed = answers.includes(null);
+      // An entity without an answer keeps what it had. The other ones are new.
+      if (!this._listed) this._hist = answers[0] ?? this._hist ?? [];
+      else this._hist = answers.map((answer, i) => answer ?? this._hist?.[i] ?? (this._variant === "timeline" ? [] : {}));
+      this._histFor = source;
+      if (failed && this.isConnected) this._histRetry = setTimeout(() => this._pollHistory(), 15_000);
     });
   }
 
@@ -1504,8 +2009,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       from: this._fmtNum(d.from),
       to: this._fmtNum(d.to),
       unit,
-      hours: String(this._histHours),
-      days: String(Math.round(this._histHours / 24)),
+      ...this._lengthTexts(this._histHours),
     };
     const raw = this.config.delta_label;
     const text =
@@ -1556,7 +2060,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     return out;
   }
 
-  /* ---- spark / sparkline --------------------------------------------------
+  /* ---- spark, with and without the fill -----------------------------------
      Concept geometry: the hero's area+line is a 340x60 viewBox stretched with
      preserveAspectRatio=none so it bleeds to the card's bottom edge, area at
      14% of the accent, line at 2.5 with round caps, pad 6. The bare line is
@@ -1570,7 +2074,9 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const g = gone ? null : this._gauge();
     const accent = g ? g.accent : this._gaugeAccent(1);
     const series = this._histSeries;
-    const pts = resample(series, this._num(this.config.points) ?? 48, this._histHours);
+    const now = Date.now();
+    const period = this.config.from ? lookPeriod(this.config, now) : { start: now - this._histHours * 3_600_000, end: now };
+    const pts = sparkPoints(series, period, this._num(this.config.points) ?? 48);
     const W = opts.area ? 340 : 120;
     const H = opts.area ? 60 : 26;
     const paths = opts.area && this._unit === "%"
@@ -1578,13 +2084,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       ? this._sparkPaths(pts, W, H, 2, [0, 100])
       : this._sparkPaths(pts, W, H, opts.area ? 6 : 3);
     const display = gone ? "" : this._fmtNum(v);
-    const caption = this.config.caption
-      ? this._interpolate(
-          this._isTemplate(this.config.caption) ? this._resolvedCaption ?? (this._firstLoad.late ? "" : BLANK) : this.config.caption,
-          g,
-          { hours: String(this._histHours), days: String(Math.round(this._histHours / 24)) }
-        )
-      : this._label ?? "";
+    const caption = this._graphCaption(this._lengthTexts(this._histHours), g);
 
     // No history is a first-class layout, not a hole: the tile is simply a
     // value tile, sized by its content, with nothing reserved for a chart
@@ -1614,7 +2114,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
         ${opts.area ? chart : nothing}
         <div class="spark-head">
           ${this._header("m3of:show-chart")}
-          ${opts.area && !gone ? this._deltaPill(series) : nothing}
+          ${gone ? nothing : this._deltaPill(series.filter((p) => p.t <= period.end))}
         </div>
         ${this.config.show_value === false ? nothing : gone ? html`<div class="value-row past">${t("unavailable", this.hass)}</div>` : this._valueRow({ display, unit: this._unit })}
         ${!opts.area ? chart : nothing}
@@ -1809,82 +2309,58 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     `;
   }
 
-  /* ---- weekbars / events -------------------------------------------------
-     Concept geometry: seven bars in a 34px row, gap 4, radius 3/3/2/2, height
-     max(6, v/vmax*34) so an idle day is a visible stub; the CURRENT bucket is
-     the full accent and the rest 32% of it. Event ticks are the same idea at
-     32px with gap 3 and radius 2, where a zero day is a 6px stub at 18%.
+  /* ---- weekbars ----------------------------------------------------------
+     Seven bars in a 34px row, gap 4, height max(6, v/vmax*34), so an idle day
+     is a visible stub. `color_today_only`: the last bar has the full accent
+     and the other ones 32% of it. Without it, each day with a value has the
+     full accent, in a row of 32px with gap 3.
 
-     A day with NO DATA is not drawn at all — bucketDays omits it — so an
-     out-of-retention day is absent while an idle day is a stub. Those are
-     different facts and the row says which is which. */
-  _bucketBars(opts) {
-    const series = this._histSeries;
-    const days = this._num(this.config.days) ?? SPARK_DEFAULT_DAYS;
-    // delta is the default because "how much happened that day" is what a bar
-    // per day means for the counters these were drawn for; mean/max/sum/count
-    // are there for measurements.
-    const aggregate = this.config.aggregate || "delta";
-    const buckets = this._dayBuckets(days, aggregate);
+     A bar with NO DATA is not drawn at all, so an out-of-retention day is
+     absent while an idle day is a stub. Those are different facts and the row
+     says which is which. */
+  _bucketBars() {
+    const { config } = this;
+    const list = this._listed ? this._chartData : null;
+    const buckets = list
+      ? list.slots.flatMap(({ t, values: [v] }) => (v == null ? [] : [{ t, v }]))
+      : this._dayBuckets(this._num(config.days) ?? SPARK_DEFAULT_DAYS, config.aggregate || "delta");
+    const today = config.color_today_only !== false;
     const g = this._gauge();
     const accent = g ? g.accent : this._gaugeAccent(1);
     const vmax = Math.max(...buckets.map((b) => Math.max(0, b.v)), 0);
-    const H = opts.events ? 32 : 34;
+    const H = today ? 34 : 32;
 
     const row = buckets.length
-      ? html`<div class="${opts.events ? "ticks" : "weekbars"} ${this._dataPending ? "first-load" : ""}" style="--g-accent:${accent}">
+      ? html`<div class="${today ? "weekbars" : "ticks"} ${this._dataPending ? "first-load" : ""}" style="--g-accent:${accent}">
           ${buckets.map((b, i) => {
             const val = Math.max(0, b.v);
             const zero = val <= 0;
             // 6px floor from the concept: an empty bucket must still be
             // visible, or "nothing happened" looks like "no bar drawn".
             const h = zero || vmax <= 0 ? 6 : Math.max(6, (val / vmax) * H);
-            const cls = opts.events
-              ? zero
-                ? "stub"
-                : "on"
-              : i === buckets.length - 1
-                ? "current"
-                : "past";
+            const cls = today ? (i === buckets.length - 1 ? "current" : "past") : zero ? "stub" : "on";
             return html`<i class=${cls} style="height:${h.toFixed(1)}px"></i>`;
           })}
         </div>`
       : nothing;
 
+    const hours = list ? (list.period.end - list.period.start) / 3_600_000 : this._histHours;
     const capVars = {
       value: this._fmtNum(this._num(this._stateObj.state)),
       unit: this._unit,
-      hours: String(this._histHours),
+      ...this._lengthTexts(hours),
       // `days` describes the bars, not the potentially wider summary fetch.
-      days: String(Math.round(days)),
+      ...(!list && { days: String(Math.round(this._num(config.days) ?? SPARK_DEFAULT_DAYS)) }),
       buckets: String(buckets.length),
+      ...this._monthTexts(list ? list.sensors[0].points : this._histSeries),
     };
-    if (this.config.summary_period === "current_month") {
-      const start = new Date();
-      start.setDate(1);
-      start.setHours(0, 0, 0, 0);
-      const before = [...series].reverse().find((p) => p.v != null && p.t < start.getTime());
-      const during = series.filter((p) => p.v != null && p.t >= start.getTime());
-      const summary = delta(before ? [before, ...during] : during);
-      capVars.summary_delta = summary ? this._fmtNum(Math.abs(summary.abs)) : "";
-      capVars.summary_delta_signed = summary ? this._fmtSigned(summary.abs) : "";
-      capVars.summary_delta_pct = summary?.pct == null ? "" : `${this._fmtSigned(summary.pct)}%`;
-      capVars.summary_period = "current_month";
-    }
-    const caption = this.config.caption
-      ? this._interpolate(
-          this._isTemplate(this.config.caption) ? this._resolvedCaption ?? (this._firstLoad.late ? "" : BLANK) : this.config.caption,
-          g,
-          capVars
-        )
-      : this._label ?? "";
+    const caption = this._graphCaption(capVars, g);
 
-    if (opts.events) {
-      // The concept's tonal session row: title, ticks, caption. No big number
-      // — this presentation is about the pattern, not the current reading.
+    if (config.show_value === false) {
+      // No big number: this tile is about the pattern, not the current reading.
       return html`
         <div class="event-row">
-          <div class="event-title">${this._name}</div>
+          ${this._barsTitle}
           ${row}
           ${caption ? html`<div class="gauge-caption">${caption}</div>` : nothing}
         </div>
@@ -1904,14 +2380,21 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     `;
   }
 
+  get _barsTitle() {
+    return this.config.show_icon === false ? html`<div class="event-title">${this._name}</div>` : this._header("m3of:bar-chart");
+  }
+
   /** A starting hint only — the dashboard owns layout. Every variant is built
    *  to read at 6 and at 12 columns; the two ROW presentations start wide
    *  because squeezing a row into a third of the grid wastes it. */
   getGridOptions() {
-    if (["events", "detail", "progress_summary", "zones", "forecast"].includes(this._variant)) {
+    const bars = this._variant === "weekbars" && this.config.show_value === false;
+    const line = this._variant === "spark" && this.config.fill !== false;
+    if (isParts(this.config) && this.config.show_names === false) return { columns: 6, rows: "auto", min_columns: 4 };
+    if (bars || this._items.length > 1 || ["detail", "progress_summary", "zones", "forecast", "lines", "columns", "timeline"].includes(this._variant)) {
       return { columns: 12, rows: "auto", min_columns: 6 };
     }
-    if (this._variant === "spark") return { columns: 12, rows: "auto", min_columns: 4 };
+    if (line) return { columns: 12, rows: "auto", min_columns: 4 };
     return { columns: 4, rows: "auto", min_columns: 3, min_rows: 2 };
   }
 

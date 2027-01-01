@@ -1221,11 +1221,12 @@ secondary: "{{ 'Heating' if ... else 'Idle' }}"
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-glance-tile-light.png" width="432" alt="materia-glance-tile">
 </picture>
 
-A tile that shows **any** entity. It does not control the entity. `variant` is required, because the card never guesses it. The variants show:
+A tile that shows **any** entity. It does not control the entity. `variant` is required, because the card never guesses it. The looks show:
 
 - the current value
 - the value on a gauge
-- the recorded history
+- the recorded history of one or more entities
+- the parts of a whole
 - a summary of several values
 
 ```yaml
@@ -1269,24 +1270,27 @@ cards:
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `entity` | string | **required** | Any entity |
-| `variant` | string | **required** | Current value: `percent`, `battery`, `temperature`, `power`, `energy`, `binary`, `plain`, `vacuum`; gauge: `fill`, `bar`, `ladder`, `ring`, `scale`; `zones`; history: `spark`, `sparkline`, `weekbars`, `events`; the coming hours: `forecast`; summary: `detail`, `progress_summary` |
-| `name` | string | friendly name | Name of the tile |
-| `label` | string (templatable) | | Subtitle: text or a Jinja template. For a `scale` with a `label` in `ramp`, it is the name of the value, above the number. Not for `vacuum`, `zones`, `forecast`, `detail` and `progress_summary` |
-| `show_icon` | boolean | `true` | Show the icon beside the tile heading. Not for `events`, which has no icon |
+| `entity` | string | **required** | Any entity. A look with a list can use `entities` instead |
+| `variant` | string | **required** | The look of the tile:<br>value or state: `plain`, `binary`, `vacuum`<br>on a scale: `upright`, `ladder`, `bar`, `ring`, `percent`, `fill`, `scale`, `zones`<br>over time: `spark`, `weekbars`, `lines`, `columns`, `timeline`, `forecast`<br>summary: `detail`, `progress_summary`<br>See [older names](#older-names-of-a-look) |
+| `entities` | array | | The list of `lines`, `columns`, `timeline`, `spark`, `weekbars`, `ring` and `bar`. An item is an entity ID or `{ entity, name, color }`. `timeline` also has `attribute` and `states`, and the parts of `ring` and `bar` have `minus`. The first entity is the entity of the tile, for example for a tap |
+| `name` | string | friendly name | Name of the tile. A list without a `name` shows the names of its entities |
+| `label` | string (templatable) | | Subtitle: text or a Jinja template. For a `scale` with a `label` in `ramp`, it is the name of the value, above the number. Not for `vacuum`, `zones`, `forecast`, `lines`, `columns`, `timeline`, `detail`, `progress_summary` and a list of parts |
+| `show_icon` | boolean | `true` | Show the icon beside the name |
 | `size` | number | 200 px | Largest width, from `1` to `10`. `10` fills the column |
 | `active_state` / `active_states` | string / list | usual active states | `binary`: the state, or states, that count as active. `active_state` is *templatable* |
 | `neutral` | boolean | `false` | `binary`: keep the color of the tile while the entity is active. The word and the star show the state |
 | `surface` | `wave` \| `still` | by device class | `percent`: show the top of the fill as moving water, or still. By default, humidity and moisture move |
-| `icon` | string | per variant | Another icon. Not for `events` |
-| `precision` | number | at most 1 | Number of decimals. `events` and `progress_summary` use it only in your own texts, for example in `{value}`. Not for `percent`, `battery`, `temperature`, `binary`, `plain` and `vacuum` |
-| `unit` | string | from the entity | Another text for the unit. `events` and `progress_summary` use it only in your own texts, as `{unit}`. Not for `percent`, `battery`, `power`, `binary` and `vacuum` |
-| `auto_unit` | boolean | `false` | Show W or kW, and Wh or kWh, whichever fits the value |
-| `show_value` | boolean | `true` | `zones`, `spark` and `sparkline`: show the value |
-| `min` / `max` | number | per variant | Ends of the scale, for a variant with a scale. `temperature` ignores them when `max` is not above `min` |
+| `icon` | string | per look | Another icon |
+| `corner_icon` | string | | `plain`: an icon in the corner that says what the number is about |
+| `precision` | number | at most 1 | Number of decimals. `progress_summary`, and `weekbars` without a value, use it only in your own texts, for example in `{value}`. Not for `percent`, `binary`, `vacuum` and `timeline` |
+| `unit` | string | from the entity | Another text for the unit. It does not change the number. `progress_summary`, and `weekbars` without a value, use it only in your own texts, as `{unit}`. Not for `percent`, `binary`, `vacuum` and `timeline` |
+| `auto_unit` | boolean | `false` | `plain`, `detail`, `forecast` and `ladder`: show W or kW, and Wh or kWh, whichever fits the value. A `ladder` does this only for power, and always when it has no `max` |
+| `show_value` | boolean | `true` | `zones`, `spark` and `weekbars`: show the value |
+| `min` / `max` | number | per look | Ends of the scale. `lines` and `columns` choose them by themselves. `upright` uses 10 and 30 °C for a temperature. `ladder` uses 3000 W for power |
 | `critical_dry` / `dry_below` / `soggy_above` | number | 10/20/60 | `percent` + `device_class: moisture` limits of the ideal range. Too dry or too wet has the warning color and an icon |
 | `dry_label` / `soon_label` / `optimal_label` / `wet_label` | string | translated | `percent` + `device_class: moisture`: the text for each level |
-| `ramp` | array | | Colors by value, `{ below, color }`, with `below` in percent of the scale. For a gauge. `scale` also takes a `label` for each step: what the value means, in a few words. The tile then shows that text first, and the value beside it. `label` is *templatable* |
+| `colors` | string | automatic | The colors of the value: `one` (the color `accent`), `battery`, `temperature` or `own` (the steps of `ramp`). See [Colors by value](#colors-by-value). For `upright`, `ladder`, `bar`, `ring`, `percent`, `fill`, `spark`, `weekbars` and `progress_summary` |
+| `ramp` | array | | Your own colors, `{ below, color }`, with `below` in percent of the scale. `scale` also takes a `label` for each step: what the value means, in a few words. The tile then shows that text first, and the value beside it. `label` is *templatable* |
 | `active_band` | boolean | `false` | `scale` with `ramp`: color only the step that holds the value |
 | `good` | `low` \| `high` | | `scale`: which end is green. Without `good` and `ramp`, the scale has one color |
 | `markers` | array | | `scale`: marks on the scale, `{ value, label, color }`. `value` is a number or an entity. `label` is *templatable* and has its own line above the scale |
@@ -1296,22 +1300,153 @@ cards:
 | `status_entity` | string | | `vacuum` only: a more detailed status sensor for the state in the center. Default: the entity's own state |
 | `room_entity` | string | | `vacuum` only: the sensor for the current room, shown at the bottom while cleaning |
 | `metrics` | array | | `detail` and `forecast`: up to three extra values, `{ entity, label, value, unit, tap_action }`. `unit` is for `detail`. By default, a tap on a value with an entity opens the more-info dialog of that entity. `tap_action` also acts on that entity |
-| `hours` | number | `24` | `spark` / `sparkline`: hours of history to show. `forecast` of a weather entity: hours ahead |
-| `points` | number | `48` | `spark` / `sparkline`: number of points in the line |
+| `from` / `until` | string | per look | The period: how long ago it starts and ends, such as `36 hours` or `2 days`. Without `until`, it ends now. See [Period](#period) |
+| `whole` | boolean | `false` | Complete days, weeks or months. `from: 0 days` is then today |
+| `bar` | string | automatic | The time of one bar or one point, such as `30 minutes`. For `columns`, `weekbars` and `lines` |
+| `stacked` | boolean | `false` | `columns`: stack the bars, and show the total at the top right |
+| `fill` | boolean | `true` | `spark`: fill the area below the line. The chart then goes to the edges of the tile |
+| `color_today_only` | boolean | `true` | `weekbars`: only the last bar has the full color. With `false`, each bar with a value has it |
+| `labels` | `above` \| `beside` | `above` | `timeline`: the place of the names |
+| `show_time` | boolean | `true` / `false` | `timeline`: show how long the entity was on. `false` by default with `labels: beside` |
+| `center` | `share` \| `total` \| `none` | `total` | Parts: what the middle of the ring shows, or the top right of the bar. `share` is the default with `share_of` |
+| `share_of` / `center_label` | array / string | | Parts: the entities in the share, and the text with it. `center_label` is *templatable* |
+| `show_names` | boolean | `true` | Parts: show the names and the values. Without them, a ring fits half the width |
+| `hours` | number | `24` | `spark`: an older way to write the period. `scale`: the hours of the change. `forecast` of a weather entity: hours ahead |
+| `points` | number | `48` | `spark`: number of points in the line |
 | `history_refresh` | number | `5` | Minutes between two readings of the history |
 | `show_delta` | boolean | `true` / `false` | Show the change over the period. `true` by default for `spark`, `false` for `scale` |
 | `delta_label` | string | the change | Your own text for the change. Supports `{delta}`, `{delta_pct}`, `{from}`, `{to}`, `{unit}`, `{hours}` and `{days}`. *Templatable* |
-| `summary_period` | `current_month` | | `weekbars` and `events`: calculate the change of this month. `caption` can show it with `{summary_delta}`, `{summary_delta_signed}` or `{summary_delta_pct}` |
+| `summary_period` | `current_month` | | `weekbars`: calculate the change of this month. `caption` can show it with `{summary_delta}`, `{summary_delta_signed}` or `{summary_delta_pct}` |
 | `forecast_attribute` / `forecast_key` | string | detected | `forecast`: the attribute with the forecast, and the key of its values. For a weather entity, `forecast_key` is a field of the hourly forecast, by default `temperature`. `dew_point` also works when the weather service does not give it |
 | `compare_entity` | string | | `forecast` of a weather entity: a sensor. Each bar is the value of this sensor minus the forecast, and not below 0. The tile names the best hour |
 | `actual_entity` | string | | `forecast`: the entity that measures the real value. It fills the bars |
-| `show_x_axis` / `show_y_axis` | boolean | `true` | `forecast`: show the hours below the bars, and the scale beside them |
-| `days` / `aggregate` | number / string | 7 / `delta` | `detail`: the number of bars from the recorded history, and how each day is calculated |
-| `headline` / `caption` / `footer` | string (templatable) | | Your own text for `progress_summary`. Supports `{value}`, `{min}`, `{max}`, `{unit}`, `{percent}` |
+| `show_x_axis` / `show_y_axis` | boolean | `true` | `forecast`, `lines` and `columns`: show the time below the bars, and the scale beside them. `timeline` has only `show_x_axis` |
+| `days` / `aggregate` | number / string | 7 / `delta` | `detail`: the number of bars. `detail` and `weekbars`: how each bar is calculated: `delta`, `mean`, `min`, `max`, `sum` or `count`. With more than one entity, `weekbars` shows the average of an entity that is not a meter. `days` is an older way to write the period of `weekbars` |
+| `headline` / `caption` / `footer` | string (templatable) | | Your own text for `progress_summary`. Supports `{value}`, `{min}`, `{max}`, `{unit}`, `{percent}`. With more than one entity, `{value}` and `{unit}` are those of the first one |
 | `footer_icon` | string | `m3of:trending-up` | `progress_summary` footer icon |
-| `accent` | string | | Color of the drawing, such as the bars, the ring or the line. Not for `battery`, `temperature`, `plain` and `scale`. Also not for `percent` with a battery, humidity or moisture sensor: there the value sets the color. *Color picker / templatable* |
+| `accent` | string | | Color of the drawing, such as the bars, the ring or the line. Not for `plain`, `scale` and a list with more than one entity. *Color picker / templatable* |
 | `color` / `color_on` | string | | Background and text color. *Color picker / templatable* |
 | `tap_action` | object | more-info | Tap |
+
+##### Sensors in one chart
+
+`variant: lines` draws a line for each sensor, and `variant: columns` draws bars beside each other. Both have axes and show the value of each sensor:
+
+```yaml
+type: custom:materia-glance-tile
+variant: lines
+name: Solar panels
+entities:
+  - entity: sensor.roof_east_power
+    name: East
+  - entity: sensor.roof_west_power
+    name: West
+    color: var(--md-sys-color-tertiary)
+```
+
+- All sensors share one scale. The values are in the unit of the first sensor, so one chart can have both W and kW. A sensor that measures something else keeps its own unit.
+- A chart of today leaves out the empty hours at both ends, such as the night of solar panels. Until the hour of the first value of yesterday, it shows yesterday.
+- A sensor that counts, such as an energy meter, shows how much it counted in each bar. A meter with the state class `total` starts again only when its attribute `last_reset` changes. The statistics of Home Assistant do the same.
+- A tap on a bar shows the values of that bar. With a keyboard, the arrow keys go from bar to bar.
+- With `stacked: true`, `columns` stacks the bars and shows the total.
+
+##### Period
+
+`from` and `until` say how long ago the period starts and ends. The units are:
+
+- `minutes`
+- `hours`
+- `days`
+- `weeks`
+- `months`
+
+Examples:
+
+| Period | Options |
+|--------|---------|
+| Today | `from: 0 days`, `whole: true` |
+| Yesterday | `from: 1 day`, `until: 1 day`, `whole: true` |
+| The past 36 hours | `from: 36 hours` |
+| This month and the month before | `from: 1 month`, `whole: true` |
+
+Without `from`, the period is:
+
+- today for `lines`, `columns`, `timeline` and the parts of `ring` and `bar`
+- the past 24 hours for `spark`
+- the past three days for `weekbars`
+
+A week starts on Monday, as in the statistics of Home Assistant.
+
+The card chooses the time of one bar, unless `bar` sets it. `weekbars` has a bar for each day when the period is a number of whole days. At most 200 bars fit in a tile.
+
+By default, Home Assistant keeps the detailed history for 10 days. For an older period, the card uses the long-term statistics, which have one value per hour. Only sensors with a `state_class` have them.
+
+##### Timeline
+
+`variant: timeline` shows when each entity was on, as a strip. It works for any entity:
+
+```yaml
+type: custom:materia-glance-tile
+variant: timeline
+name: On today
+entities:
+  - entity: climate.living_room
+    name: Heating
+    attribute: hvac_action
+    states: [heating]
+  - entity: sensor.washing_machine
+    states:
+      - state: washing
+      - state: spinning
+        color: var(--md-sys-cust-color-weather-sun)
+```
+
+Without `states`, the strip shows each state in which something happens. States such as `off`, `idle` and `closed` do not show.
+
+##### Parts of a whole
+
+`ring` and `bar` with more than one entity show the parts of a whole, for anything that adds up:
+
+```yaml
+type: custom:materia-glance-tile
+variant: ring
+name: Energy today
+entities:
+  - entity: sensor.solar_energy
+    name: Solar
+    minus: sensor.energy_to_grid
+  - entity: sensor.energy_from_grid
+    name: Grid
+share_of: [sensor.solar_energy]
+center_label: Own energy
+```
+
+- A sensor that counts shows what it counted in the period. Another sensor shows its current value, or its average when `from` is set.
+- `minus` is an entity to subtract. The result is never below zero.
+- The card leaves out an entity that is not available or that measures something else.
+
+##### Colors by value
+
+Without `colors`, the card chooses:
+
+1. one color, when `accent` is set
+2. the steps of `ramp`, when it is set. `variant: percent` skips this step
+3. the battery colors, for a battery. A battery is a sensor with the type `battery`. It is also a percentage with `battery`, `batterij` or `accu` in its name or entity ID
+4. the temperature colors, for a temperature, only with `variant: upright`
+5. one color, for all other entities
+
+##### Older names of a look
+
+These names still work, and the tile looks the same. The editor shows the new name:
+
+| Older name | The same as |
+|------------|-------------|
+| `battery` | `upright` with `colors: battery` |
+| `temperature` | `upright` with `colors: temperature` |
+| `power` | `ladder` with `auto_unit: true`. `min` and `max` of `power` are in W. Those of `ladder` are in the unit of the entity |
+| `energy` | `plain` with a `corner_icon` |
+| `sparkline` | `spark` with `fill: false` |
+| `events` | `weekbars` with `color_today_only: false`, `show_icon: false` and `show_value: false` |
 
 ##### Forecast of a weather entity
 

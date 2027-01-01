@@ -29,6 +29,10 @@
 export const STRINGS = {
   /* ---- shared across many cards ------------------------------------ */
   unavailable: { en: "Unavailable", nl: "Niet beschikbaar" },
+  yesterday: { en: "Yesterday", nl: "Gisteren" },
+  gt_minutes: { en: "{m} min", nl: "{m} min" },
+  gt_hours: { en: "{h} h", nl: "{h} u" },
+  gt_hours_minutes: { en: "{h} h {m}", nl: "{h} u {m}" },
   energy: { en: "Energy", nl: "Energie" },
   energy_solar: { en: "solar", nl: "zon" },
   energy_battery: { en: "battery", nl: "batterij" },

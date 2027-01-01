@@ -9,8 +9,11 @@ import { rampField } from "../../utils/ramp-editor.js";
 import { followsVacuumCard } from "../../utils/vacuum-status.js";
 import { BRAND_FIELD, USE_CARD_FIELD, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "../vacuum-hero/fields.js";
 import { rulesField } from "../../utils/rules-editor.js";
+import { itemFields } from "../../utils/item-fields.js";
 import { ACTIVE_STATES, configuredMetrics } from "./model.js";
-import { automaticRange, textOption, usesAccent, usesNumberOption } from "./looks.js";
+import { CHART_COLORS, chartEntities, colorSet, converter, currentLook, isChart, isGraph, isParts, PART_COLORS, shownStates, usesList } from "./chart-model.js";
+import { automaticRange, powerAsLadder, textOption, usesAccent, usesColors, usesNumberOption } from "./looks.js";
+import { periodFields } from "./period-field.js";
 import "./look-field.js";
 
 /** A mark on the scale. */
@@ -19,17 +22,18 @@ const MARKER_SCHEMA = [
   { name: "label", label: "e_label", selector: { template: {} } },
 ];
 
-const LINES = ["spark", "sparkline"];
-const DAYS = ["weekbars", "events", "detail"];
+const DAYS = ["weekbars", "detail"];
 /** The looks with a scale from `min` to `max`. */
-const SCALED = ["temperature", "power", "fill", "bar", "ladder", "ring", "scale", "zones", "progress_summary"];
+const SCALED = ["upright", "power", "fill", "bar", "ladder", "ring", "scale", "zones", "progress_summary"];
 /** The looks that have a fixed number of decimals. */
-const FIXED_DECIMALS = ["percent", "battery", "temperature", "binary", "plain", "vacuum"];
+const FIXED_DECIMALS = ["percent", "binary", "vacuum", "timeline"];
 /** The looks that do not show the unit of the entity. */
-const NO_UNIT = ["percent", "battery", "binary", "vacuum", "power"];
+const NO_UNIT = ["percent", "binary", "vacuum", "power", "timeline"];
 /** What a weather service can say per hour. */
 const FORECAST_VALUES = ["temperature", "apparent_temperature", "dew_point", "humidity", "precipitation", "precipitation_probability", "wind_speed", "cloud_coverage", "uv_index"];
-const AUTO_UNIT = ["energy", "detail", "forecast"];
+const AUTO_UNIT = ["plain", "detail", "forecast"];
+/** What a sensor can be: a number over time. */
+const NUMBERS = ["sensor", "number", "input_number", "counter"];
 
 const number = (min, max, rest) => ({ number: { ...(min == null ? {} : { min }), ...(max == null ? {} : { max }), mode: "box", ...rest } });
 const text = { text: {} };
@@ -42,7 +46,7 @@ const AGGREGATE = {
     select: {
       mode: "dropdown",
       options: [
-        { value: "delta", label: "e_change_across_day" },
+        { value: "delta", label: "ed_gt_delta" },
         { value: "mean", label: "e_average" },
         { value: "min", label: "e_minimum" },
         { value: "max", label: "e_maximum" },
@@ -65,14 +69,44 @@ export function withMetrics(config, metrics) {
 /** The item without its empty values. */
 const filled = (item) => Object.fromEntries(Object.entries(item).filter(([, value]) => value != null && value !== ""));
 
+const rowsOf = ({ entities, entity }) => (Array.isArray(entities) && entities.length ? entities : [{ entity }]).map((item) => (typeof item === "string" ? { entity: item } : item ?? {}));
+
+/** In a look with a list, `entity` is the first one of the list. A list with only that entity is not saved. */
+export function settled(config) {
+  if (!usesList(config.variant) || !Array.isArray(config.entities)) return config;
+  const { entities, ...rest } = config;
+  const rows = rowsOf(config);
+  const entity = rows.find((row) => row.entity)?.entity ?? config.entity;
+  const plain = rows.length === 1 && Object.keys(rows[0]).every((key) => key === "entity");
+  return plain ? { ...rest, entity } : { ...rest, entity, entities };
+}
+
 class MateriaGlanceTileEditor extends SmartEditorBase {
+  /** An older look opens as the look that draws the same. The config changes only with an edit. */
+  setConfig(config) {
+    super.setConfig(currentLook(config));
+  }
+
+  _commit(config) {
+    super._commit(settled(config));
+  }
+
+  /** The look has a list with more than one entity. */
+  get _several() {
+    return usesList(this._config?.variant) && rowsOf(this._config).length > 1;
+  }
+
   /** A vacuum with the options of its vacuum card. */
   get _followsVacuum() {
     return this._config?.variant === "vacuum" && followsVacuumCard(this._config, this.hass, this);
   }
 
   get _stateObj() {
-    return this.hass?.states?.[this._config?.entity];
+    return this.hass?.states?.[this._entity];
+  }
+
+  get _entity() {
+    return usesList(this._config?.variant) ? chartEntities(this._config)[0]?.entity : this._config?.entity;
   }
 
   /** True when the tile shows the limits for the water in the soil. */
@@ -83,7 +117,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
   /** The values that the card uses when the config does not set these options. */
   _formData() {
     const v = this._config?.variant;
-    const line = LINES.includes(v);
+    const line = v === "spark";
     return {
       show_icon: true,
       ...(v === "percent" ? { surface: "auto" } : {}),
@@ -99,9 +133,13 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
           }
         : {}),
       ...(v === "power" || v === "ladder" ? { bars: 5 } : {}),
-      ...(line ? { points: 48, show_delta: v === "spark", show_value: true } : {}),
-      ...(line || v === "scale" ? { hours: 24 } : {}),
-      ...(DAYS.includes(v) ? { days: v === "detail" ? 7 : 3, aggregate: "delta" } : {}),
+      ...(line ? { points: 48, show_delta: true, show_value: true, fill: true } : {}),
+      ...(v === "weekbars" ? { show_value: true, color_today_only: true } : {}),
+      ...(v === "scale" ? { hours: 24 } : {}),
+      ...(isChart(v) ? { show_x_axis: true, show_y_axis: true, stacked: false } : {}),
+      ...(v === "timeline" ? { show_x_axis: true, labels: "above", show_time: this._config?.labels !== "beside" } : {}),
+      ...(isParts(this._config) ? { show_names: true, center: this._config?.share_of?.length ? "share" : "total" } : {}),
+      ...(DAYS.includes(v) ? { days: v === "detail" ? 7 : 3, aggregate: this._several && !this._stateObj?.attributes?.state_class?.startsWith("total") ? "mean" : "delta" } : {}),
       history_refresh: 5,
       ...(v === "zones" ? { show_value: true } : {}),
       ...(v === "scale" ? { active_band: false } : {}),
@@ -115,6 +153,15 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
   }
 
   _setField(name, value) {
+    // The list stays in the config for when the user goes back. Its first entity is the entity of the tile.
+    if (name === "variant") {
+      const config = this._config.variant === "power" ? powerAsLadder(this._config, this._stateObj) : this._config;
+      const { entity, entities } = config;
+      const next = { ...config, variant: value };
+      if (usesList(value) && Array.isArray(entities) && entities.length && rowsOf(this._config)[0].entity !== entity) next.entities = [{ entity }, ...entities.slice(1)];
+      this._commit(next);
+      return;
+    }
     super._setField(name, vacuumValue(name, value));
   }
 
@@ -124,18 +171,21 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
       title: "e_appearance",
       icon: "mdi:palette-outline",
       fields: [
-        ...(v === "events"
-          ? []
-          : [
-              { name: "icon", label: "e_icon", selector: { icon: {} } },
-              { name: "show_icon", label: "ed_gt_show_icon", selector: toggle },
-            ]),
+        { name: "icon", label: "e_icon", selector: { icon: {} } },
+        { name: "show_icon", label: "ed_gt_show_icon", selector: toggle },
+        ...(v === "plain" ? [{ name: "corner_icon", label: "ed_gt_corner_icon", selector: { icon: {} } }] : []),
         ...(v === "percent" ? [this._surfaceField] : []),
         ...(v === "scale"
           ? [{ name: "ramp", render: (value) => rampField(this, { ramp: value, commit: (steps) => this._setField("ramp", steps.length ? steps : undefined), title: "e_scale_colors", named: true }) },
              ...(this._config?.ramp?.length ? [{ name: "active_band", label: "ed_gt_active_band", sub: true, selector: toggle }] : [])]
           : []),
-        ...(usesAccent(v, this._stateObj) ? [{ name: "accent", label: "ed_gt_accent", color: true, template: true, selector: text }] : []),
+        ...(v === "spark" ? [{ name: "fill", label: "ed_gt_fill", selector: toggle }] : []),
+        ...(v === "weekbars" ? [{ name: "color_today_only", label: "ed_gt_only_today", selector: toggle }] : []),
+        ...(v === "columns" && this._several ? [{ name: "stacked", label: "ed_gt_stacked", selector: toggle }] : []),
+        ...(v === "timeline" ? this._lanes : []),
+        ...(isParts(this._config) ? [{ name: "show_names", label: "ed_gt_names", selector: toggle }] : []),
+        ...(usesColors(v, this._stateObj) && !this._several ? this._colors : []),
+        ...(usesAccent(v) ? [{ name: "accent", label: "ed_gt_accent", color: true, template: true, selector: text }] : []),
         { name: "color", label: "ed_gt_tile_color", color: true, template: true, selector: text },
         { name: "color_on", label: "e_text_color", color: true, template: true, selector: text },
         ...(v === "binary" ? [{ name: "neutral", label: "ed_gt_neutral", selector: toggle }] : []),
@@ -150,10 +200,11 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
     };
     return [
       this._content,
-      ...(SCALED.includes(v) ? [this._scale] : []),
+      ...(SCALED.includes(v) && !this._several ? [this._scale] : []),
       ...(this._showsWater ? [this._water] : []),
-      ...(LINES.includes(v) || DAYS.includes(v) ? [this._history] : []),
+      ...((v === "spark" && !this._several) || DAYS.includes(v) ? [this._history] : []),
       ...(v === "forecast" ? [this._forecast] : []),
+      ...(isChart(v) ? [this._axes] : []),
       ...(v === "vacuum" ? this._vacuum : []),
       appearance,
       actions,
@@ -168,21 +219,24 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
       title: "e_content",
       icon: "mdi:card-text-outline",
       fields: [
-        { name: "entity", required: true, selector: { entity: {} } },
+        ...(usesList(v) ? [] : [{ name: "entity", required: true, selector: { entity: {} } }]),
         {
           name: "variant",
           top: true,
           render: (value) => html`<materia-look-field
             .hass=${this.hass}
-            .entity=${this._config.entity}
-            .value=${value}
+            .entity=${this._entity}
+            .value=${value === "power" ? "ladder" : value}
             @value-changed=${(e) => {
               e.stopPropagation();
               this._setField("variant", e.detail.value);
             }}
           ></materia-look-field>`,
         },
-        { name: "name", label: "e_name", selector: text },
+        { name: "name", label: "e_name", ...(usesList(v) ? { placeholder: this._names } : {}), selector: text },
+        ...(usesList(v) ? [this._entityList] : []),
+        ...(isParts(this._config) ? this._middle : []),
+        ...(isGraph(v) || isParts(this._config) ? this._period : []),
         ...(v === "progress_summary" ? [{ name: "headline", label: "e_headline", helper: "e_opt_jinja_headline", template: true, selector: text }] : []),
         ...(line ? [{ name: line, label: "ed_gt_text_below", helper: line === "caption" ? this._captionHelper : undefined, template: true, selector: text }] : []),
         ...(v === "progress_summary"
@@ -191,7 +245,7 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
               ...(this._config?.footer ? [{ name: "footer_icon", label: "e_footer_icon", sub: true, selector: { icon: {} } }] : []),
             ]
           : []),
-        ...(LINES.includes(v) || v === "zones" ? [{ name: "show_value", label: "e_show_value", selector: toggle }] : []),
+        ...(["spark", "weekbars", "zones"].includes(v) ? [{ name: "show_value", label: "e_show_value", selector: toggle }] : []),
         ...(FIXED_DECIMALS.includes(v) || !usesNumberOption("precision", this._config) ? [] : [{ name: "precision", label: "ed_gt_decimals", placeholder: "ed_gt_auto", selector: number(0, 6) }]),
         ...(v === "binary" ? [this._countsAsOn] : []),
         ...(v === "plain" ? [{ name: "battery_entity", label: "ed_gt_battery", selector: { entity: { domain: "sensor" } } }] : []),
@@ -200,9 +254,189 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
     };
   }
 
+  /** The names that the tile shows without a name of its own. */
+  get _names() {
+    return rowsOf(this._config).map((row) => row.name || this.hass?.states[row.entity]?.attributes?.friendly_name || row.entity).filter(Boolean).join(", ");
+  }
+
+  get _period() {
+    const v = this._config.variant;
+    const bar = { columns: "ed_gt_bar_each", weekbars: "ed_gt_bar_each", lines: "ed_gt_point_each" }[v];
+    return periodFields(this, { bar, sensors: v === "lines" || this._config.stacked ? 1 : rowsOf(this._config).length });
+  }
+
+  /** The entities of a graph, a ring or a track. */
+  get _entityList() {
+    // A new row has no entity yet, so these are the rows as they are in the config.
+    const rows = () => rowsOf(this._config);
+    const states = () => this.hass?.states ?? {};
+    const nameOf = (id) => states()[id]?.attributes?.friendly_name;
+    const timeline = this._config.variant === "timeline";
+    const parts = ["ring", "bar"].includes(this._config.variant);
+    // The sensors share one scale, so each one measures the same thing as the other ones.
+    const numbers = (item) => {
+      const other = rows().find((row) => row.entity && row.entity !== item.entity);
+      const kind = states()[other?.entity]?.attributes?.device_class;
+      return stable({ entity: { filter: { domain: NUMBERS, ...(kind && { device_class: kind }) } } });
+    };
+    const other = (item) => {
+      const [first] = rows();
+      const [from, to] = [item.entity, first.entity].map((id) => states()[id]?.attributes?.unit_of_measurement ?? "");
+      return states()[item.entity] && states()[first.entity] && !converter(from, to);
+    };
+    const about = (item) => {
+      if (item.entity && !states()[item.entity]) return t("entity_not_found", this.hass);
+      if (timeline) {
+        const shown = shownStates(item)?.map(({ state }) => (!item.attribute && this.hass.formatEntityState?.(states()[item.entity], state)) || state);
+        return shown ? t("ed_gt_shows", this.hass, { states: shown.join(", ") }) : t("ed_gt_any_state", this.hass);
+      }
+      if (other(item)) return t("ed_gt_other_unit", this.hass);
+      if (item.minus && this._several) return `${t("ed_gt_minus", this.hass)}: ${nameOf(item.minus) ?? item.minus}`;
+      return item.name ? nameOf(item.entity) : "";
+    };
+    const color = { name: "color", label: "e_color", color: true, selector: text };
+    const colors = parts ? PART_COLORS : CHART_COLORS;
+    return {
+      name: "entities",
+      drawn: [this._config.variant, this._several],
+      render: () =>
+        itemListField(this, "entities", rows(), {
+          itemBody: itemFields(this, {
+            fields: (item, page) => [
+              { name: "entity", required: true, selector: timeline ? { entity: {} } : numbers(item) },
+              ...(timeline || this._several ? [{ name: "name", label: "e_name", placeholder: nameOf(item.entity), selector: text }] : []),
+              ...(timeline && item.entity ? this._laneStates(item, page) : []),
+              ...(timeline ? (shownStates(item) ? [] : [color]) : isChart(this._config.variant) || this._several ? [color] : []),
+              ...(parts && this._several ? [{ name: "minus", label: "ed_gt_minus", helper: "ed_gt_minus_help", selector: numbers(item) }] : []),
+            ],
+          }),
+          itemLabel: (item) => item.name || nameOf(item.entity) || item.entity || t(timeline || parts ? "ed_gt_new_entity" : "ed_gt_new_sensor", this.hass),
+          itemText: about,
+          itemColor: (item) => {
+            if (timeline) return shownStates(item)?.[0].color ?? item.color ?? CHART_COLORS[0];
+            if (!isChart(this._config.variant) && !this._several) return null;
+            return item.color || colors[rows().findIndex((row) => row.entity === item.entity) % colors.length];
+          },
+          newItem: () => ({}),
+          noCopy: true,
+          min: 1,
+          max: timeline ? 8 : parts ? 6 : 4,
+          addLabel: timeline || parts ? "ed_gt_entities" : "ed_gt_chart_values",
+          addText: timeline || parts ? "ed_gt_add_entity" : "ed_gt_add_sensor",
+        }),
+    };
+  }
+
+  /** Which states of an entity are on the strip of a timeline, each with a color. */
+  _laneStates(item, page) {
+    // The editor keeps the functions of its fields, so these read the states again each time.
+    const list = () => (Array.isArray(page._config.states) ? page._config.states : []).map((one) => (typeof one === "string" ? { state: one } : one ?? {}));
+    const format = (state) => (state && !item.attribute && this.hass.formatEntityState?.(this.hass.states[item.entity], state)) || state;
+    return [
+      { name: "attribute", label: "ed_gt_attribute", helper: "ed_gt_attribute_help", selector: { attribute: { entity_id: item.entity } } },
+      {
+        name: "states",
+        render: () =>
+          itemListField(page, "states", list(), {
+            itemBody: itemFields(this, {
+              fields: () => [
+                { name: "state", label: "ed_gt_state", selector: stable(stateSelector(item.entity, { attribute: item.attribute })) },
+                { name: "color", label: "e_color", color: true, selector: text },
+              ],
+            }),
+            itemLabel: (one) => format(one.state) || t("ed_gt_state", this.hass),
+            itemText: () => "",
+            itemColor: (one) => one.color || shownStates({ ...item, states: list() })?.find(({ state }) => state === one.state)?.color,
+            newItem: () => ({}),
+            noCopy: true,
+            addLabel: "ed_gt_states",
+            addText: "ed_gt_add_state",
+          }),
+      },
+    ];
+  }
+
+  /** How a timeline is arranged. */
+  get _lanes() {
+    return [
+      choiceField(this, {
+        name: "labels",
+        label: "ed_gt_names_place",
+        options: [["above", "ed_gt_above"], ["beside", "ed_gt_beside"]],
+        write: (value) => this._setField("labels", value),
+      }),
+      { name: "show_time", label: "ed_gt_time_on", selector: toggle },
+      { name: "show_x_axis", label: "ed_gt_time_below", selector: toggle },
+    ];
+  }
+
+  /** What stands in the middle of a ring with parts, and at the top right of a track with parts. */
+  get _middle() {
+    const rows = rowsOf(this._config).filter((row) => row.entity);
+    const names = rows.map((row) => ({ value: row.entity, label: row.name || this.hass?.states[row.entity]?.attributes?.friendly_name || row.entity }));
+    return [
+      {
+        name: "center",
+        label: this._config.variant === "ring" ? "ed_gt_middle" : "ed_gt_top_right",
+        selector: stable({ select: { mode: "dropdown", options: [["share", "ed_gt_share"], ["total", "ed_gt_sum"], ["none", "ed_gt_nothing"]].map(([value, label]) => ({ value, label: t(label, this.hass) })) } }),
+      },
+      ...(this._formData().center === "share"
+        ? [
+            { name: "share_of", label: "ed_gt_share_of", sub: true, selector: stable({ select: { multiple: true, mode: "list", options: names } }) },
+            { name: "center_label", label: "ed_gt_share_text", sub: true, template: true, selector: text },
+          ]
+        : []),
+    ];
+  }
+
+  /** The colors of the value: automatic, one color, a ready set or own limits. */
+  get _colors() {
+    const config = this._config;
+    const { colors, ...rest } = config;
+    const set = (name) => t(`ed_gt_set_${name}`, this.hass);
+    const automatic = colorSet(rest, this._stateObj);
+    const own = ["one", "battery", "temperature", "own"];
+    const shown = own.includes(colors) ? colors : automatic;
+    const options = [{ value: "auto", label: t("ed_gt_colors_auto", this.hass, { set: set(automatic) }) }, ...own.map((value) => ({ value, label: set(value) }))];
+    return [
+      {
+        name: "colors",
+        drawn: options,
+        render: () => html`<ha-selector
+          class="field-control"
+          .hass=${this.hass}
+          .selector=${stable({ select: { mode: "dropdown", options } })}
+          .label=${t("ed_gt_colors", this.hass)}
+          .value=${own.includes(this._config.colors) ? this._config.colors : "auto"}
+          .required=${false}
+          @value-changed=${(e) => {
+            e.stopPropagation();
+            this._setField("colors", e.detail.value === "auto" ? undefined : e.detail.value);
+          }}
+        ></ha-selector>`,
+      },
+      ...(shown === "one" ? [{ name: "accent", label: "ed_gt_accent", sub: true, color: true, template: true, selector: text }] : []),
+      ...(shown === "own" ? [{ name: "ramp", sub: true, render: (value) => rampField(this, { ramp: value, commit: (steps) => this._setField("ramp", steps.length ? steps : undefined), title: "ed_gt_limits" }) }] : []),
+    ];
+  }
+
+  get _axes() {
+    return {
+      title: "ed_gt_axes",
+      icon: "mdi:chart-line",
+      fields: [
+        { name: "show_x_axis", label: "ed_gt_time_below", selector: toggle },
+        { name: "show_y_axis", label: "e_show_y_axis", selector: toggle },
+        {
+          pair: [["min", "ed_gt_lowest"], ["max", "ed_gt_highest"]].map(([name, label]) => ({ name, label, placeholder: "ed_gt_auto", selector: number(null, null, { step: "any" }) })),
+        },
+      ],
+    };
+  }
+
   get _captionHelper() {
     const v = this._config?.variant;
-    if (LINES.includes(v)) return "ed_gt_caption_line";
+    if (v === "spark") return "ed_gt_caption_line";
     if (DAYS.includes(v)) return "ed_gt_caption_days";
     return v === "bar" ? "e_your_senten_in" : "ed_gt_caption_scale";
   }
@@ -343,16 +577,15 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
 
   get _history() {
     const v = this._config?.variant;
-    const bars = v === "weekbars" || v === "events";
     return {
       title: "ed_gt_history",
       icon: "mdi:history",
-      fields: LINES.includes(v)
-        ? [{ name: "hours", label: "ed_gt_hours", selector: number(1, 2160) }, ...(v === "spark" ? this._change : [])]
+      fields: v === "spark"
+        ? this._change
         : [
-            { name: "days", label: "ed_gt_days", helper: "e_kept_short_on", selector: number(1, 90) },
+            ...(v === "detail" ? [{ name: "days", label: "ed_gt_days", helper: "e_kept_short_on", selector: number(1, 90) }] : []),
             AGGREGATE,
-            ...(bars
+            ...(v === "weekbars" && !this._several
               ? [
                   choiceField(this, {
                     name: "summary_period",
@@ -446,14 +679,14 @@ class MateriaGlanceTileEditor extends SmartEditorBase {
   /** What people seldom need. */
   get _more() {
     const v = this._config?.variant;
-    const reads = LINES.includes(v) || DAYS.includes(v) || (v === "scale" && this._config?.show_delta) || (v === "forecast" && !this._weather && this._config?.actual_entity);
+    const reads = isGraph(v) || isParts(this._config) || DAYS.includes(v) || (v === "scale" && this._config?.show_delta) || (v === "forecast" && !this._weather && this._config?.actual_entity);
     return {
       title: "e_advanced",
       fields: [
         ...(NO_UNIT.includes(v) || !usesNumberOption("unit", this._config) ? [] : [{ name: "unit", label: "f_unit", helper: "e_unit_help", selector: text }]),
-        ...(AUTO_UNIT.includes(v) && !(v === "forecast" && this._weather) ? [{ name: "auto_unit", label: "e_auto_unit", helper: "e_auto_unit_hint", selector: toggle }] : []),
+        ...((AUTO_UNIT.includes(v) && !(v === "forecast" && this._weather)) || (v === "ladder" && this._config.max != null && ["W", "kW"].includes(this._stateObj?.attributes.unit_of_measurement)) ? [{ name: "auto_unit", label: "e_auto_unit", helper: "e_auto_unit_hint", selector: toggle }] : []),
         ...(v === "binary" ? [{ name: "active_state", label: "ed_gt_on_template", template: true, selector: stateSelector(this._config.entity) }] : []),
-        ...(LINES.includes(v) ? [{ name: "points", label: "ed_gt_points", selector: number(2, 400) }] : []),
+        ...(v === "spark" ? [{ name: "points", label: "ed_gt_points", selector: number(2, 400) }] : []),
         ...(reads ? [REFRESH] : []),
       ],
     };
