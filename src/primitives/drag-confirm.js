@@ -236,6 +236,18 @@ class MateriaDragConfirm extends LitElement {
         padding: 0 16px;
       }
 
+      /* A short track, as in a card of half the width of a phone, has no room
+         for a word beside the handle. The arrow on the handle stays. */
+      .track {
+        container-type: inline-size;
+      }
+
+      @container (max-width: 160px) {
+        :host(:not([gesture="hold"])) .label {
+          visibility: hidden;
+        }
+      }
+
       .handle {
         position: absolute;
         top: var(--mdc-inset);
