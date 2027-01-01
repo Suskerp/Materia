@@ -9,6 +9,7 @@
 import { t } from "./i18n.js";
 import { HassGateMixin } from "./hass-gate.js";
 import { FirstLoadController, firstLoadStyles } from "./first-load.js";
+import { leaveLayers } from "./back.js";
 import { openPanel } from "../primitives/panel-protocol.js";
 
 /** Timestamp of the last haptic fired anywhere in the library.
@@ -169,14 +170,20 @@ export const ActionMixin = (superClass) =>
           // HA's back button only goes back when the entry says which page it
           // came from; without `from` it jumps to the dashboard's first view.
           // Same state as HA's own navigate(): a replaced entry keeps its own.
-          const { root, from } = history.state ?? {};
-          const state = replace
-            ? { ...(root && { root }), ...(from !== undefined && { from }) }
-            : { from: location.pathname };
-          history[replace ? "replaceState" : "pushState"](state, "", actionConfig.navigation_path);
-          const ev = new Event("location-changed", { bubbles: true, composed: true });
-          ev.detail = { replace };
-          this.dispatchEvent(ev);
+          const go = (target) => {
+            const { root, from } = history.state ?? {};
+            const state = replace
+              ? { ...(root && { root }), ...(from !== undefined && { from }) }
+              : { from: location.pathname };
+            history[replace ? "replaceState" : "pushState"](state, "", actionConfig.navigation_path);
+            const ev = new Event("location-changed", { bubbles: true, composed: true });
+            ev.detail = { replace };
+            target.dispatchEvent(ev);
+          };
+          // From a full screen: first back to its page. This card can be gone by then.
+          const left = leaveLayers();
+          if (left) left.then(() => go(window));
+          else go(this);
           break;
         }
 

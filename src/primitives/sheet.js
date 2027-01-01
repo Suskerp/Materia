@@ -5,6 +5,7 @@ import { ART_VARIABLES } from "../utils/art-palette.js";
 import { loadCardHelpers } from "../styles/shared.js";
 import { volumePanelCard } from "../utils/media.js";
 import { t } from "../utils/i18n.js";
+import { openLayer } from "../utils/back.js";
 import { PANEL_OPEN_EVENT, openPanel } from "./panel-protocol.js";
 
 /** From this size, a sheet is a dialog. The styles below have the same condition. */
@@ -40,6 +41,7 @@ const stops = (root) =>
  * - Only one sheet is open at a time. The exception is `fullscreen`: a sheet that
  *   opens from it is on top of it, and closes back to it.
  * - `fullscreen` fills a small screen, with a bar with a close button.
+ * - "Back" closes a full screen, and first the sheet on top of it. See utils/back.js.
  * - The focus stays in the sheet, and goes back to the opener when it closes.
  */
 class MateriaSheet extends LitElement {
@@ -506,8 +508,10 @@ export function openSheet(origin, cardConfig, hass, heading, onClose, options = 
     // What is on top of this sheet closes with it.
     while (current && current.sheet !== sheet) current.sheet.close();
     current = under;
+    closeLayer();
     onClose?.();
   };
+  const closeLayer = openLayer(() => sheet.close(), sheet.fullscreen);
   sheet.show(origin, content);
   if (previous) previous.controller.next = controller;
   current = { sheet, controller, under };

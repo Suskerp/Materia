@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from "lit";
+import { openLayer } from "../../utils/back.js";
 import { hassChanged } from "../../utils/hass-gate.js";
 import { t } from "../../utils/i18n.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -123,6 +124,7 @@ class MateriaWeeklyScheduler extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     clearInterval(this._timer);
+    this._closeLayer?.();
   }
 
   getCardSize() { return this._overview ? 2 + (this.config?.rooms.length || 1) * 2 : 10; }
@@ -494,6 +496,7 @@ class MateriaWeeklyScheduler extends LitElement {
     const dialog = this.renderRoot.querySelector("dialog");
     if (dialog && !dialog.open) {
       dialog.showModal();
+      this._closeLayer = openLayer(() => this._closeSheet());
       this._animateSheet(dialog, true, this._origin);
     }
     dialog?.querySelector(".sheet-body")?.focus({ preventScroll: true });
@@ -558,7 +561,7 @@ class MateriaWeeklyScheduler extends LitElement {
       if (dy > h / 3 || v > 0.5) {
         const spring = MOTION["standard-fast-spatial"];
         dialog.animate([{ transform: `translateY(${Math.max(0, dy)}px)` }, { transform: "translateY(100%)" }], { duration: spring.ms, easing: spring.easing, fill: "forwards" })
-          .finished.then(() => { this._origin = null; dialog.close(); this._sheet = null; this._opener?.isConnected && this._opener.focus({ preventScroll: true }); }).catch(() => {});
+          .finished.then(() => { this._origin = null; this._closeLayer?.(); dialog.close(); this._sheet = null; this._opener?.isConnected && this._opener.focus({ preventScroll: true }); }).catch(() => {});
       } else if (dy) {
         const spring = MOTION["standard-fast-spatial"];
         dialog.animate([{ transform: `translateY(${dy > 0 ? dy : dy * 0.2}px)` }, { transform: "translateY(0)" }], { duration: spring.ms, easing: spring.easing });
@@ -570,6 +573,7 @@ class MateriaWeeklyScheduler extends LitElement {
   }
 
   async _closeSheet() {
+    this._closeLayer?.();
     const dialog = this.renderRoot.querySelector("dialog");
     if (dialog?.open && !this._closing) {
       this._closing = true;

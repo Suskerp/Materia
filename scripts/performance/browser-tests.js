@@ -272,6 +272,83 @@ export const TESTS = {
     }
     return faults.join("; ");
   },
+  "full screen: back closes the top layer, and leaves no entry behind": async ({ card, wait }) => {
+    const faults = [];
+    const expect = (what, seen, wanted) => seen !== wanted && faults.push(`${what}: "${seen}", not "${wanted}"`);
+    const open = (panel, extra) => ({ type: "custom:materia-button", label: panel, tap_action: { action: "materia-panel", panel, heading: panel, ...extra } });
+    const go = { type: "custom:materia-button", label: "go", tap_action: { action: "navigate", navigation_path: "#other" } };
+    const scheduler = { type: "custom:materia-weekly-scheduler", groups: [{ name: "Heating", members: [{ entity: "climate.living" }], schedule: "schedule.heating" }] };
+    const element = await card(open("a", { size: "fullscreen", cards: [open("b", { cards: [go] }), scheduler] }));
+    const within = (root, tag) => {
+      for (const el of root.querySelectorAll("*")) {
+        const found = el.localName === tag ? el : el.shadowRoot && within(el.shadowRoot, tag);
+        if (found) return found;
+      }
+      return null;
+    };
+    const sheets = () => [...document.querySelectorAll("materia-sheet")];
+    const names = () => sheets().map((sheet) => sheet.heading).join();
+    const tap = async (holder) => {
+      const button = holder.localName === "materia-button" ? holder : within(holder, "materia-button") ?? within(holder.shadowRoot, "materia-button");
+      within(button.shadowRoot, "button").click();
+      await wait(600);
+    };
+    const back = async () => {
+      history.back();
+      await wait(600);
+    };
+    const close = async () => {
+      sheets().at(-1).shadowRoot.querySelector(".close").click();
+      await wait(600);
+    };
+    const start = location.href;
+    history.pushState({ page: 1 }, "");
+    const page = () => expect("the entry of the page", JSON.stringify(history.state), '{"page":1}');
+
+    await tap(element);
+    expect("open", names(), "a");
+    await back();
+    expect("back", names(), "");
+    page();
+    await tap(element);
+    await close();
+    expect("the close button", names(), "");
+    page();
+    await tap(element);
+    const count = history.length;
+    await tap(sheets()[0]);
+    expect("a sheet on top", names(), "a,b");
+    await back();
+    expect("back with a sheet on top", names(), "a");
+    await tap(sheets()[0]);
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await wait(600);
+    expect("the history after Escape", `${names()} ${history.state.materiaLayer} ${history.length - count}`, "a 1 1");
+
+    const schedule = within(sheets()[0], "materia-weekly-scheduler") ?? within(sheets()[0].querySelector("materia-stack").shadowRoot, "materia-weekly-scheduler");
+    schedule._openPeriod(-1);
+    await wait(100);
+    expect("the dialog of the schedule", !!schedule.shadowRoot.querySelector("dialog[open]"), true);
+    await back();
+    expect("back with that dialog open", `${names()} ${!!schedule.shadowRoot.querySelector("dialog[open]")}`, "a false");
+
+    // As Home Assistant opens and closes a more-info dialog.
+    history.replaceState({ ...history.state, opensDialog: true }, "");
+    history.pushState({ dialog: "ha-more-info-dialog" }, "");
+    await back();
+    expect("back from more-info", names(), "a");
+
+    await tap(sheets()[0]);
+    expect("a sheet after more-info", names(), "a,b");
+    await tap(sheets()[1]);
+    expect("a navigation from the sheet", `${names()} ${location.hash}`, " #other");
+    await back();
+    expect("back after the navigation", `${names()} ${location.hash}`, " ");
+    page();
+    expect("the address", location.href, start);
+    await back();
+    return faults.join("; ");
+  },
   "pop-up: a button inside opens another pop-up": async ({ set, card, find, wait }) => {
     const open = (panel, extra) => ({ type: "custom:materia-button", label: `to ${panel}`, tap_action: { action: "materia-panel", panel, ...extra } });
     const last = { type: "custom:materia-hero", entity: "light.living", name: "Last" };
