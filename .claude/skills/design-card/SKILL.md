@@ -258,8 +258,8 @@ An option without an editor field does not exist. Nobody should need YAML.
 
 - Every option, nested cards included, in English and Dutch.
   `npm run check:options` fails for an option of the card without a field. Never
-  add to its `KNOWN` list: add the field. It does not see the options of an item
-  in a list, so check those yourself.
+  add to its `KNOWN` list: add the field. It finds the options of an item in a
+  list only when the variable of the item has a name from `ITEM` in that script.
 - Use pickers: entity, icon, colour, action, condition. No free text where a
   choice exists, no code field, no backend names.
 - The common case first and short, the rest in closed groups.

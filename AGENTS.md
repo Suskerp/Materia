@@ -36,8 +36,11 @@ docs, examples, code comments, tests and commit messages. Use generic names.
    under "Card Reference", or when that section does not describe an option.
    It cannot find a text that is out of date, so read the sections of the
    changed cards.
-3. `npm run check`, and check that the new code is in `dist/`.
-4. Commit, tag `v<x.y.z>`, push both, and publish a GitHub release with that
+3. `npm run check`, and check that the new code is in `dist/`. Before a final
+   release that changes shared code or many cards, also go through the phases of
+   the `test-release` skill.
+4. Commit, push the branch and wait until GitHub Actions is green. Then tag
+   `v<x.y.z>`, push the tag, and publish a GitHub release with that
    changelog section as its notes. Do not attach assets.
 
 ## Code
@@ -59,6 +62,8 @@ docs, examples, code comments, tests and commit messages. Use generic names.
 ## Skills
 
 - `.claude/skills/design-card`: for work on this library.
+- `.claude/skills/test-release`: how to test a large change before a final
+  release.
 - `skills/build-materia-dashboard`: for people who build a dashboard with
   Materia. When you add, rename or remove a card or a shared option, update its
   `references/`.
