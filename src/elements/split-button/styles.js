@@ -21,10 +21,23 @@ export const styles = [
          its content — so the label's ellipsis never engaged and a long label
          pushed the whole row past the viewport on a phone. */
       min-width: 0;
+      width: 100%;
     }
     :host([wide]) .wrap,
     :host([wide]) .split {
       width: 100%;
+    }
+
+    /* Little space, as beside three other buttons on a phone: a short text
+       needs the width more than the icon. */
+    :host([wide]) .split {
+      container-type: inline-size;
+    }
+    @container (max-width: 180px) {
+      .labeled .leading {
+        --materia-button-icon-display: none;
+        --materia-button-padding: 8px;
+      }
     }
 
     .wrap {

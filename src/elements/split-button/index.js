@@ -193,7 +193,7 @@ class MateriaSplitButton extends DisabledMixin(ActionMixin(LitElement)) {
 
     return html`
       <div class="wrap" style=${vars}>
-        <div class="split ${variant}">
+        <div class="split ${variant} ${label ? "labeled" : ""}">
           <materia-button class="leading" .hass=${this.hass} .config=${leadingConfig}></materia-button>
           <button
             type="button"
