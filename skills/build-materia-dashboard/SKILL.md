@@ -123,6 +123,31 @@ Judge a page first by how much a person must hold in the head. Then by how much 
 - **Show only what is true and known.** Leave a value out while no meter measures it.
 - Not sure what is used most? Ask the user. Do not guess from what the device offers.
 
+## A main page is for navigation
+
+There are two kinds of pages. Decide which kind a page is before you choose its cards.
+
+**A main page** takes a person to the right place. Examples are the first page of a phone, and a
+page with rooms or devices. It can have:
+
+- the state of a device in one line, in a card that opens the page of that device
+- what needs attention now
+- a few controls that are one simple tap, such as a light or a scene
+
+A main page does not have:
+
+- a complex device with all its controls, such as a thermostat with modes, a vacuum with rooms or
+  a charger with limits
+- settings, schedules and limits
+- buttons for the details of a device
+- history and long lists
+
+**A subview** has all of that, for one device or one subject (`subview: true`).
+
+- Does a device on a main page need a second control? Then give it a subview.
+- A wall tablet can show complete devices on its first page, because it stays on that page. Ask the
+  user which form the page has when it is not clear.
+
 ## Layout
 
 - Use `type: sections` with one `type: grid` section per subject.

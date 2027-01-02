@@ -155,6 +155,11 @@ recommend one. Their choice wins. Record it as a divergence in §12.
 - **A large card with an arrow is navigation, for the first page.** Prefer not to
   use it on a subview: a tonal button S beside the title opens what belongs to
   the page, and a joined row opens what belongs to one device.
+- **A main page navigates, a subview operates.** On a main page (phone home, a page with
+  rooms or devices) draw a card with one line of state that opens the page of the device,
+  or one simple tap such as a light. Modes, settings, schedules and a second control belong
+  on the subview. So each card for a complex device needs a small form for a main page, or
+  `materia-card` does that job. Wall tablets are judged apart.
 - **The card's outer edge is its own.** Neighbours in a section have the same
   width, corners and inset. No wider, narrower or shifted card.
 - **No surface on the same surface.** A nested row is transparent or one step
