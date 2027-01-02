@@ -7,6 +7,7 @@ import { styles } from "./styles.js";
 import "../../primitives/slider.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { formatNumber } from "../../utils/locale.js";
+import { t } from "../../utils/i18n.js";
 
 /**
  * Generic level row (materia-level): a label, the current reading, and an M3
@@ -185,7 +186,8 @@ class MateriaLevel extends OptimisticMixin(DisabledMixin(RulesMixin(ActionMixin(
    *  then reality once it lands. */
   get _current() {
     if (this._dragging != null) return this._dragging;
-    const n = Number(this._optimistic);
+    // Number(null) is 0, which is a real level.
+    const n = this._optimistic == null ? NaN : Number(this._optimistic);
     return Number.isFinite(n) ? n : null;
   }
 
@@ -286,7 +288,9 @@ class MateriaLevel extends OptimisticMixin(DisabledMixin(RulesMixin(ActionMixin(
     const scale = this._scale;
     const value = this._current;
     // unknown is as unusable as unavailable here: there is no level to move.
-    const dead = !st || this._isUnavailable(st) || st.state === "unknown" || value == null;
+    const gone = !st || this._isUnavailable(st) || st.state === "unknown";
+    // A media player that is off has no volume, but its control button must work.
+    const dead = gone || value == null;
 
     const label =
       this._field("label", "_resolvedLabel") ||
@@ -310,14 +314,14 @@ class MateriaLevel extends OptimisticMixin(DisabledMixin(RulesMixin(ActionMixin(
       // A slider with its own color has a track of that color, as the dial of the climate panel.
       (this.config.slider_color ? `color-mix(in srgb, ${accent} 20%, transparent)` : "");
 
-    const shown = this._display(value, scale);
+    const shown = gone ? t("unavailable", this.hass) : this._display(value, scale);
     const unit = scale.unit;
     const control = this.config.control_entity ? this.hass.states[this.config.control_entity] : null;
     const controlOn = control && !["off", "unavailable", "unknown"].includes(control.state);
     const controlIcon = this.config.control_icon || "m3o:power-settings-new";
 
     return html`
-      <ha-card class=${dead ? "unavailable" : ""} style="--ml-accent:${accent};">
+      <ha-card class=${gone ? "unavailable" : ""} style="--ml-accent:${accent};">
         <div class="level-row ${control ? "with-control" : ""}">
           <div class="tile ${this.config.variant === "flat" ? "flat" : ""}" style="${bg ? `background:${bg};` : ""}${fg ? `color:${fg};` : ""}">
             <div class="head">

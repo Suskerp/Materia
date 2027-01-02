@@ -667,7 +667,7 @@ buttons:
 | `bar` | boolean | `false` | **standard**: put the buttons on a bar with its own background, as wide as the buttons, or as the card with a `wide` button. The default `gap` is then 4 |
 | `entity` / `attribute` | string | | **connected**: what the selection follows |
 | `preset` | string | `secondary` | **connected**: color preset, or `custom` |
-| `multi_select` / `columns` | boolean / number | | **connected**: allow more than one selection, or show the buttons in a grid |
+| `multi_select` / `columns` | boolean / number | | **connected**: allow more than one selection. `columns` shows these buttons in a grid, and works only with `multi_select` |
 | `equal_width` | boolean | `false` | **connected**: give all buttons the same width |
 | `active_shape` | `round` \| `square` | `round` | **connected**: shape of the selected button |
 | `color_active` / `color_on_active` | string | | **connected**: background and text color of the selected button. Set both. They have priority over `preset`. *Templatable* |

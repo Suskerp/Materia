@@ -8,6 +8,21 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.17 — 2027-01-02
+
+### Breaking changes
+
+None.
+
+### Changed
+
+- All cards now react in the same way when you press them: a light layer over the button or row, and tighter corners. Before, some cards did not react, and others lost their background color.
+
+### Fixed
+
+- A button or row no longer stays pressed after you scroll or drag over it.
+- `materia-level`: an unavailable value shows "Unavailable". Before, it showed 0.
+
 ## 1.0.0-beta.16 — 2027-01-02
 
 ### Breaking changes
