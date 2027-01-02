@@ -171,10 +171,12 @@ these one block, in this order:
    the current choice, about two to four rows. The rest is in a pop-up. Functions can have a
    different number of rows: put this block last, so that nothing below it moves. Look up every
    option that the device accepts. An oven has a run time too, not only a temperature.
-4. **One related extra**, such as a kitchen timer or a schedule, if people use it here. Prefer a
-   small tonal button beside the title of the page (`size: s`) that opens it in a pop-up. It costs no
-   block, and it can show the value ("8 min"). Without a title on the page, use a row below the
-   settings.
+4. **One related extra**, such as a kitchen timer or a schedule, if people use it here. Its form is
+   free: a row below the settings, or a small tonal button beside the title of the page.
+
+**Not everything has to be on the page.** More detail, or an action that is needed for a moment, can
+always open in a pop-up (a drawer on a phone) or on another page. Examples are setting a timer,
+history, and settings that people change now and then. Use this before you add a block.
 
 More than four blocks is a sign that settings are loose. This is what makes a page look cluttered:
 
