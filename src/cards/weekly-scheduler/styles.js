@@ -60,8 +60,8 @@ export const styles = [hostStyles, motionTokens, css`
   .head:has(> .tool:first-child) { flex-wrap: nowrap; gap: 4px; padding: 0; }
   .head, .sheet-head, .facts { user-select: none; -webkit-user-select: none; }
   .top { display: flex; flex-direction: column; gap: 12px; }
-  /* In a pop-up, only the day scrolls. The days and the text above them stay in view, unless the
-     screen is too low for that. */
+  /* In a pop-up, only the schedule of the day scrolls. The day buttons and the text above them
+     stay in view, unless the screen is too low for that. */
   @media (min-height: 560px) {
     .in-sheet.one:not(.wide) > .top { position: sticky; top: var(--_sheet-bar, 0px); z-index: 4; margin-bottom: -8px; padding-bottom: 8px; background: var(--_sheet-bg, var(--md-sys-color-surface, var(--primary-background-color))); }
     .in-sheet.one:not(.wide) :is(.period, .free) { scroll-margin-block: 240px 80px; }

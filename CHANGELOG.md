@@ -16,21 +16,21 @@ None.
 
 ### Changed
 
-- `materia-weekly-scheduler`, in a pop-up on a phone: only the day scrolls when it is longer than the screen. The days and the text above them stay in view.
+- `materia-weekly-scheduler`, in a pop-up on a phone: only the schedule of the day scrolls when it is longer than the screen. The day buttons and the text above them stay in view.
 
 ### Fixed
 
 - `materia-weekly-scheduler`, the day buttons:
-  - The shape and the color of a day now change at the same time. Before, the shape changed after the color.
-  - The first and the last day keep their round outer corners during a press.
-  - The small bars of a day change directly to their new color. Before, they became gray first.
+  - The shape and the color of a day button now change at the same time. Before, the shape changed after the color.
+  - The first and the last day button keep their round outer corners during a press.
+  - The small bars of a day button change directly to their new color. Before, they became gray first.
 - `materia-weekly-scheduler`: the minus and plus buttons keep their round outer corners during a press.
 - `materia-weekly-scheduler`, a list of groups in a full-screen pop-up:
   - A group opens on top of the list, with one title bar. Before, it had a second title bar below the first one.
   - The arrow in that bar goes back to the list. The back button of the phone does the same.
 - `materia-hero` and `materia-vacuum-hero`: a pop-up that opens from a button inside the card has the colors of the page. Before, some of its buttons had the color of the card.
-- `materia-weekly-scheduler`: the titles can no longer be selected as text.
-- `materia-weekly-scheduler`: on a phone with a notch, a day fits on the screen again. The card did not count the space of the notch and of the bar at the bottom.
+- `materia-weekly-scheduler`: a user can no longer select the titles as text.
+- `materia-weekly-scheduler`: on a phone with a notch, the schedule of a day fits on the screen again. The card did not count the space of the notch and of the bar at the bottom.
 
 ## 1.0.0-beta.14 — 2027-01-02
 
