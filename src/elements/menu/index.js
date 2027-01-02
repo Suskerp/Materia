@@ -311,9 +311,10 @@ class MateriaMenu extends ActionMixin(LitElement) {
     if (!trigger) return;
     const r = trigger.getBoundingClientRect();
     const host = this._portal;
-    // Without the scrollbar of the page, which innerWidth includes.
-    host.style.right = `${Math.max(EDGE, document.documentElement.clientWidth - r.right)}px`;
     host.style.maxWidth = `min(${Math.max(280, r.width)}px, calc(100vw - ${2 * EDGE}px))`;
+    // A scrollbar of the page can take room, so measure where the right side of the window is.
+    host.style.right = "0px";
+    host.style.right = `${Math.max(EDGE, host.getBoundingClientRect().right - r.right)}px`;
     const above = this._pos === "above";
     const room = (above ? r.top : window.innerHeight - r.bottom) - GAP - EDGE;
     host.style.setProperty("--menu-height", `${Math.max(SMALLEST, room)}px`);

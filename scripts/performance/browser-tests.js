@@ -283,7 +283,7 @@ export const TESTS = {
       if (!panel) return "the menu is not open";
       const { top, bottom, right } = panel.getBoundingClientRect();
       if (top < 0 || bottom > innerHeight) faults.push(`${menu_variant}: from ${top} to ${bottom} on a screen of ${innerHeight}`);
-      if (Math.abs(right - field.getBoundingClientRect().right) > 1) faults.push(`${menu_variant}: not in line with the field`);
+      if (Math.abs(right - field.getBoundingClientRect().right) > 1) faults.push(`${menu_variant}: the menu ends at ${right} and the field at ${field.getBoundingClientRect().right}, in a page of ${document.documentElement.clientWidth} and a window of ${innerWidth}`);
       const press = (key) => root.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
       if (!root.activeElement) return "no option has the focus";
       press("End");
