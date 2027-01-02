@@ -3,50 +3,62 @@ import { openLayer } from "../../utils/back.js";
 import { hassChanged } from "../../utils/hass-gate.js";
 import { t } from "../../utils/i18n.js";
 import { loadEditors } from "../../utils/load-editors.js";
-import { DAYS, clock, minutes, clone, validateBlock, applyPreset, presetDayBlocks, copyDays } from "./model.js";
-import { entityId, memberName, memberIcon, domainOf, cleanSettings, validateSettings, describeSettings, periodActions, actionData, defaultSettings, settingsSchema, roommindArea, groupBackend, runBy } from "./targets.js";
+import { DAYS, clone, minutes, validateBlock, applyPreset, presetDayBlocks } from "./model.js";
+import { DAY, STEP, copyDay, daysOfPeriod, newPeriod, freeTime, nowAndNext, periodBefore, periodsOf, putPeriod, removePeriod, samePeriod, wayOut } from "./week.js";
+import { entityId, memberName, memberIcon, domainOf, cleanSettings, validateSettings, periodActions, actionData, defaultSettings, settingsSchema, roommindArea, groupBackend, runBy } from "./targets.js";
 import { planPreset, presetWeek, blockPeriod } from "./presets.js";
 import { homePlanWeeks, saveScheduleBatch } from "./plans.js";
-import { dayIndex, nowMinutes, sortedBlocks, where, slotAt, planMatchesDay, span, sameOnDays, hhmm, targetLabels } from "./view-model.js";
+import { dayIndex, nowMinutes, planMatchesDay, hhmm } from "./view-model.js";
 import { hasScheduler, syncScheduler } from "./runner.js";
-import { renderSettings, choiceGroup } from "./controls.js";
+import { renderSettings, choiceGroup, stepRow } from "./controls.js";
+import { HeldDay, miniSegments, renderDay, tappedPeriod } from "./timeline.js";
 import { styles } from "./styles.js";
 import { MOTION } from "../../utils/motion.js";
 import { lockScroll, unlockScroll } from "../../utils/scroll-lock.js";
 import { PressController } from "../../utils/press.js";
+import { walk } from "../../utils/overflow.js";
+import { openSheet } from "../../primitives/sheet.js";
 import "../../elements/button-group/index.js";
 import { formatNumber } from "../../utils/locale.js";
 
 /**
- * Weekly scheduler (materia-weekly-scheduler) — a week of periods for any
- * group of devices, stored in a native HA `schedule` helper.
+ * Weekly scheduler (materia-weekly-scheduler): a week of periods for any group of devices,
+ * stored in a `schedule` helper of Home Assistant.
  *
- * One card, three screens: the overview (every group with what it is doing
- * today and a now line), a group (the week at a glance, the chosen day as a
- * bar you tap to add or edit, its periods as a list), and bottom sheets for a
- * period, copying a day, presets and whole-home plans. What a period does is
- * drawn per device from targets.js, so climate is one kind of device among
- * lights, switches, fans, humidifiers, numbers, selects and actions.
+ * The main screen is one day as a vertical time line (timeline.js), with the seven days above it.
+ * A card with more groups starts with an overview, and opens a group in a full screen.
+ * These open in a sheet, or beside the day on a wide card, so that the day stays in view:
+ *   - a period
+ *   - a copy of a day
+ *   - the presets
+ *   - the plans
  *
- * Every group is just a schedule helper and its devices. The card only sets
- * the schedule; who acts on it is the group's `run_by`:
- *   scheduler  the Scheduler component (runner.js), the default when installed
- *   other      whatever reads the helper: RoomMind, an automation, …
+ * The card only sets the schedule. `run_by` of the group says who carries it out:
+ *   scheduler  the Scheduler component (runner.js), the default when it is installed
+ *   other      whatever reads the helper: RoomMind, an automation
  */
-/** "18 °C" never breaks between the number and its unit. */
-const keepUnit = (text) => String(text).replace(/ (°[CF]|%|K)(?=$|[\s·,])/g, "\u00a0$1");
 
-/** Kinds of device that a period switches on, and that should go off again at its end by default. */
+/** Devices that a period switches on, and that go off again at its end by default. */
 const ONOFF = new Set(["light", "switch", "input_boolean", "fan", "humidifier"]);
+/** From this width, the editor stands beside the day. */
+const WIDE = 720;
+const WEEKDAYS = [0, 1, 2, 3, 4], WEEKEND = [5, 6], ALL = [0, 1, 2, 3, 4, 5, 6];
+/** The height of the small bar of a day, as in styles.js. */
+const MINI = 40;
+const withoutBreak = (text) => text.replace(/ /g, "\u00a0");
 
 class MateriaWeeklyScheduler extends LitElement {
+  /** A sheet gives this card more width on a large screen. */
+  static wideInSheet = true;
+
   /** Holds the pressed shape on touch (see utils/press.js). */
-  _pressController = new PressController(this, ".icon-button, .text-button, .filled-button, .assist-chip, .filter-chip, .fab, .week-row, .group-card, .radio-item, .device-head, .list-item, .tonal-icon");
+  _pressController = new PressController(this, ".tool, .button, .group, .choice-item, .device-head, .step, .days > button, .free, .period");
+
   static properties = {
     // `set hass` below decides about updates. The accessor of Lit would update for each new hass.
     hass: { attribute: false, noAccessor: true },
     config: { state: true },
-    /** Edit a preset instead of a helper: { group, periods }; fires "periods-changed". One day, no week. */
+    /** Edit a preset instead of a helper: { group, periods }. Fires "periods-changed". One day, no week. */
     pattern: { attribute: false },
     _room: { state: true },
     _day: { state: true },
@@ -55,10 +67,15 @@ class MateriaWeeklyScheduler extends LitElement {
     _roommind: { state: true },
     _sheet: { state: true },
     _busy: { state: true },
-    _error: { state: true },
+    _failed: { state: true },
     _tick: { state: true },
     _snackbar: { state: true },
     _drag: { state: true },
+    /** The dragged period and its week, until the schedule in Home Assistant has them. */
+    _pending: { state: true },
+    _wide: { state: true },
+    /** The period that a long press selected, so that its handles show. */
+    _picked: { state: true },
   };
 
   static styles = styles;
@@ -88,7 +105,7 @@ class MateriaWeeklyScheduler extends LitElement {
     });
     this.config = { ...config, rooms };
     this._room = Math.min(this._room ?? 0, rooms.length - 1);
-    this._day ??= dayIndex();
+    this._day ??= config.start_day ?? dayIndex();
     this._overview ??= rooms.length > 1;
     if (rooms.length === 1) this._overview = false;
     if (this.hass) this._load();
@@ -97,10 +114,11 @@ class MateriaWeeklyScheduler extends LitElement {
   set hass(value) {
     const previous = this._hass;
     this._hass = value;
-    if (!this._schedules && this.config) this._load();
+    this._groupSheet?.setHass(value);
+    if (this._detail) this._detail.hass = value;
+    if (!this._schedules && !this._failed && this.config) this._load();
     const used = new Set(this.config?.rooms.flatMap((g) => [g.schedule, ...g.members.map(entityId)]));
-    const watched = this.config && hassChanged(previous, value, used);
-    if (watched) {
+    if (this.config && hassChanged(previous, value, used)) {
       if (this.config.rooms.some((g) => previous?.states?.[g.schedule]?.last_updated !== value?.states?.[g.schedule]?.last_updated)) this._load();
       this.requestUpdate();
     }
@@ -108,34 +126,51 @@ class MateriaWeeklyScheduler extends LitElement {
   get hass() { return this._hass; }
 
   willUpdate(changed) {
-    if (!changed.has("pattern") || !this.pattern) return;
-    const { name, icon, members, climate, run_by, mode } = this.pattern.group;
-    const config = { groups: [{ name, icon, members, climate, run_by, mode, schedule: "schedule.pattern" }] };
-    const key = JSON.stringify(config);
-    if (key !== this._patternKey) { this._patternKey = key; this.setConfig(config); }
-    this._day = 0;
-    this._schedules = [{ id: "pattern", ...presetWeek(this.pattern) }];
+    if (changed.has("pattern") && this.pattern) {
+      const { name, icon, members, climate, run_by, mode } = this.pattern.group;
+      const config = { groups: [{ name, icon, members, climate, run_by, mode, schedule: "schedule.pattern" }] };
+      const key = JSON.stringify(config);
+      if (key !== this._patternKey) { this._patternKey = key; this.setConfig(config); }
+      this._day = 0;
+      this._schedules = [{ id: "pattern", ...presetWeek(this.pattern) }];
+    }
+    // A wide card always has something beside the day.
+    if (this._wide && !this._sheet && this._schedules && !this._failed) this._sheet = this._firstSheet();
+    else if (!this._wide && this._sheet?.auto) this._sheet = null;
   }
 
   connectedCallback() {
     super.connectedCallback();
-    // The now line and "until …" texts move with the clock.
+    // The now line and the texts with a time follow the clock.
     this._timer = setInterval(() => { this._tick = Date.now(); }, 60000);
+    for (let at = this; at; at = at.parentNode ?? at.host) if (at.localName === "materia-sheet") this._host = at;
+    this._sizes ??= new ResizeObserver(([entry]) => { this._wide = !this.pattern && entry.contentRect.width >= WIDE; });
+    this._sizes.observe(this);
   }
   disconnectedCallback() {
     super.disconnectedCallback();
     clearInterval(this._timer);
+    clearTimeout(this._snackTimer);
+    this._sizes?.disconnect();
+    this._dayCancel();
     this._closeLayer?.();
+    this._groupSheet?.close();
+    this._groupSheet = null;
     unlockScroll(this);
   }
 
   updated(changed) {
     super.updated(changed);
-    if (!this._sheet) unlockScroll(this);
+    if (!this._sheet || this._wide) unlockScroll(this);
+    const snack = changed.has("_snackbar") && this._snackbar && this.renderRoot.querySelector(".snackbar");
+    // In the top layer, so that it is above each sheet, and fixed to the screen also inside one.
+    if (snack?.showPopover && !snack.matches(":popover-open")) snack.showPopover();
   }
 
-  getCardSize() { return this._overview ? 2 + (this.config?.rooms.length || 1) * 2 : 10; }
+  getCardSize() { return this._overview ? 2 + (this.config?.rooms.length || 1) * 2 : 12; }
   getGridOptions() { return { columns: 12, min_columns: 7 }; }
+
+  /* ------------------------------------------------------------ facts */
 
   _label(key, vars) { return t(`ws_${key}`, this.hass, vars); }
   get _unit() { return this.hass?.config?.unit_system?.temperature || "°C"; }
@@ -143,17 +178,127 @@ class MateriaWeeklyScheduler extends LitElement {
   get _members() { return this._group.members; }
   _schedule(group = this._group) { return this._lookup[group.schedule]; }
   get _lookup() { return Object.fromEntries((this._schedules || []).map((s) => [`schedule.${s.id}`, s])); }
-  _blocks(group = this._group, day = this._day) { return sortedBlocks(this._schedule(group), day); }
   _days(style = "short") {
     const f = new Intl.DateTimeFormat(this.hass?.locale?.language || "en", { weekday: style });
     return DAYS.map((_, i) => f.format(new Date(2024, 0, i + 1)));
   }
+  _periods(group = this._group, day = this._day, week = this._schedule(group)) { return periodsOf(week, day, !this.pattern); }
   /** A RoomMind thermostat: its periods are only a temperature. */
   _isSetpoint(group = this._group) { return group.backend === "setpoint"; }
-  /** Whether the Scheduler integration carries this group out. */
+  /** Whether the Scheduler component carries this group out. */
   _byScheduler(group) { return group.run_by === "scheduler" && hasScheduler(this.hass); }
 
-  /** Store a week in its helper, then let Scheduler follow. */
+  /** The devices of a group that do not answer. */
+  _silent(group) { return group.members.filter((m) => this.hass?.states?.[entityId(m)]?.state === "unavailable"); }
+
+  _actions(period, group = this._group) {
+    return periodActions(period, group.members, this.hass).map((a, i) =>
+      this._isSetpoint(group) ? { entity: a.entity, start: cleanSettings(group.members[i], a.start), end: {} } : a);
+  }
+
+  /** A setting in one or two words: "20.5 °C", "40 %", "Off". Empty for "no change". */
+  _brief(member, settings) {
+    if (!settings || !Object.keys(settings).length) return "";
+    const number = (n) => formatNumber(Number(n), this.hass), degrees = (n) => `${number(n)}\u00a0${this._unit}`;
+    if (settings.hvac_mode === "off" || settings.state === "off") return this._label("off");
+    if (settings.target_temp_low != null) return `${number(settings.target_temp_low)}–${degrees(settings.target_temp_high)}`;
+    const mode = settings.hvac_mode && settings.hvac_mode !== "heat" ? this._label(`mode_${settings.hvac_mode}`) : "";
+    if (settings.temperature != null) return [mode, degrees(settings.temperature)].filter(Boolean).join(" ");
+    if (settings.hvac_mode) return this._label(`mode_${settings.hvac_mode}`);
+    const share = settings.humidity ?? settings.brightness_pct ?? settings.percentage;
+    if (share != null) return `${number(share)}\u00a0%`;
+    if (settings.value != null) return number(settings.value);
+    if (settings.option != null) return settings.option;
+    return settings.action ? memberName(member, this.hass) : this._label("on");
+  }
+
+  /** All settings of a device, for its row in the editor. */
+  _full(member, settings) {
+    const brief = this._brief(member, settings);
+    if (settings?.state === "off" || settings?.hvac_mode === "off") return brief;
+    return [brief, settings?.color_temp_kelvin && `${formatNumber(settings.color_temp_kelvin, this.hass)}\u00a0K`, settings?.mode?.replace(/^./, (c) => c.toUpperCase())].filter(Boolean).join(" · ");
+  }
+
+  /** What a group of devices does, in one value. A thermostat counts first. */
+  _groupValue(group, settings) {
+    if (group.members.length === 1) return this._brief(group.members[0], settings[0]);
+    const at = group.members.findIndex((m, i) => domainOf(m) === "climate" && Object.keys(settings[i] || {}).length);
+    if (at >= 0) return this._brief(group.members[at], settings[at]);
+    const set = settings.filter((s) => Object.keys(s || {}).length);
+    return set.length ? this._label(set.every((s) => s.state === "off") ? "off" : "on") : "";
+  }
+  _value(period, group = this._group) { return this._groupValue(group, this._actions(period, group).map((a) => a.start)); }
+
+  /** What counts after `period`: the eco temperature of RoomMind, or what the devices do at its end. */
+  _rest(period, group = this._group) {
+    if (this._isSetpoint(group)) {
+      if (this.pattern) return "";
+      const room = this._roommind?.[group.roommind_area];
+      const eco = room?.eco_heat ?? room?.eco_temp ?? group.eco_temperature;
+      return eco != null ? `${formatNumber(Number(eco), this.hass)}\u00a0${this._unit}` : "";
+    }
+    return period ? this._groupValue(group, this._actions(period, group).map((a) => a.end)) : "";
+  }
+  _restAt(day, at) { return this._rest(this.pattern ? null : periodBefore(this._schedule(), day, at)); }
+
+  /** "On" and "Off" in the middle of a line. */
+  _inText(value) { return [this._label("on"), this._label("off")].includes(value) ? value.toLowerCase() : value; }
+
+  /** What the group does now and until when, and what comes after it. */
+  _status(group) {
+    const today = dayIndex(), at = nowMinutes(), week = this._schedule(group);
+    const { current, next, last } = nowAndNext(week, today, at);
+    const inText = (value) => this._inText(value);
+    const time = (m) => (m >= DAY ? `${this._days()[((Math.floor(m / DAY) + today) % 7 + 7) % 7]} ${hhmm(m % DAY)}` : hhmm(((m % DAY) + DAY) % DAY));
+    if (current) {
+      const value = this._value(current, group), direct = next?.start === current.end;
+      const then = direct ? this._value(next, group) : this._rest(current, group);
+      const until = direct ? next.end : next?.start;
+      return {
+        value, now: this._label("until_what", { what: value, to: time(current.end) }), until: time(current.end), next: then && inText(then),
+        then: then ? this._label(until != null ? "then_until" : "then", { what: inText(then), to: until != null && time(until) }) : next ? this._label("next_at", { time: time(next.start) }) : "",
+      };
+    }
+    const rest = this._rest(last, group);
+    if (!next) return { value: rest, now: rest ? this._label("all_week", { what: rest }) : this._label("empty"), then: "" };
+    const value = this._value(next, group);
+    return { value: rest, now: this._label("until_what", { what: rest || this._label("nothing"), to: time(next.start) }), until: time(next.start), next: inText(value), then: this._label("then_until", { what: inText(value), to: time(next.end) }) };
+  }
+
+  _theme(group = this._group) {
+    if (group.mode) return group.mode;
+    const d = group.members[0] ? domainOf(group.members[0]) : "";
+    if (d === "light") return "light";
+    if (d === "humidifier" || d === "fan") return "cool";
+    if (d === "climate") return "heat";
+    return ["switch", "input_boolean"].includes(d) ? "device" : "neutral";
+  }
+  /** A period that cools has the color of cooling, also in a group that heats. */
+  _periodTheme(period, group = this._group) {
+    if (this._silent(group).length === group.members.length) return "silent";
+    const theme = this._theme(group);
+    if (group.mode || theme !== "heat") return theme;
+    const mode = this._actions(period, group).find((a) => a.start?.hvac_mode)?.start.hvac_mode;
+    return mode === "cool" ? "cool" : mode === "heat_cool" || mode === "auto" ? "auto" : "heat";
+  }
+
+  /** What the time line draws for one period. */
+  _periodLook(period) {
+    const group = this._group, actions = this._actions(period), value = this._value(period);
+    const long = this._days("long"), short = this._days();
+    const content = group.members.length === 1 ? html`<span class="value">${value}</span>`
+      : group.members.map((m, i) => html`<span class="member"><ha-icon .icon=${memberIcon(m, this.hass)}></ha-icon>${this._brief(m, actions[i].start) || "–"}</span>`);
+    const end = hhmm(period.to > DAY ? period.to - DAY : period.to), next = (period.day + 1) % 7;
+    return {
+      theme: this._periodTheme(period), content,
+      note: period.over ? this._label("note_until", { time: `${short[next]} ${end}` }) : period.tail ? this._label("note_from", { time: `${short[period.day]} ${hhmm(period.from)}` }) : "",
+      name: `${hhmm(period.from)} – ${end}${period.to > DAY ? ` ${long[next]}` : ""}, ${group.members.length === 1 ? value : group.members.map((m, i) => `${memberName(m, this.hass)} ${this._brief(m, actions[i].start)}`).join(", ")}`,
+    };
+  }
+
+  /* ---------------------------------------------------- Home Assistant */
+
+  /** Store a week in its helper, then synchronize the Scheduler component. */
   async _write(update) {
     await this.hass.callWS(update);
     const schedule = `schedule.${update.schedule_id}`;
@@ -161,394 +306,368 @@ class MateriaWeeklyScheduler extends LitElement {
     if (group) await syncScheduler(this.hass, { schedule, name: group.name || update.name, week: update, members: group.members, active: this._byScheduler(group) });
   }
 
-  _actions(block, group = this._group) {
-    return periodActions(block, group.members, this.hass).map((a, i) =>
-      this._isSetpoint(group) ? { entity: a.entity, start: cleanSettings(group.members[i], a.start), end: {} } : a);
-  }
-
-  /** What one period does, in a few words ("19 °C", "On · 60%", "3 devices"). */
-  _blockLabel(block, group = this._group) {
-    if (group.members.length !== 1) return this._label("device_count", { count: group.members.length });
-    return keepUnit(describeSettings(group.members[0], this._actions(block, group)[0]?.start, (k) => this._label(k), this._unit));
-  }
-
-  /** Outside periods: the thermostat's eco temperature (RoomMind's own, else the configured one), or nothing. */
-  _outside(group = this._group) {
-    if (this.pattern || !this._isSetpoint(group)) return null;
-    const room = this._roommind?.[group.roommind_area];
-    const eco = room?.eco_heat ?? room?.eco_temp ?? group.eco_temperature;
-    return eco != null ? keepUnit(`${eco} ${this._unit}`) : null;
-  }
-
-  /** The status line: what the group does now and what comes next today. */
-  _status(group) {
-    const today = dayIndex(), at = nowMinutes();
-    const blocks = this._blocks(group, today);
-    const { current, next } = where(blocks, at);
-    const outside = this._outside(group);
-    if (current >= 0) {
-      const b = blocks[current];
-      return this._label(outside ? "status_until_then" : "status_until", { what: this._blockLabel(b, group), to: clock(b.to), then: outside });
-    }
-    if (next >= 0) {
-      const b = blocks[next];
-      return this._label(outside ? "status_from_outside" : "status_from", { what: this._blockLabel(b, group), from: clock(b.from), outside });
-    }
-    if (outside) return this._label("status_outside", { outside });
-    return this._label(blocks.length ? "status_done" : "status_none");
-  }
-
-  _theme(group = this._group) {
-    const m = group.members[0];
-    const d = m ? domainOf(m) : "";
-    if (group.mode) return group.mode;
-    if (d === "light") return "light";
-    if (d === "humidifier" || d === "fan") return "cool";
-    if (d === "climate") return this.hass?.states?.[entityId(m)]?.state === "cool" ? "cool" : "heat";
-    return "neutral";
-  }
-
+  /** Reads the schedules. A second call at the same time waits for the first one. */
   async _load() {
-    if (this._loading || !this.hass || !this.config || this.pattern) return;
-    this._loading = true;
+    if (!this.hass || !this.config || this.pattern) return;
+    await (this._loading ??= this._read().finally(() => { this._loading = null; }));
+  }
+
+  async _read() {
     try {
       const list = await this.hass.callWS({ type: "schedule/list" });
-      this._schedules = Array.isArray(list) ? list : [];
       if (this.config.rooms.some((g) => g.roommind_area)) {
         try { this._roommind = (await this.hass.callWS({ type: "roommind/rooms/list" })).rooms; } catch { this._roommind = null; }
       }
-      this._error = null;
-    } catch (error) {
-      this._error = error.message || String(error);
-    } finally {
-      this._loading = false;
+      this._schedules = Array.isArray(list) ? list : [];
+      this._failed = false;
+      // The editor beside the day shows the stored period.
+      if (this._sheet?.auto) this._sheet = null;
+    } catch {
+      // What was loaded before stays on the screen.
+      this._failed = !this._schedules;
     }
   }
 
-  /* ------------------------------------------------------------ render */
+  /* ------------------------------------------------------------ screen */
 
   render() {
     if (!this.config) return nothing;
     try {
-      return html`<ha-card class="theme-${this._overview ? "neutral" : this._theme()} ${this._overview && this.config.show_title === false ? "untitled" : ""}">
+      const pane = this._wide && this._sheet && !this._failed;
+      return html`<ha-card class="${this._wide ? "wide" : ""} ${this.pattern ? "pattern" : ""} ${this.beside ? "beside" : ""} ${this._overview ? "overview" : "one"} ${this._host ? "in-sheet" : ""}">
         ${this._overview ? this._renderOverview() : this._renderGroup()}
-        ${this._error ? html`<div class="error" role="alert">${this._error}</div>` : nothing}
-        ${this._snackbar ? html`<div class="snackbar" role="status"><span>${this._snackbar.text}</span>${this._snackbar.undo ? html`<button @click=${this._snackbar.undo}>${this._label("undo")}</button>` : nothing}</div>` : nothing}
-      </ha-card>${this._sheet ? this._renderSheet() : nothing}`;
+        ${pane ? html`<section class="pane" aria-label=${this._sheetText(this._sheet).title}>${this._renderSheet()}</section>` : nothing}
+      </ha-card>
+      ${this._sheet && !this._wide ? this._renderDialog() : nothing}
+      ${this._snackbar ? html`<div class="snackbar" role="status" popover="manual"><span>${this._snackbar.text}</span>${this._snackbar.undo ? html`<button class="button inverse" @click=${this._snackbar.undo}>${this._label("undo")}</button>` : nothing}</div>` : nothing}`;
     } catch (error) {
-      return html`<ha-card><div class="error" role="alert">${error.message || String(error)}</div></ha-card>`;
+      return html`<ha-card><div class="notice" role="alert">${error.message || String(error)}</div></ha-card>`;
     }
   }
 
-  _bar(blocks, { now = false, cls = "mini" } = {}) {
-    return html`<div class="bar ${cls}" aria-hidden="true">${blocks.map((b) => html`<span class="seg" style=${span(b)}></span>`)}${now ? html`<span class="now" style=${`left:${nowMinutes() / 14.4}%`}></span>` : nothing}</div>`;
+  /** The one message that takes the place of the schedules. */
+  _renderFailed() {
+    return html`<div class="notice failed" role="alert"><ha-icon icon="mdi:cloud-off-outline"></ha-icon><span>${this._label("failed")}</span>
+      <button class="button filled" @click=${() => this._load()}>${this._label("retry")}</button></div>`;
   }
 
-  /** The target of each period below the bar, for groups of one thermostat. */
-  _targets(group) {
-    if (group.members.length !== 1 || domainOf(group.members[0]) !== "climate") return nothing;
-    const labels = targetLabels(this._blocks(group, this._day).map((b) => ({ ...b, value: this._actions(b, group)[0]?.start?.temperature })));
-    return html`<span class="targets" aria-hidden="true">${labels.map(({ at, value }) => html`<span style="left:${at}%">${formatNumber(value, this.hass)}°</span>`)}</span>`;
+  _renderSilent(text, members) {
+    return html`<div class="notice" role="status"><ha-icon icon="mdi:alert-circle-outline"></ha-icon><span>${text}</span>
+      <button class="button quiet" ?disabled=${this._asking} @click=${() => this._ask(members)}>${this._label("retry")}</button></div>`;
+  }
+
+  /** Home Assistant asks the devices for their state again. */
+  async _ask(members) {
+    this._asking = true;
+    this.requestUpdate();
+    await Promise.allSettled([this._load(), this.hass.callService("homeassistant", "update_entity", { entity_id: members.map(entityId) })]);
+    this._asking = false;
+    this.requestUpdate();
+  }
+
+  _tool(icon, name, run, { text, disabled } = {}) {
+    return html`<button class="tool ${text ? "with-text" : ""}" aria-label=${name} title=${text ? nothing : name} ?disabled=${disabled} @click=${run}><ha-icon .icon=${icon}></ha-icon>${text ? html`<span>${text}</span>` : nothing}</button>`;
+  }
+
+  /**
+   * Seven days as one connected group. For one day (`selected` is a number) or for several (a list).
+   * `week` draws each day as a small time line.
+   */
+  _renderDays(selected, change, { label, week, off = [] } = {}) {
+    const short = this._days(), long = this._days("long"), today = dayIndex();
+    const several = Array.isArray(selected);
+    return html`<div class="days ${week ? "with-week" : ""}" role="group" aria-label=${label} @keydown=${(e) => walk(e, [...e.currentTarget.querySelectorAll("button:not([disabled])")])}>
+      ${DAYS.map((_, i) => {
+        const on = several ? selected.includes(i) : selected === i;
+        return html`<button class="${i === today ? "today" : ""}" aria-pressed=${String(on)} ?disabled=${off.includes(i)}
+          aria-label=${i === today && !several ? this._label("today", { day: long[i] }) : long[i]}
+          @click=${() => change(several ? (on ? selected.filter((d) => d !== i) : [...selected, i].sort()) : i)}>
+          <span class="name">${short[i]}</span>
+          ${week ? html`<span class="mini" aria-hidden="true">${miniSegments(this._periods(this._group, i, week), MINI).map((s) => html`<i class="theme-${this._periodTheme(s.period)}" style="top:${s.top}px;height:${s.size}px"></i>`)}</span>` : nothing}
+        </button>`;
+      })}
+    </div>`;
+  }
+
+  /** The days for a copy or a plan, with the usual sets as quick choices. */
+  _renderDayPicker(selected, set, { label, off = [] }) {
+    const quick = (key, days) => {
+      const wanted = days.filter((d) => !off.includes(d));
+      return html`<button class="button tonal" @click=${() => set(wanted)}>${this._label(key)}</button>`;
+    };
+    return html`<div class="block"><h4>${label}</h4>${this._renderDays(selected, set, { label, off })}
+      <div class="quick">${quick("weekdays", WEEKDAYS)}${quick("weekend", WEEKEND)}${quick("every_day", ALL)}</div></div>`;
   }
 
   _renderOverview() {
-    const today = dayIndex();
-    const lookup = this._lookup;
-    return html`
-      ${this.config.show_title === false ? nothing : html`<header class="appbar">
-        <h2 class="title">${this.config.title || this._label("title")}</h2>
-      </header>`}
-      ${this.config.plans?.length ? html`
-        <div class="plan-entry">
-          ${(() => {
-            // One row in the style of the preset list; the plan the chosen day already runs is named.
-            const match = this._schedules ? this.config.plans.findIndex((plan) => planMatchesDay(plan, lookup, this._day, (entry) => this._knownPattern(entry))) : -1;
-            return html`<button class="radio-item single" @click=${() => this._openPlan(Math.max(0, match))}>
-              <span class="avatar"><ha-icon icon="mdi:home-clock-outline"></ha-icon></span>
-              <span class="text"><span class="headline">${this._label("home_plans")}</span>
-                <span class="supporting">${this._days("long")[this._day]} · ${match >= 0 ? this.config.plans[match].name : this._label("plan_custom")}</span></span>
-              <ha-icon icon="mdi:chevron-right" aria-hidden="true"></ha-icon>
-            </button>`;
-          })()}
-        </div>` : nothing}
-      <h3 class="section">${this._day === today ? this._label("today", { day: this._days("long")[today] }) : this._days("long")[this._day]}</h3>
-      <div class="day-switch">${this._daySwitch()}</div>
-      <div class="groups">
-        ${this.config.rooms.map((group, index) => {
-          const current = this._currentValue(group);
-          return html`<button class="group-card theme-${this._theme(group)}" @click=${() => { this._room = index; this._overview = false; }}>
-            <span class="row">
-              <span class="avatar"><ha-icon .icon=${group.icon || memberIcon(group.members[0] || {}, this.hass)}></ha-icon></span>
-              <span class="text"><span class="headline">${group.name || this._label("group")}</span><span class="supporting">${!this._schedule(group) ? this._label("unavailable") : this._day === today ? this._status(group) : this._dayLine(group, this._day)}</span></span>
-              ${current ? html`<span class="trailing">${current}<span class="supporting">${this._label("now")}</span></span>` : nothing}
-            </span>
-            ${this._bar(this._blocks(group, this._day), { now: this._day === today })}
-            ${this._targets(group)}
-          </button>`;
-        })}
+    const today = dayIndex(), rooms = this.config.rooms;
+    const title = this.config.show_title !== false && (this.config.title || this._label("title"));
+    const head = (tool) => (title || tool !== nothing ? html`<header class="head">${title ? html`<h2>${title}</h2>` : nothing}${tool}</header>` : nothing);
+    if (this._failed) return html`${head(nothing)}${this._renderFailed()}`;
+    const plan = this.config.plans?.length ? this._tool("mdi:home-clock-outline", this._label("choose_plan"), () => this._openPlan(this._planNow()), { text: this._label("choose_plan"), disabled: !this._schedules }) : nothing;
+    const silent = this._schedules && rooms.every((g) => g.members.length && this._silent(g).length === g.members.length);
+    return html`${head(plan)}
+      <div class="main">
+        ${silent ? this._renderSilent(this._label("no_device_answers"), rooms.flatMap((g) => g.members)) : nothing}
+        ${this._renderDays(this._day, (day) => this._showDay(day), { label: this._label("day") })}
+        <div class="groups">
+          <div class="scale" aria-hidden="true">${[0, 6, 12, 18, 24].map((h) => html`<span style="left:${h / 0.24}%">${String(h).padStart(2, "0")}</span>`)}</div>
+          ${rooms.map((group, index) => this._renderRow(group, index, today, silent))}
+        </div>
       </div>
-      <div class="hours" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>`;
+      ${this._wide && !this._sheet ? html`<section class="detail">${this._detailOf(this._room)}</section>` : nothing}`;
   }
 
-  /** Seven days as one connected button group; today is the starting point. */
-  _daySwitch() {
-    const short = this._days("short"), long = this._days("long"), today = dayIndex();
-    return choiceGroup(this, DAYS.map((_, i) => ({ label: short[i], aria_label: i === today ? this._label("today", { day: long[i] }) : long[i], value: String(i), active: i === this._day })), String(this._day), (v) => { this._day = Number(v); }, { label: this._label("day") });
-  }
-
-  /** Another day's periods in a line ("05:45–06:45 · 19:00–22:00"). */
-  _dayLine(group, day) {
-    const blocks = this._blocks(group, day);
-    if (!blocks.length) return this._outside(group) ? this._label("status_outside_day", { outside: this._outside(group) }) : this._label("empty");
-    const times = blocks.map((b) => `${clock(b.from)}–${clock(b.to)}`).join(" · ");
-    return group.members.length === 1 ? `${times} · ${this._blockLabel(blocks[0], group)}` : times;
-  }
-
-  /** Step the chosen day, wrapping around the week. */
-  _step(delta) { if (!this.pattern) this._day = (this._day + delta + 7) % 7; }
-
-  /** A horizontal swipe on the day bar moves a day back or forward. */
-  _swipeStart(e) {
-    // A swipe that ended without a click must not swallow the next real tap.
-    this._swiped = false;
-    this._swipe = { x: e.clientX, y: e.clientY };
-  }
-  _swipeEnd(e) {
-    const s = this._swipe; this._swipe = null;
-    if (!s) return;
-    const dx = e.clientX - s.x, dy = e.clientY - s.y;
-    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) { this._swiped = true; this._step(dx < 0 ? 1 : -1); }
-  }
-
-  /* ---------------------------------------------- direct manipulation */
-
-  /**
-   * Hold a period for 0,3 s to pick it up, then drag an end or the middle;
-   * hold on empty time to draw a new period. Times snap to 15 minutes with a
-   * selection haptic per step; letting go saves (with Undo). A tap still
-   * opens the sheet and a quick horizontal swipe still changes the day.
-   */
-  _pressStart(e) {
-    if (e.button > 0 || !this._schedule()) return;
-    const bar = e.currentTarget, rect = bar.getBoundingClientRect();
-    const seg = e.target.closest?.(".seg[data-index]");
-    const index = seg ? Number(seg.dataset.index) : -1;
-    const block = index >= 0 ? this._blocks()[index] : null;
-    const at = this._snap((e.clientX - rect.left) / rect.width);
-    let edge = "move";
-    if (seg) {
-      const s = seg.getBoundingClientRect();
-      if (e.clientX - s.left < 24) edge = "start";
-      else if (s.right - e.clientX < 24) edge = "end";
+  /** On a wide overview, the chosen group stands beside the list. It is this card again, with one group. */
+  _detailOf(index) {
+    const group = (this.config.groups || this.config.rooms)[index];
+    this._detail ??= Object.assign(document.createElement(this.localName), { beside: true });
+    if (this._detailGroup !== group) {
+      this._detailGroup = group;
+      this._detail.setConfig({ groups: [group] });
+      this._detail.hass = this.hass;
     }
-    this._press = { x: e.clientX, y: e.clientY, id: e.pointerId, bar, rect, index, block, at, edge };
-    clearTimeout(this._pressTimer);
-    this._pressTimer = setTimeout(() => this._lift(), 300);
+    this._detail._showDay(this._day);
+    return this._detail;
   }
 
-  _snap(fraction) { return Math.max(0, Math.min(1440, Math.round((fraction * 1440) / 15) * 15)); }
-
-  _lift() {
-    const p = this._press;
-    if (!p) return;
-    if (p.index < 0 && slotAt(this._blocks(), p.at / 1440) == null) return;
-    this._swipe = null;
-    p.bar.setPointerCapture?.(p.id);
-    // Scrolling would fight the drag on touch: block it while a period is held.
-    this._noScroll = (ev) => ev.preventDefault();
-    p.bar.addEventListener("touchmove", this._noScroll, { passive: false });
-    const from = p.block ? minutes(p.block.from) : p.at, to = p.block ? minutes(p.block.to) : Math.min(1440, p.at + 15);
-    this._drag = { lifted: true, index: p.index, edge: p.block ? p.edge : "end", origin: { from, to }, from: hhmm(from), to: hhmm(to), grab: p.at };
-    this._haptic("medium");
+  /** The periods of a day as text. More than two do not fit on one line of a phone. */
+  _timesText(periods) {
+    if (periods.length > 2) return this._label("periods", { count: periods.length });
+    return periods.map((p) => `${hhmm(p.top)}–${hhmm(p.bottom)}`).join(" · ") || this._label("empty");
   }
 
-  _pressMove(e) {
-    const p = this._press;
-    if (!p) return;
-    if (!this._drag?.lifted) {
-      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) this._pressCancel();
+  _renderRow(group, index, today, silent) {
+    const ready = !!this._schedule(group), mute = group.members.length > 0 && this._silent(group).length === group.members.length;
+    const isToday = this._day === today && !mute;
+    const status = ready && isToday ? this._status(group) : null;
+    const quiet = mute && !silent;
+    const periods = this._periods(group, this._day);
+    const second = !this._schedules ? "" : !ready ? this._label("unavailable") : quiet ? this._label("no_answer") : !isToday ? this._timesText(periods)
+      : status.until ? this._label(status.next ? "until_then" : "until_time", { to: status.until, then: status.next }) : "";
+    return html`<button class="group" aria-current=${this._wide && !this._sheet && index === this._room ? "true" : nothing} ?disabled=${!ready} @click=${() => this._openGroup(index)}>
+      <ha-icon .icon=${group.icon || memberIcon(group.members[0] || {}, this.hass)}></ha-icon>
+      <span class="text"><span class="name">${group.name || this._label("group")}</span><span class="second">${second}</span></span>
+      <span class="value">${status ? status.value || (status.until ? "" : this._label("empty")) : mute && this._day === today ? "–" : ""}</span>
+      ${this._renderBar(periods, group, isToday, mute && this._day === today)}
+    </button>`;
+  }
+
+  /** A day as a bar. The part of today that is past has a fainter color. */
+  _renderBar(periods, group, now = false, muted = false) {
+    const at = now ? nowMinutes() : -1;
+    return html`<span class="bar" aria-hidden="true">${periods.flatMap((p) => (at > p.top && at < p.bottom ? [[p, p.top, at], [p, at, p.bottom]] : [[p, p.top, p.bottom]])).map(([p, from, to]) => html`<i class="theme-${this._periodTheme(p, group)} ${to <= at ? "past" : ""}" style="left:${from / 14.4}%;width:${(to - from) / 14.4}%"></i>`)}${now || muted ? html`<b class=${muted ? "muted" : ""} style="left:${nowMinutes() / 14.4}%"></b>` : nothing}</span>`;
+  }
+
+  /** A group opens beside a wide overview, and otherwise in a full screen. Inside a sheet it takes the
+   *  place of the overview. */
+  _openGroup(index) {
+    if (this._wide) {
+      this._room = index;
+      this._sheet = null;
       return;
     }
-    const d = this._drag, at = this._snap((e.clientX - p.rect.left) / p.rect.width);
-    const others = this._blocks().filter((_, i) => i !== d.index);
-    const lo = Math.max(0, ...others.filter((b) => minutes(b.to) <= d.origin.from).map((b) => minutes(b.to)));
-    const hi = Math.min(1440, ...others.filter((b) => minutes(b.from) >= d.origin.to).map((b) => minutes(b.from)));
-    let from = d.origin.from, to = d.origin.to;
-    if (d.edge === "start") from = Math.min(to - 15, Math.max(lo, at));
-    else if (d.edge === "end") to = Math.max(from + 15, Math.min(hi, d.index < 0 ? Math.max(at, from + 15) : at));
-    else {
-      const len = to - from, shift = at - d.grab;
-      from = Math.min(hi - len, Math.max(lo, d.origin.from + shift));
-      to = from + len;
+    if (this._host) {
+      this._room = index;
+      this._overview = false;
+      this._sheet = null;
+      return;
     }
-    if (hhmm(from) !== d.from || hhmm(to) !== d.to) {
-      this._drag = { ...d, from: hhmm(from), to: hhmm(to) };
-      this._haptic(from % 60 === 0 || to % 60 === 0 ? "light" : "selection");
-    }
+    const group = (this.config.groups || this.config.rooms)[index];
+    this._groupSheet = openSheet(this, { type: "custom:materia-weekly-scheduler", groups: [group], start_day: this._day }, this.hass, group.name || this._label("group"), () => { this._groupSheet = null; }, { fullscreen: true });
   }
 
-  /** Ends a press; true when it was a drag (so the swipe and click are skipped). */
-  _pressEnd() {
-    clearTimeout(this._pressTimer);
-    const d = this._drag, p = this._press;
-    this._press = null;
-    if (!d?.lifted) return false;
-    this._drag = null;
-    p?.bar.removeEventListener("touchmove", this._noScroll);
-    this._swiped = true;
-    if (d.index < 0) {
-      this._openPeriod(-1, { from: d.from, to: d.to });
-      return true;
-    }
-    const block = this._blocks()[d.index];
-    if (!block || (clock(block.from) === d.from && clock(block.to) === d.to)) return true;
-    const week = Object.fromEntries(DAYS.map((day) => [day, clone(this._schedule()[day] || [])]));
-    week[DAYS[this._day]] = week[DAYS[this._day]].map((b) => (b.from === block.from && b.to === block.to ? { ...b, from: `${d.from}:00`, to: `${d.to}:00` } : b));
-    this._save(week, "moved");
-    return true;
-  }
-
-  _pressCancel() {
-    clearTimeout(this._pressTimer);
-    if (this._drag) this._press?.bar.removeEventListener("touchmove", this._noScroll);
-    this._press = null;
-    this._drag = null;
-  }
-
-  _haptic(type) { this.dispatchEvent(new CustomEvent("haptic", { detail: type, bubbles: true, composed: true })); }
-
-  /** A single thermostat's room temperature, shown beside its group. */
-  _currentValue(group) {
-    if (group.members.length !== 1) return "";
-    const a = this.hass?.states?.[entityId(group.members[0])]?.attributes;
-    return a?.current_temperature != null ? `${formatNumber(Number(a.current_temperature), this.hass)}\u00a0${this._unit}` : "";
+  _showDay(day) {
+    if (day === this._day) return;
+    this._day = day;
+    this._picked = null;
+    // An editor belongs to the day on which it opened.
+    if (this._wide && !this._overview) this._sheet = null;
   }
 
   _renderGroup() {
-    const group = this._group, blocks = this._blocks(), today = this.pattern ? -1 : dayIndex();
-    const long = this._days("long"), short = this._days("short");
-    const outside = this._outside();
-    const ready = !!this._schedule();
-    return html`${this.pattern ? nothing : html`
-      <header class="appbar">
-        ${this.config.rooms.length > 1 ? html`<button class="icon-button" aria-label=${this._label("back")} @click=${() => { this._overview = true; }}><ha-icon icon="mdi:arrow-left"></ha-icon></button>` : nothing}
-        <div class="titles"><h2 class="title">${group.name || this._label("group")}</h2><div class="subtitle">${ready ? this._status(group) : this._label("unavailable")}</div></div>
-        <button class="icon-button" aria-label=${this._label("copy")} ?disabled=${!ready || this._busy} @click=${() => this._showSheet({ kind: "copy", destinations: [] })}><ha-icon icon="mdi:content-copy"></ha-icon></button>
-        ${group.presets?.length ? html`<button class="icon-button" aria-label=${this._label("presets")} ?disabled=${!ready || this._busy} @click=${this._openPresets}><ha-icon icon="mdi:calendar-sync-outline"></ha-icon></button>` : nothing}
-      </header>
-
-      <div class="week" role="radiogroup" aria-label=${this._label("day")}>
-        ${DAYS.map((_, i) => html`<button class="week-row" role="radio" aria-checked=${String(i === this._day)} aria-label=${long[i]} @click=${() => { this._day = i; }}>
-          <span class="week-day ${i === today ? "today" : ""}">${short[i]}</span>${this._bar(this._blocks(group, i))}
-        </button>`)}
-      </div>`}
-
-      <section class="day-card">
-        ${this.pattern ? nothing : html`<div class="day-head">
-          <button class="icon-button small" aria-label=${this._label("previous_day")} @click=${() => this._step(-1)}><ha-icon icon="mdi:chevron-left"></ha-icon></button>
-          <h3>${this._day === today ? this._label("today", { day: long[this._day] }) : long[this._day]}</h3>
-          <button class="icon-button small" aria-label=${this._label("next_day")} @click=${() => this._step(1)}><ha-icon icon="mdi:chevron-right"></ha-icon></button>
-        </div>`}
-        <div class="bar big ${this._drag?.lifted ? "dragging" : ""}" @pointerdown=${(e) => { this._swipeStart(e); this._pressStart(e); }} @pointermove=${(e) => this._pressMove(e)} @pointerup=${(e) => { if (!this._pressEnd(e)) this._swipeEnd(e); }} @pointercancel=${() => { this._swipe = null; this._pressCancel(); }} @click=${(e) => this._tapBar(e)}>
-          <span class="grid" style="left:25%"></span><span class="grid" style="left:50%"></span><span class="grid" style="left:75%"></span>
-          ${blocks.map((b, i) => {
-            const d = this._drag?.lifted && this._drag.index === i ? this._drag : null;
-            const shown = d ? { from: d.from, to: d.to } : b;
-            // Short periods show just their value, very short ones nothing; the list below has it all.
-            const length = minutes(shown.to) - minutes(shown.from);
-            return html`<button class="seg ${d ? "lifted" : ""}" data-index=${i} style=${span(shown)} aria-label=${`${clock(b.from)}–${clock(b.to)} · ${this._blockLabel(b)}`} @click=${(e) => { e.stopPropagation(); if (this._swiped) { this._swiped = false; return; } this._openPeriod(i, null, e.currentTarget); }}>
-              ${d ? html`<span class="handle-bar start"></span><span class="handle-bar end"></span>` : nothing}
-              ${length >= 210 ? html`<span class="seg-value">${this._blockLabel(b)}</span>` : nothing}${length >= (this.pattern ? 420 : 300) ? html`<span class="seg-time">${clock(shown.from)} – ${clock(shown.to)}</span>` : nothing}
-            </button>`;
-          })}
-          ${this._drag?.lifted && this._drag.index < 0 ? html`<span class="seg ghost" style=${span(this._drag)}></span>` : nothing}
-          ${this._drag?.lifted ? html`<span class="readout" style=${`left:${(this._drag.edge === "start" ? minutes(this._drag.from) : minutes(this._drag.to)) / 14.4}%`}>${clock(this._drag.from)} → ${clock(this._drag.to)}</span>` : nothing}
-          ${this._day === today ? html`<span class="now" style=${`left:${nowMinutes() / 14.4}%`}></span>` : nothing}
-        </div>
-        <div class="hours" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
-        <p class="hint">${this._label("tap_to_add")}</p>
-      </section>
-
-      <div class="list">
-        ${blocks.map((b, i) => {
-          const on = this._day === today && where(blocks, nowMinutes()).current === i;
-          const left = on ? minutes(b.to) - nowMinutes() : 0;
-          return html`<button class="list-item" @click=${(e) => this._openPeriod(i, null, e.currentTarget)}>
-            <span class="avatar"><ha-icon .icon=${group.icon || memberIcon(group.members[0] || {}, this.hass)}></ha-icon></span>
-            <span class="text"><span class="headline">${clock(b.from)} – ${clock(b.to)}</span><span class="supporting">${on ? this._label("now_left", { h: Math.floor(left / 60), m: left % 60 }) : group.members.length > 1 ? group.members.map((m) => memberName(m, this.hass)).join(" · ") : this._label("period")}</span></span>
-            <span class="trailing-value">${this._blockLabel(b)}</span>
-          </button>`;
-        })}
-        ${outside ? html`<div class="list-item quiet"><span class="avatar"><ha-icon icon="mdi:weather-night"></ha-icon></span><span class="text"><span class="headline">${blocks.length ? this._label("rest_of_day") : this._label("all_day")}</span><span class="supporting">${this._label("setback")}</span></span><span class="trailing-value muted">${outside}</span></div>` : nothing}
-        ${!blocks.length && !outside ? html`<div class="empty">${this._label("empty")}</div>` : nothing}
+    const group = this._group, today = this.pattern ? -1 : dayIndex(), stored = this._schedule();
+    const ready = !!stored && !!group.members.length && !this._busy;
+    const back = this.config.rooms.length > 1;
+    // The title of a sheet already has the name of its only group.
+    const title = back || this.beside || !(this.pattern || this._host?.heading) ? group.name || this._label("group") : "";
+    const header = this.pattern ? nothing : html`${title ? html`<header class="head">${back ? this._tool("mdi:arrow-left", this._label("back"), () => { this._overview = true; this._sheet = null; }) : nothing}<h2>${title}</h2></header>` : nothing}`;
+    if (this._failed) return html`${header}${this._renderFailed()}`;
+    const { week, period } = this._shown();
+    const periods = this._periods(group, this._day, week);
+    const marked = period ?? this._picked, chosen = marked && periods.find((p) => samePeriod(p, marked));
+    const silent = this._silent(group);
+    const mute = silent.length > 0 && silent.length === group.members.length;
+    const status = stored && !mute ? this._status(group) : null;
+    return html`${header}
+      ${this.pattern ? nothing : html`<div class="status">
+        ${silent.length ? this._renderSilent(this._label("no_answer_from", { what: group.members.length === 1 && group.name ? group.name : silent.map((m) => memberName(m, this.hass)).join(", ") }), silent) : nothing}
+        ${mute ? nothing : html`<div class="facts"><div class="now-text">${status?.now ?? (this._schedules ? this._label("unavailable") : "\u00a0")}</div><div class="then-text">${status?.then || "\u00a0"}</div></div>`}
       </div>
-
-      <div class="fab-row"><button class="fab" ?disabled=${!ready || !this._members.length || this._busy} @click=${(e) => this._openPeriod(-1, null, e.currentTarget)}><ha-icon icon="mdi:plus"></ha-icon>${this._label("add")}</button></div>`;
+      ${this.beside ? nothing : html`<div class="strip">${this._renderDays(this._day, (day) => this._showDay(day), { label: this._label("day"), week })}</div>`}`}
+      <div class="main">${renderDay(this, { periods, day: this._day, now: this._day === today ? nowMinutes() : null, chosen, drag: this._drag, ready, silent: mute })}</div>
+      ${this.pattern ? nothing : html`<div class="actions">
+        ${this._tool("mdi:content-copy", this._label("copy"), () => this._showSheet({ kind: "copy", destinations: [] }), { text: this._label("copy"), disabled: !ready })}
+        ${group.presets?.length ? this._tool("mdi:calendar-star", this._label("presets"), () => this._openPresets(), { text: this._label("presets"), disabled: !ready }) : nothing}
+      </div>`}`;
   }
 
-  _tapBar(event) {
-    if (this._swiped) { this._swiped = false; return; }
-    if (!this._schedule()) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const slot = slotAt(this._blocks(), (event.clientX - rect.left) / rect.width);
-    if (slot) this._openPeriod(-1, slot);
+  /** The week with the change that is not saved yet, and the period in the editor. */
+  _shown() {
+    const stored = this._schedule(), s = this._sheet, drag = this._drag;
+    if (drag) {
+      const { period } = drag, next = this._dragged(drag), own = this._isDraft(period);
+      const result = putPeriod(stored, own ? s.old : period, next, this._dragDays(period));
+      return { week: result.week || stored, period: next };
+    }
+    if (this._pending) return this._pending;
+    if (s?.kind !== "period") return { week: stored };
+    if (!s.dirty) return { week: stored, period: s.old };
+    const next = this._draft(s), { week } = s.days.length ? putPeriod(stored, s.old, next, s.days) : {};
+    return week ? { week, period: next } : { week: stored, period: s.old };
   }
+
+  /* -------------------------------------------- touch on the time line */
+
+  /** Whether this period is the change in the editor beside the day, which is not saved yet. */
+  _isDraft(period) { const s = this._sheet; return s?.kind === "period" && s.dirty && samePeriod(this._draft(s), period); }
+
+  _dragDays(period) { return this.pattern ? [0] : this._isDraft(period) ? this._sheet.days : [period.day]; }
+
+  /** The dragged period. A part on the next day keeps its own times. */
+  _dragged({ period, from, to }) {
+    return { ...period, from: period.tail ? period.from : from, to: period.tail ? DAY + to : period.over ? period.to : to };
+  }
+
+  _tapPeriod(period, origin) {
+    if (this._moved) { this._moved = false; return; }
+    if (this._busy) return;
+    if (this._isDraft(period)) return;
+    this._openPeriod(period, null, origin);
+  }
+
+  _tapFree(part, event) {
+    if (this._moved) { this._moved = false; return; }
+    this._openPeriod(null, tappedPeriod(part, event), event.currentTarget);
+  }
+
+  /**
+   * A handle moves one end at once. The period itself moves after a long press of 300 ms with
+   * a finger, so that a swipe over it scrolls the page. Times go in steps of 15 minutes. Letting go saves
+   * the new times, and the snackbar can undo it. A period with other changes that are not saved
+   * yet keeps the new times in its editor.
+   */
+  _dayDown(e) {
+    this._moved = false;
+    if (e.button > 0 || this._busy || !this._schedule()) return;
+    const grip = e.target.closest?.(".grip"), body = e.target.closest?.(".period");
+    const period = (grip || body)?.period;
+    if (this._picked && !(period && samePeriod(period, this._picked))) this._picked = null;
+    if (!period || (!grip && (period.tail || period.over))) return;
+    const edge = !grip ? "move" : grip.classList.contains("start") ? "start" : "end";
+    const track = e.currentTarget, others = this._periods(this._group, this._day, this._shown().week).filter((p) => !samePeriod(p, period));
+    const limits = { from: Math.max(0, ...others.filter((p) => p.bottom <= period.top).map((p) => p.bottom)), to: Math.min(DAY, ...others.filter((p) => p.top >= period.bottom).map((p) => p.top)) };
+    const lift = () => {
+      this._held = new HeldDay(track, { period, edge, y: e.clientY, limits });
+      // A running period keeps its color and the place of its text, also past the now line.
+      const look = (body ?? grip.parentElement.querySelector(".period")).classList;
+      this._held.low = look.contains("low");
+      this._held.running = look.contains("running");
+      this._drag = this._dragState(this._held);
+      this._haptic("medium");
+    };
+    const touch = e.pointerType !== "mouse";
+    const stop = (ev) => this._drag && ev.cancelable && ev.preventDefault();
+    const move = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      const far = Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY);
+      if (!this._drag) {
+        if (edge === "move" && touch) { if (far > 8) end(); return; }
+        if (far < 4) return;
+        lift();
+      }
+      if (this._held.move(ev.clientY)) {
+        this._drag = this._dragState(this._held);
+        this._haptic("selection");
+      }
+    };
+    const end = (ev) => {
+      clearTimeout(timer);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      track.removeEventListener("touchmove", stop);
+      const drag = this._drag;
+      this._dayEnd = null;
+      this._drag = this._held = null;
+      if (!drag) return;
+      this._moved = ev?.type === "pointerup";
+      // A click follows only when the finger is still on the same part.
+      setTimeout(() => { this._moved = false; }, 50);
+      if (ev?.type !== "pointerup") return;
+      const next = this._dragged(drag), s = this._sheet;
+      if (samePeriod(next, drag.period)) {
+        // A long press without a move shows the handles.
+        if (!this._wide) this._picked = drag.period;
+        return;
+      }
+      if (this._isDraft(drag.period) || (this._wide && s?.kind === "period" && s.dirty && samePeriod(s.old, drag.period))) this._change({ from: next.from, to: next.to });
+      else this._saveDrag(drag.period, next);
+    };
+    const timer = edge === "move" && touch ? setTimeout(lift, 300) : 0;
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    track.addEventListener("touchmove", stop, { passive: false });
+    this._dayEnd = end;
+  }
+
+  /** Saves the new times on the day of the period. Its handles stay, for a correction. */
+  async _saveDrag(period, next) {
+    const days = this._dragDays(period), { week } = putPeriod(this._schedule(), period, next, days);
+    if (!week) return this._openPeriod(period, { from: next.from, to: next.to });
+    const clock = (minute) => hhmm(minute > DAY ? minute - DAY : minute);
+    this._pending = { week, period: next };
+    await this._save(week, this._label("moved_on", { days: this._dayList(days), from: clock(next.from), to: clock(next.to) }));
+    this._pending = null;
+    const saved = this._periods().find((p) => p.from === next.from && p.to === next.to);
+    if (saved && this._wide) this._sheet = { error: null, ...this._periodState(saved), auto: true };
+    else if (saved) this._picked = saved;
+  }
+
+  _dragState(held) { return { period: held.period, edge: held.edge, low: held.low, running: held.running, from: held.from, to: held.to, heights: (parts) => held.heights(parts) }; }
+  _dayCancel() { this._dayEnd?.(); }
+  _haptic(type) { this.dispatchEvent(new CustomEvent("haptic", { detail: type, bubbles: true, composed: true })); }
 
   /* ------------------------------------------------------------ sheets */
 
   async _showSheet(state) {
-    // Remember what opened the sheet, so focus goes back there when it closes.
-    if (!this._sheet) this._opener = this.renderRoot.activeElement;
+    // The focus goes back to what opened the sheet.
+    if (!this._sheet || this._sheet.auto) this._opener = this.renderRoot.activeElement;
+    this._picked = null;
     this._sheet = { error: null, ...state };
     await this.updateComplete;
+    if (this._wide) return;
     const dialog = this.renderRoot.querySelector("dialog");
     if (dialog && !dialog.open) {
       dialog.showModal();
       lockScroll(this);
       this._closeLayer = openLayer(() => this._closeSheet());
-      this._animateSheet(dialog, true, this._origin);
+      this._animateSheet(dialog, true);
     }
     dialog?.querySelector(".sheet-body")?.focus({ preventScroll: true });
   }
 
-  /**
-   * M3 motion for the sheet: it enters on the expressive default spatial
-   * spring (up from the bottom edge on a phone, growing from 90 % as a dialog)
-   * and leaves faster, without overshoot, on the standard fast spring.
-   */
-  _animateSheet(dialog, opening, origin) {
+  /** The sheet slides up on a phone, and fades in with a small growth as a dialog. */
+  _animateSheet(dialog, opening) {
     if (!dialog.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
     const phone = matchMedia("(max-width: 600px)").matches;
-    // M3's enter/exit pair for sheets: emphasized decelerate in (most of the
-    // distance in the first frames, so it answers the tap at once), emphasized
-    // accelerate out. A spring's long settling tail read as sluggish here.
-    const timing = opening
-      ? { duration: 300, easing: "cubic-bezier(0.05, 0.7, 0.1, 1)", fill: "forwards" }
-      : { duration: 200, easing: "cubic-bezier(0.3, 0, 0.8, 0.15)", fill: "forwards" };
-    // Only transform and opacity move, so the compositor runs it: animating
-    // clip-path repainted the whole sheet and its shadow every frame and
-    // stuttered on phones. A phone's bottom sheet slides up, as M3 has it.
-    if (phone) {
-      const frames = [{ transform: "translateY(100%)" }, { transform: "translateY(0)" }];
-      return dialog.animate(opening ? frames : frames.reverse(), timing);
-    }
-    // Elsewhere the period you tapped grows into the dialog and shrinks back into it.
-    let hidden = { transform: "scale(0.9)", opacity: 0 };
-    if (origin?.isConnected) {
-      const o = origin.getBoundingClientRect(), d = dialog.getBoundingClientRect();
-      const dx = o.left + o.width / 2 - (d.left + d.width / 2), dy = o.top + o.height / 2 - (d.top + d.height / 2);
-      hidden = { transform: `translate(${dx}px, ${dy}px) scale(${Math.max(0.05, o.width / d.width)}, ${Math.max(0.05, o.height / d.height)})`, opacity: 0 };
-    }
-    const shown = { transform: "none", opacity: 1 };
-    // Opacity settles early, on the effects curve's pace, while the shape keeps moving.
-    return dialog.animate(opening ? [hidden, { opacity: 1, offset: 0.35 }, shown] : [shown, { opacity: 1, offset: 0.4 }, hidden], timing);
+    const spring = MOTION[opening ? "standard-default-spatial" : "standard-fast-spatial"];
+    const frames = phone ? [{ transform: "translateY(100%)" }, { transform: "none" }] : [{ transform: "scale(0.92)", opacity: 0 }, { transform: "none", opacity: 1 }];
+    return dialog.animate(opening ? frames : frames.reverse(), { duration: opening ? spring.ms : 200, easing: spring.easing, fill: opening ? "none" : "forwards" });
   }
 
-  /**
-   * Drag the sheet down to close it (phones): it follows the finger 1:1,
-   * rubber-bands upward, and closes past a third of its height or on a flick;
-   * otherwise it springs back.
-   */
+  /** A drag down on the top of the sheet closes it past a third of its height, or with a flick. */
   _dragSheetStart(e) {
     const dialog = this.renderRoot.querySelector("dialog");
     if (!dialog || !matchMedia("(max-width: 600px)").matches || e.button > 0 || e.target.closest?.("button:not(.handle)")) return;
@@ -556,25 +675,21 @@ class MateriaWeeklyScheduler extends LitElement {
     let last = { y: e.clientY, t: performance.now() }, v = 0, dy = 0;
     dialog.getAnimations().forEach((a) => a.cancel());
     const move = (ev) => {
-      dy = ev.clientY - startY;
+      dy = Math.max(0, ev.clientY - startY);
       const now = performance.now();
       v = (ev.clientY - last.y) / Math.max(1, now - last.t);
       last = { y: ev.clientY, t: now };
-      dialog.style.transform = `translateY(${dy > 0 ? dy : dy * 0.2}px)`;
+      dialog.style.transform = `translateY(${dy}px)`;
     };
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
       dialog.style.transform = "";
-      if (dy > h / 3 || v > 0.5) {
-        const spring = MOTION["standard-fast-spatial"];
-        dialog.animate([{ transform: `translateY(${Math.max(0, dy)}px)` }, { transform: "translateY(100%)" }], { duration: spring.ms, easing: spring.easing, fill: "forwards" })
-          .finished.then(() => { this._origin = null; this._closeLayer?.(); dialog.close(); this._sheet = null; this._opener?.isConnected && this._opener.focus({ preventScroll: true }); }).catch(() => {});
-      } else if (dy) {
-        const spring = MOTION["standard-fast-spatial"];
-        dialog.animate([{ transform: `translateY(${dy > 0 ? dy : dy * 0.2}px)` }, { transform: "translateY(0)" }], { duration: spring.ms, easing: spring.easing });
-      }
+      const { ms, easing } = MOTION["standard-fast-spatial"], from = { transform: `translateY(${dy}px)` };
+      if (dy > h / 3 || (v > 0.5 && dy > 24)) {
+        dialog.animate([from, { transform: "translateY(100%)" }], { duration: 200, easing, fill: "forwards" }).finished.then(() => this._sheetGone(dialog)).catch(() => {});
+      } else if (dy) dialog.animate([from, { transform: "none" }], { duration: ms, easing });
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -582,209 +697,262 @@ class MateriaWeeklyScheduler extends LitElement {
   }
 
   async _closeSheet() {
-    this._closeLayer?.();
     const dialog = this.renderRoot.querySelector("dialog");
-    if (dialog?.open && !this._closing) {
+    if (dialog?.open) {
+      if (this._closing) return;
       this._closing = true;
       dialog.classList.add("closing");
-      await this._animateSheet(dialog, false, this._origin)?.finished.catch(() => {});
-      dialog.close();
+      await this._animateSheet(dialog, false)?.finished.catch(() => {});
       this._closing = false;
     }
-    this._sheet = null;
-    this._opener?.isConnected && this._opener.focus({ preventScroll: true });
-    this._opener = null;
-    this._origin = null;
+    this._sheetGone(dialog);
   }
 
-  _openPeriod(index, slot, origin) {
-    const block = this._blocks()[index];
-    const actions = this._actions(block);
-    // A new period for something you switch on ends by switching it off again, not "leave as is".
-    if (!block && !this._isSetpoint()) actions.forEach((a, i) => { if (!Object.keys(a.end || {}).length && ONOFF.has(domainOf(this._members[i]))) a.end = this._endDefault(this._members[i]); });
-    this._origin = origin || null;
-    this._showSheet({
-      kind: "period", index,
-      from: clock(block?.from || slot?.from || "07:00"),
-      to: clock(block?.to || slot?.to || "09:00"),
-      actions, open: this._members.length > 1 ? 0 : -1,
-      // Editing a period that other days share (same times and settings) changes those days too.
-      days: block && !this.pattern ? sameOnDays(this._schedule(), block, this._day) : [this._day],
-    });
+  _sheetGone(dialog) {
+    this._closeLayer?.();
+    this._closeLayer = null;
+    dialog?.close();
+    this._sheet = null;
+    if (this._opener?.isConnected) this._opener.focus({ preventScroll: true });
+    this._opener = null;
+  }
+
+  /** What stands beside the day on a wide card: the period of now, the next one, or the presets of an empty day. */
+  _firstSheet() {
+    // A wide overview has a group there.
+    if (this._overview) return null;
+    if (!this._schedule() || !this._members.length) return null;
+    const periods = this._periods(), at = this._day === dayIndex() ? nowMinutes() : 0;
+    const period = periods.find((p) => p.bottom > at) ?? periods.at(-1);
+    if (period) return { ...this._periodState(period), auto: true };
+    const presets = this._group.presets;
+    if (presets?.length) return { kind: "preset", auto: true, index: 0, days: [this._day], weeks: presets.map((p) => presetWeek(p) || this._lookup[p.schedule] || null) };
+    return { ...this._periodState(null, newPeriod(freeTime([])[0])), auto: true };
+  }
+
+  _periodState(period, times) {
+    const actions = this._actions(period);
+    // What a new period switches on goes off again at its end, in place of "no change".
+    if (!period && !this._isSetpoint()) actions.forEach((a, i) => { if (!Object.keys(a.end || {}).length && ONOFF.has(domainOf(this._members[i]))) a.end = { state: "off" }; });
+    const { from, to } = times ?? period;
+    return {
+      kind: "period", old: period, from, to, actions, open: -1, dirty: !period || !!times,
+      // Only the day that is open, so that a change never reaches a day that the user does not see.
+      days: this.pattern ? [0] : [period?.day ?? this._day],
+      same: period && !this.pattern ? daysOfPeriod(this._schedule(), period) : [],
+    };
+  }
+
+  /** Opens the editor for a period, or for a new one when `period` is null. */
+  _openPeriod(period, times) {
+    const old = period && typeof period === "object" ? period : null;
+    const gaps = freeTime(this._periods()).sort((a, b) => b.to - b.from - (a.to - a.from));
+    this._showSheet(this._periodState(old, times ?? (old ? null : newPeriod(gaps[0]))));
+  }
+
+  /** The period as the editor has it now. */
+  _draft(s) {
+    const actions = s.actions.map((a, i) => ({ entity: a.entity, start: cleanSettings(this._members[i], a.start), end: cleanSettings(this._members[i], a.end) }));
+    const data = this._isSetpoint() ? { temperature: actions[0]?.start.temperature } : actionData(s.old?.data, actions);
+    return { day: s.old?.day ?? this._day, from: s.from, to: s.to, data };
+  }
+
+  _conflict(s) { return s.dirty && s.days.length ? putPeriod(this._schedule(), s.old, this._draft(s), s.days).conflict : null; }
+
+  _change(values) { this._sheet = { ...this._sheet, error: null, dirty: true, auto: false, ...values }; }
+
+  _sheetText(s) {
+    const day = this._days("long")[this._day];
+    return {
+      period: { title: this._label(s.old ? "edit_period" : "new_period") },
+      copy: { title: this._label("copy_from", { day }) },
+      preset: { title: this._label("presets") },
+      plan: { title: this._label("choose_plan") },
+    }[s.kind];
+  }
+
+  _renderDialog() {
+    return html`<dialog class="sheet" aria-labelledby="sheet-title" @close=${() => { this._sheet = null; }} @cancel=${(e) => { e.preventDefault(); this._closeSheet(); }} @click=${(e) => { if (e.target === e.currentTarget) this._closeSheet(); }}>
+      <div class="handle" @pointerdown=${(e) => this._dragSheetStart(e)}><span></span></div>
+      ${this._renderSheet()}
+    </dialog>`;
   }
 
   _renderSheet() {
     const s = this._sheet;
-    const title = { period: s.index < 0 ? "new_period" : "edit_period", copy: "copy", preset: "presets", plan: "home_plans" }[s.kind];
-    const sub = s.kind === "plan" ? this._label("plan_sub") : `${this._group.name || this._label("group")}${s.kind === "period" ? ` · ${this._days("long")[this._day]}` : ""}`;
-    const primary = { period: [s.index < 0 ? "add_short" : "save", this._savePeriod], copy: ["copy_short", this._copyDay], preset: ["apply", this._applyPreset], plan: ["apply", this._applyPlan] }[s.kind];
-    const blocked = this._busy || (s.kind === "copy" && !s.destinations.length) || (s.kind === "preset" && (s.loading || !s.weeks?.[s.index])) || (s.kind === "plan" && (s.loading || !s.entries || !s.destinations.length));
-    return html`<dialog class="sheet theme-${this._theme()}" aria-labelledby="sheet-title" @close=${() => { this._sheet = null; }} @cancel=${(e) => { e.preventDefault(); this._closeSheet(); }} @click=${(e) => { if (e.target === e.currentTarget) this._closeSheet(); }}>
-      <button class="handle" aria-label=${this._label("close")} @click=${this._closeSheet} @pointerdown=${(e) => this._dragSheetStart(e)}><span></span></button>
-      <header class="sheet-head" @pointerdown=${(e) => this._dragSheetStart(e)}>
-        <div><h2 id="sheet-title">${this._label(title)}</h2><div class="sheet-sub">${sub}</div></div>
-        ${s.kind === "period" && s.index >= 0 ? html`<button class="icon-button danger" aria-label=${this._label("delete")} ?disabled=${this._busy} @click=${this._deletePeriod}><ha-icon icon="mdi:delete-outline"></ha-icon></button>` : nothing}
-      </header>
-      <div class="sheet-body" tabindex="-1">
-        ${s.kind === "period" ? this._renderPeriodSheet(s) : s.kind === "copy" ? this._renderCopySheet(s) : s.kind === "preset" ? this._renderPresetSheet(s) : this._renderPlanSheet(s)}
-        ${s.error ? html`<div class="error" role="alert">${s.error}</div>` : nothing}
-      </div>
-      <footer class="sheet-actions">
-        <button class="text-button" ?disabled=${this._busy} @click=${this._closeSheet}>${t("cancel", this.hass)}</button>
-        <button class="filled-button" ?disabled=${blocked} @click=${primary[1]}>${this._label(primary[0])}</button>
-      </footer>
-    </dialog>`;
+    const part = { period: () => this._renderPeriod(s), copy: () => this._renderCopy(s), preset: () => this._renderPresets(s), plan: () => this._renderPlans(s) }[s.kind]();
+    return html`<header class="sheet-head" @pointerdown=${(e) => this._dragSheetStart(e)}><h3 id="sheet-title">${this._sheetText(s).title}</h3>
+        ${s.auto ? nothing : html`<button class="close" aria-label=${this._label("close")} @click=${() => this._closeSheet()}><ha-icon icon="mdi:close"></ha-icon></button>`}</header>
+      <div class="sheet-body" tabindex="-1">${part.body}${s.error ? html`<div class="notice" role="alert"><ha-icon icon="mdi:alert-circle-outline"></ha-icon><span>${s.error}</span></div>` : nothing}</div>
+      <footer class="sheet-foot">${part.second ?? nothing}<button class="button filled" ?disabled=${this._busy || part.off} @click=${part.run}>${part.action}</button></footer>`;
   }
 
-  _renderPeriodSheet(s) {
-    const setpoint = this._isSetpoint();
-    const outside = this._outside();
-    const long = this._days("long"), letters = this._days("narrow");
-    return html`
-      <div class="times">
-        ${["from", "to"].map((key) => html`<div class="time-row">
-          <button class="tonal-icon step" aria-label=${this._label("earlier", { what: this._label(key === "from" ? "from" : "until") })} @click=${() => this._shiftTime(key, -15)}>−15</button>
-          <label class="outlined-field"><span>${this._label(key === "from" ? "from" : "until")}</span><input type="time" .value=${key === "to" && s.to === "24:00" ? "00:00" : s[key]} @change=${(e) => { this._sheet = { ...this._sheet, [key]: e.target.value, error: null }; }}></label>
-          <button class="tonal-icon step" aria-label=${this._label("later", { what: this._label(key === "from" ? "from" : "until") })} @click=${() => this._shiftTime(key, 15)}>+15</button>
-        </div>`)}
-      </div>
-
-      ${this._members.length === 1
-        ? html`<div class="device single">${this._renderPhases(s, 0, setpoint)}</div>`
-        : html`<h3 class="section in-sheet">${this._label("devices")}</h3><div class="devices">${s.actions.map((action, i) => {
-            const member = this._members[i], open = s.open === i;
-            return html`<div class="device ${open ? "open" : ""}">
-              <button class="device-head" aria-expanded=${String(open)} @click=${() => { this._sheet = { ...this._sheet, open: open ? -1 : i }; }}>
-                <span class="avatar"><ha-icon .icon=${memberIcon(member, this.hass)}></ha-icon></span>
-                <span class="text"><span class="headline">${memberName(member, this.hass)}</span><span class="supporting">${this._summary(member, action)}</span></span>
-                <ha-icon icon=${open ? "mdi:chevron-up" : "mdi:chevron-down"} aria-hidden="true"></ha-icon>
-              </button>
-              ${open ? html`<div class="device-body">${this._renderPhases(s, i, setpoint)}</div>` : nothing}
-            </div>`;
-          })}</div>`}
-
-      ${this.pattern ? nothing : html`<h3 class="section in-sheet">${this._label("repeat_on")}</h3>
-      ${choiceGroup(this, DAYS.map((_, i) => ({ label: letters[i], aria_label: long[i], value: String(i), active: s.days.includes(i), disabled: i === this._day })), s.days.map(String), (v) => {
-        const d = Number(v);
-        if (d === this._day) return;
-        this._sheet = { ...this._sheet, days: s.days.includes(d) ? s.days.filter((x) => x !== d) : [...s.days, d], error: null };
-      }, { multi: true, label: this._label("repeat_on") })}
-      ${s.days.length > 1 ? html`<p class="supporting-text">${this._label(s.index >= 0 ? "also_changes" : "also_adds", { days: s.days.filter((d) => d !== this._day).sort().map((d) => this._days("short")[d]).join(", ") })}</p>` : nothing}`}
-
-      <div class="info-row what"><ha-icon icon="mdi:clock-outline"></ha-icon><span>${this._whatWillHappen(s)}</span></div>`;
+  _renderPeriod(s) {
+    const conflict = this._conflict(s), alone = this._members.length === 1;
+    return {
+      action: this._saveText(s), off: !s.dirty || !s.days.length || !!conflict, run: () => this._savePeriod(),
+      second: s.old ? html`<button class="button danger" ?disabled=${this._busy || !s.days.length} @click=${() => this._deletePeriod()}>${this._label("delete")}</button>` : nothing,
+      body: html`
+        <div class="rows">
+          ${this._renderTime(s, "from", conflict)}${this._renderTime(s, "to", conflict)}
+          ${alone ? renderSettings(this, this._members[0], s.actions[0].start, (next) => this._setAction(0, "start", next)) : nothing}
+          ${alone && !this._isSetpoint() ? this._renderEnd(s, 0) : nothing}
+        </div>
+        ${alone ? nothing : html`<div class="rows">${s.actions.map((action, i) => this._renderDevice(s, action, i))}</div>`}
+        ${this.pattern ? nothing : html`<div class="block"><div class="block-head"><h4>${this._label(s.old ? "change_on" : "add_on")}</h4>${this._renderSame(s)}</div>${this._renderDays(s.days, (days) => this._change({ days, dirty: s.dirty, auto: false }), { label: this._label(s.old ? "change_on" : "add_on") })}</div>`}`,
+    };
   }
 
-  /** Move one end of the period by 15 minutes, keeping at least 15 minutes between them. */
-  _shiftTime(key, delta) {
-    const s = this._sheet, m = (t) => minutes(t === "00:00" && key === "to" ? "24:00" : t);
-    const from = m(s.from), to = m(s.to === "24:00" ? "24:00" : s.to);
-    const next = key === "from" ? Math.min(to - 15, Math.max(0, from + delta)) : Math.max(from + 15, Math.min(1440, to + delta));
-    this._sheet = { ...s, [key]: hhmm(next), error: null };
+  /** "Save for 4 days": the button says how many days change. */
+  _saveText({ old, days }) {
+    const key = old ? "save" : "add_short", count = days.length;
+    return this.pattern || !count ? this._label(key) : this._label(`${key}_${count === 1 ? "one" : "many"}`, { count });
   }
 
-  /** One plain sentence: which days, what, when, and what comes after. */
-  _whatWillHappen(s) {
-    const long = this._days("long");
-    const days = [...s.days].sort();
-    const list = this.pattern || days.length === 7 ? this._label("every_day") : days.length > 1 ? days.map((d) => long[d]).join(", ") : long[days[0] ?? this._day];
-    const unit = this._unit, members = this._members;
-    const what = members.length === 1 ? keepUnit(describeSettings(members[0], s.actions[0]?.start, (k) => this._label(k), unit)) : this._label("device_count", { count: members.length });
-    const end = members.length === 1 && Object.keys(s.actions[0]?.end || {}).length ? keepUnit(describeSettings(members[0], s.actions[0].end, (k) => this._label(k), unit)) : this._outside();
-    return this._label(end ? "what_then" : "what", { days: list, what, from: s.from, to: s.to === "24:00" ? "24:00" : s.to, then: end });
+  /** One tap adds the other days that have the same period, and another tap leaves them out. */
+  _renderSame(s) {
+    const own = s.old?.day, others = (s.same ?? []).filter((d) => d !== own);
+    if (!others.length) return nothing;
+    const on = s.same.every((d) => s.days.includes(d));
+    const text = on ? this._label("only_on", { day: this._days("long")[own] }) : this._label("add_days", { days: this._dayList(others) });
+    return html`<button class="button tonal same" @click=${() => this._change({ days: on ? [own] : [...new Set([...s.days, ...s.same])].sort(), dirty: s.dirty })}><ha-icon icon=${on ? "mdi:minus" : "mdi:plus"} aria-hidden="true"></ha-icon>${text}</button>`;
   }
 
-  _summary(member, action) {
-    const start = describeSettings(member, action.start, (k) => this._label(k), this._unit);
-    if (!Object.keys(action.end || {}).length) return start;
-    return `${start} · ${this._label("then_at", { to: this._sheet.to, what: describeSettings(member, action.end, (k) => this._label(k), this._unit) })}`;
+  /** One end of the period. A conflict shows at the end that causes it, with a button that solves it. */
+  _renderTime(s, key, conflict) {
+    const value = s[key], name = this._label(key === "from" ? "from" : "until");
+    const out = conflict && wayOut(s, conflict);
+    const here = conflict && (key === "from" ? out?.from != null || !out : out?.to != null);
+    const limits = key === "from" ? [0, Math.min(s.to, DAY) - STEP] : [s.from + STEP, this.pattern ? DAY : s.from + DAY - STEP];
+    return stepRow({
+      label: name, second: key === "to" && value > DAY ? this._label("next_day") : "",
+      lessName: this._label("earlier", { what: name }), moreName: this._label("later", { what: name }),
+      lessOff: value <= limits[0], moreOff: value >= limits[1],
+      less: () => this._setTime(key, Math.max(limits[0], (Math.ceil(value / STEP) - 1) * STEP)), more: () => this._setTime(key, Math.min(limits[1], (Math.floor(value / STEP) + 1) * STEP)),
+      field: html`<label class="field"><input type="time" aria-label=${name} aria-invalid=${here ? "true" : "false"} .value=${hhmm(value % DAY)} @change=${(e) => e.target.value && this._typeTime(key, minutes(e.target.value))}></label>`,
+      error: here ? this._renderConflict(conflict, out) : undefined,
+    });
   }
 
-  /** Start settings, then (except a thermostat that reads the helper) what happens when the period ends. */
-  _renderPhases(s, index, setpoint) {
-    const member = this._members[index], action = s.actions[index];
-    const start = renderSettings(this, member, action.start, (next) => this._updateAction(index, "start", next));
-    if (setpoint) return start;
-    const hasEnd = !!Object.keys(action.end || {}).length;
-    const simple = settingsSchema(member, this.hass, { state: "on" }).every((f) => f.name === "state");
-    const endValue = !hasEnd ? "none" : simple ? action.end.state : "set";
-    const endOptions = [{ label: this._label("leave"), value: "none" }, ...(simple ? [{ label: this._label("off"), value: "off" }] : [{ label: this._label("set_end"), value: "set" }])];
-    return html`
-      <div class="phase"><span class="phase-label">${this._label("at_time", { time: s.from })}</span>${start}</div>
-      <div class="phase"><span class="phase-label">${this._label("at_time", { time: s.to })}</span>
-        ${choiceGroup(this, endOptions.map((o) => ({ ...o, active: o.value === endValue })), endValue, (v) => this._updateAction(index, "end", v === "none" ? {} : simple ? { state: v } : hasEnd ? action.end : this._endDefault(member)), { label: this._label("at_time", { time: s.to }) })}
-        ${hasEnd && !simple ? renderSettings(this, member, action.end, (next) => this._updateAction(index, "end", next)) : nothing}
-      </div>`;
+  _renderConflict({ day, other }, out) {
+    const long = this._days("long"), elsewhere = day !== this._day;
+    const text = this._label("overlaps", { from: hhmm(other.top), to: hhmm(other.bottom) });
+    const fix = elsewhere ? [this._label("without_day", { day: long[day] }), () => this._change({ days: this._sheet.days.filter((d) => d !== day) })]
+      : out?.from != null ? [this._label("start_at", { time: hhmm(out.from % DAY) }), () => this._setTime("from", out.from)]
+      : out?.to != null ? [this._label("end_at", { time: hhmm(out.to % DAY) }), () => this._setTime("to", out.to)] : null;
+    return html`<div class="fault" role="alert"><span>${elsewhere ? `${long[day]}: ` : ""}${text}</span>${fix ? html`<button class="button quiet" @click=${fix[1]}>${fix[0]}</button>` : nothing}</div>`;
+  }
+
+  /** A start at or after the end keeps the length of the period. */
+  _setTime(key, value) {
+    const s = this._sheet;
+    if (key === "to") return this._change({ to: value });
+    const from = Math.min(value, DAY - STEP);
+    const to = from < s.to ? s.to : Math.min(from + (s.to - s.from), this.pattern ? DAY : from + DAY - STEP);
+    this._change({ from, to: to - from >= DAY ? to - DAY : to });
+  }
+
+  /** A typed end at or before the start is on the next day. */
+  _typeTime(key, value) {
+    const { from } = this._sheet;
+    if (key === "from") return this._setTime("from", value);
+    if (value > from) return this._setTime("to", value);
+    if (value === 0) return this._setTime("to", DAY);
+    if (this.pattern || value === from) { this._change({ error: this._label("time") }); return; }
+    this._setTime("to", value + DAY);
+  }
+
+  _renderDevice(s, action, i) {
+    const member = this._members[i], open = s.open === i, end = this._full(member, action.end);
+    return html`<div class="row device ${open ? "open" : ""}">
+      <button class="device-head" aria-expanded=${String(open)} @click=${() => { this._sheet = { ...s, open: open ? -1 : i, auto: false }; }}>
+        <ha-icon .icon=${memberIcon(member, this.hass)}></ha-icon>
+        <span class="text"><span class="name">${memberName(member, this.hass)}</span><span class="second">${[this._full(member, action.start) || this._label("no_change"), end && this._label("end_what", { what: this._inText(end) })].filter(Boolean).join(" · ")}</span></span>
+        <ha-icon icon="mdi:chevron-down" aria-hidden="true"></ha-icon>
+      </button>
+      ${open ? html`<div class="device-body">${renderSettings(this, member, action.start, (next) => this._setAction(i, "start", next))}${this._renderEnd(s, i)}</div>` : nothing}
+    </div>`;
+  }
+
+  /** What the device does when the period ends: off, nothing, or its own settings. */
+  _renderEnd(s, index) {
+    const member = this._members[index], end = s.actions[index].end || {};
+    const states = settingsSchema(member, this.hass, { state: "on" }).find((f) => f.name === "state" || f.name === "hvac_mode")?.selector.select.options.map((o) => o.value) ?? [];
+    const off = domainOf(member) === "climate" ? { hvac_mode: "off" } : { state: "off" };
+    const isOff = end.hvac_mode === "off" || end.state === "off", none = !Object.keys(end).length;
+    const simple = domainOf(member) !== "climate" && states.length > 0;
+    const value = none ? "none" : isOff ? "off" : "set";
+    const options = [...(states.includes("off") ? [["off", "off"]] : []), ...(!simple || value === "set" ? [["set", "set_end"]] : []), ["none", "no_change"]];
+    return html`<div class="row end"><div class="line"><span class="label">${this._label("after")}</span></div>
+      ${choiceGroup(this, options.map(([v, key]) => ({ value: v, label: this._label(key) })), value, (v) => this._setAction(index, "end", v === "none" ? {} : v === "off" ? off : this._endDefault(member)), { label: this._label("after") })}</div>
+      ${value === "set" ? renderSettings(this, member, end, (next) => this._setAction(index, "end", next)) : nothing}`;
   }
 
   _endDefault(member) {
-    const d = domainOf(member);
-    if (d === "climate") return { hvac_mode: "off" };
-    if (["humidifier", "light", "switch", "input_boolean", "fan"].includes(d)) return { state: "off" };
-    return defaultSettings(member, this.hass);
+    const own = defaultSettings(member, this.hass);
+    return own.hvac_mode === "off" ? { ...own, hvac_mode: "heat" } : own;
   }
 
-  _updateAction(index, phase, value) {
+  _setAction(index, phase, value) {
     const actions = clone(this._sheet.actions);
     const previous = actions[index][phase] || {};
     if (JSON.stringify(previous) === JSON.stringify(value)) return;
     const member = this._members[index];
-    if (domainOf(member) === "climate" && value.hvac_mode === "heat_cool" && previous.hvac_mode !== "heat_cool") {
-      const a = this.hass?.states?.[entityId(member)]?.attributes || {};
-      value = { ...value, target_temp_low: a.target_temp_low ?? previous.temperature ?? 18, target_temp_high: a.target_temp_high ?? Math.min(a.max_temp ?? 35, (previous.temperature ?? 18) + 4) };
+    if (domainOf(member) === "climate" && value.hvac_mode !== previous.hvac_mode) {
+      const a = this.hass?.states?.[entityId(member)]?.attributes || {}, known = previous.temperature ?? a.temperature ?? 18;
+      if (value.hvac_mode === "heat_cool") value = { ...value, target_temp_low: a.target_temp_low ?? known, target_temp_high: a.target_temp_high ?? Math.min(a.max_temp ?? 35, known + 4) };
+      else if (previous.hvac_mode === "heat_cool") value = { ...value, temperature: previous.target_temp_low ?? 18 };
+      else if (value.hvac_mode !== "off") value = { temperature: known, ...value };
     }
-    if (domainOf(member) === "climate" && previous.hvac_mode === "heat_cool" && value.hvac_mode !== "heat_cool") value = { ...value, temperature: previous.target_temp_low ?? 18 };
     actions[index][phase] = value;
-    this._sheet = { ...this._sheet, actions, error: null };
+    this._change({ actions });
   }
 
   _savePeriod() {
-    const s = this._sheet;
-    const actions = s.actions.map((a, i) => ({ entity: a.entity, start: cleanSettings(this._members[i], a.start), end: cleanSettings(this._members[i], a.end) }));
-    for (let i = 0; i < actions.length; i++) {
-      const error = validateSettings(this._members[i], this.hass, actions[i].start) || (Object.keys(actions[i].end).length ? validateSettings(this._members[i], this.hass, actions[i].end) : null);
-      if (error) { this._sheet = { ...s, open: i, error: this._label(error) }; return; }
+    const s = this._sheet, next = this._draft(s);
+    if (s.to - s.from < 1) return this._change({ error: this._label("time") });
+    for (let i = 0; i < s.actions.length; i++) {
+      const check = (settings) => validateSettings(this._members[i], this.hass, cleanSettings(this._members[i], settings));
+      const error = check(s.actions[i].start) || (Object.keys(s.actions[i].end || {}).length ? check(s.actions[i].end) : null);
+      if (error) return this._change({ open: i, error: this._label(error) });
     }
-    const old = this._blocks()[s.index];
-    const block = { from: `${s.from}:00`, to: `${s.to === "00:00" ? "24:00" : s.to}:00`, data: actionData(old?.data, actions) };
-    const week = Object.fromEntries(DAYS.map((d) => [d, clone(this._schedule()[d] || [])]));
-    const long = this._days("long");
-    for (const day of s.days) {
-      // The edited period is replaced on every chosen day that has it, not added beside it.
-      const others = sortedBlocks(week, day).filter((b) => !(old && b.from === old.from && b.to === old.to));
-      const error = validateBlock(block, others);
-      if (error) { this._sheet = { ...s, error: s.days.length > 1 ? `${long[day]}: ${this._label(error)}` : this._label(error) }; return; }
-      week[DAYS[day]] = [...others, clone(block)].sort((a, b) => minutes(a.from) - minutes(b.from));
+    const wrong = validateBlock({ from: "00:00", to: "24:00", data: next.data });
+    if (wrong) return this._change({ error: this._label(wrong) });
+    const { week, conflict } = putPeriod(this._schedule(), s.old, next, s.days);
+    if (conflict) {
+      this.renderRoot.querySelector(".row.wrong input")?.focus();
+      return;
     }
-    this._save(week);
+    return this._save(week, this._onDays("saved_on", s.days));
   }
 
   _deletePeriod() {
-    const old = this._blocks()[this._sheet.index];
-    const week = Object.fromEntries(DAYS.map((d) => [d, clone(this._schedule()[d] || [])]));
-    week[DAYS[this._day]] = week[DAYS[this._day]].filter((b) => !(b.from === old.from && b.to === old.to));
-    this._save(week, "deleted");
+    const { old, days } = this._sheet;
+    return this._save(removePeriod(this._schedule(), old, days), this._onDays("deleted_on", days));
   }
 
-  _renderCopySheet(s) {
-    const long = this._days("long"), short = this._days("short");
-    const set = (days) => { this._sheet = { ...this._sheet, destinations: days.filter((d) => d !== this._day) }; };
-    return html`
-      <p class="sheet-text">${this._label("copy_from", { day: long[this._day] })}</p>
-      ${choiceGroup(this, DAYS.map((_, i) => ({ label: short[i], aria_label: long[i], value: String(i), active: s.destinations.includes(i), disabled: i === this._day })), s.destinations.map(String), (v) => {
-        const d = Number(v);
-        set(s.destinations.includes(d) ? s.destinations.filter((x) => x !== d) : [...s.destinations, d]);
-      }, { multi: true, label: this._label("copy_to") })}
-      <div class="chips">
-        <button class="assist-chip" @click=${() => set([0, 1, 2, 3, 4])}>${this._label("weekdays")}</button>
-        <button class="assist-chip" @click=${() => set([5, 6])}>${this._label("weekend")}</button>
-        <button class="assist-chip" @click=${() => set([0, 1, 2, 3, 4, 5, 6])}>${this._label("every_day")}</button>
-      </div>
-      <p class="supporting-text">${this._label("copy_note")}</p>`;
+  /** "Saved · Mon to Thu": the days of a change, also after it. */
+  _onDays(key, days) { return this._label(key, { days: this._dayList(days) }); }
+  _dayList(days) {
+    const list = [...days].sort((a, b) => a - b), short = this._days();
+    if (list.length === 7) return this._label("every_day");
+    if (list.length === 1) return this._days("long")[list[0]];
+    if (list.length > 2 && list.at(-1) - list[0] === list.length - 1) return this._label("day_range", { from: short[list[0]], to: short[list.at(-1)] });
+    return list.map((d) => short[d]).join(", ");
   }
 
-  _copyDay() { this._save(copyDays(this._schedule(), this._day, this._sheet.destinations), "copied"); }
+  _renderCopy(s) {
+    return {
+      action: s.destinations.length ? this._label(s.destinations.length === 1 ? "copy_one" : "copy_many", { count: s.destinations.length }) : this._label("copy_short"),
+      off: !s.destinations.length,
+      run: () => this._save(copyDay(this._schedule(), this._day, s.destinations), this._onDays("copied_on", s.destinations)),
+      body: this._renderDayPicker(s.destinations, (destinations) => this._change({ destinations }), { label: this._label("copy_to"), off: [this._day] }),
+    };
+  }
 
-  /** A preset's week: from the schedule list when it is a UI helper, else asked for. */
+  /* -------------------------------------------------- presets and plans */
+
+  /** The week of a helper: from the list, or asked for when it is written in YAML. */
   async _week(entity) {
     const known = this._lookup[entity];
     if (known) return known;
@@ -797,7 +965,7 @@ class MateriaWeeklyScheduler extends LitElement {
   /** A preset's week, from the card's config or its helper. */
   async _presetWeek(preset) { return presetWeek(preset) || this._week(preset.schedule); }
 
-  /** A pattern as this group would store it. */
+  /** A preset's week as this group would store it. */
   _mapped(week, group = this._group) {
     return Object.fromEntries(DAYS.map((d) => [d, (week[d] || []).map((b) => {
       const actions = this._actions(b, group);
@@ -805,7 +973,7 @@ class MateriaWeeklyScheduler extends LitElement {
     })]));
   }
 
-  /** The day a plan's entry would copy, when it can be told without asking HA. */
+  /** The day that an entry of a plan copies, when the card knows it without a request. */
   _knownPattern(entry) {
     const group = this.config.rooms.find((g) => g.schedule === entry.schedule);
     const preset = group && planPreset(group, entry);
@@ -813,99 +981,81 @@ class MateriaWeeklyScheduler extends LitElement {
     return week ? presetDayBlocks(this._mapped(week, group), entry.source_day) : null;
   }
 
-  // The content is read before the sheet opens, so it slides up once at its
-  // final height instead of swapping "Loading" for a taller list mid-motion.
+  _planNow() {
+    const lookup = this._lookup;
+    return Math.max(0, this.config.plans.findIndex((plan) => planMatchesDay(plan, lookup, this._day, (entry) => this._knownPattern(entry))));
+  }
+
+  // The card reads all presets before the sheet opens, so that the sheet has its final height.
   async _openPresets() {
     const weeks = await Promise.all(this._group.presets.map((p) => this._presetWeek(p).catch(() => null)));
-    await this._showSheet({ kind: "preset", index: 0, scope: "day", weeks, loading: false });
+    await this._showSheet({ kind: "preset", index: 0, days: [this._day], weeks });
   }
 
-  _renderPresetSheet(s) {
-    const presets = this._group.presets;
-    const long = this._days("long");
-    if (s.loading) return html`<p class="sheet-text">${this._label("loading")}</p>`;
-    return html`
-      <div class="radio-list" role="radiogroup" aria-label=${this._label("presets")}>
-        ${presets.map((p, i) => {
-          const week = s.weeks?.[i];
-          const day = week ? presetDayBlocks(week, p.source_day) : [];
-          const on = i === s.index;
-          return html`<button class="radio-item" role="radio" aria-checked=${String(on)} ?disabled=${!week} @click=${() => { this._sheet = { ...this._sheet, index: i }; }}>
-            <span class="text"><span class="headline">${p.name || this.hass?.states?.[p.schedule]?.attributes?.friendly_name || this._label("preset")}</span>
-              <span class="supporting">${week ? day.map((b) => `${clock(b.from)}–${clock(b.to)}`).join(" · ") || this._label("empty") : this._label("unavailable")}</span>
-              ${this._bar(day, { cls: "mini on-container" })}</span>
-            <span class="radio ${on ? "on" : ""}" aria-hidden="true"></span>
-          </button>`;
-        })}
-      </div>
-      <h3 class="section in-sheet">${this._label("apply_to")}</h3>
-      ${choiceGroup(this, [{ label: long[this._day], value: "day", active: s.scope === "day" }, { label: this._label("whole_week"), value: "week", active: s.scope === "week" }], s.scope, (scope) => { this._sheet = { ...this._sheet, scope }; }, { label: this._label("apply_to") })}
-      <p class="supporting-text">${s.scope === "week" ? this._label("preset_week_note") : this._label("preset_day_note", { day: long[this._day] })}</p>`;
+  _renderPresets(s) {
+    const presets = this._group.presets, count = s.days.length;
+    return {
+      action: this._applyText(count), off: !count || !s.weeks[s.index], run: () => this._applyPreset(),
+      body: html`<div class="rows" role="radiogroup" aria-label=${this._label("presets")}>${presets.map((p, i) => {
+          const week = s.weeks[i], day = week ? presetDayBlocks(week, p.source_day) : [];
+          const periods = periodsOf({ monday: this.hass ? this._mapped({ monday: day }).monday : day }, 0, false);
+          return this._renderChoice(i === s.index, !week, () => this._change({ index: i }), p.name || this.hass?.states?.[p.schedule]?.attributes?.friendly_name || this._label("preset"),
+            week ? this._timesText(periods) : this._label("unavailable"), this._renderBar(periods, this._group));
+        })}</div>
+        ${this._renderDayPicker(s.days, (days) => this._change({ days }), { label: this._label("apply_to") })}`,
+    };
   }
 
+  _applyText(count) { return count ? this._label(count === 1 ? "apply_one" : "apply_many", { count }) : this._label("apply"); }
+
+  _renderChoice(on, off, pick, name, second, pattern) {
+    return html`<button class="choice-item" role="radio" aria-checked=${String(on)} ?disabled=${off} @click=${pick}>
+      <span class="radio" aria-hidden="true"></span><span class="text"><span class="name">${name}</span>${second ? html`<span class="second">${second}</span>` : nothing}${pattern}</span>
+    </button>`;
+  }
+
+  /** A preset in a helper can differ per day. All seven days then copy the whole week. */
   _applyPreset() {
-    const s = this._sheet, preset = this._group.presets[s.index], week = s.weeks?.[s.index];
-    if (!week) return;
-    this._save(applyPreset(this._schedule(), this._mapped(week), this._day, s.scope, preset?.source_day), "applied");
+    const s = this._sheet, preset = this._group.presets[s.index], mapped = this._mapped(s.weeks[s.index]);
+    let week = this._schedule();
+    if (preset.schedule && !preset.source_day && s.days.length === 7) week = applyPreset(week, mapped, 0, "week");
+    else for (const day of s.days) week = applyPreset(week, mapped, day, "day", preset.source_day);
+    return this._save(week, this._onDays("applied_on", s.days));
   }
 
-  /** Every plan's per-group pattern, read once, so the sheet can show them all side by side. */
   async _openPlan(index) {
-    let error = null, plans = null;
-    try {
-      plans = await Promise.all(this.config.plans.map((plan) => Promise.all((plan.groups || []).map(async (item) => {
-        const group = this.config.rooms.find((g) => g.schedule === item.schedule);
-        const preset = group && planPreset(group, item);
-        const source = preset && await this._presetWeek(preset).catch(() => null);
-        if (!source) return null;
-        return { ...item, week: this._mapped(source, group), group };
-      })).then((list) => (list.some((e) => !e) ? null : list))));
-    } catch (e) {
-      error = e.message || String(e);
-    }
-    await this._showSheet({ kind: "plan", index, destinations: [this._day], plans, entries: plans?.[index], loading: false, error });
+    const plans = await Promise.all(this.config.plans.map(async (plan) => {
+      const entries = await Promise.all((plan.groups || []).map(async (item) => {
+        const group = this.config.rooms.find((g) => g.schedule === item.schedule), preset = group && planPreset(group, item);
+        const week = preset && (await this._presetWeek(preset).catch(() => null));
+        return week ? { ...item, week: this._mapped(week, group), group } : null;
+      }));
+      return entries.every(Boolean) ? entries : null;
+    }));
+    await this._showSheet({ kind: "plan", index, destinations: [this._day], plans });
   }
 
-  _renderPlanSheet(s) {
-    const long = this._days("long"), short = this._days("short");
-    const set = (destinations) => { this._sheet = { ...this._sheet, destinations }; };
-    return html`
-      ${s.loading ? html`<p class="sheet-text">${this._label("loading")}</p>` : html`
-        <div class="radio-list" role="radiogroup" aria-label=${this._label("home_plans")}>
-          ${this.config.plans.map((plan, i) => {
-            const entries = s.plans?.[i];
-            const on = i === s.index;
-            return html`<button class="radio-item" role="radio" aria-checked=${String(on)} ?disabled=${!entries} @click=${() => { this._sheet = { ...this._sheet, index: i, entries }; }}>
-              <span class="text"><span class="headline">${plan.name}</span>
-                ${entries ? entries.map((e) => {
-                  const day = presetDayBlocks(e.week, e.source_day);
-                  return html`<span class="plan-row theme-${this._theme(e.group)}"><span class="plan-room">${e.group.name}</span>${this._bar(day, { cls: "mini on-container" })}</span>`;
-                }) : html`<span class="supporting">${this._label("unavailable")}</span>`}
-              </span>
-              <span class="radio ${on ? "on" : ""}" aria-hidden="true"></span>
-            </button>`;
-          })}
-        </div>`}
-      <h3 class="section in-sheet">${this._label("apply_to")}</h3>
-      ${choiceGroup(this, DAYS.map((_, i) => ({ label: short[i], aria_label: long[i], value: String(i), active: s.destinations.includes(i) })), s.destinations.map(String), (v) => {
-        const d = Number(v);
-        set(s.destinations.includes(d) ? s.destinations.filter((x) => x !== d) : [...s.destinations, d]);
-      }, { multi: true, label: this._label("apply_to") })}
-      <div class="chips">
-        <button class="assist-chip" @click=${() => set([0, 1, 2, 3, 4])}>${this._label("weekdays")}</button>
-        <button class="assist-chip" @click=${() => set([5, 6])}>${this._label("weekend")}</button>
-        <button class="assist-chip" @click=${() => set([0, 1, 2, 3, 4, 5, 6])}>${this._label("every_day")}</button>
-      </div>`;
+  _renderPlans(s) {
+    const count = s.destinations.length;
+    return {
+      action: this._applyText(count), off: !count || !s.plans[s.index], run: () => this._applyPlan(),
+      body: html`${this._renderDayPicker(s.destinations, (destinations) => this._change({ destinations }), { label: this._label("apply_to") })}
+        <div class="rows" role="radiogroup" aria-label=${this._label("choose_plan")}>${this.config.plans.map((plan, i) => {
+          const entries = s.plans[i];
+          return this._renderChoice(i === s.index, !entries, () => this._change({ index: i }), plan.name, entries ? "" : this._label("unavailable"),
+            html`<span class="plan">${(entries || []).map((e) => html`<span><span class="second">${e.group.name}</span>${this._renderBar(periodsOf({ monday: presetDayBlocks(e.week, e.source_day) }, 0, false), e.group)}</span>`)}</span>`);
+        })}</div>`,
+    };
   }
 
   async _applyPlan() {
-    const s = this._sheet;
-    if (this._busy || !s.entries || !s.destinations.length) return;
+    const s = this._sheet, entries = s.plans[s.index];
+    if (this._busy || !entries || !s.destinations.length) return;
     this._busy = true;
     try {
       const current = await this.hass.callWS({ type: "schedule/list" });
       const lookup = Object.fromEntries(current.map((x) => [`schedule.${x.id}`, x]));
-      const weeks = homePlanWeeks(lookup, s.entries, s.destinations);
+      const weeks = homePlanWeeks(lookup, entries, s.destinations);
       const updates = [], originals = [];
       for (const [entity, week] of Object.entries(weeks)) {
         const group = this.config.rooms.find((g) => g.schedule === entity);
@@ -915,37 +1065,35 @@ class MateriaWeeklyScheduler extends LitElement {
       await saveScheduleBatch((u) => this._write(u), updates, originals);
       this._closeSheet();
       await this._load();
-      this._snack({ text: this._label("applied"), undo: async () => {
-        this._snackbar = null;
-        try { await saveScheduleBatch((u) => this._write(u), originals, updates); await this._load(); this._snack({ text: this._label("undone") }); }
-        catch (error) { this._error = error.message || String(error); }
-      } });
+      this._snack({ text: this._onDays("applied_on", s.destinations), undo: () => this._undo(() => saveScheduleBatch((u) => this._write(u), originals, updates)) });
     } catch (error) {
-      this._sheet = { ...this._sheet, error: `${this._label(error.rollbackFailed ? "plan_partial" : "plan_failed")} ${error.message || ""}` };
+      this._sheet = { ...this._sheet, error: this._label(error.rollbackFailed ? "plan_partial" : "plan_failed") };
     } finally {
       this._busy = false;
     }
   }
 
-  /** M3 snackbar with Undo, gone after 6 s. */
+  /* ------------------------------------------------------------ saving */
+
+  /** The M3 snackbar, with Undo. It closes after 6 s. */
   _snack(snack) {
     clearTimeout(this._snackTimer);
     this._snackbar = snack;
     this._snackTimer = setTimeout(() => { this._snackbar = null; }, 6000);
   }
 
-  async _restore(before, group) {
+  async _undo(run) {
     this._snackbar = null;
     try {
-      await this._write(this._update(before, before, group));
+      await run();
       await this._load();
       this._snack({ text: this._label("undone") });
-    } catch (error) {
-      this._error = error.message || String(error);
+    } catch {
+      this._snack({ text: this._label("undo_failed"), undo: () => this._undo(run) });
     }
   }
 
-  /** A schedule/update message for a whole week; a thermostat that reads it keeps only a temperature per period. */
+  /** A schedule/update message for a whole week. A thermostat that reads it keeps only a temperature per period. */
   _update(current, week, group) {
     const update = { type: "schedule/update", schedule_id: current.id, name: current.name, ...(current.icon ? { icon: current.icon } : {}) };
     for (const d of DAYS) update[d] = clone(week[d] || []);
@@ -955,7 +1103,7 @@ class MateriaWeeklyScheduler extends LitElement {
     return update;
   }
 
-  async _save(week, message = "saved") {
+  async _save(week, text) {
     const current = this._schedule();
     if (!current || this._busy) return;
     if (this.pattern) {
@@ -970,10 +1118,10 @@ class MateriaWeeklyScheduler extends LitElement {
       await saveScheduleBatch((u) => this._write(u), [this._update(current, week, group)], [this._update(before, before)]);
       this._closeSheet();
       await this._load();
-      this._snack({ text: this._label(message), undo: () => this._restore(before, group) });
-    } catch (error) {
-      if (this._sheet) this._sheet = { ...this._sheet, error: error.message || String(error) };
-      else this._error = error.message || String(error);
+      this._snack({ text, undo: () => this._undo(() => this._write(this._update(before, before, group))) });
+    } catch {
+      if (this._sheet) this._sheet = { ...this._sheet, error: this._label("save_failed") };
+      else this._snack({ text: this._label("save_failed") });
     } finally {
       this._busy = false;
     }

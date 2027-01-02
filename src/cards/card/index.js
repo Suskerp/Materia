@@ -868,6 +868,18 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
     }
   }
 
+  get _hasAction() {
+    const { tap_action: tap, entity } = this.config;
+    return tap ? (tap.action ?? "none") !== "none" : !!entity;
+  }
+
+  /** Enter and Space work as a tap. A sub-button handles its own keys. */
+  _onKey(ev) {
+    if (ev.target !== ev.currentTarget || (ev.key !== "Enter" && ev.key !== " ")) return;
+    ev.preventDefault();
+    if (!ev.repeat) this._handleTap();
+  }
+
   /* ---- Render --------------------------------------------------- */
 
   render() {
@@ -928,7 +940,10 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
           class="container ${this.config.grid_options?.rows === 1 ? "one-row" : ""} ${unavailable ? "unavailable" : ""} ${this._hasNavigateAction ? "opens" : ""} ${showSlider ? "slider-active" : ""} ${[NEUTRAL, "transparent"].includes(containerBg) && /--(primary-text-color|md-sys-color-on-surface)\)/.test(textColor) ? "neutral" : ""}"
           style="background-color: ${containerBg}; color: ${textColor};"
           @pointerdown=${showSlider ? this._onPointerDown : undefined}
+          role=${showSlider || !this._hasAction ? nothing : "button"}
+          tabindex=${showSlider || !this._hasAction ? nothing : "0"}
           @click=${showSlider ? undefined : () => this._handleTap()}
+          @keydown=${showSlider ? undefined : (ev) => this._onKey(ev)}
         >
           ${showSlider
             ? html`

@@ -145,6 +145,10 @@ export const rowCardStyles = css`
   }
 
   /* One row of the grid: 56px, as the rows of a menu and the climate panel. */
+  .container:focus-visible {
+    outline: 3px solid var(--md-sys-color-secondary, currentColor);
+    outline-offset: 2px;
+  }
   .container.one-row {
     min-height: 56px;
   }

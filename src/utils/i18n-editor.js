@@ -791,6 +791,7 @@ export const EDITOR_STRINGS = {
   ed_ws_colour_cool: { en: "Blue", nl: "Blauw" },
   ed_ws_colour_green: { en: "Green", nl: "Groen" },
   ed_ws_colour_light: { en: "Yellow", nl: "Geel" },
+  ed_ws_colour_device: { en: "Switch", nl: "Schakelaar" },
   ed_ws_colour_neutral: { en: "Theme color", nl: "Themakleur" },
   ed_ws_entities: { en: "Entities", nl: "Entiteiten" },
   ed_ws_devices: { en: "Settings per entity", nl: "Instellingen per entiteit" },

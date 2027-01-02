@@ -914,12 +914,23 @@ A week of periods for any group of devices. The card stores each group in one of
 
 On the card you can:
 
-- tap empty time to add a period
+- tap free time to add a period
 - tap a period to edit it
-- press and hold a period to drag it
+- drag a handle to change the start or the end, in steps of 15 minutes
+- press and hold a period to move it
+- undo a drag, a copy or another change, for 6 seconds after the card saves it
 - copy a day to other days
-- apply a preset to a day or to the whole week
+- apply a preset to the days that you choose
 - set the whole home at once with a plan
+
+The screen shows one day as a vertical time line of 24 hours. Short periods and short free time are taller than their duration, so that you can touch them.
+
+- **Handles.** A tall period shows a small handle at its end. The running period and the chosen period have one at each end. On a touch screen, press and hold a short period to show its handles.
+- **Days.** A change applies to the day that is open. The button with a plus adds the other days that have the same period. The button says how many days change, for example "Save for 4 days".
+- **Midnight.** A period can continue on the next day. Set an end that is earlier than the start.
+- **No answer.** When no device of a group answers, the card shows the schedule in gray. "Try again" asks Home Assistant to update the devices.
+
+With two or more groups, the card starts with an overview. Tap a row to open its day. From a width of 720 px, the chosen group is beside the list. The editor of one group is beside its day. In a sections view, the section needs a width of two columns for this. On a smaller card, the editor is a sheet.
 
 ##### Who carries it out
 
@@ -1004,7 +1015,7 @@ plans:
 | `name` / `icon` | string | first device's icon | Name and icon of the group |
 | `presets` | list | | Patterns to copy from, see below. Give each its own name within the group |
 | `run_by` | `scheduler` \| `other` | detected | Who carries out the schedule, see above |
-| `mode` | `heat` \| `cool` \| `auto` \| `light` \| `neutral` | from the first device | Color of the group |
+| `mode` | `heat` \| `cool` \| `auto` \| `light` \| `device` \| `neutral` | from the first device | Color of the group. A switch has `device` |
 | `eco_temperature` | number | from RoomMind | RoomMind thermostat: the temperature to show outside the periods, when RoomMind does not give one |
 
 **Member**
@@ -1023,9 +1034,9 @@ plans:
 | `name` | string | **required** | Shown in the preset list, and used by plans |
 | `periods` | list | | Stored in the card: `{from, to, temperature}` for a single thermostat, else `{from, to, actions: [{entity, start, end}]}`. The same every day. `24:00` is midnight |
 | `schedule` | string | | Instead of `periods`: a schedule helper to copy from. Use it for a preset that differs per day |
-| `source_day` | `monday` to `sunday` | first day with periods | With `schedule`: the day that is copied to a single day. The whole week copies the whole week |
+| `source_day` | `monday` to `sunday` | first day with periods | With `schedule`: the day to copy. Without it, a choice of all seven days copies the whole week |
 
-In the visual editor a preset has the same day bar as the card, and it works the same way.
+In the visual editor a preset has the same time line as the card, and it works the same way.
 
 **Stored in** switches between the card and a helper. If you choose **This card** for a preset that is in a helper, the card copies the periods of one day. Plans keep working. You can then delete that helper if nothing else uses it.
 
@@ -1067,7 +1078,7 @@ groups:
                 end: { state: "off" }
 ```
 
-The presets are only patterns. Open the group on the card. Then choose a preset and apply it to a day or to the whole week, or draw the periods on the day bar yourself. Leave out `color_temp_kelvin` for a light without color temperature. Use `end: {}` to leave the light as it is.
+The presets are only patterns. Open the group on the card. Then choose a preset and apply it to the days that you choose, or add the periods on the time line yourself. Leave out `color_temp_kelvin` for a light without color temperature. Use `end: {}` to leave the light as it is.
 
 ##### How it works
 

@@ -8,6 +8,34 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.14 — 2027-01-02
+
+### Breaking changes
+
+None.
+
+### Changed
+
+- `materia-weekly-scheduler` has a new design:
+  - One day is a vertical time line, and the seven days stand above it.
+  - Text at the top says what runs now and what comes next.
+  - A drag saves the new times at once. A message at the bottom has an "Undo" button.
+  - A period past midnight is one period.
+  - An edit applies to the day that is open. One button adds the other days with the same period.
+  - On a wide card, the editor is beside the day.
+  - On a wide card with more than one group, the schedule of the chosen group is beside the list.
+  - A group of switches has its own color. Before, it had the neutral color.
+- In a full-screen pop-up, `materia-weekly-scheduler` uses the whole screen of a tablet. On a larger screen, the pop-up is wider than before.
+
+### Added
+
+- `materia-weekly-scheduler`: the color `device` for `mode` of a group.
+- `materia-card`: the Tab key reaches a card that has a tap action, and Enter or Space does that action.
+
+### Fixed
+
+- `materia-weekly-scheduler`: a new period starts in free time.
+
 ## 1.0.0-beta.13 — 2027-01-02
 
 ### Breaking changes

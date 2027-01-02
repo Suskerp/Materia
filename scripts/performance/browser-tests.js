@@ -492,7 +492,7 @@ export const TESTS = {
     await back();
     return faults.join("; ");
   },
-  "weekly scheduler: no surface of its own in a pop-up, and its own on the page": async ({ card, wait }) => {
+  "weekly scheduler: its parts have the surface, on the page and in a pop-up": async ({ card, wait }) => {
     const faults = [];
     const room = (name) => ({ name, members: [{ entity: "climate.living" }], schedule: "schedule.heating" });
     const scheduler = { type: "custom:materia-weekly-scheduler", show_title: false, groups: [room("Bedroom"), room("Office")] };
@@ -503,7 +503,9 @@ export const TESTS = {
     const root = document.documentElement;
     root.style.setProperty("--ha-card-background", "rgb(1, 2, 3)");
     const page = await card(scheduler);
-    if (!look(page).startsWith("rgb(1, 2, 3)")) faults.push(`page: ${look(page)}`);
+    const row = getComputedStyle(page.shadowRoot.querySelector(".group")).backgroundColor;
+    if (row !== "rgb(1, 2, 3)") faults.push(`row on the page: ${row}`);
+    if (look(page) !== "rgba(0, 0, 0, 0) none 0px") faults.push(`page: ${look(page)}`);
     for (const size of [undefined, "fullscreen", "large"]) {
       const button = await card({ type: "custom:materia-button", label: "Open", tap_action: { action: "materia-panel", heading: "Schedules", size, cards: [scheduler] } });
       button.shadowRoot.querySelector("button").click();
@@ -515,6 +517,57 @@ export const TESTS = {
       await wait(600);
     }
     root.style.removeProperty("--ha-card-background");
+    return faults.join("; ");
+  },
+  "weekly scheduler: a drag of a handle saves at once, and Undo brings the old times back": async ({ card, wait }) => {
+    const faults = [];
+    const today = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][new Date().getDay()];
+    for (const width of ["380px", "1000px"]) {
+      let stored = { id: "heating", name: "Heating", [today]: [{ from: "08:00:00", to: "12:00:00", data: { temperature: 20 } }] };
+      let refuse = false;
+      const scheduler = await card({ type: "custom:materia-weekly-scheduler", groups: [{ name: "Heating", schedule: "schedule.heating", members: [{ entity: "climate.living" }] }] });
+      const callWS = async (message) => {
+        await wait(30);
+        if (message.type === "schedule/list") return [structuredClone(stored)];
+        if (message.type !== "schedule/update") return {};
+        if (refuse) throw new Error("refused");
+        const { type, schedule_id, ...week } = message;
+        stored = { id: schedule_id, ...structuredClone(week) };
+        return stored;
+      };
+      scheduler.style.cssText = `display:block;width:${width}`;
+      scheduler._schedules = null;
+      scheduler.hass = { ...scheduler.hass, callWS };
+      await wait(300);
+      const times = () => stored[today].map(({ from, to }) => `${from.slice(0, 5)}-${to.slice(0, 5)}`).join(" ");
+      const shown = () => scheduler.renderRoot.querySelector(".has-period")?.dataset.from;
+      const drag = async (dy) => {
+        const grip = scheduler.renderRoot.querySelector(".grip.start");
+        const box = grip.getBoundingClientRect(), at = { clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
+        const send = (type, y) => grip.dispatchEvent(new PointerEvent(type, { ...at, clientY: at.clientY + y, pointerId: 1, pointerType: "touch", isPrimary: true, bubbles: true, composed: true, cancelable: true }));
+        send("pointerdown", 0);
+        for (let i = 1; i <= 4; i++) send("pointermove", (dy * i) / 4);
+        await wait(20);
+        const held = shown();
+        send("pointerup", dy);
+        await wait(20);
+        if (shown() !== held) faults.push(`${width}: the period jumps back while it is saved`);
+        await wait(300);
+      };
+      await drag(40);
+      const moved = times();
+      if (moved === "08:00-12:00" || !moved.endsWith("-12:00")) faults.push(`${width}: after the drag ${moved}`);
+      if (scheduler.renderRoot.querySelector("dialog")?.open) faults.push(`${width}: the editor opens`);
+      const snackbar = () => scheduler.renderRoot.querySelector(".snackbar");
+      if (!snackbar()?.textContent.includes(moved.slice(0, 5))) faults.push(`${width}: the message is "${snackbar()?.textContent.trim()}"`);
+      snackbar()?.querySelector("button")?.click();
+      await wait(300);
+      if (times() !== "08:00-12:00" || shown() !== "480") faults.push(`${width}: after Undo ${times()}, on the screen ${shown()}`);
+      refuse = true;
+      await drag(40);
+      if (shown() !== "480") faults.push(`${width}: a refused drag stays on the screen`);
+      scheduler.remove();
+    }
     return faults.join("; ");
   },
   "pop-up: a button inside opens another pop-up": async ({ set, card, find, wait }) => {

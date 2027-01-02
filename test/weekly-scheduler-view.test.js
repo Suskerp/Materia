@@ -1,4 +1,5 @@
 import test from "node:test";
+import { periodsOf } from "../src/cards/weekly-scheduler/week.js";
 import assert from "node:assert/strict";
 import { slotAt, where, planMatchesDay, hhmm, sameDay } from "../src/cards/weekly-scheduler/view-model.js";
 import { presetDayBlocks } from "../src/cards/weekly-scheduler/model.js";
@@ -52,17 +53,37 @@ test("sameOnDays finds the days that share a period", async () => {
   assert.deepEqual(sameOnDays(week, p, 3), [0, 1, 3]);
 });
 
-test("after the last period of today, the status does not say that today had none", async () => {
+test("the status names what runs, and the next period on a later day", async () => {
   globalThis.window ??= globalThis;
   await import("../src/cards/weekly-scheduler/index.js");
-  const status = (blocks, language) => {
+  const today = (new Date().getDay() + 6) % 7, tomorrow = (today + 1) % 7;
+  const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+  const status = (week, language) => {
     const card = new (customElements.get("materia-weekly-scheduler"))();
     card.hass = { language, states: {} };
-    card._blocks = () => blocks;
-    card._outside = () => null;
+    card._schedule = () => week;
     return card._status({ members: [] });
   };
-  // A period that ends at midnight is over at each time of the day.
-  const over = [b("00:00", "00:00")];
-  assert.deepEqual([status([], "en"), status(over, "en"), status(over, "nl")], ["Nothing scheduled today", "Nothing more today", "Vandaag niets meer"]);
+  assert.equal(status({}, "en").now, "Nothing scheduled");
+  assert.equal(status({}, "nl").now, "Niets gepland");
+  // Today has no more periods, but tomorrow has one.
+  const later = status({ [DAYS[tomorrow]]: [b("08:00", "09:00")] }, "en");
+  assert.match(later.now, /^Nothing until .*08:00$/);
+  assert.match(later.then, /09:00$/);
+});
+
+test("a period opens for its own day, and the button says how many days change", async () => {
+  globalThis.window ??= globalThis;
+  await import("../src/cards/weekly-scheduler/index.js");
+  const card = new (customElements.get("materia-weekly-scheduler"))();
+  card.hass = { language: "en", states: {} };
+  card.config = { rooms: [{ members: [], schedule: "schedule.a" }] };
+  card._room = 0;
+  const week = { monday: [b("08:00", "09:00")], tuesday: [b("08:00", "09:00")] };
+  card._schedule = () => week;
+  const state = card._periodState(periodsOf(week, 1)[0]);
+  assert.deepEqual([state.days, state.same], [[1], [0, 1]]);
+  assert.equal(card._saveText(state), "Save for 1 day");
+  assert.equal(card._saveText({ ...state, days: [0, 1] }), "Save for 2 days");
+  assert.equal(card._saveText({ old: null, days: [2] }), "Add on 1 day");
 });

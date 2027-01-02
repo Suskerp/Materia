@@ -947,7 +947,7 @@ The 28 is a choice of Materia, because M3 has 16 (§12). This rule applies to:
 
 - a joined `materia-stack` (also with `columns`: only the corners of the whole grid are 28)
 - the rows of `materia-climate-panel`
-- the rooms, presets and devices of `materia-weekly-scheduler` (outer corners 20 and 12)
+- the groups, presets and devices of `materia-weekly-scheduler`
 
 Connected **buttons** keep the inner corners of
 §8.2, which are 8 at S and M. So a row of choices and a list of items stay different components.

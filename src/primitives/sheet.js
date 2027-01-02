@@ -45,6 +45,8 @@ const stops = (root) =>
  * - Only one sheet is open at a time. The exception is `fullscreen`: a sheet that
  *   opens from it is on top of it, and closes back to it.
  * - `fullscreen` fills a small screen, with a bar with a close button.
+ * - A `fullscreen` card with `static wideInSheet = true` also fills a tablet. From 1200 px it
+ *   gets a wider dialog, with that bar.
  * - "Back" closes a full screen, and first the sheet on top of it. See utils/back.js.
  * - The page behind it does not scroll. See utils/scroll-lock.js.
  * - The focus stays in the sheet, and goes back to the opener when it closes.
@@ -170,9 +172,51 @@ class MateriaSheet extends LitElement {
           max-height: none;
         }
       }
+      /* A card with its own wide layout, such as a list beside its details. */
+      @media (min-width: 840px) and (min-height: 480px) {
+        :host([wide]) .sheet {
+          width: min(1120px, calc(100vw - 48px));
+          max-width: none;
+          max-height: calc(100svh - 48px);
+          padding-top: 0;
+        }
+        :host([wide]) .sheet > :is(.heading, .head) {
+          display: none;
+        }
+      }
+      /* On a tablet it is the whole screen, because a dialog would leave only narrow parts of the page visible. */
+      @media (min-width: 840px) and (max-width: 1199px) and (min-height: 480px) {
+        :host([wide]) .scrim {
+          display: none;
+        }
+        :host([wide]) .sheet {
+          width: 100vw;
+          height: 100svh;
+          max-height: none;
+          border-radius: 0;
+          box-shadow: none;
+          --_sheet-bg: var(--md-sys-color-surface, var(--primary-background-color));
+        }
+      }
       .bar,
       .edge {
         display: none;
+      }
+      :host([wide]) .bar,
+      :host([fullscreen]) .bar {
+        align-items: center;
+        gap: 4px;
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        min-height: 64px;
+        margin: 0 -4px 8px -12px;
+        background: var(--_sheet-bg);
+      }
+      @media (min-width: 840px) and (min-height: 480px) {
+        :host([wide]) .bar {
+          display: flex;
+        }
       }
       :host([open]) .edge {
         display: block;
@@ -196,15 +240,7 @@ class MateriaSheet extends LitElement {
         }
         :host([fullscreen]) .bar {
           display: flex;
-          align-items: center;
-          gap: 4px;
-          position: sticky;
-          top: 0;
-          z-index: 1;
-          min-height: 64px;
-          margin: 0 -4px 8px -12px;
           padding-top: env(safe-area-inset-top, 0px);
-          background: var(--_sheet-bg);
         }
       }
       .bar .heading {
@@ -361,7 +397,7 @@ class MateriaSheet extends LitElement {
     return html`<div class="bar">
       <button type="button" class="close" aria-label=${this.closeLabel} @click=${this.close}><ha-icon icon="mdi:close"></ha-icon></button>
       <div class="heading">${this.head === false ? "" : this.heading}</div>
-      ${this._small && this.actions?.length ? html`<div class="actions">${this.actions}</div>` : ""}
+      ${(this._small || this.hasAttribute("wide")) && this.actions?.length ? html`<div class="actions">${this.actions}</div>` : ""}
     </div>`;
   }
 
@@ -372,7 +408,7 @@ class MateriaSheet extends LitElement {
 
   /** Heading, with the panel's `actions` cards on the right when it has any. */
   _renderHeading() {
-    const actions = this._small ? [] : this.actions ?? [];
+    const actions = this._small || this.hasAttribute("wide") ? [] : this.actions ?? [];
     if (!actions.length) return this.heading ? html`<div class="heading">${this.heading}</div>` : "";
     return html`<div class="head">
       <div class="heading">${this.heading}</div>
@@ -519,6 +555,7 @@ export function openSheet(origin, cardConfig, hass, heading, onClose, options = 
   sheet.toggleAttribute("large", !!options.large);
   sheet.toggleAttribute("several", holdsSeveral(cardConfig));
   sheet.fullscreen = !!options.fullscreen;
+  sheet.toggleAttribute("wide", sheet.fullscreen && !!content.constructor.wideInSheet);
   sheet.actions = sheet.head
     ? (options.actions ?? []).map((c) => {
         const a = createCardContent(c);

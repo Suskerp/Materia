@@ -31,6 +31,7 @@ const COLORS = [
   ["cool", "ed_ws_colour_cool", "var(--md-sys-cust-color-climate-cool, #d3e4ff)"],
   ["auto", "ed_ws_colour_green", "var(--md-sys-cust-color-climate-auto, #d4ebdd)"],
   ["light", "ed_ws_colour_light", "var(--md-sys-cust-color-light, #ffe08b)"],
+  ["device", "ed_ws_colour_device", "var(--md-sys-cust-color-device, #d9e2fe)"],
   ["neutral", "ed_ws_colour_neutral", "var(--md-sys-color-secondary-container)"],
 ];
 

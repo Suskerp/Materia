@@ -37,6 +37,7 @@ const NO_FIELD = {
   ...Object.fromEntries(["grass", "tree", "weed"].flatMap((kind) => [`${kind}_entity`, `${kind}_label`]).map((option) => [`weather-metric ${option}`, "old name of an item of entities"])),
   "schedule schedule_kind": "set by the card for its own panel",
   "schedule manage_schedules": "old name of presentation: manager",
+  "weekly-scheduler start_day": "set by the card for its own panel",
   "weekly-scheduler rooms": "old name of groups",
   "button disabled": "old name of disabled_when",
   "schedule schedule_modes": "old name of schedule_types",
