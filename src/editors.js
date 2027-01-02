@@ -36,7 +36,6 @@ import "./cards/time-input/editor.js";
 import "./cards/select-hero/editor.js";
 import "./cards/heading/editor.js";
 import "./cards/spacer/editor.js";
-import "./cards/doorbell/editor.js";
 import "./cards/tabs/editor.js";
 import "./cards/expander/editor.js";
 import "./cards/level/editor.js";

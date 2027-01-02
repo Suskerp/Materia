@@ -1148,7 +1148,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Loading indicator (plain / contained) | — | — | `shapes.js` already has SoftBurst and the cookies. |
 | Linear progress, wavy | `materia-media-progress` | ≈ | Amplitude 2 / wavelength 32, player variant 3 / 36 (spec 3 / 40). Check the 10 %–95 % amplitude ramp. |
 | Circular progress, wavy | `materia-expander` `progress` | ≈ | 44 across in a large row and 36 in a normal one (default 48, allowed 24 to 240), so the icon keeps its column. |
-| Determinate ring | glance-tile and select-hero rings, doorbell countdown | ≈ | glance-tile and select-hero use `pathLength="100"`. Check the doorbell ring before reusing it. |
+| Determinate ring | glance-tile and select-hero rings | ≈ | They use `pathLength="100"`. |
 | Slider XS / S / M | `materia-slider` (primitive), `materia-level` | ✓ | Tokens cited in source. The handle height of M is open (§8.8). |
 | Slider L / XL | — | — | Handle height must grow to 68 / 108. |
 | Slider inset icon | `materia-climate-panel` with `slider: icon` | ✓ | Size M, standard configuration only, never with stops. It moves to the inactive part when the active part has no room. |
@@ -1183,11 +1183,7 @@ only in a separate change.
    remain in:
    - lock and alarm
    - bar-select and select-hero
-   - doorbell
    - the WAAPI call of the button element
-
-   Doorbell also pairs a spring easing with a `0.3s` duration
-   (§6.3).
 2. **Connected button group.** Only the single-select group has the corner morph of the
    spec. In multi-select mode, the pressed corner of every size comes from
    `SIZES.pressedCorner`.

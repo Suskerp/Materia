@@ -93,3 +93,11 @@ test("a button without an entity waits for nothing", async () => {
   await settled();
   clearTimeout(card.__suppressClickTimer);
 });
+
+test("a cookie is a large shape with the icon above the text, and it stands still while active", () => {
+  const draw = (state) => openCard("button", { entity: "switch.door", shape: "cookie", turn: true, label: "Open", icon: "mdi:door" }, { "switch.door": state }).drawn();
+  assert.match(find(draw("off"), ".btn").attrs.class, /shape-cookie/);
+  assert.match(find(draw("off"), ".btn").attrs.class, /stacked/);
+  assert.match(find(draw("off"), ".blob").attrs.class, /turn/);
+  assert.doesNotMatch(find(draw("on"), ".blob").attrs.class, /turn/);
+});

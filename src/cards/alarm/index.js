@@ -21,8 +21,7 @@ const ARMED_STATES = new Set(MODES.map((m) => m.state));
  *  answered for the alarm. */
 const TRANSITIONAL = new Set(["arming", "pending", "disarming"]);
 
-/** Truthiness for a zone sensor, from the list materia-doorbell already uses
- *  (src/cards/doorbell/index.js _on) plus "detected", since a zone can just as
+/** Truthiness for a zone sensor, with "detected", since a zone can just as
  *  easily be a motion or occupancy sensor. A zone is a door, a window, a
  *  contact, a lock or a detector, and "not ready" is spelled differently by
  *  each of them. */

@@ -3,6 +3,7 @@ import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { RulesMixin } from "../../utils/rules.js";
 import { AlertsMixin } from "./alerts.js";
 import { styles } from "./styles.js";
+import { barLine } from "./bar.js";
 import { waveLine } from "./wave.js";
 import { PressController } from "../../utils/press.js";
 import { cookiePath } from "../../utils/shapes.js";
@@ -22,6 +23,7 @@ import { EditedCard } from "../../utils/edited-card.js";
 const COOKIE = cookiePath(50, 50, 46, 9, 2.9, 0);
 
 const PAIR = {
+  plain: ["var(--ha-card-background, var(--card-background-color))", "var(--primary-text-color)"],
   rest: ["var(--md-sys-color-secondary-container)", "var(--md-sys-color-on-secondary-container)"],
   active: ["var(--md-sys-color-primary-container)", "var(--md-sys-color-on-primary-container)"],
   fault: [
@@ -30,6 +32,9 @@ const PAIR = {
   ],
 };
 const WAITING = ["var(--md-sys-color-surface-container-high)", "var(--md-sys-color-on-surface)"];
+
+/** From this width, a plain card is for a wall tablet. */
+const WIDE = 560;
 
 /* What a robot vacuum can do (VacuumEntityFeature of Home Assistant). */
 const PAUSE = 4;
@@ -42,6 +47,9 @@ const RETURN_HOME = 16;
  *
  *  - `size: compact` is for a place between other cards. `size: large` is for the
  *    page of one device.
+ *  - `variant: plain` has the color of a card and a small icon, for a page or a pop-up
+ *    with one large button. Each of the `cards` is then a part of its own, and on a wide
+ *    card the parts stand side by side.
  *  - `cards` are the controls that belong to the state above them.
  *  - An alert with `severity: error` gives the whole card its color. Another alert is
  *    a row below the card.
@@ -56,6 +64,7 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
     _cards: { state: true },
     hass: { attribute: false },
     config: { state: true },
+    _wide: { state: true },
     _resolvedTitle: { state: true },
     _resolvedValue: { state: true },
     _resolvedUnit: { state: true },
@@ -86,6 +95,7 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
     this.config = { ...config };
     this._vacuum = config.entity.startsWith("vacuum.") ? new VacuumReading(config, () => this.requestUpdate()) : null;
     this._lastView = null;
+    if (this.isConnected && config.variant === "plain") this._measure();
     const sig = JSON.stringify(config.cards || []);
     if (this.__cardsSig !== sig) {
       this.__cardsSig = sig;
@@ -112,9 +122,39 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
 
   willUpdate(changedProps) {
     super.willUpdate?.(changedProps);
+    if (this.hass && this.config.countdown) this._trackCountdown(this._stateObj);
     if (!this._vacuum || !this.hass) return;
     this._vacuum.hass = this.hass;
     this._vacuum.track();
+  }
+
+  /** When the countdown started. Some doorbells are on for one second, and others until
+   *  somebody answers. So the end of the ring does not start the time again. */
+  _trackCountdown(st) {
+    const length = Number(this.config.countdown) * 1000;
+    if (!length || !st) return void (this._countdownFrom = null);
+    const from = Date.parse(st.last_changed);
+    const runs = this._countdownFrom != null && Date.now() - this._countdownFrom < length;
+    if (!runs || this._isActive(st)) this._countdownFrom = Number.isNaN(from) ? null : from;
+  }
+
+  /** The seconds that are left, or null without a countdown. */
+  _secondsLeft() {
+    if (!(Number(this.config.countdown) > 0)) return null;
+    if (this._countdownFrom == null) return 0;
+    const left = Number(this.config.countdown) - (Date.now() - this._countdownFrom) / 1000;
+    clearTimeout(this._countdownTimer);
+    if (left > 0 && this.isConnected) this._countdownTimer = setTimeout(() => this.requestUpdate(), (left % 1) * 1000 + 20);
+    return Math.max(0, Math.ceil(left));
+  }
+
+  /** The buttons in a plain card are larger when there is room. */
+  _measure() {
+    this._resize?.disconnect();
+    this._resize = new ResizeObserver(([entry]) => {
+      this._wide = entry.contentRect.width >= WIDE;
+    });
+    this._resize.observe(this);
   }
 
   _edited = new EditedCard(this, () => (this._cards ?? []).map((el, i) => [el, ["cards", i]]));
@@ -138,6 +178,8 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
       this._trackLockFamily();
       if (this._cards) for (const el of this._cards) el.hass = this.hass;
     }
+    const roomy = this.config?.variant === "plain" && !!this._wide;
+    for (const el of this._cards ?? []) if (el.localName === "materia-button") el.roomy = roomy;
   }
 
   /** Lock-domain only: remembers the family ("locked" | "unlocked") the
@@ -201,6 +243,7 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
 
   connectedCallback() {
     super.connectedCallback();
+    if (this.config?.variant === "plain") this._measure();
     // Sibling cards (a lock below this hero) publish what they just told the
     // entity to do — reflect it instantly instead of waiting out the ack.
     this._busUnsub = OptimismBus.subscribe((entity) => {
@@ -212,6 +255,8 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
     super.disconnectedCallback();
     this._busUnsub?.();
     this._busUnsub = null;
+    this._resize?.disconnect();
+    clearTimeout(this._countdownTimer);
   }
 
   /** Localized word for a predicted (not yet reported) state. */
@@ -279,6 +324,10 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
       const step = Math.round(level / 10) * 10;
       const icon = step >= 100 ? "mdi:battery" : step < 10 ? "mdi:battery-outline" : `mdi:battery-${step}`;
       return { battery: icon, value: `${Math.round(level)}%`, entity: vacuum.batteryEntity };
+    }
+    if (!own && Number(this.config.countdown) > 0) {
+      const left = this._secondsLeft();
+      return left ? { value: left, unit: "s" } : null;
     }
     if (this._templatePending("value", "_resolvedValue")) return { value: BLANK };
     const n = own ? null : this._num(st?.state);
@@ -354,16 +403,17 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
       else second = own && !status.drying ? own : status.secondary ?? own ?? name;
     }
 
+    const plain = this.config.variant === "plain";
     const own = active && !this._ruleColor;
     const keys = own ? ["active_color", "_resolvedActiveColor"] : ["color", "_resolvedColor"];
     const keysOn = own ? ["active_color_on", "_resolvedActiveColorOn"] : ["color_on", "_resolvedColorOn"];
     // A color from a template without an answer yet: neutral, so no wrong color first.
     const waiting = this._templatePending(...keys) || this._templatePending(...keysOn);
-    const pair = waiting ? WAITING : active ? PAIR.active : PAIR.rest;
+    const pair = plain ? PAIR.plain : waiting ? WAITING : active ? PAIR.active : PAIR.rest;
     const bg = fault ? fault.color ?? PAIR.fault[0] : waiting ? pair[0] : this._field(...keys) ?? pair[0];
     const fg = fault ? fault.color_on ?? PAIR.fault[1] : waiting ? pair[1] : this._field(...keysOn) ?? pair[1];
 
-    const large = this.config.size === "large";
+    const large = !plain && this.config.size === "large";
     const progress = unavailable ? null : this._progress(active);
     const buttons = st ? this._vacuumButtons(st, fault) : null;
     const busy = !!buttons && st.state !== "idle";
@@ -374,13 +424,16 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
       ${icon ? html`<ha-icon .icon=${icon}></ha-icon>` : entityIcon(this.hass, effSt)}
     </div>`;
 
+    const face = icon ? html`<ha-icon .icon=${icon}></ha-icon>` : entityIcon(this.hass, effSt);
+    const left = unavailable ? null : this._secondsLeft();
+
     const view = html`<div class="stack" style="--mh-bg:${bg};--mh-fg:${fg}">
       <div
-        class="hero tap ${large ? "large" : ""} ${fault ? "fault" : ""} ${unavailable ? "unavailable" : ""} ${note ? "attached" : ""}"
+        class="hero tap ${large ? "large" : ""} ${plain ? "plain" : ""} ${fault ? "fault" : ""} ${unavailable ? "unavailable" : ""} ${note ? "attached" : ""}"
         @click=${() => this._handleAction(this.config.tap_action || { action: "more-info", entity: this.config.entity })}
       >
         <div class="top">
-          ${large ? nothing : shape}
+          ${plain ? html`<div class="icon">${face}</div>` : large ? nothing : shape}
           <div class="text">
             <div class="title">${title}</div>
             ${second ? html`<div class="secondary">${second}</div>` : nothing}
@@ -388,10 +441,10 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
           ${unavailable ? nothing : this._renderExtra(this._extra(st, active))}
         </div>
         ${large ? shape : nothing}
-        ${progress == null ? nothing : waveLine(progress, name)}
+        ${left != null ? barLine((left / Number(this.config.countdown)) * 100, name) : progress == null ? nothing : waveLine(progress, name)}
         ${buttons || cards.length
           ? html`<div class="controls" @click=${(e) => e.stopPropagation()}>
-              ${cards.length ? html`<div class="slot">${cards}</div>` : nothing}${buttons ?? nothing}
+              ${cards.length ? html`<div class="slot">${plain ? cards.map((card) => html`<div class="part">${card}</div>`) : cards}</div>` : nothing}${buttons ?? nothing}
             </div>`
           : nothing}
       </div>

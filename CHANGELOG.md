@@ -8,6 +8,27 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.22 — 2027-01-02
+
+### Breaking changes
+
+- `materia-doorbell` is removed. Use `materia-hero` with `variant: plain`, `countdown` and two `materia-button` cards. The README has an example.
+- `materia-lock` has a new layout with the state and the name at the top. Remove a `materia-hero` above it.
+- `materia-lock`: `shape` is removed. Use `size` to choose a compact or a large card.
+- `materia-lock`: the default colors are now `primary-container` while unlocked and `secondary-container` while locked.
+
+### Added
+
+- `materia-lock`: `size`, `name` and `secondary`.
+- `materia-hero`: `variant: plain`, with the color of a card and a separate part for each card inside.
+- `materia-hero`: `countdown`, a line and the seconds that are left since the entity changed.
+- `materia-button`: `shape: cookie`, a large shape for the main action of a page. With `turn`, it turns slowly.
+
+### Changed
+
+- `materia-lock`: a tap on the state opens the details. Before, only a tap on the shape did.
+- `materia-lock`, `materia-alarm`: the text on the slider is centered in the free part of the track.
+
 ## 1.0.0-beta.21 — 2027-01-02
 
 ### Breaking changes

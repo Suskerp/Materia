@@ -8,7 +8,7 @@
  * 6. More: what people seldom need
  */
 
-const CONTENT = new Set(["e_content", "e_setup", "e_button", "e_leadin_button", "e_tabs", "db_eyebrow"]);
+const CONTENT = new Set(["e_content", "e_setup", "e_button", "e_leadin_button", "e_tabs"]);
 const MORE = new Set(["e_custom_styles", "e_advanced", "e_ma_title", "e_disabled"]);
 const TOP = new Set(["entity", "name"]);
 

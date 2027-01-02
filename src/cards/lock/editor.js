@@ -24,7 +24,7 @@ const remapSchema = (entity) => [
 class MateriaLockEditor extends SmartEditorBase {
   /** The values of the card for the options that the config does not have. */
   _formData() {
-    return { gesture: "slide", shape: true, shape_style: "cookie9", initial_locked: true, unlock_service: "unlock", ...this._config, ...secondsData(this._config, { hold_ms: 800, pending_timeout_ms: 10000 }), ...slideData(this._config, "threshold") };
+    return { gesture: "slide", size: "compact", shape_style: "cookie9", initial_locked: true, unlock_service: "unlock", ...this._config, ...secondsData(this._config, { hold_ms: 800, pending_timeout_ms: 10000 }), ...slideData(this._config, "threshold") };
   }
 
   _setField(name, value) {
@@ -38,7 +38,6 @@ class MateriaLockEditor extends SmartEditorBase {
     const isLock = !!config.entity?.startsWith("lock.");
     // Another entity can show these states only with `state_remap`.
     const shows = (state) => isLock || Object.values(config.state_remap ?? {}).includes(state);
-    const shape = config.shape !== false;
     const choice = (name, label, options, field) => choiceField(this, { name, label, options, write: (value) => this._setField(name, value), ...field });
     const placeholder = (key) => t(key, this.hass);
     const holdField = secondsField("hold_ms", "ed_al_hold", 0.3, 5, { step: 0.05, helper: "e_keep_above_500ms", sub: true });
@@ -48,8 +47,8 @@ class MateriaLockEditor extends SmartEditorBase {
         title: "e_content",
         fields: [
           { name: "entity", label: "e_lock_option", helper: "e_leave_empty_run", selector: { entity: { domain: ["lock", "switch", "input_boolean"] } } },
-          { name: "shape", label: "ed_lk_shape", selector: { boolean: {} } },
-          ...(shape ? [choice("shape_style", "e_lock_shape", [["cookie9", "e_lock_shape_cookie"], ["squircle", "ed_lk_square"], ["pill", "ed_lk_curved"], ["gem", "e_lock_shape_gem"]], { sub: true })] : []),
+          { name: "name", selector: { text: {} } },
+          { name: "secondary", label: "e_extra_text", template: true, selector: { text: {} } },
           ...(hasEntity ? [] : [{ name: "initial_locked", label: "ed_lk_start", selector: { boolean: {} } }]),
         ],
       },
@@ -103,6 +102,8 @@ class MateriaLockEditor extends SmartEditorBase {
       {
         title: "e_appearance",
         fields: [
+          choice("size", "f_size", [["compact", "e_small"], ["large", "e_large"]]),
+          choice("shape_style", "e_lock_shape", [["cookie9", "e_lock_shape_cookie"], ["squircle", "ed_lk_square"], ["pill", "ed_lk_curved"], ["gem", "e_lock_shape_gem"]]),
           { heading: "ed_lk_unlocked" },
           { name: "unlocked_color", label: "e_background", color: true, selector: { text: {} } },
           { name: "unlocked_color_on", label: "e_text_color", color: true, selector: { text: {} } },
@@ -126,8 +127,8 @@ class MateriaLockEditor extends SmartEditorBase {
       },
       {
         title: "e_actions",
-        // Only the shape takes a tap: the lock needs the gesture.
-        fields: shape ? [{ name: "tap_action", label: "ed_al_tap", selector: { ui_action: { default_action: hasEntity ? "more-info" : "none" } } }] : [],
+        // A tap never operates the lock: that needs the gesture.
+        fields: [{ name: "tap_action", selector: { ui_action: { default_action: hasEntity ? "more-info" : "none" } } }],
       },
       {
         title: "e_advanced",

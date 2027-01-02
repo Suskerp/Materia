@@ -54,3 +54,31 @@ test("another device shows a line for its progress", () => {
   assert.equal(find(card, ".wave").attrs["aria-valuenow"], "60");
   assert.deepEqual(actions(card), []);
 });
+
+test("a countdown runs from the change of the entity, also when the ring is short", () => {
+  const card = openCard("hero", { entity: "binary_sensor.bell", variant: "plain", countdown: 40 }, { "binary_sensor.bell": "on" });
+  const bell = card.hass.states["binary_sensor.bell"];
+  const ago = (seconds) => new Date(Date.now() - seconds * 1000).toISOString();
+  bell.last_changed = ago(9.5);
+  const shown = () => text(find(card.drawn(), ".extra"));
+  assert.equal(shown(), "31 s");
+  bell.state = "off";
+  bell.last_changed = ago(8);
+  assert.equal(shown(), "31 s");
+  assert.equal(find(card.drawn(), ".bar").attrs["aria-valuenow"], "78");
+  card._countdownFrom = null;
+  bell.last_changed = ago(60);
+  const late = card.drawn();
+  assert.equal(find(late, ".extra"), undefined);
+  assert.equal(find(late, ".bar").attrs["aria-valuenow"], "0");
+  card.disconnectedCallback();
+});
+
+test("a plain card has a small icon, and a part for each card inside", () => {
+  const card = openCard("hero", { entity: "binary_sensor.bell", variant: "plain", size: "large", icon: "mdi:bell" }, { "binary_sensor.bell": "on" });
+  card._cards = [{}, {}];
+  const drawn = card.drawn();
+  assert.equal(find(drawn, ".shape"), undefined);
+  assert.equal(findAll(drawn, ".part").length, 2);
+  assert.doesNotMatch(find(drawn, ".hero").attrs.class, /large/);
+});

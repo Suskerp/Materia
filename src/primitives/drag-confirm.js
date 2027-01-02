@@ -217,15 +217,18 @@ class MateriaDragConfirm extends LitElement {
         inset: 0;
         display: grid;
         place-items: center;
-        /* Keep the hint centred in the track's free space rather than in the
-           track, so it does not sit half-hidden under the handle. */
-        padding: 0 calc(var(--mdc-h) - var(--mdc-inset));
+        /* Centered in the part of the track without the handle. */
+        padding: 0 16px 0 calc(var(--mdc-h) + 4px);
         font-size: 16px;
-        font-weight: 600;
-        letter-spacing: 0.02em;
+        font-weight: 500;
+        line-height: 24px;
         color: var(--mdc-ink);
         text-align: center;
         pointer-events: none;
+      }
+
+      .label.backward {
+        padding: 0 calc(var(--mdc-h) + 4px) 0 16px;
       }
 
       /* In hold mode there is no travelling handle, so the label owns the whole
@@ -414,7 +417,7 @@ class MateriaDragConfirm extends LitElement {
         @pointerdown=${this._onPointerDown}
         @keydown=${this._onKeyDown}
       >
-        <div class="label"><span>${this.label}</span></div>
+        <div class="label ${backward ? "backward" : ""}"><span>${this.label}</span></div>
         ${hold && (this._p || this._settling)
           ? html`<div class="fill ${backward ? "backward" : ""} ${settle}" aria-hidden="true">
               <div class="label"><span>${this.label}</span></div>

@@ -8,6 +8,7 @@ import { styles } from "./styles.js";
 import { DOMAIN_ACTIVE } from "./active.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { entityIcon } from "../../utils/entity-icon.js";
+import { cookiePath } from "../../utils/shapes.js";
 import { PressController } from "../../utils/press.js";
 import { cycleOptions, cycleDelay, cycleCurrentIndex, cycleNextIndex, cycleReadable } from "../../utils/cycle.js";
 
@@ -16,6 +17,9 @@ const VARIANT_ALIAS = {
   "filled-tonal": "tonal",
   standard: "text",
 };
+
+/** The soft shape of materia-hero and materia-lock. */
+const COOKIE = cookiePath(50, 50, 46, 9, 2.9, 0);
 
 /** How long the button waits for its entity after a confirm gesture. */
 const WAIT_MS = 10000;
@@ -38,6 +42,8 @@ class MateriaButton extends ActionMixin(LitElement) {
     _cyclePending: { state: true },
     /** After a confirm gesture: waits for the entity to leave this state. */
     _waitsFrom: { state: true },
+    /** Set by a card with much room around the button, such as materia-hero on a wall tablet. */
+    roomy: { type: Boolean, reflect: true },
   };
 
   static styles = styles;
@@ -107,7 +113,7 @@ class MateriaButton extends ActionMixin(LitElement) {
   }
 
   _animateStateMorph(fromActive, toActive) {
-    if (!this.config?.morph_on_active || window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+    if (!this.config?.morph_on_active || this.config.shape === "cookie" || window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
     const el = this.shadowRoot?.querySelector(".btn");
     if (!el?.animate) return;
 
@@ -290,7 +296,7 @@ class MateriaButton extends ActionMixin(LitElement) {
   _playGestureSpring(pressed) {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
     const el = this.shadowRoot?.querySelector(".btn");
-    if (!el?.animate) return;
+    if (!el?.animate || this.config?.shape === "cookie") return;
 
     const spring = MOTION["expressive-fast-spatial"];
     const samples = springSamples("expressive-fast-spatial");
@@ -436,6 +442,7 @@ class MateriaButton extends ActionMixin(LitElement) {
     } else {
       sizeClass = `size-${sizeVal}`;
     }
+    const cookie = this.config.shape === "cookie";
     const baseShape = this.config.shape === "square" ? "square" : "round";
     const active = this._isActive(stateObj);
     // Toggle buttons may use a different emphasis when checked. Keep color
@@ -448,7 +455,7 @@ class MateriaButton extends ActionMixin(LitElement) {
     // M3 Expressive toggle rule: the selected resting shape is the inverse of
     // the configured unselected shape. Round becomes square; square becomes
     // round. Pressed geometry is shared by both (styles.js).
-    const shape = this.config.morph_on_active && active
+    const shape = cookie ? "cookie" : this.config.morph_on_active && active
       ? (baseShape === "round" ? "square" : "round")
       : baseShape;
 
@@ -473,7 +480,7 @@ class MateriaButton extends ActionMixin(LitElement) {
     }
     // Without its own icon and text, the button shows the icon of its entity.
     const ownContent = this.config.icon || this.config.label || icon || label || subtitle;
-    const stacked = this.config.layout === "stacked";
+    const stacked = cookie || this.config.layout === "stacked";
     const iconOnly = !label && !subtitle;
     const confirm = this._confirmMode;
     const g = confirm ? this._syncGesture() : null;
@@ -491,7 +498,12 @@ class MateriaButton extends ActionMixin(LitElement) {
         : nothing}
     `;
 
+    // With much room, the icon of a hold stands above its button.
+    const lifted = this.roomy && confirm && !cookie && icon;
+    const turns = cookie && this.config.turn && !active && !disabled && !unavailable;
+
     return html`
+      ${lifted ? html`<ha-icon class="lifted" .icon=${icon}></ha-icon>` : nothing}
       <button
         type="button"
         class="touch-target ${sizeClass}"
@@ -506,6 +518,7 @@ class MateriaButton extends ActionMixin(LitElement) {
         @keydown=${confirm ? this._onConfirmKey : undefined}
       >
         <span class="btn variant-${variant} ${role ? `role-${role}` : ""} shape-${shape} ${active ? "active" : "inactive"} ${this.config.connected ? `connected-${this.config.connected}` : ""} ${iconOnly ? "icon-only" : ""} ${stacked ? "stacked" : ""} ${disabled ? "disabled" : ""} ${unavailable ? "unavailable" : ""} ${confirm ? "confirming" : ""} ${g?.armed ? "armed" : ""} ${g && g.settling && !g.armed ? "settling" : ""}">
+          ${cookie ? html`<svg class="blob ${turns ? "turn" : ""}" viewBox="0 0 100 100" aria-hidden="true"><path d=${COOKIE} /></svg>` : nothing}
           ${face(label)}
           ${confirm && (g.p || g.settling) ? html`<span class="commit-fill" aria-hidden="true">${face(waits && label ? t("btn_working", this.hass) : label)}</span>` : nothing}
         </span>

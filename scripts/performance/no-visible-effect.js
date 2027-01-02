@@ -49,6 +49,4 @@ export const NO_VISIBLE_EFFECT = {
   "materia-alarm: Buttons": "opens another field",
   "materia-art-scope: live": "needs a card inside that shows the live state",
   "materia-alarm: zone_pattern": "the test text finds the same zones",
-  "materia-doorbell: place": "shows while the doorbell rings",
-  "materia-doorbell: ring_seconds": "changes what happens later",
 };

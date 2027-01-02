@@ -18,7 +18,7 @@ class MateriaHeroEditor extends SmartEditorBase {
      is actually on, and merely opening the editor and saving would turn it off
      for real. Config still wins, so an explicit false is preserved. */
   _formData() {
-    return { ...(this._isVacuum ? { ...vacuumDefaults(this._config), show_controls: true } : {}), size: "compact", ...this._config };
+    return { ...(this._isVacuum ? { ...vacuumDefaults(this._config), show_controls: true } : {}), size: "compact", variant: "tonal", ...this._config };
   }
 
   get _isVacuum() {
@@ -48,6 +48,7 @@ class MateriaHeroEditor extends SmartEditorBase {
           ...(vacuum
             ? [{ name: "show_controls", label: "ed_he_controls", selector: { boolean: {} } }]
             : [{ name: "progress_entity", label: "ed_he_progress", helper: "ed_he_progress_help", selector: { entity: {} } }]),
+          ...(vacuum ? [] : [{ name: "countdown", label: "ed_he_countdown", helper: "ed_he_countdown_help", selector: { number: { min: 0, max: 600, mode: "box", unit_of_measurement: "s" } } }]),
         ],
       },
       ...(entity
@@ -70,11 +71,17 @@ class MateriaHeroEditor extends SmartEditorBase {
         title: "e_appearance",
         fields: [
           choiceField(this, {
+            name: "variant",
+            label: "e_style",
+            options: [["tonal", "e_tonal"], ["plain", "ed_he_plain"]],
+            write: (value) => this._setField("variant", value),
+          }),
+          ...(this._config?.variant === "plain" ? [] : [choiceField(this, {
             name: "size",
             label: "f_size",
             options: [["compact", "e_small"], ["large", "e_large"]],
             write: (value) => this._setField("size", value),
-          }),
+          })]),
           { name: "color", label: "e_background", color: true, template: true, selector: text },
           { name: "color_on", label: "e_text_color", color: true, template: true, selector: text },
           rulesField(this),

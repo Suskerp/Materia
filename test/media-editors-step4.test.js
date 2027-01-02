@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 globalThis.window ??= globalThis;
-for (const name of ["art-scope", "doorbell", "media-header", "panel-host", "volume"]) await import(`../src/cards/${name}/editor.js`);
+for (const name of ["art-scope", "media-header", "panel-host", "volume"]) await import(`../src/cards/${name}/editor.js`);
 for (const name of ["media", "media-progress", "media-source", "volume-ring"]) await import(`../src/elements/${name}/editor.js`);
 const { openedBy } = await import("../src/cards/panel-host/openers.js");
 
@@ -23,7 +23,7 @@ const names = (editor) => {
 };
 
 test("to open an editor saves nothing", () => {
-  for (const name of ["art-scope", "doorbell", "media-header", "media", "media-progress", "media-source", "volume-ring"]) {
+  for (const name of ["art-scope", "media-header", "media", "media-progress", "media-source", "volume-ring"]) {
     const editor = open(name, { entity: "media_player.a" });
     assert.ok(names(editor).includes("entity"), name);
     editor._formData();
@@ -47,9 +47,6 @@ test("a field shows only while the card uses its option", () => {
     ["art-scope", { layout: "kiosk" }, {}, ["panels", "close_itself", "panel_timeout", "fill"]],
     ["art-scope", { layout: "kiosk" }, { layout: "kiosk", panel_timeout: 0 }, ["panel_timeout"]],
     ["art-scope", { layout: "grid" }, {}, ["columns"]],
-    ["doorbell", { buzz_action: { action: "toggle" } }, {}, ["buzz_entity", "buzz_title", "buzz_sub"]],
-    ["doorbell", { buzz_entity: "script.a" }, {}, ["buzz_entity"]],
-    ["doorbell", { lock: "lock.a" }, {}, ["open_gesture", "open_action", "open_title", "open_sub"]],
   ];
   for (const [name, on, off, fields] of cases) {
     const visible = names(open(name, on));

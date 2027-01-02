@@ -150,6 +150,115 @@ export const styles = [
       border-radius: var(--mb-rpress, 12px);
     }
 
+    /* A large soft shape with the icon above the text, for the one action of a page. */
+    .size-xs, .size-s, .size-m, .size-l, .size-xl { --mb-cookie: 168px; }
+
+    .btn.shape-cookie,
+    .touch-target:is(:focus-visible:active, [data-pressed]) .btn.shape-cookie {
+      width: var(--mb-cookie, 168px);
+      max-width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      padding: 0 16px;
+      gap: 4px;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      overflow: visible;
+      --mb-icon: 40px;
+      --mb-font: 16px;
+      line-height: 24px;
+    }
+
+    .shape-cookie > :is(ha-icon, ha-state-icon, .text) {
+      position: relative;
+    }
+
+    .shape-cookie .text {
+      line-height: inherit;
+      max-width: 100%;
+    }
+
+    .shape-cookie::before {
+      display: none;
+    }
+
+    .blob {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      fill: var(--mb-surface);
+      transition: fill var(--md-sys-motion-default-effects), scale var(--md-sys-motion-expressive-fast-spatial);
+    }
+
+    :is(.variant-outlined, .variant-text) .blob {
+      fill: color-mix(in srgb, currentColor 12%, transparent);
+    }
+
+    /* The state layer, in the color of the text, and a press that moves the shape. */
+    @media (hover: hover) {
+      .shape-cookie:hover .blob {
+        fill: color-mix(in srgb, currentColor 8%, var(--mb-surface));
+      }
+    }
+
+    .touch-target:is(:focus-visible:active, [data-pressed]) .blob {
+      fill: color-mix(in srgb, currentColor 10%, var(--mb-surface));
+      scale: 0.94;
+    }
+
+    .blob.turn {
+      animation: mb-turn 20s linear infinite;
+    }
+
+    @keyframes mb-turn {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .touch-target:has(.shape-cookie):focus-visible {
+      border-radius: 50%;
+    }
+
+    .btn.shape-cookie .commit-fill {
+      inset: 8%;
+      border-radius: 50%;
+    }
+
+    /* ---- much room around the button, see roomy in index.js ---- */
+    :host([roomy]) {
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    :host([roomy]) .btn {
+      --mb-h: 96px;
+      --mb-font: 24px;
+      --mb-icon: 32px;
+      --mb-rpress: 16px;
+      line-height: 32px;
+    }
+
+    :host([roomy]) .btn.shape-cookie {
+      --mb-cookie: 248px;
+      --mb-icon: 56px;
+      --mb-font: 24px;
+      line-height: 32px;
+      gap: 8px;
+    }
+
+    .lifted {
+      --mdc-icon-size: 56px;
+    }
+
+    .lifted + .touch-target :is(ha-icon, ha-state-icon) {
+      display: none;
+    }
+
     /* ---- connected (split-button): round outer edge, small inner edge ---- */
     .connected-leading {
       border-radius: calc(var(--mb-h) / 2) var(--mb-rsq, 16px) var(--mb-rsq, 16px) calc(var(--mb-h) / 2);
@@ -302,8 +411,10 @@ export const styles = [
       .btn,
       .btn::before,
       .touch-target,
-      .btn.settling .commit-fill {
+      .btn.settling .commit-fill,
+      .blob {
         transition: none;
+        animation: none;
       }
     }
 
@@ -317,6 +428,14 @@ export const styles = [
     .btn.disabled:is(.variant-filled, .variant-tonal, .variant-elevated),
     .btn.unavailable:is(.variant-filled, .variant-tonal, .variant-elevated) {
       background: color-mix(in srgb, var(--md-sys-color-on-surface, currentColor) 12%, transparent);
+    }
+
+    .btn.shape-cookie:is(.disabled, .unavailable) {
+      background: none;
+    }
+
+    :is(.disabled, .unavailable) .blob {
+      fill: color-mix(in srgb, var(--md-sys-color-on-surface, currentColor) 12%, transparent);
     }
 
     .btn.disabled.variant-outlined,

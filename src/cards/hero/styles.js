@@ -296,6 +296,161 @@ export const styles = [
       fill: var(--mh-fg);
     }
 
+    /* ---- the line of a countdown ---- */
+    .bar {
+      position: relative;
+      height: 4px;
+      --bar: var(--md-sys-color-primary);
+    }
+
+    .bar i {
+      position: absolute;
+      inset: 0;
+      border-radius: 2px;
+      transition: left 1s linear, right 1s linear;
+    }
+
+    .bar .left {
+      right: calc((1 - var(--done)) * 100%);
+      background: var(--bar);
+    }
+
+    .bar .gone {
+      left: min(calc(var(--done) * 100% + min(var(--done) * 9999px, 4px)), 100%);
+      background: color-mix(in srgb, var(--bar) 25%, transparent);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bar i {
+        transition: none;
+      }
+    }
+
+    /* ---- plain: the color of a card, and a part for each control ---- */
+    .plain {
+      --inset: 8px;
+      padding: 16px 8px 8px;
+    }
+
+    .plain > :is(.top, .bar, .wave) {
+      margin-inline: var(--inset);
+    }
+
+    .plain > .bar {
+      margin-top: -4px;
+    }
+
+    .plain .icon {
+      flex: none;
+      display: grid;
+      --mdc-icon-size: 24px;
+    }
+
+    .plain .title {
+      font-size: 16px;
+      line-height: 24px;
+    }
+
+    .plain:not(.fault) :is(.secondary, .extra) {
+      color: var(--md-sys-color-on-surface-variant, var(--secondary-text-color));
+    }
+
+    .plain .extra {
+      font-weight: 400;
+    }
+
+    .plain .extra :is(.value, .unit) {
+      font-size: 16px;
+      line-height: 24px;
+    }
+
+    .plain:not(.fault) .controls {
+      --md-sys-color-secondary-container: var(--materia-outside-secondary-container);
+      --md-sys-color-on-secondary-container: var(--materia-outside-on-secondary-container);
+    }
+
+    .plain .slot {
+      gap: 2px;
+    }
+
+    .part {
+      flex: 1;
+      min-width: 0;
+      box-sizing: border-box;
+      display: grid;
+      align-content: center;
+      padding: 16px;
+      border-radius: 4px;
+      background: var(--md-sys-color-surface, var(--primary-background-color));
+      color: var(--primary-text-color);
+    }
+
+    .part:first-child {
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+    }
+
+    .part:last-child {
+      border-bottom-left-radius: 20px;
+      border-bottom-right-radius: 20px;
+    }
+
+    /* A wall tablet. The same width as WIDE in index.js. */
+    @container (min-width: 560px) {
+      .plain {
+        --inset: 12px;
+        padding: 24px 12px 12px;
+        gap: 24px;
+      }
+
+      .plain > .bar {
+        margin-top: -8px;
+      }
+
+      .plain .top {
+        gap: 20px;
+      }
+
+      .plain .icon {
+        --mdc-icon-size: 36px;
+      }
+
+      .plain .title {
+        font-size: 28px;
+        line-height: 36px;
+      }
+
+      .plain .secondary {
+        font-size: 16px;
+        line-height: 24px;
+      }
+
+      .plain .extra :is(.value, .unit) {
+        font-size: 24px;
+        line-height: 32px;
+      }
+
+      .plain .slot {
+        flex-direction: row;
+      }
+
+      .part {
+        padding: 32px 24px;
+      }
+
+      .part:first-child {
+        border-radius: 20px 4px 4px 20px;
+      }
+
+      .part:last-child {
+        border-radius: 4px 20px 20px 4px;
+      }
+
+      .part:only-child {
+        border-radius: 20px;
+      }
+    }
+
     /* ---- the row with a note ---- */
     .note {
       position: relative;

@@ -123,10 +123,11 @@ export const STRINGS = {
   lock_slide_to_lock: { en: "Slide to lock", nl: "Schuif om op slot te doen" },
   lock_hold_to_unlock: { en: "Hold to unlock", nl: "Houd ingedrukt om te openen" },
   lock_hold_to_lock: { en: "Hold to lock", nl: "Houd ingedrukt om op slot te doen" },
-  lock_jammed_hint: { en: "Jammed: check the door", nl: "Vastgelopen: controleer de deur" },
+  lock_jammed_hint: { en: "Check the door", nl: "Controleer de deur" },
   lock_locking: { en: "Locking…", nl: "Gaat op slot…" },
   lock_unlocking: { en: "Unlocking…", nl: "Gaat open…" },
   lock_demo_note: { en: "Demo · no entity", nl: "Demo · geen entiteit" },
+  lock_since: { en: "{name}, since {time}", nl: "{name}, sinds {time}" },
   lock_hold_to_open: { en: "Hold to open", nl: "Houd vast om te openen" },
 
   /* ---- materia-climate-panel ----------------------------------------- */
@@ -371,35 +372,6 @@ export const STRINGS = {
   /* ---- actions ------------------------------------------------------ */
   confirm_action: { en: "Are you sure?", nl: "Ben je zeker?" },
 
-  /* ---- materia-doorbell ------------------------------------------- */
-  db_eyebrow: { en: "Doorbell", nl: "Deurbel" },
-  db_eyebrow_street: { en: "Street door", nl: "Benedendeur" },
-  db_eyebrow_front: { en: "Front door", nl: "Voordeur" },
-  db_title_ringing: { en: "Someone's at the door", nl: "Er staat iemand aan de deur" },
-  db_title_buzzing: { en: "Buzzing them in", nl: "Ze worden binnengelaten" },
-  db_title_buzzed: { en: "Buzzed in", nl: "Binnengelaten" },
-  db_title_opened: { en: "Door open", nl: "Deur open" },
-  db_title_lapsed: { en: "No answer", nl: "Geen antwoord" },
-  db_sub_ringing: { en: "{place} · just now", nl: "{place} · daarnet" },
-  db_sub_buzzing: { en: "Street door released", nl: "Benedendeur geopend" },
-  db_sub_buzzed: { en: "Front door still locked", nl: "Voordeur nog op slot" },
-  db_sub_opened: { en: "Front door unlocked", nl: "Voordeur van het slot" },
-  db_sub_lapsed: { en: "Ring lapsed · nothing was opened", nl: "Bel verlopen · er ging niets open" },
-  db_count_before_lapse: { en: "before it lapses", nl: "voor de bel verloopt" },
-  db_buzz_title: { en: "Buzz in", nl: "Binnenlaten" },
-  db_buzz_sub: { en: "Street door only", nl: "Enkel de benedendeur" },
-  db_buzz_cta: { en: "Tap to buzz", nl: "Tik om te zoemen" },
-  db_buzz_busy: { en: "Buzzing", nl: "Zoemt…" },
-  db_buzz_done: { en: "Buzzed", nl: "Gezoemd" },
-  db_open_title: { en: "Open the front door", nl: "Doe de voordeur open" },
-  db_open_sub: { en: "Unlocks the front door for your visitor.", nl: "Haalt de voordeur van het slot voor je bezoek." },
-  db_slide_hint: { en: "Slide to open", nl: "Schuif om te openen" },
-  db_hold_hint: { en: "Hold to open", nl: "Houd ingedrukt om te openen" },
-  db_slide_done: { en: "Door open", nl: "Deur open" },
-  db_ignore: { en: "Ignore", nl: "Negeer" },
-  db_replay: { en: "Replay ring", nl: "Bel opnieuw" },
-  db_mute: { en: "Silence", nl: "Stil" },
-  db_muted: { en: "Muted", nl: "Gedempt" },
 
   /* ---- weather condition labels (materia-weather / -glance / -hero) - */
   cond_clear_night: { en: "Clear night", nl: "Heldere nacht" },

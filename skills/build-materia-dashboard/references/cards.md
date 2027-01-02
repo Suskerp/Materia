@@ -152,8 +152,9 @@ the colours from the scope.
 | Card | Role |
 |---|---|
 | `materia-alarm` | Alarm panel: hold to arm, with zones |
-| `materia-lock` | Slide or hold to lock and unlock |
-| `materia-doorbell` | Someone rings: open or ignore. Usually in a pop-up |
+| `materia-lock` | The state of a lock, with a slide or a hold to change it. No `materia-hero` above it |
+
+For a doorbell, use `materia-hero` with `variant: plain` in a pop-up.
 
 ## Vacuum
 

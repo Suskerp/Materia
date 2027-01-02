@@ -1,11 +1,13 @@
 import { LitElement, html, svg, nothing } from "lit";
 import { MOTION, reducedMotion } from "../../utils/motion.js";
-import { ActionMixin } from "../../utils/action-handler.js";
+import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { withoutEmptyActions } from "../../utils/action-model.js";
-import { materialCookiePath, pillPath, gemPath } from "../../utils/shapes.js";
+import { cookiePath, pillPath, gemPath } from "../../utils/shapes.js";
 import { t } from "../../utils/i18n.js";
 import { OptimismBus } from "../../utils/optimism-bus.js";
 import { settledLockState, isLockBusy } from "../../utils/lock-state.js";
+import { clockOptions } from "../../utils/locale.js";
+import { PressController } from "../../utils/press.js";
 import { styles } from "./styles.js";
 import "../../primitives/drag-confirm.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -27,8 +29,8 @@ import "../../elements/button/index.js";
  *  MaterialShapes outline. */
 const SHAPE_STYLES = {
   squircle: { vector: false, rot: 45 },
-  // star(9, innerRadius .8, rounding .5) rotated -90 — MaterialShapes.Cookie9Sided.
-  cookie9: { vector: true, rot: 360 / 9 / 2, path: () => materialCookiePath(90, 90, 86, 9) },
+  // The soft shape of materia-hero, so the cards look like one family.
+  cookie9: { vector: true, rot: 360 / 9 / 2, path: () => cookiePath(90, 90, 83, 9, 5.2, 0) },
   // reps 2 + mirroring -> 4-fold, so its period is 90. Measured aspect 1.000:
   // despite the name this is a squircle with concave sides, not a capsule.
   pill: { vector: true, rot: 45, path: () => pillPath(90, 90, 172) },
@@ -37,20 +39,16 @@ const SHAPE_STYLES = {
 };
 
 /**
- * Lock control (materia-lock) — the morphing lock shape and the commit gesture,
- * as two halves of one object.
- *
- * This is the design doc's 2b lock page minus its title block, because that
- * block is already materia-hero: eyebrow, big state word, sub-line, and an
- * accent swap while active. Rebuilding it here would have been a second copy of
- * a card that exists. See the README snippet for stacking the two.
+ * Lock control (materia-lock): the state of the lock as on materia-hero, with the
+ * gesture that changes it. `size: compact` is for a place between other cards,
+ * `size: large` for the page of the lock. It needs no materia-hero above it.
  *
  * WHAT IS DELIBERATELY MISSING is a tap. There is no tap_action on the gesture
  * and no toggle anywhere near it, because the one thing a lock card must never
  * do is throw a bolt on a mis-tap while you scroll past. Committing takes either
  * a drag past the threshold or a sustained hold — see materia-drag-confirm,
- * which owns the gesture so a garage door or an alarm can reuse it. The shape
- * still takes a tap, but only for `tap_action` (more-info by default).
+ * which owns the gesture so a garage door or an alarm can reuse it. The part
+ * with the state takes a tap, but only for `tap_action` (more-info by default).
  *
  * EMPHASIS, NOT HUE. UNLOCKED is the high-emphasis state — a filled tonal
  * surface — and LOCKED is a quiet one. That is the opposite of what a
@@ -58,9 +56,7 @@ const SHAPE_STYLES = {
  * the design doc's own call ("open floods the screen, locked drops to
  * near-black"), and unlocked is the state you need to notice from the doorway.
  * It also survives colour blindness, because the two states differ in fill and
- * in the shape's silhouette, not only in hue. Note this inverts materia-hero's
- * default for locks, which treats `locked` as the active state — pair the two
- * with `active_state: unlocked` on the hero.
+ * in the shape's silhouette, not only in hue.
  *
  * STATE. With no entity the card is self-contained and flips its own state,
  * which is how it can be laid out and felt before a lock integration exists.
@@ -83,6 +79,8 @@ const SHAPE_STYLES = {
  * settling reported as "unlocking" seconds after a door that was never
  * locked). */
 class MateriaLock extends ActionMixin(LitElement) {
+  /** Holds the pressed look on touch (see utils/press.js). */
+  _pressController = new PressController(this, ".body.tap");
   static properties = {
     hass: { attribute: false },
     config: { state: true },
@@ -106,6 +104,7 @@ class MateriaLock extends ActionMixin(LitElement) {
     _openPending: { state: true },
     /** A tap on OPEN: the button says for a moment that it needs a hold. */
     _openHint: { state: true },
+    _resolvedSecondary: { state: true },
   };
 
   static styles = styles;
@@ -122,7 +121,7 @@ class MateriaLock extends ActionMixin(LitElement) {
   }
 
   setConfig(config) {
-    this.config = { gesture: "slide", ...withoutEmptyActions(config, ["open_action"]) };
+    this.config = { gesture: "slide", size: "compact", ...withoutEmptyActions(config, ["open_action"]) };
   }
 
   constructor() {
@@ -210,6 +209,7 @@ class MateriaLock extends ActionMixin(LitElement) {
 
   updated(changed) {
     if (changed.has("hass")) {
+      if (this.hass) this._resolveField("secondary", "_resolvedSecondary");
       if (this._pending != null) {
         // The entity has agreed with what we asked for — drop the optimistic
         // state and let the real one drive again.
@@ -498,13 +498,36 @@ class MateriaLock extends ActionMixin(LitElement) {
     });
   }
 
+  /** The name, with the time of the last change. */
+  _since(st) {
+    const name = this.config.name ?? st?.attributes?.friendly_name ?? "";
+    const date = new Date(st?.last_changed ?? NaN);
+    if (Number.isNaN(date.getTime())) return name;
+    const days = (Date.now() - date) / 86_400_000;
+    const today = date.toDateString() === new Date().toDateString();
+    const clock = { hour: "2-digit", minute: "2-digit" };
+    const options = today ? clock : days < 6 ? { weekday: "short", ...clock } : { day: "numeric", month: "short" };
+    const time = date.toLocaleString(this.hass.locale?.language ?? this.hass.language, clockOptions(this.hass, options));
+    return t("lock_since", this.hass, { name, time });
+  }
+
+  /** The line below the state. */
+  _second(st, jammed) {
+    if (jammed) return this.config.jammed_label ?? t("lock_jammed_hint", this.hass);
+    if (this._templatePending("secondary", "_resolvedSecondary")) return BLANK;
+    const own = this._isTemplate(this.config.secondary) ? this._resolvedSecondary : this.config.secondary;
+    if (own) return own;
+    if (this._selfContained) return this.config.name ?? this.config.demo_label ?? t("lock_demo_note", this.hass);
+    return this._gone || this._transitioning ? (this.config.name ?? st?.attributes?.friendly_name ?? "") : this._since(st);
+  }
+
   render() {
     if (!this.hass || !this.config) return html``;
 
     const st = this._stateObj;
     if (this.config.entity && !st) {
       return html`<ha-card><div class="body">
-        <div class="pending">${t("entity_not_found_with_id", this.hass, { entity: this.config.entity })}</div>
+        <div class="secondary">${t("entity_not_found_with_id", this.hass, { entity: this.config.entity })}</div>
       </div></ha-card>`;
     }
 
@@ -513,51 +536,36 @@ class MateriaLock extends ActionMixin(LitElement) {
     const busy = this._transitioning;
     const inFlight = busy === "locking" || busy === "unlocking";
     const jammed = busy === "jammed";
+    const large = this.config.size === "large";
 
-    // Colour: the flooded pair while unlocked, a quiet surface while locked —
-    // EXCEPT jammed, which overrides both with an error tint regardless of
-    // lock state, since a jam is a fault, not a resting position.
-    const bg = gone
-      ? "var(--md-sys-color-surface-container-low, var(--card-background-color))"
+    // The pairs of materia-hero: at rest while locked, active while unlocked. A lock
+    // that is jammed has the colors of a fault, in each position.
+    const pair = gone
+      ? ["var(--md-sys-color-surface-container-high, var(--card-background-color))", "var(--md-sys-color-on-surface)"]
       : jammed
-      ? (this.config.jammed_color ?? "var(--md-sys-color-error-container)")
+      ? [
+          this.config.jammed_color ?? "var(--md-sys-cust-color-error-container, var(--md-sys-color-error-container))",
+          this.config.jammed_color_on ?? "var(--md-sys-cust-color-on-error-container, var(--md-sys-color-on-error-container))",
+        ]
       : locked
-      ? (this.config.locked_color ?? "var(--md-sys-color-surface-container-low, var(--card-background-color))")
-      : (this.config.unlocked_color ?? "var(--md-sys-cust-color-device, var(--md-sys-color-primary-container))");
-    const fg = gone
-      ? "var(--md-sys-color-on-surface)"
-      : jammed
-      ? (this.config.jammed_color_on ?? "var(--md-sys-color-on-error-container)")
-      : locked
-      ? (this.config.locked_color_on ?? "var(--md-sys-color-on-surface)")
-      : (this.config.unlocked_color_on ?? "var(--md-sys-cust-color-on-device, var(--md-sys-color-on-primary-container))");
+      ? [this.config.locked_color ?? "var(--md-sys-color-secondary-container)", this.config.locked_color_on ?? "var(--md-sys-color-on-secondary-container)"]
+      : [this.config.unlocked_color ?? "var(--md-sys-color-primary-container)", this.config.unlocked_color_on ?? "var(--md-sys-color-on-primary-container)"];
+    const [bg, fg] = pair;
     const accent = this.config.accent ?? "var(--md-sys-color-primary)";
     const accentOn = this.config.accent_on ?? "var(--md-sys-color-on-primary)";
 
-    // Shape and handle are derived from the surface pair rather than adding four
-    // more colour keys. While unlocked they INVERT it — the surface's ink
-    // becomes their fill and the surface itself becomes their glyph — which is
-    // legible in both themes for free, because the theme already guarantees
-    // those two contrast. Jammed skips the invert and just flattens to the
-    // same error pair as the card, since there is no "unlocked-style" pose to
-    // invert toward — the mechanism isn't in either resting state right now.
-    //
-    // These have to name `fg`/`bg` explicitly and NOT use currentColor: both
-    // .shape and .handle set their own `color`, so a currentColor fill would
-    // resolve against their own glyph colour and paint the glyph invisible
-    // against an identically-coloured block.
-    const shapeBg = jammed ? bg : locked ? `color-mix(in srgb, ${fg} 12%, transparent)` : fg;
+    // One strong spot on the card: the handle. The large shape of an open lock has the
+    // same color. The shape and the handle set their own `color`, so currentColor is no
+    // help here: name `fg` and `bg`.
+    const strong = large && !locked && !jammed && !gone;
+    const shapeBg = strong ? accent : `color-mix(in srgb, ${fg} 14%, transparent)`;
     // Without an answer: the disabled content color of M3.
-    const shapeFg = gone ? `color-mix(in srgb, ${fg} 38%, transparent)` : jammed ? fg : locked ? accent : bg;
-    const handleBg = jammed ? fg : locked ? accent : fg;
-    const handleFg = jammed ? bg : locked ? accentOn : bg;
+    const shapeFg = strong ? accentOn : gone ? `color-mix(in srgb, ${fg} 38%, transparent)` : fg;
+    const handleBg = jammed ? fg : accent;
+    const handleFg = jammed ? bg : accentOn;
 
-    // The open FACE rides on top of the unlocked family colour — never its
-    // own colour treatment (that would contradict "styling stays unlocked
-    // the whole time"), only its own glyph, and only while the entity is
-    // LITERALLY open/opening. The moment that stops being true (the bogus
-    // post-relatch "unlocking" among them) the icon reverts to the plain
-    // unlocked glyph, same as the colour already does.
+    // The icon of an open door shows only while the entity is open or opening. The
+    // colors stay those of an unlocked lock.
     const open = !this._selfContained && !gone
       && (this._openPending || this._effectiveState === "open" || this._effectiveState === "opening");
     const icon = gone
@@ -570,101 +578,92 @@ class MateriaLock extends ActionMixin(LitElement) {
       ? (this.config.locked_icon ?? "m3o:lock")
       : (this.config.unlocked_icon ?? "m3o:lock-open-right");
 
-    const ownPair = !gone && !jammed && !locked && !this.config.unlocked_color && !this.config.unlocked_color_on;
-    const style = this._shapeStyle;
+    const title = gone
+      ? t("unavailable", this.hass)
+      : jammed
+      ? t("state_jammed", this.hass)
+      : busy === "locking"
+      ? (this.config.locking_label ?? t("lock_locking", this.hass))
+      : busy === "unlocking"
+      ? (this.config.unlocking_label ?? t("lock_unlocking", this.hass))
+      : t(open ? "state_open" : locked ? "state_locked" : "state_unlocked", this.hass);
+    const second = this._second(st, jammed);
 
     // Locking is a backward motion and unlocking a forward one, so the gesture
-    // mirrors rather than always sweeping the same way — the handle ends each
+    // mirrors rather than always sweeping the same way: the handle ends each
     // commit resting where the next one starts.
-    const hint = locked
+    const isHold = this.config.gesture === "hold";
+    const label = isHold
+      ? locked
+        ? (this.config.unlock_hold_hint ?? t("lock_hold_to_unlock", this.hass))
+        : (this.config.lock_hold_hint ?? t("lock_hold_to_lock", this.hass))
+      : locked
       ? (this.config.unlock_hint ?? t("lock_slide_to_unlock", this.hass))
       : (this.config.lock_hint ?? t("lock_slide_to_lock", this.hass));
-    const holdHint = locked
-      ? (this.config.unlock_hold_hint ?? t("lock_hold_to_unlock", this.hass))
-      : (this.config.lock_hold_hint ?? t("lock_hold_to_lock", this.hass));
-    const isHold = this.config.gesture === "hold";
+
+    const style = this._shapeStyle;
+    const shape = html`<div
+      class="shape ${locked ? "" : "unlocked"} ${jammed ? "jammed" : ""} ${style.vector ? "vector" : ""} ${inFlight && !this._spins ? "working" : ""} ${this._spinning ? "spinning" : ""} ${this._openSpin ? "spin-once" : ""}"
+      style="--ml-rot:${style.rot}deg"
+    >
+      ${style.vector
+        ? html`<svg class="silhouette" viewBox="0 0 180 180" aria-hidden="true">${svg`<path d=${style.path()} />`}</svg>`
+        : nothing}
+      <ha-icon .icon=${icon}></ha-icon>
+    </div>`;
+    const action = this.config.tap_action || (this.config.entity ? { action: "more-info", entity: this.config.entity } : { action: "none" });
+    const tap = action.action !== "none";
 
     return html`
       <ha-card
-        style="--ml-bg:${bg};--ml-fg:${fg};--ml-shape-bg:${shapeBg};--ml-shape-fg:${shapeFg};--ml-handle-bg:${handleBg};--ml-handle-fg:${handleFg};${ownPair ? "--ml-track:var(--md-sys-cust-color-device-container);" : ""}"
+        style="--ml-bg:${bg};--ml-fg:${fg};--ml-shape-bg:${shapeBg};--ml-shape-fg:${shapeFg};--ml-handle-bg:${handleBg};--ml-handle-fg:${handleFg}"
       >
-        <div class="body">
-          ${this.config.shape === false
-            ? nothing
-            : html`<div
-                class="shape-wrap"
-                @click=${() =>
-                  this._handleAction(
-                    this.config.tap_action ||
-                      (this.config.entity
-                        ? { action: "more-info", entity: this.config.entity }
-                        : { action: "none" })
-                  )}
-              >
-                <div
-                  class="shape ${locked ? "" : "unlocked"} ${jammed ? "jammed" : ""} ${style.vector ? "vector" : ""} ${inFlight && !this._spins ? "working" : ""} ${this._spinning ? "spinning" : ""} ${this._openSpin ? "spin-once" : ""}"
-                  style="--ml-rot:${style.rot}deg"
-                >
-                  ${style.vector
-                    ? html`<svg class="silhouette" viewBox="0 0 180 180" aria-hidden="true">
-                        ${svg`<path d=${style.path()} />`}
-                      </svg>`
-                    : nothing}
-                  <ha-icon .icon=${icon}></ha-icon>
-                </div>
-              </div>`}
+        <div class="body ${large ? "large" : ""} ${tap ? "tap" : ""}" @click=${tap ? () => this._handleAction(action) : undefined}>
+          <div class="top">
+            ${large ? nothing : shape}
+            <div class="words">
+              <div class="title">${title}</div>
+              ${second ? html`<div class="secondary">${second}</div>` : nothing}
+            </div>
+          </div>
+          ${large ? shape : nothing}
 
-          ${gone
-            ? html`<div class="gone">${t("unavailable", this.hass)}</div>`
-            : html`<materia-drag-confirm
-                .gesture=${isHold ? "hold" : "slide"}
-                .label=${inFlight
-                  ? (busy === "locking"
-                      ? (this.config.locking_label ?? t("lock_locking", this.hass))
-                      : (this.config.unlocking_label ?? t("lock_unlocking", this.hass)))
-                  : isHold
-                  ? holdHint
-                  : hint}
-                .pending=${inFlight}
-                .direction=${locked ? "forward" : "backward"}
-                .threshold=${this.config.threshold ?? 0.55}
-                .holdMs=${this.config.hold_ms ?? 800}
-                @confirm=${this._confirm}
-              ></materia-drag-confirm>`}
+          <div class="controls" @click=${(e) => e.stopPropagation()}>
+            ${gone
+              ? html`<div class="gone"></div>`
+              : html`<materia-drag-confirm
+                  .gesture=${isHold ? "hold" : "slide"}
+                  .label=${inFlight ? "" : label}
+                  .pending=${inFlight}
+                  .direction=${locked ? "forward" : "backward"}
+                  .threshold=${this.config.threshold ?? 0.55}
+                  .holdMs=${this.config.hold_ms ?? 800}
+                  @confirm=${this._confirm}
+                ></materia-drag-confirm>`}
 
-          ${this.config.open_action
-            ? html`
-                <materia-button
-                  class="open-btn"
-                  .hass=${this.hass}
-                  .config=${{
-                    variant: "outlined",
-                    shape: "square",
-                    wide: true,
-                    icon: this.config.open_button_icon ?? "m3o:door-open",
-                    label: this._openHint
-                      ? t("al_hint_holding", this.hass)
-                      : (this.config.open_button_label ?? t("lock_hold_to_open", this.hass)),
-                    confirm: "hold",
-                    confirm_hold_ms: this.config.hold_ms,
-                    tap_action: { action: "none" },
-                    disabled: gone,
-                  }}
-                  @confirm=${this._open}
-                  @click=${this._showOpenHint}
-                ></materia-button>
-              `
-            : nothing}
-
-          ${jammed
-            ? html`<div class="pending">
-                ${this.config.jammed_label ?? t("lock_jammed_hint", this.hass)}
-              </div>`
-            : this._selfContained
-            ? html`<div class="demo-note">
-                ${this.config.demo_label ?? t("lock_demo_note", this.hass)}
-              </div>`
-            : nothing}
+            ${this.config.open_action
+              ? html`
+                  <materia-button
+                    class="open-btn"
+                    .hass=${this.hass}
+                    .config=${{
+                      variant: "tonal",
+                      wide: true,
+                      icon: this.config.open_button_icon ?? "m3o:door-open",
+                      label: this._openHint
+                        ? t("al_hint_holding", this.hass)
+                        : (this.config.open_button_label ?? t("lock_hold_to_open", this.hass)),
+                      confirm: "hold",
+                      confirm_hold_ms: this.config.hold_ms,
+                      tap_action: { action: "none" },
+                      disabled: gone,
+                    }}
+                    @confirm=${this._open}
+                    @click=${this._showOpenHint}
+                  ></materia-button>
+                `
+              : nothing}
+          </div>
         </div>
       </ha-card>
     `;
@@ -675,7 +674,7 @@ class MateriaLock extends ActionMixin(LitElement) {
   }
 
   getCardSize() {
-    return 5;
+    return this.config?.size === "large" ? 7 : 4;
   }
 }
 
@@ -685,6 +684,6 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "materia-lock",
   name: "Materia Lock",
-  description: "Lock shape that morphs square→circle, with a drag-to-confirm or hold-to-confirm gesture. Works with no entity.",
+  description: "The state of a lock, with a slide or a hold to lock and unlock. Works without an entity.",
   preview: true,
 });

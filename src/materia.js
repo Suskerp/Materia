@@ -48,7 +48,6 @@ import "./cards/weekly-scheduler/index.js";
 import "./cards/time-input/index.js";
 import "./cards/select-hero/index.js";
 import "./cards/heading/index.js";
-import "./cards/doorbell/index.js";
 import "./cards/tabs/index.js";
 import "./cards/expander/index.js";
 import "./cards/level/index.js";

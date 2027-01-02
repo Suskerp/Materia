@@ -473,24 +473,33 @@ views:
               - { entity: binary_sensor.front_door, name: Front door }
               - { entity: binary_sensor.kitchen_window, name: Kitchen window }
           # Usually shown in a popup when someone rings
-          - type: custom:materia-doorbell
+          - type: custom:materia-hero
             entity: binary_sensor.doorbell
-            timeout: 60
-            ring_seconds: 30
-            lock: lock.front_door
-            open_gesture: slide
-            mute_entity: input_boolean.doorbell_muted
-            buzz_action: { action: perform-action, perform_action: script.open_street_door }
+            variant: plain
+            icon: mdi:bell-ring
+            title: Someone's at the door
+            secondary: Street door
+            countdown: 45
+            cards:
+              - type: custom:materia-button
+                shape: cookie
+                turn: true
+                role: primary
+                icon: mdi:door
+                label: Tap to buzz
+                tap_action: { action: perform-action, perform_action: script.open_street_door }
+              - type: custom:materia-button
+                variant: tonal
+                wide: true
+                confirm: hold
+                icon: mdi:door-open
+                label: Hold to open both
+                tap_action: { action: perform-action, perform_action: script.open_both_doors }
       - type: grid
         cards:
-          - type: custom:materia-hero
-            entity: lock.front_door
-            name: Front door
-            active_state: unlocked
-            title: "{{ 'Locked' if is_state('lock.front_door', 'locked') else 'Open' }}"
           - type: custom:materia-lock
             entity: lock.front_door
-            gesture: slide
+            size: large
           # Hold to confirm, without a dialog
           - type: custom:materia-button
             label: Driveway gate

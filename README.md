@@ -218,7 +218,6 @@ For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#ex
 |  | [`materia-tile-grid`](#materia-tile-grid) | Image tiles, such as radio stations |
 | **Security** | [`materia-alarm`](#materia-alarm) | Alarm panel: press and hold to arm, zones with bypass |
 |  | [`materia-lock`](#materia-lock) | Slide, or press and hold, to lock and unlock |
-|  | [`materia-doorbell`](#materia-doorbell) | Ring countdown, buzz and unlock |
 | **Layout** | [`materia-stack`](#materia-stack) | Cards in a column, a row or a grid |
 |  | [`materia-tabs`](#materia-tabs) | Tabs, each with its own cards |
 |  | [`materia-switcher`](#materia-switcher) | Segmented bar over one card slot |
@@ -1670,38 +1669,28 @@ height: 24
   <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-lock-light.png" width="432" alt="materia-lock">
 </picture>
 
-A lock that you operate with a **gesture**: drag the handle across, or press and hold. The lock shape turns 45 degrees and changes from a square to a circle. On purpose, a **tap never operates the lock**. An accidental tap while you scroll must never move a bolt.
+The state of a lock, with a **gesture** that changes it: drag the handle across, or press and hold. A **tap never operates the lock**, so you cannot do it by accident while you scroll.
 
-`entity` is **optional**. Without an entity the card changes only its own state. So you can place it and try the gesture before you have a lock in Home Assistant.
-
-Unlocked is the **high-emphasis** state, with a filled surface, because an open lock needs attention. Locked has low emphasis. The two states differ in fill *and* in shape, so the card does not depend on color alone.
-
-If the lock does not answer, the card shows "Unavailable" in neutral colors. It then shows no position of the lock, and the gesture is not available.
+- `entity` is **optional**. Without an entity the card changes only its own state. So you can try the gesture before you have a lock in Home Assistant.
+- An unlocked lock has a stronger color than a locked lock, because it needs attention. The icon and the text also change.
+- If the lock does not answer, the card shows "Unavailable". The gesture is then not available.
 
 ```yaml
-# self-contained -- nothing to control, just the interaction
 type: custom:materia-lock
-gesture: slide
-```
-
-Pair it with `materia-hero` for the title block. The hero's default active state for a lock is `locked`, so change it to `unlocked`. Use the same colors on both, so they look like one card:
-
-```yaml
-- type: custom:materia-hero
-  entity: lock.front_door
-  name: Apartment door
-  active_state: unlocked          # hero defaults to `locked` for locks
-  title: "{{ 'Locked' if is_state('lock.front_door','locked') else 'Open' }}"
-- type: custom:materia-lock
-  entity: lock.front_door
-  gesture: slide
+entity: lock.front_door
+open_action:
+  action: perform-action
+  perform_action: lock.open
+  target: { entity_id: lock.front_door }
 ```
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | | `lock`, `switch` or `input_boolean`. **Optional**: without it, the card changes only its own state |
+| `size` | `compact` \| `large` | `compact` | `large`: for a page about the lock |
+| `name` | string | name of the entity | Name in the line below the state |
+| `secondary` | string | name and time of the last change | Line below the state. *Templatable* |
 | `gesture` | string | `slide` | `slide` (drag the handle across) or `hold` (press and hold) |
-| `shape` | boolean | `true` | Show the morphing lock shape |
 | `shape_style` | `cookie9` \| `squircle` \| `pill` \| `gem` | `cookie9` | Which shape |
 | `threshold` | number | `0.55` | How much of the track the handle must pass, from 0 to 1 |
 | `hold_ms` | number | `800` | How long to hold, in ms, for the gesture `hold` and for the open button. Keep it above 500, the normal time for press and hold. Otherwise the lock can operate by accident |
@@ -1714,15 +1703,15 @@ Pair it with `materia-hero` for the title block. The hero's default active state
 | `open_button_label` / `open_button_icon` | string | `Hold to open` / `m3o:door-open` | Text and icon of that button |
 | `unlock_hint` / `lock_hint` | string | `Slide to unlock` / `Slide to lock` | Track hint per state |
 | `unlock_hold_hint` / `lock_hold_hint` | string | `Hold to unlock` / `Hold to lock` | Track hint in `hold` mode |
-| `locking_label` / `unlocking_label` / `jammed_label` | string | `Locking…` / `Unlocking…` / `Jammed: check the door` | Text while the lock moves, and when it is jammed |
-| `demo_label` | string | `Demo · no entity` | Note shown without an entity |
-| `unlocked_color` / `unlocked_color_on` | string | `device` / `on-device` | Background and text color while unlocked |
-| `locked_color` / `locked_color_on` | string | `surface-container-low` / `on-surface` | Background and text color while locked |
-| `accent` / `accent_on` | string | `primary` / `on-primary` | Color of the locked icon and the handle |
+| `locking_label` / `unlocking_label` / `jammed_label` | string | `Locking…` / `Unlocking…` / `Check the door` | State while the lock moves, and the line below the state when it is jammed |
+| `demo_label` | string | `Demo · no entity` | Line below the state without an entity |
+| `unlocked_color` / `unlocked_color_on` | string | `primary-container` / `on-primary-container` | Background and text color while unlocked |
+| `locked_color` / `locked_color_on` | string | `secondary-container` / `on-secondary-container` | Background and text color while locked |
+| `accent` / `accent_on` | string | `primary` / `on-primary` | Color of the handle, and of the large shape while unlocked |
 | `jammed_color` / `jammed_color_on` | string | `error-container` / `on-error-container` | Background and text color while jammed |
 | `locked_icon` / `unlocked_icon` | string | `m3o:lock` / `m3o:lock-open-right` | Icons per state |
 | `open_icon` / `jammed_icon` | string | `m3o:door-open` / `m3o:warning` | Icon while the door is open, and while the lock is jammed |
-| `tap_action` | action | `more-info` | Tap on **the lock shape only**, never on the track |
+| `tap_action` | action | `more-info` | Tap on the state, never on the track |
 
 The gesture is a separate part, `<materia-drag-confirm>`, so a card for a garage door or an alarm can use it too.
 
@@ -1893,7 +1882,8 @@ alerts:
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `entity` | string | **required** | The entity to show. A vacuum has [more options](#a-robot-vacuum) |
-| `size` | `compact` \| `large` | `compact` | `large`: for a page about one device |
+| `variant` | `tonal` \| `plain` | `tonal` | `plain`: the color of a card, a small icon, and a separate part for each of the `cards` |
+| `size` | `compact` \| `large` | `compact` | `large`: for a page about one device. Not for `variant: plain` |
 | `name` | string | name of the entity | Shows when the card has no other text for that place |
 | `icon` | string | icon of the entity | Icon in the shape. The shape turns slowly while the entity is active |
 | `title` | string | state, or the name when the state is a number | The large text. *Templatable* |
@@ -1901,6 +1891,7 @@ alerts:
 | `value` | string | state, when it is a number | Value at the right. *Templatable* |
 | `unit` | string | unit of the entity | Unit after the value. *Templatable* |
 | `progress_entity` | string | | Sensor from 0 to 100 for the line. With `active_state`, the line shows only while the entity is active |
+| `countdown` | number | | Seconds to count down from the moment the entity changes. The card shows a line that gets shorter, and the seconds that are left |
 | `active_state` | string \| array | by domain | States in which the entity is active |
 | `locked_state` | string | `locked` | The state of a lock that is locked |
 | `color` / `color_on` | string | `secondary-container` / `on-secondary-container` | Background and text color. *Templatable* |
@@ -1924,6 +1915,40 @@ To attach rows to the card, put it in a [`materia-stack`](#materia-stack) with `
 | `icon` | string | `mdi:alert-circle-outline` | Icon of the row |
 | `color` / `color_on` | string | `error-container` / `on-error-container`, or the colors of a card | Background and text color |
 | `tap_action` | object | more-info | Tap on the row |
+
+##### A doorbell
+
+Use `variant: plain` with a countdown and two buttons, in a pop-up that opens when the bell rings. On a card of 560 px or wider, the buttons are larger and stand side by side.
+
+```yaml
+type: custom:materia-hero
+entity: binary_sensor.doorbell
+variant: plain
+icon: mdi:bell-ring
+title: Someone's at the door
+secondary: Street door
+countdown: 45
+cards:
+  - type: custom:materia-button
+    shape: cookie
+    turn: true
+    role: primary
+    icon: mdi:door
+    label: Tap to buzz
+    tap_action:
+      action: perform-action
+      perform_action: button.press
+      target: { entity_id: button.street_door }
+  - type: custom:materia-button
+    variant: tonal
+    wide: true
+    confirm: hold
+    icon: mdi:door-open
+    label: Hold to open both
+    tap_action:
+      action: perform-action
+      perform_action: script.open_both_doors
+```
 
 ##### A robot vacuum
 
@@ -2537,48 +2562,6 @@ zones:
 
 ---
 
-#### `materia-doorbell`
-
-A card for a doorbell that rings. It has:
-
-- a countdown
-- a button for the street door
-- a gesture that unlocks the front door
-
-Use it in a pop-up that opens when the bell rings.
-
-```yaml
-type: custom:materia-doorbell
-entity: binary_sensor.doorbell
-buzz_action:
-  action: perform-action
-  perform_action: button.press
-  target:
-    entity_id: button.street_door
-lock: lock.front_door
-```
-
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `entity` | string | **required** | The entity that is on while the bell rings |
-| `name` | string | `Doorbell` | Small text at the top |
-| `place` | string | `Front door` | Where the ring comes from |
-| `timeout` | number | `30` | Length of the countdown, in seconds |
-| `ring_seconds` | number | `timeout` | How long the bell rings, in seconds |
-| `buzz_action` | object | | Action that opens the street door. Without it, there is no button |
-| `buzz_entity` | string | | Entity that is on while the street door is open |
-| `buzz_title` / `buzz_sub` | string | `Buzz in` / `Street door only` | Texts of that button |
-| `lock` | string | | The lock of the front door |
-| `open_gesture` | `slide` \| `hold` | `slide` | Gesture that unlocks |
-| `open_action` | object | unlock | Action in place of unlocking. Locking always uses `lock` |
-| `open_title` / `open_sub` | string | `Open the front door` / `Unlocks the front door for your visitor.` | Texts of the lock |
-| `ignore_action` | object | | Action of the button **Ignore**. Without it, there is no button |
-| `replay_action` | object | | Action of the button **Replay ring**. Without it, there is no button |
-| `mute_entity` | string | | Entity that the button **Silence** turns on or off. Without it, there is no button |
-| `demo` | string | | Always show one step, to try the card: `ringing`, `buzzing`, `buzzed`, `opened` or `lapsed` |
-
----
-
 #### `materia-stack`
 
 Cards in a column, a row or a grid. In a column, one card takes the space that is left.
@@ -2943,7 +2926,8 @@ The button needs an `icon`, a `label` or an `entity`. With only an `entity`, it 
 | `role` | string | per variant | Color of the button: `primary`, `secondary`, `tertiary` or `error` |
 | `active_variant` | string | `variant` | The variant while active |
 | `size` | string \| number | `m` | `xs` (32) · `s` (40) · `m` (56) · `l` (96) · `xl` (136), or a custom height in px (e.g. `72`) |
-| `shape` | string | `round` | `round` (pill) or `square` (rounded corners) |
+| `shape` | string | `round` | `round` (pill), `square` (rounded corners) or `cookie` (a large shape with the icon above the text, for the main action of a page). A `cookie` has one size |
+| `turn` | boolean | `false` | `shape: cookie`: the shape turns slowly while the button is not active |
 | `wide` | boolean | `false` | Use the full width of the row |
 | `flex` | number | `1` | Share of the width in a row of buttons |
 | `layout` | `inline` \| `stacked` | `inline` | Put the icon before or above the text |

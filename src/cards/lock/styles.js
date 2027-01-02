@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset } from "../../styles/card-styles.js";
+import { hostStyles, haCardReset, pressable, corners } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [
@@ -16,35 +16,86 @@ export const styles = [
       container-type: inline-size;
     }
 
-    /* The card IS the state. The design doc floods the whole page with primary
-       when the door is open and drops it to near-black when locked; a custom
-       card cannot repaint the dashboard, so the card surface carries it — which
-       is what the same doc's home-card variant does anyway. */
+    /* The layout of materia-hero, so the two cards look the same on a page. */
     .body {
       position: relative;
-      overflow: hidden;
-      /* Same asymmetric expressive silhouette as materia-hero, so a hero
-         stacked above this reads as the same family. */
-      border-radius: 32px 32px 14px 32px;
-      padding: clamp(16px, 4.5cqi, 22px);
-      background: var(--ml-bg);
-      color: var(--ml-fg);
+      box-sizing: border-box;
+      height: 100%;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: clamp(16px, 5cqi, 26px);
+      justify-content: center;
+      gap: 16px;
+      padding: 16px;
+      border-radius: ${corners(28)};
+      background: var(--ml-bg);
+      color: var(--ml-fg);
       transition: background-color var(--md-sys-motion-default-effects),
-        color var(--md-sys-motion-default-effects);
+        color var(--md-sys-motion-default-effects),
+        border-radius var(--md-sys-motion-expressive-fast-spatial);
     }
 
-    /* ---- the morphing shape ---- */
-
-    .shape-wrap {
-      display: grid;
-      place-items: center;
+    .body.tap {
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
+
+    ${pressable(".body.tap")}
+
+    /* The layer of a press is below the controls. */
+    .body.tap::after {
+      z-index: 0;
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .words {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .title {
+      font-size: 24px;
+      line-height: 32px;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .secondary {
+      font-size: 14px;
+      line-height: 20px;
+      min-height: 20px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .controls {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: default;
+    }
+
+    .large {
+      padding: 20px 16px 16px;
+      gap: 24px;
+    }
+
+    .large .title {
+      font-size: 28px;
+      line-height: 36px;
+    }
+
+    /* ---- the shape ---- */
 
     /* The OPEN button's tap receipt — a quick single turn of the SHAPE
        only, never the glyph, exactly like the continuous in-flight spin
@@ -101,10 +152,10 @@ export const styles = [
       }
     }
 
-    /* 236px of a 412px frame in the design = 57cqi, clamped so it stays a
-       recognisable shape in a narrow column and never dwarfs a wide one. */
     .shape {
-      width: clamp(132px, 57cqi, 236px);
+      flex: none;
+      width: 72px;
+      --mdc-icon-size: 32px;
       aspect-ratio: 1;
       display: grid;
       place-items: center;
@@ -131,6 +182,24 @@ export const styles = [
         transform var(--md-sys-motion-expressive-default-spatial),
         background-color var(--md-sys-motion-default-effects),
         color var(--md-sys-motion-default-effects);
+    }
+
+    .large .shape {
+      width: min(208px, 100%);
+      align-self: center;
+      --mdc-icon-size: 80px;
+    }
+
+    /* A very narrow card keeps the room for its words. */
+    @container (max-width: 300px) {
+      .body:not(.large) .shape {
+        width: 48px;
+        --mdc-icon-size: 24px;
+      }
+
+      .body:not(.large) .top {
+        gap: 12px;
+      }
     }
 
     .shape.unlocked {
@@ -210,7 +279,6 @@ export const styles = [
 
     /* Counter-rotation keeps the glyph upright while its container turns. */
     .shape ha-icon {
-      --mdc-icon-size: clamp(56px, 23cqi, 96px);
       transform: rotate(0deg);
       transition: transform var(--md-sys-motion-expressive-default-spatial);
     }
@@ -277,46 +345,33 @@ export const styles = [
 
     materia-drag-confirm {
       width: 100%;
-      /* While unlocked, the container color of the pair. In other states, and
-         with a color of the user, a tint of the text color. Named explicitly rather
-         than via currentColor — see the note in index.js on why that resolves
-         wrong inside the primitive's shadow DOM. */
-      --mdc-track: var(--ml-track, color-mix(in srgb, var(--ml-fg) 14%, transparent));
+      --mdc-h: 72px;
+      --mdc-r: 36px;
+      --mdc-inset: 4px;
+      --mdc-icon: 28px;
+      /* Not currentColor: see the note in index.js. */
+      --mdc-track: color-mix(in srgb, var(--ml-fg) 12%, transparent);
       --mdc-ink: var(--ml-fg);
       --mdc-handle: var(--ml-handle-bg);
       --mdc-handle-ink: var(--ml-handle-fg);
     }
 
-    /* The lock does not answer: a word in the place of the gesture. It has the
-       height and the corners of materia-drag-confirm, and the disabled container
-       color of M3. The text is title-medium. */
+    /* The lock does not answer: an empty track, as high as the gesture, in the disabled
+       container color of M3. */
     .gone {
-      box-sizing: border-box;
-      width: 100%;
-      height: 96px;
-      padding-inline: 16px;
-      text-align: center;
-      border-radius: 28px;
+      height: 72px;
+      border-radius: 36px;
       background: color-mix(in srgb, var(--ml-fg) 12%, transparent);
-      color: var(--md-sys-color-on-surface-variant, var(--ml-fg));
-      display: grid;
-      place-items: center;
-      font-size: 16px;
-      font-weight: 500;
-      line-height: 24px;
-      letter-spacing: 0.15px;
     }
 
     /* ---- the open button ---- */
 
-    /* An outlined materia-button over the full width, in the text color of the
-       card. */
+    /* One step from the color of the card, whatever that color is. */
     .open-btn {
       align-self: stretch;
       flex: none;
-      --materia-button-label: var(--ml-fg);
-      --materia-button-outline: var(--ml-fg);
-      --materia-button-surface: var(--ml-bg);
+      --materia-button-container: color-mix(in srgb, var(--ml-fg) 12%, var(--ml-bg));
+      --materia-button-on-container: var(--ml-fg);
     }
 
     /* A narrow card: the text of the button has two lines, without the icon. */
@@ -326,21 +381,6 @@ export const styles = [
         --materia-button-padding: 8px;
         --materia-button-wrap: normal;
       }
-    }
-
-    .pending {
-      font-size: clamp(12px, 3.4cqi, 14px);
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      opacity: 0.72;
-    }
-
-    .demo-note {
-      font-size: clamp(11px, 3.2cqi, 12px);
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      opacity: 0.55;
     }
   `,
 ];

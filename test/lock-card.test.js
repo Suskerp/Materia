@@ -11,7 +11,8 @@ for (const state of ["unavailable", "unknown"]) {
     for (const language of ["en", "nl"]) {
       const more = { language, locale: { language } };
       const card = open(state, {}, more).drawn();
-      assert.equal(text(find(card, ".gone")), t("unavailable", more));
+      assert.equal(text(find(card, ".title")), t("unavailable", more));
+      assert.ok(find(card, ".gone"));
       assert.equal(find(card, "materia-drag-confirm"), undefined);
       assert.doesNotMatch(find(card, "ha-icon").props.icon, /lock/);
       assert.equal(find(card, ".open-btn").props.config.disabled, true);
@@ -48,3 +49,22 @@ for (const state of ["locked", "unlocked", "locking", "jammed"]) {
     }
   });
 }
+
+test("the state is the title, and the line below it has the name and the time", () => {
+  for (const [language, title, line] of [["en", "Locked", /^Front door, since /], ["nl", "Op slot", /^Front door, sinds /]]) {
+    const card = open("locked", { name: "Front door" }, { language, locale: { language } });
+    card.hass.states["lock.door"].last_changed = new Date().toISOString();
+    const drawn = card.drawn();
+    assert.equal(text(find(drawn, ".title")), title);
+    assert.match(text(find(drawn, ".secondary")), line);
+  }
+});
+
+test("while the lock moves, the title says so and the track has no text", () => {
+  const card = open("locked");
+  card._lastFamily = "locked";
+  card.hass.states["lock.door"].state = "unlocking";
+  const drawn = card.drawn();
+  assert.equal(text(find(drawn, ".title")), t("lock_unlocking", { language: "en" }));
+  assert.equal(find(drawn, "materia-drag-confirm").props.label, "");
+});
