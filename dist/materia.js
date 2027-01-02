@@ -797,7 +797,14 @@ const k=globalThis,$=t=>t,C=k.trustedTypes,S=C?C.createPolicy("lit-html",{create
         -webkit-tap-highlight-color: transparent;
         
         touch-action: pan-y;
-        transition: background-color var(--md-sys-motion-default-effects);
+        transition:
+          background-color var(--md-sys-motion-default-effects),
+          border-radius var(--md-sys-motion-expressive-fast-spatial);
+      }
+
+      
+      :host([gesture="hold"]) .track.armed {
+        border-radius: 16px;
       }
 
       .track:focus-visible {

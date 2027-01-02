@@ -25,6 +25,7 @@ dashboard, or "None".
 
 ### Fixed
 
+- `materia-lock`, `materia-alarm`: with `gesture: hold`, the button changes its shape while you press it, as the other buttons do.
 - `materia-split-button`, `materia-media` and `materia-media-progress`: the text uses the same font as the other cards. Before, it used the font of the theme.
 
 ## 1.0.0-beta.32 — 2027-01-02

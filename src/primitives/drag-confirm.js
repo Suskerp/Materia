@@ -165,7 +165,14 @@ class MateriaDragConfirm extends LitElement {
         /* Vertical panning stays with the dashboard until we decide the gesture
            is ours; see .track.armed. */
         touch-action: pan-y;
-        transition: background-color var(--md-sys-motion-default-effects);
+        transition:
+          background-color var(--md-sys-motion-default-effects),
+          border-radius var(--md-sys-motion-expressive-fast-spatial);
+      }
+
+      /* A track to hold is a button, so it gets the pressed corners of a large button. */
+      :host([gesture="hold"]) .track.armed {
+        border-radius: 16px;
       }
 
       .track:focus-visible {
