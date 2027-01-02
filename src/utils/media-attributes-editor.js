@@ -13,6 +13,8 @@ const SCHEMA = [
   { name: "input", label: "e_ma_input", selector: { text: {} } },
 ];
 
+const STEPS = "attributes.steps";
+
 /** `false` turns an attribute off. The field shows it as an empty text. */
 const toForm = (value) => Object.fromEntries(Object.entries({ ...DEFAULT_ATTRIBUTES, ...value }).map(([key, name]) => [key, name === false || name === null ? "" : name]));
 
@@ -37,14 +39,17 @@ export const mediaAttributesSection = (editor) => ({
     name: "attributes",
     render: (value) => html`<div class="field-caption" style="margin-bottom:12px">${t("e_ma_title", editor.hass)}</div><ha-form
       .hass=${editor.hass}
-      .data=${toForm(value)}
+      .data=${editor._emptied === STEPS ? { ...toForm(value), steps: undefined } : toForm(value)}
       .schema=${localize(SCHEMA, editor.hass)}
       .computeLabel=${computeLabel}
       .computeHelper=${computeHelper}
       @value-changed=${(e) => {
         e.stopPropagation();
+        // The default number returns only after the user leaves the empty field.
+        editor._emptied = e.detail.value.steps == null ? STEPS : undefined;
         editor._setField("attributes", fromForm(e.detail.value, value ?? undefined));
       }}
+      @focusout=${() => editor._fieldLeft(STEPS)}
     ></ha-form>`,
   }],
 });

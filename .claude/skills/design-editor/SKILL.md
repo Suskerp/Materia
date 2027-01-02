@@ -114,7 +114,12 @@ word, the same place. Look at the editor of its tile, button or heading card fir
   and save, changes nothing.
 - **A value that the user chose stays in the config, also when it is equal to the
   default.** Do not remove it on save.
-- An empty field removes the option.
+- An empty field removes the option. **It then stays empty until the user leaves
+  it**, with the value in use as `placeholder`. `SmartEditorBase` does this for its
+  own fields. A control of its own (`render`, `ha-form`, `toForm` of a list) must do
+  it too: never fill in a default, hide the field, or change another option while the
+  user types. What happened: a user removed "12" from the hours of the forecast to
+  type a new number, and the editor put "24" back.
 - "The card works it out" is a value too. Say what it works out: "Empty: the unit
   of the entity."
 - `getStubConfig` gives an entity and no defaults, and `setConfig` accepts it.
@@ -189,6 +194,7 @@ field asked for the number of a card. It is now one choice: Column, Row or Grid.
 |---|---|
 | `scripts/check-options.mjs` | An option without a field or README text, a field that the card does not read, a template on one side only |
 | `test/editor-rules.test.js` | For each editor with each choice, in both languages: the same name twice, a field with the words of an option that is not chosen, a label with "(", "default", "optional" or a config option, a label that repeats its section, a number instead of a name, settings above the list |
+| `test/editor-typing.test.js` | For each text and number field of each editor and each page of an item: the user empties it and types a new value, key by key. Fails when the field shows something else than the user typed, is gone, or when another option changed |
 | `test/i18n-editors.test.js` | A missing translation, fixed text |
 | `check:performance` | `editor`, `lists`, `nested`, `preview`, `options-work`, `keeps-config`: see `docs/PERFORMANCE.md` |
 

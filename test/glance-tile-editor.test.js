@@ -108,6 +108,8 @@ const type = (editor, name, value) => {
   change({ stopPropagation() {}, detail: { value } });
 };
 
+const leave = (editor, name) => fieldOf(editor, name).render().values.filter((one) => typeof one === "function")[1]();
+
 test("an older look opens as the look that draws the same, without a change", () => {
   for (const [variant, look] of [["battery", "upright"], ["temperature", "upright"], ["sparkline", "spark"], ["events", "weekbars"], ["energy", "plain"]]) {
     const editor = openEditor({ variant, entity: "sensor.a", name: "A" });
@@ -138,6 +140,8 @@ test("the fields of the period write a period in words", () => {
   type(editor, "until_unit", "week");
   assert.deepEqual(editor.saved.at(-1), { variant: "spark", entity: "sensor.a", from: "1 day", until: "1 week", whole: true });
   type(editor, "until", undefined);
+  assert.equal(editor.saved.at(-1).until, "1 week", "it waits until the user leaves the field");
+  leave(editor, "until");
   assert.equal("until" in editor.saved.at(-1), false);
   const bars = openEditor({ variant: "weekbars", entity: "sensor.a", days: 7 });
   type(bars, "bar", "1 week");

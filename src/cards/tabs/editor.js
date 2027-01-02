@@ -81,7 +81,7 @@ class MateriaTabsEditor extends SmartEditorBase {
   _itemSchema = (item) => [
     { name: "label", label: "ed_btn_text", selector: { text: {} } },
     { name: "icon", selector: { icon: {} } },
-    ...(this._config.entity || tabValue({ value: item?.value })
+    ...(this._config.entity || tabValue({ value: item?.value }) || (this._emptiedTab != null && this._config.items?.indexOf(item) === this._emptiedTab)
       ? [{ name: "value", label: this._config.entity ? "ed_tb_state" : "f_value", helper: "ed_tb_state_help", selector: stateSelector(this._config.entity, { attribute: this._config.attribute }) }]
       : []),
     { name: "count", label: "ed_tb_count", helper: "ed_tb_count_help", selector: { template: {} } },
@@ -122,7 +122,12 @@ class MateriaTabsEditor extends SmartEditorBase {
           if (next.max_height === heightText(item)) next.max_height = item.max_height;
           if (!next.max_height) delete next.max_height;
           // An empty value has priority over the label in the config: leave it out.
-          if (!tabValue({ value: next.value })) delete next.value;
+          // The field stays, so that the user can type a new value.
+          const empty = !tabValue({ value: next.value });
+          const tab = this._config.items.indexOf(item);
+          if (!empty) this._emptiedTab = undefined;
+          else if (tabValue({ value: item?.value })) this._emptiedTab = tab;
+          if (empty) delete next.value;
           return next;
         },
         itemExtra: (item, update) => this._renderCards(item, update),

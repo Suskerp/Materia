@@ -8,6 +8,19 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.12 — 2027-01-02
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- All editors: a number or text field stays empty after you empty it, so you can type a new value. Before, the default value returned at once, for example in "Hours shown" of `materia-forecast-hourly`. The field now shows the default value after you leave it.
+- All editors: a template field stays a template field while you replace the template with normal text.
+- `materia-glance-tile`: the period keeps its time unit while you change the number.
+- `materia-tabs`: the "Value" field of a tab no longer disappears when you empty it.
+
 ## 1.0.0-beta.11 — 2027-01-02
 
 ### Breaking changes

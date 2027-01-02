@@ -44,13 +44,25 @@ export function periodFields(editor, { bar, sensors = 1 } = {}) {
       .hass=${editor.hass}
       .selector=${selector}
       .label=${t(label, editor.hass)}
-      .value=${value()}
+      .value=${editor._emptied === name ? undefined : value()}
       .placeholder=${more.placeholder && t(more.placeholder, editor.hass)}
       .helper=${more.helper && t(more.helper, editor.hass)}
       .required=${false}
       @value-changed=${(e) => {
         e.stopPropagation();
+        // An empty number waits until the user leaves the field. Without this,
+        // the unit disappears too, and the default number returns while the user types.
+        if (selector.number && e.detail.value == null) {
+          editor._emptied = name;
+          return;
+        }
+        editor._emptied = undefined;
         if (e.detail.value !== value()) change(e.detail.value);
+      }}
+      @focusout=${() => {
+        if (editor._emptied !== name) return;
+        editor._emptied = undefined;
+        change(undefined);
       }}
     ></ha-selector>`,
   });

@@ -16,6 +16,9 @@ export function isTemplate(val) {
   return val && typeof val === "string" && (val.includes("{{") || val.includes("{%"));
 }
 
+/** True for a field that the user types in. Other fields cannot hold a partly typed value. */
+const isTyped = ({ selector = {} }, mode) => mode === "template" || "number" in selector || "text" in selector || "template" in selector;
+
 /** Stable selector object for template-mode fields (avoids re-render churn). */
 const TEMPLATE_SELECTOR = { template: {} };
 const CUSTOM_COLOR = { text: {} };
@@ -477,6 +480,8 @@ export class SmartEditorBase extends LitElement {
     lovelace: { attribute: false },
     _config: { state: true },
     _modes: { state: true },
+    /** The field that the user emptied and did not leave yet. */
+    _emptied: { state: true },
   };
 
   static styles = css`
@@ -680,7 +685,11 @@ export class SmartEditorBase extends LitElement {
     // render(value) returns the template; the control writes through
     // _setField / _commit itself.
     if (field.render) return html`<div class="field-block ${field.sub ? "sub" : ""}">${field.render(data[field.name], data)}</div>`;
-    const value = effectiveEditorValue(this._config, data, field);
+    const used = effectiveEditorValue(this._config, data, field);
+    // An empty field shows the value in use only after the user leaves it.
+    // Otherwise, that value returns while the user wants to type a new one.
+    const emptied = this._emptied === field.name && isTyped(field, this._modes?.[field.name]);
+    const value = emptied ? undefined : used;
     this.__displayedFieldValues ??= new Map();
     this.__displayedFieldValues.set(field.name, value);
     const label = computeLabel(field, this.hass);
@@ -757,7 +766,7 @@ export class SmartEditorBase extends LitElement {
           .value=${value}
           .label=${label}
           .helper=${field.helper}
-          .placeholder=${field.placeholder}
+          .placeholder=${field.placeholder ?? (emptied && used != null ? String(used) : undefined)}
           .context=${context}
           .required=${!!field.required}
         ></ha-selector>
@@ -767,7 +776,7 @@ export class SmartEditorBase extends LitElement {
 
     return html`
       ${field.selector?.ui_action && !offersPanel(field) ? html`<div class="field-caption">${label}</div>` : ""}
-      <div class="field ${field.sub ? "sub" : ""}" @value-changed=${(e) => this._fieldChanged(field.name, e)}>
+      <div class="field ${field.sub ? "sub" : ""}" @value-changed=${(e) => this._fieldChanged(field.name, e)} @focusout=${() => this._fieldLeft(field.name)}>
         ${control}
         ${templatable
           ? html`
@@ -790,13 +799,21 @@ export class SmartEditorBase extends LitElement {
   _fieldChanged(name, ev) {
     ev.stopPropagation();
     const value = ev.detail?.value;
-    if (isImplicitDefaultEvent(this._config, name, value, this.__displayedFieldValues?.get(name))) return;
+    const before = this.__displayedFieldValues?.get(name);
+    if (isImplicitDefaultEvent(this._config, name, value, before)) return;
+    this._emptied = value == null || value === "" ? name : undefined;
+    // Without this, a template field becomes a text field while the user types.
+    if (isTemplate(before) && !isTemplate(value)) this._modes = { ...this._modes, [name]: "template" };
     if (this._hasInkTwin(name)) {
       this._commit(withColor(this._config, name, value));
       return;
     }
     // A picker for more than one entity gives an empty list when it is empty.
     this._setField(name, Array.isArray(value) && !value.length ? undefined : value);
+  }
+
+  _fieldLeft(name) {
+    if (this._emptied === name) this._emptied = undefined;
   }
 
   /** A colour field with a text field of its own (`color` and `color_on`). */
