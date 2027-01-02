@@ -23,46 +23,43 @@ export const styles = [
       background: transparent;
     }
 
-    /* Children sit on the scope's surface: give their cards the next rung. */
-    .children > *,
-    .k-cover > *,
-    .k-player > *,
-    .k-panel-inner > * {
-      min-width: 0;
-      --ha-card-background: var(--md-sys-color-surface-container, var(--card-background-color));
+    /* The colors of an image: the theme calculated its own card color at the top of the page. */
+    :host([tinted]) {
+      --ha-card-background: var(--materia-image-card);
+      color: var(--md-sys-color-on-surface);
+    }
+
+    /* The cards lie on the surface of this card. */
+    ha-card:not(.bare) > * {
+      --ha-card-background: var(--md-sys-color-surface-container-highest, var(--card-background-color));
       --ha-card-box-shadow: none;
       --ha-card-border-width: 0;
     }
 
-    .children.stack {
+    .cards {
       display: flex;
       flex-direction: column;
     }
 
-    .children.row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+    .cards > * {
+      min-width: 0;
     }
 
-    .children.row > * {
-      flex: 1 1 240px;
+    .cards[hidden] {
+      display: none !important;
     }
 
-    .children.grid {
-      display: grid;
-      align-items: center;
+    /* The panel scrolls below its title. In a very low host there is no space
+       for that, and the panel scrolls together with its title. */
+    .inline {
+      overflow: auto;
+      overscroll-behavior: contain;
     }
 
-    @container (max-width: 599px) {
-      .children.grid,
-      .children.row {
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-      }
+    .inline .m-panel-body {
+      min-height: 96px;
+      overscroll-behavior: auto;
     }
-
 
     /* ---- kiosk: cover | player, plus a side panel ----
        The JS measures the kiosk's content box once (ResizeObserver) and sets
@@ -154,6 +151,7 @@ export const styles = [
     .kiosk.stacked {
       display: flex;
       flex-direction: column;
+      align-items: stretch;
       gap: 16px;
     }
 

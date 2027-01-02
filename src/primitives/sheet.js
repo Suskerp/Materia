@@ -37,8 +37,8 @@ const stops = (root) =>
  * from the hand and stretches a small grid across the screen.
  *
  * - Lives on document.body, so no card's overflow clips it.
- * - Copies the art-scope colour tokens from the element that opened it, so a
- *   sheet opened inside <materia-art-scope> keeps the cover's colours.
+ * - Copies the colour tokens of an image from the element that opened it, so a
+ *   sheet opened inside <materia-panel-host> keeps the cover's colours.
  * - Drag handle (drag down to close), scrim tap and Escape close it.
  * - Content can close it by firing `materia-dismiss` (bubbles, composed);
  *   panel hosts listen for the same event.
@@ -448,7 +448,7 @@ class MateriaSheet extends LitElement {
   /** The full screen and the dialog draw the actions in a different place. */
   _resize = () => (this._small = this.fullscreen && !matchMedia(DIALOG).matches);
 
-  /** Shows `content` above `origin`, inheriting origin's art-scope tokens. A hero changes some colors
+  /** Shows `content` above `origin`, with the colors of origin. A hero changes some colors
    *  for the cards inside it, and gives the colors of the page as `--materia-outside-*`. */
   show(origin, content) {
     if (origin) {
@@ -457,6 +457,9 @@ class MateriaSheet extends LitElement {
         const value = (cs.getPropertyValue(v.replace("--md-sys-color-", "--materia-outside-")) || cs.getPropertyValue(v)).trim();
         if (value) this.style.setProperty(v, value);
       }
+      // Only the color that an image gives: in a hero, the card color is transparent.
+      const card = cs.getPropertyValue("--materia-image-card").trim();
+      if (card) this.style.setProperty("--ha-card-background", card);
     }
     this.opener = focused();
     this.replaceChildren(content);
@@ -611,7 +614,7 @@ export function openSheet(origin, cardConfig, hass, heading, onClose, options = 
 }
 
 /**
- * What an enclosing materia-art-scope offers the cards inside it: its entity,
+ * What an enclosing materia-panel-host offers the cards inside it: its entity,
  * its `volume:` block and itself ({} when there is no scope, or before `el`
  * is connected).
  */
@@ -624,7 +627,7 @@ export function scopeContext(el) {
 }
 
 /**
- * Mixin for elements that open panels and read the art scope's context:
+ * Mixin for elements that open panels and read the context of the panel host:
  * keeps an open sheet live, tracks which panel of its host is open (for the
  * buttons' active state) and cleans up when the element leaves the DOM.
  */
@@ -634,7 +637,7 @@ export const SheetOpenerMixin = (superClass) =>
     static properties = { _openPanel: { state: true } };
 
     /**
-     * The enclosing art scope's context ({ volume, entity, kiosk, scope }).
+     * The context of the enclosing panel host ({ volume, entity, kiosk, scope }).
      * Subscribes to the scope's `materia-scope-changed`, so a layout change
      * re-renders this element at once instead of waiting for the next hass update.
      */
@@ -649,7 +652,7 @@ export const SheetOpenerMixin = (superClass) =>
       return ctx;
     }
 
-    /** The player this element is about: its own `entity`, else the art scope's. */
+    /** The player this element is about: its own `entity`, else the one of the panel host. */
     _mediaEntity() {
       return this.config?.entity ?? this._scopeContext().entity;
     }
@@ -690,7 +693,7 @@ export const SheetOpenerMixin = (superClass) =>
 
     connectedCallback() {
       super.connectedCallback();
-      // (Re)attached, e.g. inside an art scope: ask its context again.
+      // (Re)attached, e.g. inside a panel host: ask its context again.
       this.requestUpdate();
     }
 

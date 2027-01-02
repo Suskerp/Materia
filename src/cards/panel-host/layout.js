@@ -1,4 +1,4 @@
-/** Pure layout helpers of materia-art-scope (unit-tested). */
+/** The layout of the kiosk of materia-panel-host (unit-tested). */
 
 /* ---- kiosk geometry ------------------------------------------------------
    One measurement drives everything: the content-box width of the kiosk
@@ -43,14 +43,4 @@ export function kioskTracks(width, open) {
     panel,
     columns: open && canOpen ? `${cover}px ${gap}px ${Math.floor(player)}px ${gap}px ${panel}px` : closed,
   };
-}
-
-/**
- * Grid track list for `columns`: a number means that many equal columns, a
- * string is used as grid-template-columns as written.
- */
-export function scopeGridColumns(columns) {
-  const n = Number(columns);
-  if (Number.isInteger(n) && n > 0) return `repeat(${n}, minmax(0, 1fr))`;
-  return typeof columns === "string" && columns.trim() ? columns : "repeat(2, minmax(0, 1fr))";
 }

@@ -18,6 +18,7 @@ export function themeSettings(hass) {
     contrast: Number(read("input_number", "contrast", 0)) || 0,
     spec: read("input_select", "spec", "2025"),
     platform: read("input_select", "platform", "phone"),
+    customColors: read("input_text", "json_file", ""),
   };
 }
 

@@ -61,6 +61,6 @@ test("a device that is on follows the cover, also in a pop-up", () => {
   for (const name of ["device", "on-device", "device-container"]) {
     const variable = `--md-sys-cust-color-${name}`;
     assert.ok(ART_OTHER_VARS[variable] in ART_TOKENS, name);
-    assert.ok(ART_VARIABLES.includes(variable), name);
+    assert.ok(ART_VARIABLES.has(variable), name);
   }
 });

@@ -1,6 +1,5 @@
 import { html } from "lit";
 import { mediaAttributesSection } from "../../utils/media-attributes-editor.js";
-import { choiceField } from "../../utils/choice-field.js";
 import { t } from "../../utils/i18n.js";
 import { playerField } from "../../utils/player-field.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
@@ -17,7 +16,7 @@ class MateriaMediaHeaderEditor extends SmartEditorBase {
 
   get _sections() {
     const { variant, show_source: source, show_power: power, stations } = this._formData();
-    // The kiosk variant does not show:
+    // The kiosk is not ready, so the editor does not offer it. It does not show:
     // - names
     // - the source button
     // - the volume button
@@ -27,13 +26,6 @@ class MateriaMediaHeaderEditor extends SmartEditorBase {
         title: "e_content",
         fields: [
           playerField(this),
-          choiceField(this, {
-            name: "variant",
-            top: true,
-            label: "e_style",
-            options: [["default", "e_default"], ["kiosk", "e_kiosk"]],
-            write: (value) => this._setField("variant", value),
-          }),
           ...(kiosk
             ? []
             : [

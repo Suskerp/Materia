@@ -202,8 +202,7 @@ For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#ex
 |  | [`materia-weather-metric`](#materia-weather-metric) | One metric: wind, UV, pollen, sun and more |
 |  | [`materia-weather-tile`](#materia-weather-tile) | Large tilted temperature tile |
 |  | [`materia-alerts`](#materia-alerts) | Weather warnings, hidden when there are none |
-| **Media** | [`materia-art-scope`](#materia-art-scope) | Gives the cards inside it the colors of the cover art. For a phone or a wall screen |
-|  | [`materia-media`](#materia-media) | Now playing, compact or as a player |
+| **Media** | [`materia-media`](#materia-media) | Now playing, compact or as a player |
 |  | [`materia-media-progress`](#materia-media-progress) | Wavy seek bar |
 |  | [`materia-media-header`](#materia-media-header) | Source, power, stations and volume |
 |  | [`materia-volume`](#materia-volume) | Volume as a knob, arc or tap-first bar |
@@ -212,7 +211,7 @@ For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#ex
 |  | [`materia-lock`](#materia-lock) | Slide, or press and hold, to lock and unlock |
 | **Layout** | [`materia-stack`](#materia-stack) | Cards in a column, a row or a grid |
 |  | [`materia-tabs`](#materia-tabs) | Tabs, each with its own cards |
-|  | [`materia-panel-host`](#materia-panel-host) | Buttons that open named panels, in the card or in a bottom sheet |
+|  | [`materia-panel-host`](#materia-panel-host) | Container with panels, and with the colors of an image. |
 |  | [`materia-spacer`](#materia-spacer) | Empty space of an exact height |
 
 ### Gallery
@@ -2101,49 +2100,6 @@ Each warning is an object with these keys:
 
 ---
 
-#### `materia-art-scope`
-
-Gives the cards inside it the colors of the cover art. The media cards inside it use its `entity`, so they do not need their own.
-
-```yaml
-type: custom:materia-art-scope
-entity: media_player.living_room
-cards:
-  - type: custom:materia-media-header
-    entity: media_player.living_room
-  - type: custom:materia-media
-  - type: custom:materia-volume
-```
-
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `entity` | string | **required** | The media player |
-| `cards` | array | **required** | The cards inside it |
-| `layout` | `stack` \| `row` \| `grid` \| `kiosk` | `stack` | Layout of the cards. `kiosk` is for a wall screen: the first card is the cover art, the other cards are beside it |
-| `columns` | number \| string | `2` | `grid`: a number of columns, or CSS such as `1fr 2fr` |
-| `gap` | number | `16` | Space between the cards, in px |
-| `background` | boolean | `true` | Draw a background in the color of the cover art |
-| `padding` | number | `16`, or `0` without background | Space around the cards, in px |
-| `fill` | boolean | `true` | `kiosk`: use the full height of the screen |
-| `panels` | object | | `kiosk`: panels that a button can open, as in [`materia-panel-host`](#materia-panel-host) |
-| `panel_timeout` | number | `10` | `kiosk`: seconds until an open panel closes. `0` is never |
-| `live` | boolean \| string | from the player | The player plays a live stream, such as radio. *Templatable* |
-| `attributes` | object | | Names of the attributes of the player. See below |
-
-**`attributes`** is for a media player that uses other names. The media cards inside the card use the same names. Set a name to `false` to ignore the attribute.
-
-| Name | Default | Value in the attribute |
-|---|---|---|
-| `volume_steps` | `volume_steps` | Volume in steps |
-| `limit` | `limit` | Highest volume |
-| `controls` | `controls` | The controls that work now |
-| `live` | `live` | The player plays a live stream |
-| `transition` | `transition` | The player is turning on or off |
-| `input` | `input` | The input in use |
-| `steps` | `99` | Not an attribute: the number of volume steps. Use `100` for a player with percentages |
-
----
-
 #### `materia-media-header`
 
 One row for a media player, with:
@@ -2172,19 +2128,18 @@ stations:
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `entity` | string | **required** | The media player. Inside a [`materia-art-scope`](#materia-art-scope), the default is its player |
-| `variant` | `default` \| `kiosk` | `default` | `kiosk`: for the kiosk layout of `materia-art-scope` |
-| `zone_name` | string | name of the player | Name of the zone. It shows when `power_menu` has two or more players, and one is on while another is off. While the player is off, the title is the name of the player without the zone. Not for `kiosk` |
-| `device_name` | string | | Title while the player is off. Not for `kiosk` |
-| `show_source` | boolean | `true` | Show the source button. Not for `kiosk` |
-| `source_menu` | boolean | `false` | `true`: the source button opens a list. `false`: it selects the next source. Not for `kiosk` |
-| `show_volume` | boolean | `true` | Show the volume button. Not for `kiosk` |
+| `entity` | string | **required** | The media player. Inside a [`materia-panel-host`](#materia-panel-host) with a player, the default is that player |
+| `zone_name` | string | name of the player | Name of the zone. It shows when `power_menu` has two or more players, and one is on while another is off. While the player is off, the title is the name of the player without the zone |
+| `device_name` | string | | Title while the player is off |
+| `show_source` | boolean | `true` | Show the source button |
+| `source_menu` | boolean | `false` | `true`: the source button opens a list. `false`: it selects the next source |
+| `show_volume` | boolean | `true` | Show the volume button |
 | `show_power` | boolean | `true` | Show the power button |
 | `power_menu` | object | | Options of [`materia-menu`](#materia-menu) for the menu of the power button, with the rows in `items` |
 | `stations` | array | | The stations, with the item options of [`materia-tile-grid`](#materia-tile-grid) |
 | `stations_label` | string | `Stations` | Text for the stations |
 | `logo_fill` | boolean | `false` | The pictures of the stations fill their tile |
-| `attributes` | object | | Names of the attributes of the player, as in [`materia-art-scope`](#materia-art-scope) |
+| `attributes` | object | | Names of the attributes of the player, as in [`materia-panel-host`](#materia-panel-host) |
 
 ---
 
@@ -2200,12 +2155,12 @@ style: arc
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `entity` | string | **required** | The media player. Inside a [`materia-art-scope`](#materia-art-scope), the default is its player |
+| `entity` | string | **required** | The media player. Inside a [`materia-panel-host`](#materia-panel-host) with a player, the default is that player |
 | `style` | `knob` \| `arc` \| `tap` | `knob` | A knob that turns, a dial, or a bar with large buttons |
 | `name` | string | `Volume` | Name for a screen reader. With `column`, the card also shows it, and the default is the name of the player |
 | `column` | boolean | `false` | `tap`: a narrow column |
 | `show_name` | boolean | `true` | `column`: show the name |
-| `attributes` | object | | Names of the attributes of the player, as in [`materia-art-scope`](#materia-art-scope) |
+| `attributes` | object | | Names of the attributes of the player, as in [`materia-panel-host`](#materia-panel-host) |
 
 ---
 
@@ -2422,22 +2377,29 @@ items:
 
 #### `materia-panel-host`
 
-Cards with buttons that open a panel. The panel takes the place of the cards, or opens in a bottom sheet.
+A container for cards. It can do two things:
+
+- open panels with more cards, from any button inside it
+- give the cards inside it the colors of an image, such as the cover art of a media player
 
 ```yaml
 type: custom:materia-panel-host
+entity: media_player.living_room
+background: true
+mode: sheet
 panels:
-  lights:
-    heading: Lights
+  volume:
+    heading: Volume
     cards:
-      - type: custom:materia-card
-        entity: light.kitchen
+      - type: custom:materia-volume
 cards:
+  - type: custom:materia-media-header
+  - type: custom:materia-media
   - type: custom:materia-button
-    name: Lights
+    label: Volume
     tap_action:
       action: materia-panel
-      panel: lights
+      panel: volume
 ```
 
 | Option | Type | Default | Description |
@@ -2446,7 +2408,17 @@ cards:
 | `panels` | object | | The panels by ID. A panel is one card, or an object with the options below |
 | `mode` | `inline` \| `sheet` | `inline` | In the card, or in a bottom sheet. In the card, the height stays the same, and a higher panel scrolls |
 | `timeout` | number | `30` | Seconds without a touch until the panel closes. `0` is never |
+| `entity` | string | | The picture of this entity gives the colors, for example of a media player, person or camera |
+| `image` | string | | The address of an image that gives the colors, such as `/local/photo.jpg` |
+| `background` | boolean | `false` | Draw a background behind the cards |
+| `padding` | number | `16`, or `0` without background | Space around the cards, in px |
 | `gap` | number | `16` | Space between the cards, in px |
+| `live` | boolean \| string | from the player | The player plays a live stream, such as radio. *Templatable* |
+| `attributes` | object | | Names of the attributes of the player. See below |
+
+**Colors.** The image sets the colors of the cards inside, also in the panels and pop-ups that they open. The custom colors of the theme, such as the yellow of a light, move a little to the main color of the image. An image in black and white does not change the colors. For an image on another website, that website must let the browser read it.
+
+**Player.** When `entity` is a media player, it is also the player of the media cards inside. They then do not need their own `entity`.
 
 **Panel options:**
 
@@ -2456,6 +2428,18 @@ cards:
 | `heading` | string | | Title of the panel |
 | `actions` | array | | Cards beside the title, such as [`materia-switch`](#materia-switch) |
 | `head` | boolean | `true` | `false`: no row with the title |
+
+**`attributes`** is for a media player that uses other names. The media cards inside the card use the same names. Set a name to `false` to ignore the attribute.
+
+| Name | Default | Value in the attribute |
+|---|---|---|
+| `volume_steps` | `volume_steps` | Volume in steps |
+| `limit` | `limit` | Highest volume |
+| `controls` | `controls` | The controls that work now |
+| `live` | `live` | The player plays a live stream |
+| `transition` | `transition` | The player is turning on or off |
+| `input` | `input` | The input in use |
+| `steps` | `99` | Not an attribute: the number of volume steps. Use `100` for a player with percentages |
 
 ---
 
@@ -2700,7 +2684,7 @@ art_size: 220
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `entity` | string | **required** | The media player. Inside a [`materia-art-scope`](#materia-art-scope), the default is its player |
+| `entity` | string | **required** | The media player. Inside a [`materia-panel-host`](#materia-panel-host) with a player, the default is that player |
 | `variant` | `default` \| `player` | `default` | `player` is larger, and shows the name of the app |
 | `name` | string | `media_title` | Title. *Templatable* |
 | `subtitle` | string | artist / album | Secondary line. *Templatable* |
@@ -2712,7 +2696,7 @@ art_size: 220
 | `live_logo` | boolean | `true` | `player`: show the complete logo of a radio station on a white background |
 | `show_titles` | boolean | `true` | `player`: show the title and the subtitle |
 | `scroll_title` | boolean | `true` | `player`: move a title that is too long. `false` cuts it |
-| `show_app` | boolean | `true` | `player`: show the name of the app. In a `materia-art-scope` with a `materia-media-header` for the same player, the header shows it. Without this name, the title is in the middle below the cover art |
+| `show_app` | boolean | `true` | `player`: show the name of the app. In a `materia-panel-host` with a `materia-media-header` for the same player, the header shows it. Without this name, the title is in the middle below the cover art |
 | `off_animation` | boolean | `true` | `player`: show a moving shape in place of the cover art while the player is off |
 | `tap_action` | object | `{ action: "more-info" }` | Tap on the card. With `variant: player` the default is `none` |
 
@@ -2734,7 +2718,7 @@ entity: media_player.living_room
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `entity` | string | **required** | The media player. Inside a [`materia-art-scope`](#materia-art-scope), the default is its player |
+| `entity` | string | **required** | The media player. Inside a [`materia-panel-host`](#materia-panel-host) with a player, the default is that player |
 | `variant` | `default` \| `player` | `default` | `player`: drag the bar to go to another position |
 | `live` | boolean | detected | Always show a stream without an end, such as a radio station |
 | `show_times` | boolean | `true` | Show the played time and the total time |

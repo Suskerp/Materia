@@ -119,7 +119,7 @@ export const PREVIEWS = {
   expander: { config: below(c("expander", { name: "A", cards: [tall, target] })), open: [8, 1] },
   room: { config: below(c("room", { entity: "light.living", cards: [tall, target] })), open: [8, 1] },
   hero: { config: below({ ...tall, cards: [target] }), open: [8, 0] },
-  "art-scope": { config: c("art-scope", { entity: "media_player.den", cards: long }), open: [8] },
+  "panel-host kiosk": { config: c("panel-host", { layout: "kiosk", entity: "media_player.den", cards: long }), open: [8] },
   "panel-host": { config: c("panel-host", { cards: [tall], panels: { a: { cards: long } } }), open: ["a", 8] },
   "panel-host sheet": { config: c("panel-host", { mode: "sheet", cards: [tall], panels: { a: { card: c("stack", { cards: long }) } } }), open: ["a", 0, 8] },
 };
@@ -149,7 +149,6 @@ export const OPENED = {
 export const ALLOWED = {
   "no-layout-read": {
     "media-progress player": "reads the width of its bar once, because the observer can miss the last size",
-    "art-scope (picker example)": "holds a media-progress player",
   },
 };
 
@@ -159,7 +158,6 @@ export const HOSTS = {
   "materia-room": "gives hass to its cards",
   "materia-expander": "gives hass to its cards",
   "materia-stack": "gives hass to its cards",
-  "materia-art-scope": "gives hass to its cards",
   "materia-panel-host": "gives hass to its cards",
   "materia-hero": "gives hass to the cards inside",
   "materia-attention": "its conditions can use every entity",

@@ -8,7 +8,7 @@ import { sourceList, sourceMode } from "../menu-list/model.js";
  * The source button of materia-media-header, not a card by itself. `mode: cycle`
  * (default) steps through the player's source_list on each tap;
  * `mode: menu` opens the list as a popover (the power menu's look). The
- * player is `entity`, else the art scope's. Nothing renders while the
+ * player is `entity`, else the one of the panel host. Nothing renders while the
  * player has no source_list.
  */
 class MateriaMediaSource extends MenuButton {

@@ -3,7 +3,7 @@ import { css } from "lit";
 /**
  * Colour roles of the expressive media family as short aliases. Every value
  * is a standard M3 role (--md-sys-color-*), so the family follows the
- * Material You theme and, inside materia-art-scope, the current cover. The
+ * Material You theme and, inside a materia-panel-host with an image, the current cover. The
  * HA fallbacks keep it legible under themes that set no M3 tokens.
  */
 export const mediaTokens = css`

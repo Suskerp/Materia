@@ -83,7 +83,7 @@ test("zoneLabel: own name, friendly name, entity id", () => {
   assert.equal(zoneLabel(undefined, hass), "");
 });
 
-test("materia-volume takes the art scope's player when it names none", () => {
+test("materia-volume takes the player of the host when it names none", () => {
   assert.deepEqual(inheritScopeEntity({ type: "custom:materia-volume" }, "media_player.a"), {
     type: "custom:materia-volume",
     entity: "media_player.a",

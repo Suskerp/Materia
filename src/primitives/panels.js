@@ -19,8 +19,7 @@ import {
  *
  *   tap_action: { action: materia-panel, panel: volume }
  *
- * The request bubbles to the nearest panel host (materia-panel-host, or a
- * kiosk materia-art-scope) whose `panels:` registry knows the id. The host
+ * The request bubbles to the nearest panel host (materia-panel-host) whose `panels:` registry knows the id. The host
  * shows it inline, beside the cards or in a bottom sheet, draws the chrome
  * (heading, the entry's `actions` cards, back / close; `head: false` leaves
  * that row out) and closes it on a second tap of the same button,
@@ -148,7 +147,7 @@ export const PanelHostMixin = (superClass) =>
       this._setPanel(null, animate ? undefined : null);
       clearTimeout(this.__panelRemoveTimer);
       // The side panel closes on the kiosk grid's standard-default-spatial
-      // transition (art-scope styles); its content leaves once that has run.
+      // transition (panel-host styles); its content leaves once that has run.
       if (animate) {
         const ms = motionTiming("standard-default-spatial").duration;
         this.__panelRemoveTimer = setTimeout(() => (this._panelEl = null), ms + 10);

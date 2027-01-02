@@ -50,13 +50,12 @@ and `materia-glance-tile`. `use_vacuum_card: false` turns this off.
 |---|---|
 | `materia-tabs` | `items` (each `label`, `value`, `icon`, `count`, `cards`), `vertical: false` for a horizontal bar, `variant`, `selected` T, `buttons` (icon buttons at the end), `fill` (tabs take the space beside the buttons), `entity` (only when the choice must be shared) |
 | `materia-stack` | `cards`, `direction` (`row` or `column`), `columns` (a grid, with `direction: column`), `joined` (one connected group), `gap` (without `joined`), `grow` (only a column without `joined`) |
-| `materia-panel-host` | `cards`, `panels` (by name: `heading`, `actions`, `cards`), `mode` (`inline` or `sheet`), `timeout`, `gap` |
+| `materia-panel-host` | `cards`, `panels` (by name: `heading`, `actions`, `cards`), `mode` (`inline` or `sheet`), `timeout`, `gap`, `entity` or `image` for the colours, `background`, `padding`, `live`, `attributes` |
 
 ## Media
 
 | Card | Options |
 |---|---|
-| `materia-art-scope` | `entity`, `cards`, `layout` (`stack`, `row`, `grid` or `kiosk`), `columns`, `gap`, `padding`, `background`, `panels`, `panel_timeout`, `attributes` |
 | `materia-media-header` | `entity`, `source_menu`, `power_menu`, `stations`, `stations_label`, `show_source`, `show_power`, `show_volume`, `zone_name` |
 | `materia-volume` | `entity`, `name`, `style` (`knob`, `arc` or `tap`), `show_name` |
 | `materia-tile-grid` | `entity`, `items` (each `name`, `image`, `tap_action`), `tile` (`logo` or `cover`), `tile_background`, `columns`, `close_on_select` |

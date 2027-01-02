@@ -48,7 +48,7 @@ it adds.
 ## Expressive media family
 
 These cards are the parts of an M3 Expressive player. Stack them, or put them in
-`materia-art-scope` to give them the colors of the cover art.
+`materia-panel-host` to give them the colors of the cover art.
 
 - **Controls:** each part reads the `controls` attribute (a list) of the player. Without
   it, the part reads `supported_features`.
@@ -56,7 +56,7 @@ These cards are the parts of an M3 Expressive player. Stack them, or put them in
   `volume_level` × 99. The `limit` attribute sets the maximum.
 
 Some players use other attribute names. Set those names with `attributes:`, on a media card
-or on the `materia-art-scope` around it. A name on the card itself has priority. Use
+or on the `materia-panel-host` around it. A name on the card itself has priority. Use
 `false` to ignore an attribute. `steps` sets the volume scale for a player without a step
 attribute, for example 100 for percent. Defaults:
 
@@ -73,7 +73,7 @@ attributes:
 
 | Part | Type | Role |
 |---|---|---|
-| Art scope | `materia-art-scope` | Container. Gives the cards inside it the colors of the cover art. The `kiosk` layout has a side panel. |
+| Container | `materia-panel-host` | Opens panels, and gives the cards inside it the colors of the cover art. |
 | Media art | `materia-media`, `variant: player` | Cover, title, artist · album, app chip. |
 | Progress | `materia-media-progress`, `variant: player` | Wave up to the position, handle, drag to seek, LIVE chip. |
 | Transport | `materia-button-group`, `group: transport` | Previous, play or pause, next. |
@@ -82,8 +82,8 @@ attributes:
 | Volume | `materia-volume` | One player's volume: knob, arc or tap-first bar. |
 | Tiles | `materia-tile-grid` | Square image tiles (`items`, `tile: logo` or `cover`, `tile_background`); the `active` one gets a ring. |
 
-**Set the entity once.** Inside a `materia-art-scope`, a media card without an `entity`
-uses the entity of the scope, also inside a stack.
+**Set the entity once.** Inside a `materia-panel-host`, a media card without an `entity`
+uses the player of the container, also inside a stack.
 
 **Volume.** The following open the panel `volume` of the host around them, or the volume of
 the player in a bottom sheet when there is no such panel:
@@ -95,11 +95,10 @@ the player in a bottom sheet when there is no such panel:
 So the volume button of a `group: toolbar` works without extra options.
 
 **Panels.** A panel is `{ heading, actions, card }` or `{ heading, actions, cards }`, under
-`panels:` of a host. There are two hosts:
+`panels:` of a `materia-panel-host`. A panel opens:
 
-- `materia-panel-host`, with `mode: inline` or `mode: sheet`
-- `materia-art-scope` with `layout: kiosk`. It opens panels in its **side panel**, or in a
-  bottom sheet when there is not enough width.
+- with `mode: inline`, in the place of the cards
+- with `mode: sheet`, in a bottom sheet
 
 Any button, chip or tile opens a panel with
 `tap_action: { action: materia-panel, panel: <id> }`.
@@ -110,109 +109,44 @@ Any button, chip or tile opens a panel with
 A complete phone player is in the
 [example dashboard](examples/dashboard.yaml).
 
-### materia-art-scope
+### materia-panel-host
 
-Takes the colors from the cover art, for:
+A container with panels. It also gives the cards inside it the colors of an image: the
+picture of `entity`, or `image`. It sets:
 
 - the `--md-sys-color-*` tokens
+- the custom colors of the theme, tuned to the main color of the image
 - the color of a device that is on
 - the primary and text colors of Home Assistant
 
-Colors with a fixed meaning, such as a light or a thermostat that heats, stay the same. The browser calculates the colors, with the
-material-color-utilities of the theme and the `material_you_*` helpers. The helpers of the
-user have priority over the global helpers.
-
-```yaml
-type: custom:materia-art-scope
-entity: media_player.living_room
-layout: stack            # stack | row | grid | kiosk
-columns: 2               # grid: a number or a grid-template-columns string
-gap: 16
-background: true         # false: colours only, no surface
-cards: [ … ]
-```
+The browser calculates the colors, with the material-color-utilities of the theme and the
+`material_you_*` helpers. The helpers of the user have priority over the global helpers.
 
 A phone player:
 
 ```yaml
-type: custom:materia-art-scope
+type: custom:materia-panel-host
 entity: media_player.living_room
-cards:
-  - type: custom:materia-panel-host
-    mode: sheet
-    panels:
-      volume:
-        heading: Volume
-        actions:
-          - { type: custom:materia-switch, entity: input_boolean.link_zones, name: Link zones }
-        cards:
-          - type: custom:materia-tabs
-            vertical: false
-            items:
-              - { label: Living room, cards: [ { type: custom:materia-volume, entity: media_player.living_room } ] }
-              - { label: Kitchen, cards: [ { type: custom:materia-volume, entity: media_player.kitchen } ] }
-    cards:
-      - type: custom:materia-media-header
-        stations: [ { name: Station one, image: /local/stations/one.png, action: script.station_one } ]
-      - { type: custom:materia-media, variant: player }
-      - { type: custom:materia-media-progress, variant: player }
-      - { type: custom:materia-button-group, group: transport }
-      - { type: custom:materia-button-group, group: toolbar }
-```
-
-`grid` and `row` become one column below 600 px.
-
-`kiosk` is a layout for a wall screen. The left half shows the first card, the cover art. The right
-half shows the other cards.
-
-- **Height:** the kiosk fills the screen below the header of Home Assistant, in a panel view or
-  a full-width section. It centers its content. `fill: false` turns this off. The cover art
-  is a square that fits its column and the height, at most 560 px.
-- **Side panel:** an open panel makes three columns. The panel takes 320–400 px. The cover art
-  becomes smaller first (from 400 to 200 px), so the player keeps at least 360 px.
-- **Too narrow:** below about 930 px, the buttons open a bottom sheet instead. Below 600 px the
-  kiosk becomes one column. Both limits use the width of the kiosk itself.
-- **Closing:** the side panel closes:
-  - after `panel_timeout` seconds without a touch (default 10, 0 is never)
-  - at a second tap on its button
-  - at a tap on ×
-- **Panels:** `panels.<id>` has the card or cards of one panel. The built-in buttons open
-  `volume` and `stations`.
-- **Text:** the title is headline-medium (28/36, two lines), and the line below it is
-  title-large (22/28). The chip in the header shows the source. It adds the app only when
-  the app is not the same as the title or the source.
-- **Only volume:** for a TV or radio, the toolbar can have only the volume button. The
-  kiosk then shows a volume ring of 56 px next to the transport buttons. On a phone it is a
-  wide button with the text "Volume NN".
-
-```yaml
-type: custom:materia-art-scope
-entity: media_player.living_room
-layout: kiosk
-padding: 32
-gap: 20
-panel_timeout: 10
+background: true
+mode: sheet
 panels:
   volume:
     heading: Volume
+    actions:
+      - { type: custom:materia-switch, entity: input_boolean.link_zones, name: Link zones }
     cards:
-      - type: custom:materia-stack
-        direction: row
-        cards:
-          - { type: custom:materia-volume, entity: media_player.living_room, style: tap, column: true }
-          - { type: custom:materia-volume, entity: media_player.kitchen, style: tap, column: true }
+      - type: custom:materia-tabs
+        vertical: false
+        items:
+          - { label: Living room, cards: [ { type: custom:materia-volume, entity: media_player.living_room } ] }
+          - { label: Kitchen, cards: [ { type: custom:materia-volume, entity: media_player.kitchen } ] }
 cards:
-  - { type: custom:materia-media, variant: player, art_size: fill, show_titles: false }
   - type: custom:materia-media-header
-    variant: kiosk
     stations: [ { name: Station one, image: /local/stations/one.png, action: script.station_one } ]
-  - { type: custom:materia-media, variant: player, show_art: false }
+  - { type: custom:materia-media, variant: player }
   - { type: custom:materia-media-progress, variant: player }
   - { type: custom:materia-button-group, group: transport }
-  - type: custom:materia-button-group
-    group: toolbar
-    align: start
-    buttons: [shuffle, repeat, { type: volume, style: ring }]
+  - { type: custom:materia-button-group, group: toolbar }
 ```
 
 ### materia-media — `variant: player`
@@ -224,14 +158,14 @@ variant: player
 art_size: auto      # auto | fill | a number in px
 art_max: 420        # largest auto / fill size (or --materia-art-max)
 show_app: true      # app chip, never when it repeats the title or source
-show_titles: true   # false: art only (kiosk cover)
+show_titles: true   # false: art only
 live_logo: true     # live radio: logo on white, contained
 ```
 
 `art_size: auto` fits the cover art to the space of the player, between 136 px and
 `art_max`. The header, the transport buttons and the toolbar then stay visible.
 
-- The card measures the `materia-art-scope` around it, or itself without a scope.
+- The card measures the `materia-panel-host` around it, or itself without a player around it.
 - It compares this with the nearest container that cuts it off, for example a slide of a
   swipe card, or the view.
 - It uses the height of the screen only when the player is the main content of the view.
@@ -282,8 +216,8 @@ entity: media_player.living_room
   to one.
 - When only the volume button is left, it shows "Volume NN" and is as wide as play.
 - `{ type: volume, style: ring }` shows the volume ring.
-- Your own button runs its `tap_action`, or opens `card:`. In a kiosk this opens in the
-  panel `panel:`, otherwise in a bottom sheet.
+- Your own button runs its `tap_action`, or opens `card:`. This opens in the panel
+  `panel:`, otherwise in a bottom sheet.
 - `align: start` puts the toolbar on the left.
 
 ```yaml
@@ -306,7 +240,6 @@ zone_name: Living room         # default: the friendly name
 stations_label: Radio          # default: the translated "Stations"
 stations: [ { name: Station one, image: /local/stations/one.png, action: script.station_one } ]
 source_menu: true              # the source button opens a menu instead of cycling
-# variant: kiosk  → an "input · app" chip and a labelled stations button
 # show_source: false / show_volume: false
 ```
 
@@ -349,8 +282,7 @@ items:
   - { name: Station two, image: /local/stations/two.png, action: script.station_two, data: {} }
 ```
 
-In a bottom sheet, a tap runs the action and closes the bottom sheet. In a kiosk, the panel
-stays open until its timer closes it.
+In a bottom sheet, a tap runs the action and closes the bottom sheet.
 
 ## Deprecation policy
 

@@ -86,9 +86,11 @@ export function stationFromForm(st, value) {
   return next;
 }
 
-/* ---- art scope ---------------------------------------------------------- */
+/* ---- the player of a panel host ------------------------------------------ */
 
-/** Cards that take the scope's media player when they name none themselves. */
+export const isPlayer = (entity) => typeof entity === "string" && entity.startsWith("media_player.");
+
+/** Cards that take the media player of the host when they name none themselves. */
 const MEDIA_CARDS = new Set([
   "custom:materia-media",
   "custom:materia-media-progress",
@@ -99,13 +101,13 @@ const MEDIA_CARDS = new Set([
 const MEDIA_GROUPS = new Set(["transport", "toolbar"]);
 
 /**
- * Fills in the scope entity on media cards without one, at any depth: in lists
- * of cards, in tabs, in panels and in the panel of a tap action. An art scope
+ * Fills in the player of the host on media cards without one, at any depth: in lists
+ * of cards, in tabs, in panels and in the panel of a tap action. A host
  * inside this one keeps its own player.
  */
 export function inheritScopeEntity(part, entity) {
   if (!part || typeof part !== "object" || !entity) return part;
-  if (part.type === "custom:materia-art-scope" && part.entity) return part;
+  if (part.type === "custom:materia-panel-host" && isPlayer(part.entity)) return part;
   const media = MEDIA_CARDS.has(part.type) || (part.type === "custom:materia-button-group" && MEDIA_GROUPS.has(part.group));
   let out = media && !part.entity ? { ...part, entity } : part;
   for (const [key, value] of Object.entries(part)) {

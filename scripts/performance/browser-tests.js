@@ -465,6 +465,36 @@ export const TESTS = {
     }
     return faults.join("; ");
   },
+  "panel host: the colors of an image reach the cards and a pop-up, and go away again": async ({ card, find, wait }) => {
+    const lamp = { type: "custom:materia-card", entity: "light.living" };
+    const open = { type: "custom:materia-button", label: "Open", tap_action: { action: "materia-panel", panel: "a" } };
+    const image = (color) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="${color}"/></svg>`)}`;
+    const config = { type: "custom:materia-panel-host", mode: "sheet", panels: { a: { heading: "A", cards: [lamp] } }, cards: [open, lamp] };
+    localStorage.setItem("material-you-custom-colors", JSON.stringify({ path: "/local/c.json", text: JSON.stringify({ colors: { light: "#FEE082" } }) }));
+    const host = await card({ ...config, image: image("#1b8a3a") });
+    host.hass = { ...host.hass, states: { ...host.hass.states, "input_text.material_you_json_file": { state: "/local/c.json", attributes: {} } } };
+    await wait(400);
+    const colors = (el) => ["--md-sys-color-primary", "--md-sys-cust-color-light"].map((name) => getComputedStyle(el).getPropertyValue(name).trim()).join(" ");
+    const faults = [];
+    const green = colors(find(host, "materia-card"));
+    find(find(host, "materia-button"), "button").click();
+    await wait(600);
+    const sheet = document.querySelector("materia-sheet");
+    const [surface, high] = ["--ha-card-background", "--md-sys-color-surface-container-highest"].map((name) => getComputedStyle(sheet).getPropertyValue(name).trim());
+    if (!high || surface !== high) faults.push(`a card in the pop-up has the color ${surface}, not ${high}`);
+    if (colors(sheet) !== green) faults.push(`pop-up ${colors(sheet)}, card ${green}`);
+    sheet.close();
+    await wait(600);
+    host.setConfig({ ...config, image: image("#b3261e") });
+    await wait(400);
+    const red = colors(find(host, "materia-card"));
+    if (red === green || red.split(" ").length !== 2 || red.split(" ")[1] === green.split(" ")[1]) faults.push(`green ${green}, red ${red}`);
+    host.setConfig({ ...config, image: image("#808080") });
+    await wait(400);
+    if (host.hasAttribute("tinted") || host.style.getPropertyValue("--md-sys-color-primary")) faults.push("an image without a color changes the colors");
+    localStorage.removeItem("material-you-custom-colors");
+    return faults.join("; ");
+  },
   "sheet: the page behind it does not scroll": async ({ card, wait }) => {
     const row = { type: "custom:materia-switch", entity: "switch.pump", tap_action: { action: "none" } };
     const button = await card({ type: "custom:materia-button", label: "Open", tap_action: { action: "materia-panel", heading: "a", cards: [row] } });

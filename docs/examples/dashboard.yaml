@@ -377,47 +377,45 @@ views:
     sections:
       - type: grid
         cards:
-          # Everything inside takes its colours, and its player, from the scope
-          - type: custom:materia-art-scope
+          # Everything inside takes its colours, and its player, from the host
+          - type: custom:materia-panel-host
             entity: media_player.living_room
-            layout: stack
-            cards:
-              - type: custom:materia-panel-host
-                mode: sheet
-                panels:
-                  volume:
-                    heading: Volume
-                    actions:
-                      - { type: custom:materia-switch, entity: input_boolean.link_zones, name: Link zones }
-                    cards:
-                      - type: custom:materia-tabs
-                        vertical: false
-                        items:
-                          - label: Living room
-                            cards: [{ type: custom:materia-volume, entity: media_player.living_room, style: knob }]
-                          - label: Kitchen
-                            cards: [{ type: custom:materia-volume, entity: media_player.kitchen, style: knob }]
+            background: true
+            mode: sheet
+            panels:
+              volume:
+                heading: Volume
+                actions:
+                  - { type: custom:materia-switch, entity: input_boolean.link_zones, name: Link zones }
                 cards:
-                  - type: custom:materia-media-header
-                    source_menu: true
-                    show_volume: false
-                    stations:
-                      - name: Station one
-                        image: /local/stations/one.png
-                        tap_action: { action: perform-action, perform_action: script.play_station_one }
-                      - name: Station two
-                        image: /local/stations/two.png
-                        tap_action: { action: perform-action, perform_action: script.play_station_two }
-                    power_menu:
-                      items:
-                        - { entity: media_player.living_room, name: Living room }
-                        - { entity: media_player.kitchen, name: Kitchen }
-                        - { type: divider }
-                        - { type: all }
-                  - { type: custom:materia-media, variant: player, art_size: auto }
-                  - { type: custom:materia-media-progress, variant: player }
-                  - { type: custom:materia-button-group, group: transport }
-                  - { type: custom:materia-button-group, group: toolbar }
+                  - type: custom:materia-tabs
+                    vertical: false
+                    items:
+                      - label: Living room
+                        cards: [{ type: custom:materia-volume, entity: media_player.living_room, style: knob }]
+                      - label: Kitchen
+                        cards: [{ type: custom:materia-volume, entity: media_player.kitchen, style: knob }]
+            cards:
+              - type: custom:materia-media-header
+                source_menu: true
+                show_volume: false
+                stations:
+                  - name: Station one
+                    image: /local/stations/one.png
+                    tap_action: { action: perform-action, perform_action: script.play_station_one }
+                  - name: Station two
+                    image: /local/stations/two.png
+                    tap_action: { action: perform-action, perform_action: script.play_station_two }
+                power_menu:
+                  items:
+                    - { entity: media_player.living_room, name: Living room }
+                    - { entity: media_player.kitchen, name: Kitchen }
+                    - { type: divider }
+                    - { type: all }
+              - { type: custom:materia-media, variant: player, art_size: auto }
+              - { type: custom:materia-media-progress, variant: player }
+              - { type: custom:materia-button-group, group: transport }
+              - { type: custom:materia-button-group, group: toolbar }
 
           # Rings the station that plays now
           - type: custom:materia-tile-grid

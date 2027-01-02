@@ -48,7 +48,6 @@ import "./cards/expander/index.js";
 import "./cards/level/index.js";
 import "./cards/alarm/index.js";
 import "./cards/bars/index.js";
-import "./cards/art-scope/index.js";
 import "./cards/panel-host/index.js";
 import "./cards/stack/index.js";
 import "./cards/media-header/index.js";

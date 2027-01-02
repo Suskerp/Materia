@@ -20,7 +20,7 @@ import {
   toolbarLayout,
   availableHeight,
 } from "../src/utils/media.js";
-import { scopeGridColumns, kioskTracks } from "../src/cards/art-scope/layout.js";
+import { kioskTracks } from "../src/cards/panel-host/layout.js";
 import { panelSpec, panelCardConfig, hostCanShow } from "../src/primitives/panel-protocol.js";
 import { heldValue, holdSkipButtons, DEFAULT_ATTRIBUTES } from "../src/utils/media.js";
 import { themeSettings, schemeKey } from "../src/utils/art-settings.js";
@@ -187,13 +187,6 @@ test("a host takes a request it has a panel for, or one that brings its own card
   assert.equal(hostCanShow({ volume: { style: "tap" } }, { panel: "volume" }), false, "no content: not this host's");
 });
 
-test("grid columns: a number is equal tracks, a string is used as written", () => {
-  assert.equal(scopeGridColumns(3), "repeat(3, minmax(0, 1fr))");
-  assert.equal(scopeGridColumns("2"), "repeat(2, minmax(0, 1fr))");
-  assert.equal(scopeGridColumns("1fr 1.1fr"), "1fr 1.1fr");
-  assert.equal(scopeGridColumns(undefined), "repeat(2, minmax(0, 1fr))");
-});
-
 test("Material You settings: per-user helper, then global, then defaults", () => {
   const hass = {
     user: { id: "u1" },
@@ -204,9 +197,9 @@ test("Material You settings: per-user helper, then global, then defaults", () =>
       "input_select.material_you_spec": { state: "unknown" },
     },
   };
-  assert.deepEqual(themeSettings(hass), { scheme: "Vibrant", contrast: 0.5, spec: "2025", platform: "phone" });
+  assert.deepEqual(themeSettings(hass), { scheme: "Vibrant", contrast: 0.5, spec: "2025", platform: "phone", customColors: "" });
   assert.equal(themeSettings({ user: { id: "u2" }, states: hass.states }).scheme, "content");
-  assert.deepEqual(themeSettings(undefined), { scheme: "tonalspot", contrast: 0, spec: "2025", platform: "phone" });
+  assert.deepEqual(themeSettings(undefined), { scheme: "tonalspot", contrast: 0, spec: "2025", platform: "phone", customColors: "" });
   assert.equal(schemeKey("Tonal Spot"), "tonalspot");
   assert.equal(schemeKey("fruit_salad"), "fruitsalad");
 });

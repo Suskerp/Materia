@@ -128,12 +128,12 @@ Do not put all of them on one page.
 
 ## Media
 
-Put the parts in one `materia-art-scope`. Inside it, they take the player and
-the colours from the scope.
+Put the parts in one `materia-panel-host` with the player as its `entity`. Inside it, they
+take the player and the colours of the cover.
 
 | Card | Role |
 |---|---|
-| `materia-art-scope` | Container: colours from the cover, and a wall-screen layout |
+| `materia-panel-host` | Container: colours from the cover, and panels |
 | `materia-media-header` | Source, power, stations and volume |
 | `materia-media` | What is playing. `variant: player` for the large one |
 | `materia-media-progress` | Position in the track |
@@ -164,7 +164,7 @@ its `cards`. Add
 | `materia-heading` | A section title (`title`) or a smaller one inside a card (`subtitle`) | |
 | `materia-tabs` | Pages about the same subject, or one place with several cards, such as volume per zone. Keeps the height of the tallest | A tab holds something very tall: put that in a pop-up |
 | `materia-stack` | A row, column or grid (`columns`) of cards inside a pop-up or tab. With `joined: true`: a few devices and their row that belong together | It is a page section: put the cards in the section |
-| `materia-panel-host` | Buttons that share named pop-ups | One card opens one pop-up: `tap_action` with `cards` |
+| `materia-panel-host` | Buttons that share named pop-ups, or cards with the colours of an image | One card opens one pop-up: `tap_action` with `cards` |
 | `materia-spacer` | An exact gap | The gap repairs a wrong layout |
 
 ## Old names
@@ -179,6 +179,7 @@ Replace these when you see them; do not use them in new pages.
 | `materia-climate`, `materia-humidifier` | `materia-climate-panel`, or `materia-card` to open a page |
 | `materia-switcher` | `materia-tabs` with `vertical: false` |
 | `materia-pill` | `materia-card` |
+| `materia-art-scope` | `materia-panel-host` with `entity` and `background: true` |
 | `materia-toggle-chip` | `materia-switch`, also in the title of a pop-up |
 | `materia-checkbox` | `materia-switch`, or `materia-chips` with `multi_select` |
 | `materia-volume-ring`, `materia-media-source` | `materia-media-header` |

@@ -51,7 +51,7 @@ test("stations: the short action form round-trips until the action is edited", (
   assert.deepEqual(stationFromForm(modern, modern), modern);
 });
 
-test("the art scope fills in its entity on media cards that have none, also in stacks", () => {
+test("a host fills in its player on media cards that have none, also in stacks", () => {
   const e = "media_player.living";
   assert.deepEqual(inheritScopeEntity({ type: "custom:materia-media", variant: "player" }, e), {
     type: "custom:materia-media",
@@ -74,12 +74,12 @@ test("a volume button without a host panel opens the player's volume control", (
   assert.deepEqual(volumePanelCard("media_player.a"), { type: "custom:materia-volume", entity: "media_player.a" });
 });
 
-test("a card in a tab or in a panel of an action takes the player of the art scope", () => {
+test("a card in a tab or in a panel of an action takes the player of the host", () => {
   const card = { type: "custom:materia-media" };
   const filled = { ...card, entity: "media_player.a" };
   const nest = (inner) => ({ items: ["Text", { cards: [inner] }, { card: inner }], tap_action: { action: "materia-panel", card: inner } });
   assert.deepEqual(inheritScopeEntity(nest(card), "media_player.a"), nest(filled));
-  const other = { type: "custom:materia-art-scope", entity: "media_player.b", cards: [card] };
+  const other = { type: "custom:materia-panel-host", entity: "media_player.b", cards: [card] };
   assert.equal(inheritScopeEntity(other, "media_player.a"), other);
 });
 

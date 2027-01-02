@@ -36,11 +36,11 @@ export class MenuButton extends ActionMixin(LitElement) {
 
   connectedCallback() {
     super.connectedCallback();
-    // (Re)attached, e.g. inside an art scope: ask its entity again.
+    // (Re)attached, e.g. inside a panel host: ask its entity again.
     this.requestUpdate();
   }
 
-  /** `entity`, else the enclosing materia-art-scope's player. */
+  /** `entity`, else the player of the materia-panel-host around it. */
   get _entityId() {
     return this.config?.entity || (this.isConnected ? scopeContext(this).entity : undefined);
   }
@@ -110,7 +110,7 @@ export class MenuButton extends ActionMixin(LitElement) {
  *          (players, switches, input booleans, lights …); { type: divider }
  *          a separator; { type: all } "All off" while any row is on, else
  *          "All on", over the rows without `in_all: false`. Without items,
- *          `entity` (or the art scope's player) alone.
+ *          `entity` (or the player of the panel host) alone.
  *   icon, color (`error` = the red power colour, or any CSS colour),
  *   variant: kiosk (the kiosk header's 44 px round button).
  *

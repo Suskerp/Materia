@@ -28,7 +28,7 @@ import { PressController } from "../../utils/press.js";
  * parts render alike.
  *
  * Stations and volume open in the kiosk side panel when the header sits in a
- * materia-art-scope with layout: kiosk, and in a bottom sheet otherwise.
+ * materia-panel-host with layout: kiosk, and in a bottom sheet otherwise.
  */
 class MateriaMediaHeader extends SheetOpenerMixin(ActionMixin(LitElement)) {
   /** Holds the pressed shape on touch (see utils/press.js). */

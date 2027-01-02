@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 globalThis.window ??= globalThis;
-for (const name of ["art-scope", "media-header", "panel-host", "volume"]) await import(`../src/cards/${name}/editor.js`);
+for (const name of ["media-header", "panel-host", "volume"]) await import(`../src/cards/${name}/editor.js`);
 for (const name of ["media", "media-progress"]) await import(`../src/elements/${name}/editor.js`);
 const { openedBy } = await import("../src/cards/panel-host/openers.js");
 
@@ -23,7 +23,7 @@ const names = (editor) => {
 };
 
 test("to open an editor saves nothing", () => {
-  for (const name of ["art-scope", "media-header", "media", "media-progress"]) {
+  for (const name of ["panel-host", "media-header", "media", "media-progress"]) {
     const editor = open(name, { entity: "media_player.a" });
     assert.ok(names(editor).includes("entity"), name);
     editor._formData();
@@ -44,9 +44,12 @@ test("a field shows only while the card uses its option", () => {
     ["media-header", { source_menu: true }, { source_menu: true, show_source: false }, ["source_menu"]],
     ["media-header", { stations: [{ name: "A" }] }, {}, ["stations_label", "logo_fill"]],
     ["media-header", {}, { show_power: false }, ["power_menu"]],
-    ["art-scope", { layout: "kiosk" }, {}, ["panels", "close_itself", "panel_timeout", "fill"]],
-    ["art-scope", { layout: "kiosk" }, { layout: "kiosk", panel_timeout: 0 }, ["panel_timeout"]],
-    ["art-scope", { layout: "grid" }, {}, ["columns"]],
+    ["panel-host", { layout: "kiosk" }, {}, ["padding"]],
+    ["panel-host", {}, { layout: "kiosk" }, ["mode"]],
+    ["panel-host", {}, { mode: "sheet" }, ["close_itself", "timeout"]],
+    ["panel-host", { entity: "media_player.a" }, { entity: "person.a" }, ["live", "attributes"]],
+    ["panel-host", { entity: "person.a" }, { image: "/local/a.jpg" }, ["entity"]],
+    ["panel-host", { image: "/local/a.jpg" }, {}, ["image"]],
   ];
   for (const [name, on, off, fields] of cases) {
     const visible = names(open(name, on));
@@ -69,23 +72,35 @@ test("the size of the cover art is a choice, and the own size returns", () => {
   assert.deepEqual(editor.saved, [{ art_size: "fill" }, { art_size: "auto" }, { art_size: 300 }]);
 });
 
-test("the art scope shows the space at the edge that the card uses", () => {
-  assert.equal(open("art-scope")._formData().padding, 16);
-  assert.equal(open("art-scope", { background: false })._formData().padding, 0);
-  assert.equal(open("art-scope", { background: false, padding: 8 })._formData().padding, 8);
+test("the panel host shows the space at the edge that the card uses", () => {
+  assert.equal(open("panel-host", { background: true })._formData().padding, 16);
+  assert.equal(open("panel-host", { layout: "kiosk" })._formData().padding, 0);
+  assert.equal(open("panel-host", { layout: "kiosk", padding: 8 })._formData().padding, 8);
+});
+
+test("another source of the colors removes the old one, and the old one returns", () => {
+  const editor = open("panel-host", { entity: "person.a" });
+  for (const from of ["image", "none", "entity"]) editor._chooseColors(from);
+  assert.deepEqual(editor.saved, [{}, { entity: "person.a" }]);
+  const empty = open("panel-host");
+  for (const from of ["image", "entity"]) {
+    empty._chooseColors(from);
+    assert.ok(names(empty).includes(from), from);
+  }
+  assert.deepEqual(empty.saved, []);
 });
 
 test("close by itself writes the time, and the time returns", () => {
-  const editor = open("art-scope", { layout: "kiosk", panel_timeout: 20 });
+  const editor = open("panel-host", { layout: "kiosk", timeout: 20 });
   editor._setField("close_itself", false);
   editor._setField("close_itself", true);
-  assert.deepEqual(editor.saved.map((config) => config.panel_timeout), [0, 20]);
+  assert.deepEqual(editor.saved.map((config) => config.timeout), [0, 20]);
 });
 
-test("a new name of a panel in an art scope reaches its buttons", () => {
+test("a new name of a panel in a kiosk reaches its buttons", () => {
   const button = (panel) => ({ type: "custom:materia-button", label: "Radio", tap_action: { action: "materia-panel", panel } });
   const config = { layout: "kiosk", cards: [{}, button("a")], panels: { a: { cards: [] } } };
-  const editor = open("art-scope", config);
+  const editor = open("panel-host", config);
   const list = editor._panelList();
   const change = list.values.at(-1);
   change({ stopPropagation() {}, detail: { value: { radio: config.panels.a } } });
@@ -112,7 +127,7 @@ test("the zone name shows when the name of the player ends with it", () => {
   assert.ok(!shows({ zone_name: "Kitchen", device_name: "Receiver" }));
 });
 
-test("the player can stay empty inside an art scope only", () => {
+test("the player can stay empty only inside a host with a player", () => {
   for (const name of ["media-header", "media", "media-progress", "volume-card"]) {
     const player = (parentNode) => {
       const editor = open(name);
@@ -121,8 +136,9 @@ test("the player can stay empty inside an art scope only", () => {
       return [...top, ...sections.flatMap((section) => section.fields)].find((field) => field.name === "entity");
     };
     assert.equal(player(null).required, true, name);
-    const inside = player({ localName: "div", host: { localName: "materia-art-scope-editor" } });
-    assert.ok(!inside.required && inside.helper, name);
+    const host = (entity) => player({ localName: "div", host: { localName: "materia-panel-host-editor", _config: { entity } } });
+    assert.ok(!host("media_player.a").required && host("media_player.a").helper, name);
+    assert.equal(host("person.a").required, true, name);
   }
 });
 

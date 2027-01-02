@@ -25,7 +25,7 @@ const finite = (v) => (v === null || v === undefined || v === "" ? NaN : Number(
  * Where each non-standard media reading comes from: the Arcam template
  * player's attribute names, plus `steps`, the volume scale used when the
  * player publishes no step attribute (100 for a percent-based player). A
- * card's `attributes:` (else its art scope's) overrides any key; a name set
+ * card's `attributes:` (else its panel host's) overrides any key; a name set
  * to false (or null) is ignored.
  */
 export const DEFAULT_ATTRIBUTES = Object.freeze({
@@ -80,7 +80,7 @@ export function isMediaOff(stateObj) {
 }
 
 export function isLive(stateObj, map = DEFAULT_ATTRIBUTES) {
-  // An art scope with `live:` set says it for every card inside it.
+  // A panel host with `live:` set says it for every card inside it.
   if (typeof map?.live_state === "boolean") return map.live_state;
   const v = mediaAttr(stateObj, "live", map);
   return v === true || v === "true" || v === "on";

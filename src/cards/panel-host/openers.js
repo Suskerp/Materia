@@ -5,15 +5,13 @@ import { t } from "../../utils/i18n.js";
 
 /** The buttons that open a panel of the host, for the visual editor (no Lit, no DOM). */
 
-const HOSTS = ["custom:materia-panel-host", "custom:materia-art-scope"];
-
 const isObject = (value) => !!value && typeof value === "object";
 
 /** An action that opens a panel, or a media button with a card and a panel. */
 const isRequest = (node) => typeof node.panel === "string" && (isPanelAction(node) || (!("action" in node) && isObject(node.card)));
 
 /** A host inside this host shows its own panel with this name. */
-const showsItself = (node, id) => HOSTS.includes(node.type) && hasPanelContent(node.panels?.[id]);
+const showsItself = (node, id) => node.type === "custom:materia-panel-host" && hasPanelContent(node.panels?.[id]);
 
 /**
  * The value, with panel `from` changed to `to` in each action that opens it.

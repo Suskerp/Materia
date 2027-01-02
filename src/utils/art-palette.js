@@ -9,10 +9,12 @@
  * the same colours here as it would as the theme's seed.
  */
 import {
+  Blend,
   QuantizerCelebi,
   Score,
   Hct,
   hexFromArgb,
+  argbFromHex,
   argbFromRgb,
   SchemeTonalSpot,
   SchemeExpressive,
@@ -76,23 +78,31 @@ export const ART_TOKENS = {
   "outline-variant": "outlineVariant",
 };
 
-/** Other variables that an art scope sets, so that each card inside follows the cover:
- *  those of Home Assistant, and the color of a device that is on. */
+/** Other variables that an image sets, so that each card inside follows it:
+ *  those of Home Assistant, the color of a card, and that of a device that is on. */
 export const ART_OTHER_VARS = {
   "--primary-color": "primary",
   "--accent-color": "primary",
   "--primary-text-color": "on-surface",
   "--secondary-text-color": "on-surface-variant",
+  "--materia-image-card": "surface-container-highest",
   "--md-sys-cust-color-device": "secondary-container",
   "--md-sys-cust-color-on-device": "on-secondary-container",
   "--md-sys-cust-color-device-container": "surface-container-high",
 };
 
-/** Every custom property an art scope may set (copied into sheets it opens). */
-export const ART_VARIABLES = [
+/** Every variable that an image can set. A pop-up copies them from the card that opens it. */
+export const ART_VARIABLES = new Set([
   ...Object.keys(ART_TOKENS).map((t) => `--md-sys-color-${t}`),
   ...Object.keys(ART_OTHER_VARS),
-];
+]);
+
+/** Adds the names of the custom colors, which differ per home. */
+export const shareNames = (names) => names.forEach((name) => ART_VARIABLES.add(name));
+
+/** Colors tuned to a main color, with the same calculation as the theme. */
+export const harmonized = (colors, main) =>
+  Object.fromEntries(Object.entries(colors).map(([name, hex]) => [name, hexFromArgb(Blend.harmonize(argbFromHex(hex), argbFromHex(main)))]));
 
 // The JS quantizer seeds its clusters with Math.random(); seed it like the
 // Java/Dart ports do (0x42688) so every device picks the same colour.

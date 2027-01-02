@@ -48,7 +48,7 @@ import { PressController } from "../../utils/press.js";
  * is the narrow column with the zone name and number on top. No heading,
  * zones or linking: materia-volume-knob composes those around it.
  *
- * `entity` falls back to the enclosing materia-art-scope's player.
+ * `entity` falls back to the player of the materia-panel-host around it.
  *
  * `embedded` (set by materia-volume-knob): no card of its own; the host and
  * its wrapper are display: contents, so the parts lay out in the enclosing
@@ -86,7 +86,7 @@ class MateriaVolume extends ActionMixin(LitElement) {
 
   connectedCallback() {
     super.connectedCallback();
-    // (Re)attached, e.g. inside an art scope: ask its entity again.
+    // (Re)attached, e.g. inside a panel host: ask its entity again.
     this.requestUpdate();
   }
 
@@ -331,7 +331,7 @@ class MateriaVolume extends ActionMixin(LitElement) {
     this._attrs = this._attributeMap();
   }
 
-  /** Attribute names and volume scale: own `attributes:`, else the art scope's, else the defaults. */
+  /** Attribute names and volume scale: own `attributes:`, else the host's, else the defaults. */
   _attributeMap() {
     return attributeMapOf(this);
   }

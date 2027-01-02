@@ -187,7 +187,7 @@ class MateriaMedia extends ActionMixin(LitElement) {
   }
 
   /**
-   * The unit that must fit is the enclosing materia-art-scope (header, art,
+   * The unit that must fit is the enclosing materia-panel-host (header, art,
    * progress, transport and toolbar together) or this card on its own. Its
    * height is bounded by the nearest ancestor that clips vertically (a swipe
    * card's slide, a scrolling view), else by the viewport — but the viewport

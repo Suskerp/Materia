@@ -33,6 +33,7 @@ export const NO_VISIBLE_EFFECT = {
   "materia-menu: Style of the menu": "shows in the pop-up",
   "materia-menu: menu_color": "shows in the open menu",
   "materia-menu: menu_color_on": "shows in the open menu",
+  "materia-panel-host: Colors from": "shows the field for the entity or the image",
   "materia-panel-host: A panel opens": "shows after an action",
   "materia-panel-host: close_itself": "changes what happens later",
   "materia-panel-host: timeout": "changes what happens later",
@@ -47,6 +48,6 @@ export const NO_VISIBLE_EFFECT = {
   "materia-hero: consumable_percent": "needs a vacuum with sensors for its parts",
   "materia-level: Highest value": "opens another field",
   "materia-alarm: Buttons": "opens another field",
-  "materia-art-scope: live": "needs a card inside that shows the live state",
+  "materia-panel-host: live": "needs a card inside that shows the live state",
   "materia-alarm: zone_pattern": "the test text finds the same zones",
 };

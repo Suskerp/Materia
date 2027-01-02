@@ -3,7 +3,7 @@ import { resolveAttributes } from "./media.js";
 
 /**
  * The attribute map a media element reads its player with: its own
- * `attributes:`, else the enclosing art scope's, else today's names.
+ * `attributes:`, else the panel host's, else today's names.
  */
 export function attributeMapOf(el) {
   const ctx = el.isConnected ? scopeContext(el) : {};

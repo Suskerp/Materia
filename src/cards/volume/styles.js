@@ -99,7 +99,7 @@ export const volumeControlStyles = css`
     }
 
     .trk {
-      stroke: var(--mx-s3);
+      stroke: var(--mx-sc);
     }
 
     .lvl {
@@ -185,15 +185,15 @@ export const volumeControlStyles = css`
       border-radius: 50%;
       display: grid;
       place-items: center;
-      background: var(--mx-s3);
+      background: var(--mx-sc);
       transition:
         border-radius var(--md-sys-motion-expressive-fast-spatial),
         background-color var(--md-sys-motion-fast-effects);
     }
 
     .round.on {
-      background: var(--mx-sc);
-      color: var(--mx-osc);
+      background: var(--mx-p);
+      color: var(--mx-op);
       border-radius: 16px;
     }
 
@@ -294,7 +294,7 @@ export const volumeControlStyles = css`
       top: 0;
       bottom: min(100%, calc(var(--p) * 100% + var(--gap) + var(--hw) / 2));
       border-radius: 22px 22px 4px 4px;
-      background: var(--mx-s3);
+      background: var(--mx-sc);
     }
 
     /* Stop indicator at the end of the inactive track. */
@@ -458,8 +458,8 @@ export const volumeControlStyles = css`
       flex: 0 1000 72px;
       min-width: min(48px, 30%);
       border-radius: 10px;
-      background: var(--mx-s3);
-      color: var(--mx-on);
+      background: var(--mx-sc);
+      color: var(--mx-osc);
     }
 
     .tfoot .mute.on {

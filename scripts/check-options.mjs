@@ -32,6 +32,9 @@ const NO_FIELD = {
   "climate-panel on_target": "a function from the card around it",
   "climate-panel look": "the option slider, for the control inside the card",
   "clock squiggle": "old name of cookie",
+  "panel-host layout": "the kiosk is hidden until it is ready",
+  "panel-host fill": "the kiosk is hidden until it is ready",
+  "media-header variant": "the kiosk is hidden until it is ready",
   "button connected": "set by the split button",
   ...Object.fromEntries(["grass", "tree", "weed"].flatMap((kind) => [`${kind}_entity`, `${kind}_label`]).map((option) => [`weather-metric ${option}`, "old name of an item of entities"])),
   "schedule schedule_kind": "set by the card for its own panel",
@@ -60,7 +63,7 @@ const ITEM_FACTS = {
 };
 
 /** Names of fields that the editor changes to another option, and fields for another card. */
-const NOT_AN_OPTION = new Set(["climate-panel source", "hero use_vacuum_card"]);
+const NOT_AN_OPTION = new Set(["climate-panel source", "panel-host colors", "panel-host close_itself", "hero use_vacuum_card"]);
 
 const KNOWN = {};
 

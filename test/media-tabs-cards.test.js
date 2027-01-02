@@ -4,7 +4,7 @@ import { LitElement } from "lit";
 
 globalThis.window ??= globalThis;
 globalThis.HTMLElement ??= Object.getPrototypeOf(Object.getPrototypeOf(LitElement));
-for (const name of ["tabs", "art-scope"]) await import(`../src/cards/${name}/index.js`);
+for (const name of ["tabs", "panel-host"]) await import(`../src/cards/${name}/index.js`);
 for (const name of ["media", "media-progress"]) await import(`../src/elements/${name}/index.js`);
 await import("../src/utils/action-editor.js");
 await import("../src/utils/panels-editor.js");
@@ -40,8 +40,8 @@ test("tabs without cards ask the full width", () => {
   assert.equal(tabs.getGridOptions().columns, 12);
 });
 
-test("a media card in a panel of a kiosk takes the player of the art scope", () => {
-  const scope = create("art-scope");
+test("a media card in a panel of a kiosk takes the player of the host", () => {
+  const scope = create("panel-host");
   scope._buildCards = () => {};
   scope.setConfig({ entity: PLAYER, cards: [], panels: { a: { cards: [{ type: "custom:materia-media" }] } } });
   assert.equal(scope._panelRegistry().a.cards[0].entity, PLAYER);

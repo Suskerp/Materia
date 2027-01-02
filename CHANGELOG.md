@@ -19,15 +19,25 @@ dashboard, or "None".
 - `materia-toggle-chip` is removed. Use `materia-switch`. In place of `label_on` and `label_off`, use a template in `name`.
 - `materia-checkbox` is removed. Use `materia-switch`. For `checked_entity`, use `materia-chips` with `multi_select`.
 - `materia-volume-ring` and `materia-media-source` are removed as cards. Use `materia-media-header`, which still has both buttons.
+- `materia-art-scope` is removed. Use `materia-panel-host` with the same `entity` and with `background: true`. When the only card inside is a `materia-panel-host`, join the two. `panel_timeout` becomes `timeout`. The default is now 30 seconds. In place of `layout: row` and `layout: grid`, use a `materia-stack` inside. `layout: kiosk` and `fill` keep their names.
 
 ### Added
 
+- `materia-panel-host`: the cards inside can take their colors from an image. Set an `entity` with a picture, such as a media player, person or camera, or set an `image`.
+- `materia-panel-host`: the custom colors of the theme, such as the yellow of a light, also move to the color of the image.
+- `materia-panel-host`: `background`, `padding`, `live` and `attributes`, from `materia-art-scope`.
 - `materia-switch`: `name` can be a template.
 - `materia-switch`: in the `actions` of a panel, the card shows only its name and the switch.
 
 ### Changed
 
-- `materia-art-scope`: the color of a device that is on also comes from the cover. Before, cards such as chips and button groups kept the color of the theme.
+- In a media player with the colors of the cover, the color of a device that is on also comes from the cover. Before, cards such as chips and button groups kept the color of the theme.
+- The kiosk layout is hidden until it is ready. The editors and the README do not show it. A dashboard that uses it keeps it.
+
+### Fixed
+
+- A pop-up from a media player with the colors of the cover: the cards in the pop-up also take those colors.
+- `materia-volume`: the mute button and the empty part of the track are visible on a card with the filled style.
 
 ## 1.0.0-beta.24 — 2027-01-02
 
