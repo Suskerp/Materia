@@ -23,6 +23,8 @@ dashboard, or "None".
 - `materia-hero`: `variant: plain`, with the color of a card and a separate part for each card inside.
 - `materia-hero`: `countdown`, a line and the seconds that are left since the entity changed.
 - `materia-button`: `shape: cookie`, a large shape for the main action of a page. With `turn`, it turns slowly.
+- `materia-stack`, `materia-hero`: the editor has a field for the `visibility` of each card inside.
+- Conditions can use a location or a time, as in Home Assistant.
 
 ### Changed
 

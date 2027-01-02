@@ -1,11 +1,23 @@
 import { css } from "lit";
 
+/** Seconds since midnight for "HH:MM" or "HH:MM:SS". */
+const seconds = (time) => String(time).split(":").reduce((sum, part, i) => sum + Number(part) * [3600, 60, 1][i], 0);
+
+/** The day and the seconds since midnight, in the time zone that the user chose. */
+function clock(hass) {
+  const timeZone = hass?.locale?.time_zone === "server" ? hass.config?.time_zone : undefined;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", weekday: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      .formatToParts(new Date()).map(({ type, value }) => [type, value]));
+  return { day: parts.weekday.toLowerCase(), now: seconds(`${parts.hour}:${parts.minute}:${parts.second}`) };
+}
+
 /**
  * HA dashboard conditions, evaluated Materia-side.
  *
  * The schema is EXACTLY Home Assistant's card-visibility / conditional-card
- * condition list (condition: state | numeric_state | screen | user | and | or
- * | not), so a user who knows the visibility UI already knows this — and the
+ * condition list (condition: state | numeric_state | screen | user | location |
+ * time | and | or | not), so a user who knows the visibility UI already knows this — and the
  * editor renders HA's own ha-card-conditions-editor against the same shape.
  * Materia only adds a different CONSEQUENCE: where visibility hides the card,
  * `disabled:` keeps it visible at 38% and inert (the M3 disabled treatment).
@@ -69,6 +81,19 @@ function met(c, hass) {
       return c.media_query ? window.matchMedia(c.media_query).matches : false;
     case "user":
       return toArray(c.users).includes(hass?.user?.id);
+    case "location": {
+      const person = Object.keys(hass?.states ?? {}).find((id) => id.startsWith("person.") && hass.states[id].attributes?.user_id === hass.user?.id);
+      return !!person && toArray(c.locations).includes(hass.states[person].state);
+    }
+    case "time": {
+      const { day, now } = clock(hass);
+      if (c.weekdays?.length && !c.weekdays.includes(day)) return false;
+      const after = c.after == null || now >= seconds(c.after);
+      const before = c.before == null || now < seconds(c.before);
+      // A period over midnight, such as 22:00 to 06:00.
+      if (c.after != null && c.before != null && seconds(c.after) > seconds(c.before)) return after || before;
+      return after && before;
+    }
     case "and":
       return toArray(c.conditions).every((x) => met(x, hass));
     case "or":

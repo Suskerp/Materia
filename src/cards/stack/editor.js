@@ -94,6 +94,7 @@ class MateriaStackEditor extends SmartEditorBase {
       .lovelace=${this.lovelace}
       .cards=${this._cards}
       .label=${t("ed_cards", this.hass)}
+      conditions
       @value-changed=${(e) => {
         e.stopPropagation();
         const cards = e.detail.value;

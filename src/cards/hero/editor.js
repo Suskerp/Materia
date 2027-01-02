@@ -109,6 +109,7 @@ class MateriaHeroEditor extends SmartEditorBase {
       .cards=${cards}
       .label=${"e_inside_hero"}
       .hint=${"e_inside_hero_hint"}
+      conditions
       @value-changed=${(e) => {
         e.stopPropagation();
         const next = { ...this._config };

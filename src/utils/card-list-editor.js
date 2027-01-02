@@ -127,6 +127,12 @@ const styles = css`
     cursor: pointer;
     --mdc-icon-size: 20px;
   }
+  ha-expansion-panel {
+    margin-top: 12px;
+    --expansion-panel-summary-padding: 0 12px;
+    --expansion-panel-content-padding: 0 12px 12px;
+    --ha-card-border-radius: 12px;
+  }
   .slot-body {
     margin-top: 8px;
   }
@@ -224,6 +230,8 @@ class MateriaCardListEditor extends HuiHost {
     hint: { type: String },
     /** The cards that the user can add: [{ title, types: { type: icon } }]. Without it, all cards. */
     types: { attribute: false },
+    /** Each card can have conditions in `visibility`. Only for a parent that reads them. */
+    conditions: { type: Boolean },
     _adding: { state: true },
   };
 
@@ -234,6 +242,21 @@ class MateriaCardListEditor extends HuiHost {
   _write(cards) {
     this.cards = cards;
     fire(this, cards);
+  }
+
+  /** The conditions under which a card shows, as on the "Visibility" tab of Home Assistant. */
+  _visibility(card, update) {
+    const { visibility, ...rest } = card;
+    return html`<ha-expansion-panel outlined .header=${t("ed_visibility", this.hass)} .expanded=${!!visibility?.length}>
+      <materia-conditions-field
+        .hass=${this.hass}
+        .value=${visibility}
+        @value-changed=${(e) => {
+          e.stopPropagation();
+          update(e.detail.value ? { ...rest, visibility: e.detail.value } : rest);
+        }}
+      ></materia-conditions-field>
+    </ha-expansion-panel>`;
   }
 
   /** The card picker of Home Assistant always offers all cards, so a limited list has its own picker. */
@@ -254,7 +277,7 @@ class MateriaCardListEditor extends HuiHost {
         .items=${this._cards}
         .itemLabel=${cardType}
         .itemText=${(card) => cardSubject(card, h)}
-        .itemBody=${(card, update) => this._editor(card, update)}
+        .itemBody=${(card, update) => html`${this._editor(card, update)}${this.conditions ? this._visibility(card, update) : nothing}`}
         .addLabel=${this.label}
         noAdd
         @value-changed=${(e) => {

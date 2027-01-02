@@ -728,6 +728,7 @@ export const EDITOR_STRINGS = {
   ed_sh_option_help: { en: "Empty: the name.", nl: "Leeg: de naam." },
   ed_sh_action_help: { en: "Empty: chooses the option.", nl: "Leeg: kiest de optie." },
   ed_he_controls: { en: "Buttons of the vacuum", nl: "Knoppen van de robot" },
+  ed_visibility: { en: "Visibility", nl: "Zichtbaarheid" },
   ed_he_countdown: { en: "Countdown", nl: "Aftellen" },
   ed_he_countdown_help: { en: "A line that gets shorter, from the moment the entity changes.", nl: "Een lijn die korter wordt, vanaf het moment dat de entiteit verandert." },
   ed_he_plain: { en: "Plain", nl: "Effen" },
