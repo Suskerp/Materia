@@ -25,6 +25,7 @@ None.
 
 ### Fixed
 
+- The empty part of a slider, a bar and a ring is now visible in a light theme. Before, it had almost the color of the card.
 - `materia-switch`: the row has the same color when the switch is on and off. The switch shows the state.
 - A press on a button inside a card no longer changes the color and the corners of the whole card. An example is the button to hold on a doorbell. This applies to:
   - `materia-hero`

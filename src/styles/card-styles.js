@@ -5,6 +5,10 @@ import { css, unsafeCSS } from "lit";
 export const corners = (px) =>
   unsafeCSS(["start,top", "end,top", "end,bottom", "start,bottom"].map((corner) => corner.split(",").reduceRight((rest, side) => `var(--materia-corner-${side},${rest})`, `${px}px`)).join(" "));
 
+/** The empty part of a slider, a bar or a ring. M3 gives it secondary-container. In a light theme
+ *  that is almost the color of a card, so it gets a tint of the active color. */
+export const emptyTrack = unsafeCSS("color-mix(in srgb, var(--md-sys-color-primary, currentColor) 28%, transparent)");
+
 /** The response of a card to a mouse and a press: a layer in the color of the text, and tighter
  *  corners while it is pressed. Each card that does something on a tap uses this, with a
  *  PressController for the same selector. No plain :active, because a browser keeps it for a

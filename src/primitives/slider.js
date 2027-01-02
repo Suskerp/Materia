@@ -1,5 +1,6 @@
 import { LitElement, html, css, nothing } from "lit";
 import { motionTokens } from "../utils/motion.js";
+import { emptyTrack } from "../styles/card-styles.js";
 
 /**
  * <materia-slider> — the M3 EXPRESSIVE slider primitive for Materia cards.
@@ -105,13 +106,9 @@ class MateriaSlider extends LitElement {
         --slider-inside-corner: 2px;
         --slider-stop-size: 4px;
 
-        /* SliderTokens colors. surface-variant is only a fallback for themes
-           that predate the secondary-container role. */
+        /* SliderTokens: primary. */
         --slider-color: var(--md-sys-color-primary, var(--primary-color));
-        --slider-track-color: var(
-          --md-sys-color-secondary-container,
-          var(--md-sys-color-surface-variant, rgba(127, 127, 127, 0.24))
-        );
+        --slider-track-color: ${emptyTrack};
       }
 
       /* M3 Expressive size tokens. The handle stays 4x44dp for XS/S/M;
@@ -267,8 +264,7 @@ class MateriaSlider extends LitElement {
 
          Colour roles are inverted per layer: MCA paints inactive tick marks
          colorPrimary (so a dot ON the inactive track takes the ACTIVE colour),
-         and SliderTokens puts StopIndicators on SecondaryContainer (so a dot
-         ON the active fill takes the INACTIVE colour). */
+         and a dot on the active fill is on-primary. */
       .dots {
         position: absolute;
         inset: 0;
@@ -297,7 +293,7 @@ class MateriaSlider extends LitElement {
       }
 
       .dots.on-active .dot {
-        background: var(--_track);
+        background: var(--md-sys-color-on-primary, var(--_track));
       }
 
       /* The two end indicators sit centred in the track's round caps, half a

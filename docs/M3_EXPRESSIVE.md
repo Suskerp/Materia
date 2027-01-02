@@ -161,7 +161,7 @@ or important gets a *container fill*, not an outline or a shadow:
 
 | Component | Container / active | Content / track |
 |---|---|---|
-| Slider | handle + active track `primary` | inactive track `secondary-container` |
+| Slider | handle + active track `primary` | inactive track `secondary-container`. Materia: 28 % of `primary`, because `secondary-container` is almost the color of a filled card in a light theme |
 | Progress (linear / circular / wavy) | active `primary`, stop `primary` | track `secondary-container` |
 | Loading indicator, uncontained | indicator `primary` | — |
 | Loading indicator, contained | container `primary-container` | indicator `on-primary-container` |
@@ -1221,7 +1221,8 @@ only in a separate change.
 15. **Track and buttons of `materia-climate-panel`, and the track of `materia-level` with a
     `slider_color`.** The inactive track is a tint of 24 % of the active color, and the minus
     and plus buttons use `surface-container`. M3 has `secondary-container` for both. In a light
-    theme, that is almost the color of a filled card. While the device is idle, the active part
+    theme, that is almost the color of a filled card. For the same reason, the empty part of the
+    other sliders, bars and rings is a tint of 28 % of `primary`. While the device is idle, the active part
     is a tint of 55 %. While it is off, the slider has the color `outline`.
     A pressed button becomes `surface-container-low`, one tone away. It does not become
     `surface-container-lowest`, because a dark theme can have black there. A button below the

@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { corners, pressable } from "../../styles/card-styles.js";
+import { emptyTrack, corners, pressable } from "../../styles/card-styles.js";
 
 export const styles = css`
   ${pressable(".container.tap")}
@@ -73,7 +73,7 @@ export const styles = css`
     grid-template: 8px / 1fr 4px 1fr;
     /* M3 uses secondary-container. In a light theme that is almost the color of
        a filled card. The track takes a tint of the active color instead. */
-    --bar-track: color-mix(in srgb, var(--md-sys-color-primary, currentColor) 22%, transparent);
+    --bar-track: ${emptyTrack};
     --bar-fill: var(--md-sys-color-primary, var(--primary-color));
   }
 

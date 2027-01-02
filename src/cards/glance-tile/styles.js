@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { corners, rowName, rowSecond, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { emptyTrack, corners, rowName, rowSecond, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [
@@ -628,7 +628,7 @@ export const styles = [
        dots and the icon badge.
 
        COLOUR. Gauge accent is passed in as --g-accent (primary, or the
-       battery ramp); every track is secondary-container. */
+       battery ramp); every track is emptyTrack. */
 
     .gauge-value {
       font-family: inherit;
@@ -721,7 +721,7 @@ export const styles = [
       width: 100%;
       height: 6px;
       border-radius: 999px;
-      background: var(--md-sys-color-secondary-container, color-mix(in srgb, currentColor 12%, transparent));
+      background: ${emptyTrack};
       overflow: hidden;
     }
 
@@ -785,7 +785,7 @@ export const styles = [
     }
 
     .ring-track {
-      stroke: var(--md-sys-color-secondary-container, color-mix(in srgb, currentColor 12%, transparent));
+      stroke: ${emptyTrack};
     }
 
     .ring-arc {

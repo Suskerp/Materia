@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { emptyTrack, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
 import { disabledConditionStyles } from "../../utils/conditions.js";
 import { motionTokens } from "../../utils/motion.js";
 
@@ -46,7 +46,7 @@ export const styles = [
       border-radius: 28px;
       padding: clamp(14px, 4cqi, 20px);
       background: var(--mb-bg);
-      --mb-track: color-mix(in srgb, var(--md-sys-color-primary, currentColor) 22%, transparent);
+      --mb-track: ${emptyTrack};
       color: var(--mb-fg);
       display: flex;
       flex-direction: column;
