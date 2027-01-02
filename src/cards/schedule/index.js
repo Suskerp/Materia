@@ -7,6 +7,7 @@ import { actionSummary, addPresetOffset, clearDatetimeData, helperIsSet, helperM
 import "../../elements/button-group/index.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
+import { DISMISS_EVENT } from "../../primitives/panel-protocol.js";
 import { clockOptions } from "../../utils/locale.js";
 
 /**
@@ -1027,6 +1028,8 @@ class MateriaSchedule extends ActionMixin(LitElement) {
     // would fan out to every registered browser unless a browser_id were
     // threaded through, and dismissing on a phone would also close it on the
     // wall tablet.
+    // A Materia sheet or panel around the card closes itself. It marks the event as handled.
+    if (!this.config.close_action && !this.dispatchEvent(new CustomEvent(DISMISS_EVENT, { bubbles: true, composed: true, cancelable: true }))) return;
     const close = this.config.close_action ?? {
       action: "fire-dom-event",
       browser_mod: { service: "browser_mod.close_popup", data: {} },

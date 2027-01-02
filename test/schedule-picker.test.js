@@ -64,3 +64,14 @@ test("what is scheduled shows, and Remove only with an action", () => {
   assert.match(text(open({ pending: "Mon 09:00", clear_action: save }).drawn()), /Mon 09:00.*Remove/s);
   assert.doesNotMatch(text(open({ pending: "Mon 09:00" }).drawn()), /Remove/);
 });
+
+test("the card closes the Materia sheet around it, or else a Browser Mod pop-up", () => {
+  const done = [];
+  for (const [handled, config] of [[true], [false], [true, { close_action: { action: "none" } }]]) {
+    const card = open(config);
+    card.dispatchEvent = () => !handled;
+    card._handleAction = (action) => done.push(action.action);
+    card._dismiss();
+  }
+  assert.deepEqual(done, ["fire-dom-event", "none"]);
+});

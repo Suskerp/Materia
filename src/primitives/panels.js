@@ -65,6 +65,7 @@ export const PanelHostMixin = (superClass) =>
       this.addEventListener(DISMISS_EVENT, (e) => {
         if (!this._panelId) return;
         e.stopPropagation();
+        e.preventDefault();
         this.closePanel();
       });
     }

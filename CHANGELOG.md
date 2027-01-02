@@ -8,6 +8,16 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.20 — 2027-01-02
+
+### Breaking changes
+
+None.
+
+### Changed
+
+- `materia-schedule`, `sheet`: the card now also works in a `materia-panel` action. It closes that panel by itself, and its blocks have the color of the cards on your page. In a Browser Mod pop-up, a dark band can show above the card.
+
 ## 1.0.0-beta.19 — 2027-01-02
 
 ### Breaking changes

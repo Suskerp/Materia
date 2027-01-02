@@ -900,7 +900,7 @@ targets:
 | `trigger_action` | action | `confirm_action` | `inline` / `sheet`: runs when you save an event without its own `tap_action` |
 | `pending` | string | | `inline` / `sheet`: text of what is scheduled now. Empty when nothing is scheduled. *Templatable* |
 | `clear_action` | action | | `inline` / `sheet`: runs on "Remove", beside what `pending` shows. Without it, there is no "Remove" |
-| `close_action` | action | closes a Browser Mod pop-up | `sheet`: how the card closes its pop-up |
+| `close_action` | action | closes the `materia-panel`, or else a Browser Mod pop-up | `sheet`: how the card closes its pop-up |
 | `empty_label` | string | `Not scheduled`, or `Not set` for `datetime` | `moment` / `datetime` / `inline`: title when nothing is set |
 | `empty_sub` | string | `Pick a moment`, or `Tap to pick a time or a trigger` for `inline` | Text below that title. For `moment` and `datetime`, the name of the card takes its place |
 

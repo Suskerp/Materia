@@ -355,6 +355,7 @@ class MateriaSheet extends LitElement {
     };
     this.addEventListener("materia-dismiss", (e) => {
       e.stopPropagation();
+      e.preventDefault();
       this.close();
     });
     // The sheet is beside the element of Home Assistant, so these events do not reach it by themselves.

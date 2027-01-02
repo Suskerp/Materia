@@ -689,12 +689,14 @@ export const styles = [
     /* ---- the picker of one moment or event ---- */
 
     .picker {
+      /* A part on the card, or on a Materia sheet, which has the color of a page. */
+      --part: var(--materia-page-part, var(--md-sys-color-surface));
       gap: 16px;
     }
 
     /* The other half has the surface of the choices below it. */
     .modes {
-      --md-sys-color-secondary-container: var(--md-sys-color-surface);
+      --md-sys-color-secondary-container: var(--part);
       --md-sys-color-on-secondary-container: var(--md-sys-color-on-surface);
     }
 
@@ -767,7 +769,7 @@ export const styles = [
       height: 40px;
       padding: 0 16px;
       border-radius: 20px;
-      background: var(--md-sys-color-surface);
+      background: var(--part);
       font-size: 14px;
       line-height: 20px;
       font-weight: 500;
@@ -800,7 +802,7 @@ export const styles = [
       box-sizing: border-box;
       min-width: 0;
       border-radius: 4px;
-      background: var(--md-sys-color-surface);
+      background: var(--part);
       color: var(--md-sys-color-on-surface);
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
@@ -895,7 +897,7 @@ export const styles = [
     .repeat-days {
       padding: 8px 12px 12px;
       border-radius: 4px;
-      background: var(--md-sys-color-surface);
+      background: var(--part);
     }
 
     .save {
@@ -1232,6 +1234,11 @@ export const styles = [
        against the edges. */
     :host([sheet]) .sheet {
       border-radius: 0;
+    }
+
+    /* A Materia sheet has its own space around the content. */
+    :host([sheet]) .picker {
+      padding: var(--materia-inset, 20px);
     }
 
     .mock {
