@@ -95,6 +95,31 @@ export const styles = [
       color: var(--md-sys-color-on-surface-variant);
     }
 
+    /* The small card without texts: the name and the buttons. title-medium. */
+    .name {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 24px;
+      letter-spacing: 0.15px;
+      color: var(--md-sys-color-on-surface);
+    }
+
+    .name span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .name .off {
+      flex: none;
+      font-weight: 400;
+      color: var(--md-sys-color-on-surface-variant);
+    }
+
     /* No option has a text: the name is in the middle of its glyph. */
     .head.plain {
       align-items: center;

@@ -8,6 +8,16 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## Unreleased
+
+### Breaking changes
+
+None.
+
+### Changed
+
+- `materia-select-hero` with `variant: sidekick`: when no option has a `secondary`, the card shows only the name and the buttons. The large text repeated the selected button.
+
 ## 1.0.0-beta.25 — 2027-01-02
 
 ### Breaking changes

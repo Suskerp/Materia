@@ -11,3 +11,12 @@ test("the line below the name has its place only when an option has a text", () 
   assert.ok(blurb(options, "Fast"));
   assert.ok(blurb(options, "Deep"));
 });
+
+test("the small card without texts has the name and the buttons only", () => {
+  const drawn = (variant, option) => openCard("select-hero", { entity: "select.mode", name: "Mode", variant, options: [option] }, { "select.mode": "low" }).drawn();
+  const option = { value: "low", label: "Low" };
+  const small = drawn("sidekick", option);
+  assert.ok(find(small, ".name") && !find(small, ".head"));
+  assert.ok(find(drawn("sidekick", { ...option, secondary: "Text" }), ".head"));
+  assert.ok(find(drawn("hero", option), ".head"));
+});

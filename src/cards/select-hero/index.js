@@ -190,6 +190,8 @@ class MateriaSelectHero extends OptimisticMixin(DisabledMixin(HeroShellMixin(Act
     const options = this._options;
     const active = options.find((o) => String(o.value) === cur) || null;
     const described = options.some((o) => o.secondary);
+    // In the small card, the large text would only repeat the selected button.
+    const compact = this.config.variant === "sidekick" && !described;
     const alert = this._activeAlert;
     const label = (o) => o.short ?? o.label ?? o.value;
     const { row: shown, rest, tight } = this._split;
@@ -220,7 +222,9 @@ class MateriaSelectHero extends OptimisticMixin(DisabledMixin(HeroShellMixin(Act
           <div class="hero ${alert ? "attached" : ""}">
             ${this._renderBurst({ alarm: !!alert })}
             <div class="content">
-              ${this.config.name ? html`<div class="eyebrow"><span>${this.config.name}</span></div>` : nothing}
+              ${compact
+                ? html`<div class="name"><span>${this.config.name ?? st?.attributes?.friendly_name ?? ""}</span>${unavailable ? html`<span class="off">${t("unavailable", this.hass)}</span>` : nothing}</div>`
+                : html`${this.config.name ? html`<div class="eyebrow"><span>${this.config.name}</span></div>` : nothing}
               <div class="head ${described ? "" : "plain"}">
                 ${active?.glyph
                   ? html`<svg class="route" viewBox="0 0 48 34" aria-hidden="true">
@@ -233,7 +237,7 @@ class MateriaSelectHero extends OptimisticMixin(DisabledMixin(HeroShellMixin(Act
                   <div class="title">${unavailable ? t("unavailable", this.hass) : name}</div>
                   ${described ? html`<div class="blurb">${active?.secondary}</div>` : nothing}
                 </div>
-              </div>
+              </div>`}
               <div class="pills ${tight ? "tight" : ""}" @keydown=${this._onKeydown}>
                 <div
                   class="options"
