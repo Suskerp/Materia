@@ -131,7 +131,7 @@ export const styles = [
     }
 
     .gauge-fill.green {
-      stroke: var(--wm-accent, #7bc96a);
+      stroke: var(--wm-accent, var(--md-sys-cust-color-scale-green, #5e9e50));
     }
 
     /* ---- Rect tiles (wind / aqi / precipitation / humidity / sun / pollen) ---- */

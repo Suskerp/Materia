@@ -10,8 +10,8 @@ export const styles = [
   motionTokens,
   css`
     :host {
-      --al-yellow: var(--materia-alert-yellow, #f2c94c);
-      --al-orange: var(--materia-alert-orange, #f2994a);
+      --al-yellow: var(--materia-alert-yellow, var(--md-sys-cust-color-weather-sun, #f2b500));
+      --al-orange: var(--materia-alert-orange, var(--md-sys-cust-color-scale-orange, #d9713c));
       --al-red: var(--materia-alert-red, var(--md-sys-color-error, #e5484d));
       --al-surface: var(--ha-card-background, var(--card-background-color, #1c1c1c));
       --al-on: var(--md-sys-color-on-surface, var(--primary-text-color));
@@ -25,6 +25,7 @@ export const styles = [
 
     .alert {
       --tone: var(--al-yellow);
+      --on-tone: var(--md-sys-cust-color-on-scale, #1f1a12);
       display: flex;
       align-items: flex-start;
       gap: 14px;
@@ -69,6 +70,7 @@ export const styles = [
     }
     .alert.red {
       --tone: var(--al-red);
+      --on-tone: var(--md-sys-color-on-error, #ffffff);
     }
     .alert.upcoming {
       background: color-mix(in srgb, var(--tone) 10%, var(--al-surface));
@@ -82,7 +84,7 @@ export const styles = [
       place-items: center;
       border-radius: 14px;
       background: var(--tone);
-      color: #1b1b1b;
+      color: var(--on-tone);
     }
     .alert.upcoming .badge {
       background: color-mix(in srgb, var(--tone) 45%, var(--al-surface));

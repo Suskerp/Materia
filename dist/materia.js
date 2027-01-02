@@ -2143,7 +2143,7 @@ class extends Ve{constructor(t,e,i,s=Ve.DEFAULT_SPEC_VERSION,n=Ve.DEFAULT_PLATFO
   .sub-btn[data-pressed] {
     background: color-mix(in srgb, currentColor 14%, transparent);
   }
-`;globalThis[Symbol.for("materia.entry-url")]=import.meta.url;let dn=null;function un(){return dn??=import("./materia-editors-CDn9bbb9.js").catch(t=>{throw dn=null,new Error(At("editors_reload",document.querySelector("home-assistant")?.hass))}),dn}const pn=new Map,mn=new Set;let gn=!1;function fn(t=globalThis.location?.pathname??""){const e=t.split("/")[1];return e&&"lovelace"!==e?e:null}function _n(t){mn.add(t)}function vn(t,e=fn()){if(!t?.connection)return Promise.resolve(null);var i;i=t.connection,gn||(gn=!0,i.subscribeEvents(()=>{pn.clear();for(const t of mn)t()},"lovelace_updated").catch(()=>{gn=!1}));let s=pn.get(e);return s||(s=t.connection.sendMessagePromise({type:"lovelace/config",url_path:e}).catch(()=>null),pn.set(e,s)),s}const yn=new Map;let bn=new WeakMap;const xn=["brand","idle_states","no_progress_states","eta_min_progress","status_entity","progress_entity","battery_entity","room_entity","cleaning_time_entity","cleaning_area_entity","error_entity","dock_error_entity","water_shortage_entity","clean_water_entity","dirty_water_entity","mop_drying_entity","last_clean_entity","consumable_entities","consumable_hours","consumable_percent"],wn=t=>Object.fromEntries(xn.filter(e=>null!=t?.[e]&&""!==t[e]).map(e=>[e,t[e]]));const kn=t=>t.use_vacuum_card??!(t=>Object.keys(wn(t)).some(t=>"brand"!==t))(t),$n="materia_vacuum_cards",Cn=new Map,Sn=new Set,Mn=new Set;function Tn(){try{return JSON.parse(localStorage.getItem($n))??{}}catch(t){return{}}}function An(t,e){!Sn.has(e)&&t?.connection&&(Sn.add(e),vn(t,e).then(t=>{if(!t)return;const i=JSON.stringify(Cn.get(e)??{}),s=function(t){const e={},i=t=>{if(t&&"object"==typeof t){"custom:materia-vacuum-hero"===t.type&&t.entity&&(e[t.entity]??=wn(t));for(const e of Object.values(t))i(e)}};return i(t),e}(t),n=!Cn.has(e);if(Cn.set(e,s),n||JSON.stringify(s)!==i){try{localStorage.setItem($n,JSON.stringify({...Tn(),[e??""]:s}))}catch(t){}bn=new WeakMap;for(const t of Mn)t.isConnected?t.requestUpdate():Mn.delete(t)}}))}function Pn(t,e,i){const s=fn();if(i&&Mn.add(i),An(t,s),!Cn.has(s)){const t=Tn()[s??""];if(!t)return;Cn.set(s,t)}return Cn.get(s)[e]??null}_n(()=>{Sn.clear();for(const t of Mn)t.isConnected?t.requestUpdate():Mn.delete(t)});const En=(t,e,i)=>t.use_vacuum_card??(kn(t)&&null!==Pn(e,t.entity,i));function zn(t,e,i){if(!e?.entity||!customElements.get("materia-vacuum-hero"))return null;const s=kn(e)?Pn(t,e.entity,i):null;let n=bn.get(e);if(!n){const t=function(t,e=null){const i=e&&!1!==t.use_vacuum_card?e:wn(t);return{entity:t.entity,brand:"roborock",...i}}(e,s),i=JSON.stringify(t);n=yn.get(i),n||(n=document.createElement("materia-vacuum-hero"),n.setConfig(t),yn.set(i,n)),bn.set(e,n)}return n.hass=t,n}function Dn(t,e,i){const s=t?.states?.[e?.entity],n=zn(t,e,i);if(!s||!n)return null;try{const{title:t,secondary:e}=n._statusLines(s),i=n._alerts.find(t=>"error"===t.severity)?.text??null;return{working:n._working,title:t,secondary:e,battery:n._numOf(n._caps.battery),error:i}}catch(t){return null}}function Fn(t,e,i){const s=zn(t,e,i);if(!s||!t?.states?.[e?.entity])return[];try{return s._alerts.filter(t=>"error"===t.severity||"warning"===t.severity)}catch(t){return[]}}const On={cover:"open",lock:["locked","locking"],vacuum:"cleaning",media_player:"playing",climate:"heat",alarm_control_panel:"armed_away",timer:"active"},Nn=new Set(["unavailable","unknown","none",""]);function Rn(t,e){if(!t)return!1;const i=String(t.state);if(Nn.has(i.toLowerCase()))return!1;const s=(t,e)=>String(t).toLowerCase()===String(e).toLowerCase();if(null!=e&&""!==e){const t=Array.isArray(e)?e:String(e).split(",").map(t=>t.trim()).filter(Boolean);return t.some(t=>s(t,i))}const n=String(t.entity_id||"").split(".")[0],a=On[n]??"on";return(Array.isArray(a)?a:[a]).some(t=>s(t,i))}class Ln{constructor(t,e){this.host=t,this.selector=e,this.el=null,this.timer=null,this.down=t=>this._down(t),this.up=()=>this._up(),t.addController(this)}hostConnected(){this.host.addEventListener("pointerdown",this.down)}hostDisconnected(){this.host.removeEventListener("pointerdown",this.down),this._unlisten(),this._clear()}_down(t){if(t.button>0)return;const e=this.host.renderRoot??this.host.shadowRoot,i=t.composedPath().find(t=>t instanceof Element&&t.getRootNode()===e&&t.matches(this.selector));i&&!i.matches(":disabled, [aria-disabled='true']")&&(this._clear(),this.el=i,i.setAttribute("data-pressed",""),window.addEventListener("pointerup",this.up),window.addEventListener("pointercancel",this.up))}_up(){this._unlisten();const t=this.el;this.timer=setTimeout(()=>{this.el===t&&this._clear()},120)}release(){this._unlisten(),this._clear()}_unlisten(){window.removeEventListener("pointerup",this.up),window.removeEventListener("pointercancel",this.up)}_clear(){clearTimeout(this.timer),this.el?.removeAttribute("data-pressed"),this.el=null}}function Hn(t){return!t?.type&&!t?.label&&!t?.variant}function Bn(t){return Boolean(t.icon||t.label||Array.isArray(t.cycle)&&t.cycle.length>=2)}function Un(t,e,i=!0){const s=(e,i)=>({action:"perform-action",perform_action:`cover.${e}`,target:{entity_id:t},...i?{data:i}:{}}),n={type:"group",buttons:[{icon:"mdi:arrow-up",name:"Open",tap_action:s("open_cover")},...i?[{icon:"mdi:stop",name:"Stop",tap_action:s("stop_cover")}]:[],{icon:"mdi:arrow-down",name:"Close",tap_action:s("close_cover")}]};if(!!!(128&Number(e?.attributes?.supported_features)))return[n];return[{type:"cycle",name:"Slats",attribute:"current_tilt_position",options:[{icon:"materia:slats-closed",value:"0",tap_action:s("set_cover_tilt_position",{tilt_position:0})},{icon:"materia:slats-half",value:"50",tap_action:s("set_cover_tilt_position",{tilt_position:50})},{icon:"materia:slats-open",value:"100",tap_action:s("set_cover_tilt_position",{tilt_position:100})}]},n]}function jn(t,e){return!(!Array.isArray(t)||0===t.length)&&t.every(t=>Vn(t,e))}function qn(t){return Array.isArray(t)?t:null==t?[]:[t]}function In(t,e,i=!1){const s=[],n=t=>{if(!t||"object"!=typeof t)return;const a=t.condition??"state";if("and"===a||"or"===a)return qn(t.conditions).forEach(n);"state"!==a&&"numeric_state"!==a||!t.entity||!i&&!Vn(t,e)||s.includes(t.entity)||s.push(t.entity)};return qn(t).forEach(n),s}function Vn(t,e){if(!t||"object"!=typeof t)return!1;switch(t.condition??"state"){case"state":{if(!t.entity)return!1;const i=e?.states?.[t.entity],s=t.attribute?i?.attributes?.[t.attribute]:i?.state,n=null==s?"":String(s);return null!=t.state?qn(t.state).map(String).includes(n):null!=t.state_not&&!qn(t.state_not).map(String).includes(n)}case"numeric_state":{if(!t.entity)return!1;const i=e?.states?.[t.entity],s=Number(t.attribute?i?.attributes?.[t.attribute]:i?.state);if(!Number.isFinite(s))return!1;const n=t=>Number("string"==typeof t&&e?.states?.[t]?e.states[t].state:t);return(null==t.above||s>n(t.above))&&((null==t.below||s<n(t.below))&&(null!=t.above||null!=t.below))}case"screen":return!!t.media_query&&window.matchMedia(t.media_query).matches;case"user":return qn(t.users).includes(e?.user?.id);case"and":return qn(t.conditions).every(t=>Vn(t,e));case"or":return qn(t.conditions).some(t=>Vn(t,e));case"not":return qn(t.conditions).length>0&&!qn(t.conditions).some(t=>Vn(t,e));default:return!1}}const Wn=t=>class extends t{get _disabledByCondition(){const t=this.config?.disabled_when??this.config?.disabled;return Array.isArray(t)&&jn(t,this.hass)}willUpdate(t){super.willUpdate?.(t),this.toggleAttribute("card-disabled",this._disabledByCondition)}},Kn=r`
+`;globalThis[Symbol.for("materia.entry-url")]=import.meta.url;let dn=null;function un(){return dn??=import("./materia-editors-CmFrrbic.js").catch(t=>{throw dn=null,new Error(At("editors_reload",document.querySelector("home-assistant")?.hass))}),dn}const pn=new Map,mn=new Set;let gn=!1;function fn(t=globalThis.location?.pathname??""){const e=t.split("/")[1];return e&&"lovelace"!==e?e:null}function _n(t){mn.add(t)}function vn(t,e=fn()){if(!t?.connection)return Promise.resolve(null);var i;i=t.connection,gn||(gn=!0,i.subscribeEvents(()=>{pn.clear();for(const t of mn)t()},"lovelace_updated").catch(()=>{gn=!1}));let s=pn.get(e);return s||(s=t.connection.sendMessagePromise({type:"lovelace/config",url_path:e}).catch(()=>null),pn.set(e,s)),s}const yn=new Map;let bn=new WeakMap;const xn=["brand","idle_states","no_progress_states","eta_min_progress","status_entity","progress_entity","battery_entity","room_entity","cleaning_time_entity","cleaning_area_entity","error_entity","dock_error_entity","water_shortage_entity","clean_water_entity","dirty_water_entity","mop_drying_entity","last_clean_entity","consumable_entities","consumable_hours","consumable_percent"],wn=t=>Object.fromEntries(xn.filter(e=>null!=t?.[e]&&""!==t[e]).map(e=>[e,t[e]]));const kn=t=>t.use_vacuum_card??!(t=>Object.keys(wn(t)).some(t=>"brand"!==t))(t),$n="materia_vacuum_cards",Cn=new Map,Sn=new Set,Mn=new Set;function Tn(){try{return JSON.parse(localStorage.getItem($n))??{}}catch(t){return{}}}function An(t,e){!Sn.has(e)&&t?.connection&&(Sn.add(e),vn(t,e).then(t=>{if(!t)return;const i=JSON.stringify(Cn.get(e)??{}),s=function(t){const e={},i=t=>{if(t&&"object"==typeof t){"custom:materia-vacuum-hero"===t.type&&t.entity&&(e[t.entity]??=wn(t));for(const e of Object.values(t))i(e)}};return i(t),e}(t),n=!Cn.has(e);if(Cn.set(e,s),n||JSON.stringify(s)!==i){try{localStorage.setItem($n,JSON.stringify({...Tn(),[e??""]:s}))}catch(t){}bn=new WeakMap;for(const t of Mn)t.isConnected?t.requestUpdate():Mn.delete(t)}}))}function Pn(t,e,i){const s=fn();if(i&&Mn.add(i),An(t,s),!Cn.has(s)){const t=Tn()[s??""];if(!t)return;Cn.set(s,t)}return Cn.get(s)[e]??null}_n(()=>{Sn.clear();for(const t of Mn)t.isConnected?t.requestUpdate():Mn.delete(t)});const En=(t,e,i)=>t.use_vacuum_card??(kn(t)&&null!==Pn(e,t.entity,i));function zn(t,e,i){if(!e?.entity||!customElements.get("materia-vacuum-hero"))return null;const s=kn(e)?Pn(t,e.entity,i):null;let n=bn.get(e);if(!n){const t=function(t,e=null){const i=e&&!1!==t.use_vacuum_card?e:wn(t);return{entity:t.entity,brand:"roborock",...i}}(e,s),i=JSON.stringify(t);n=yn.get(i),n||(n=document.createElement("materia-vacuum-hero"),n.setConfig(t),yn.set(i,n)),bn.set(e,n)}return n.hass=t,n}function Dn(t,e,i){const s=t?.states?.[e?.entity],n=zn(t,e,i);if(!s||!n)return null;try{const{title:t,secondary:e}=n._statusLines(s),i=n._alerts.find(t=>"error"===t.severity)?.text??null;return{working:n._working,title:t,secondary:e,battery:n._numOf(n._caps.battery),error:i}}catch(t){return null}}function Fn(t,e,i){const s=zn(t,e,i);if(!s||!t?.states?.[e?.entity])return[];try{return s._alerts.filter(t=>"error"===t.severity||"warning"===t.severity)}catch(t){return[]}}const On={cover:"open",lock:["locked","locking"],vacuum:"cleaning",media_player:"playing",climate:"heat",alarm_control_panel:"armed_away",timer:"active"},Nn=new Set(["unavailable","unknown","none",""]);function Rn(t,e){if(!t)return!1;const i=String(t.state);if(Nn.has(i.toLowerCase()))return!1;const s=(t,e)=>String(t).toLowerCase()===String(e).toLowerCase();if(null!=e&&""!==e){const t=Array.isArray(e)?e:String(e).split(",").map(t=>t.trim()).filter(Boolean);return t.some(t=>s(t,i))}const n=String(t.entity_id||"").split(".")[0],a=On[n]??"on";return(Array.isArray(a)?a:[a]).some(t=>s(t,i))}class Ln{constructor(t,e){this.host=t,this.selector=e,this.el=null,this.timer=null,this.down=t=>this._down(t),this.up=()=>this._up(),t.addController(this)}hostConnected(){this.host.addEventListener("pointerdown",this.down)}hostDisconnected(){this.host.removeEventListener("pointerdown",this.down),this._unlisten(),this._clear()}_down(t){if(t.button>0)return;const e=this.host.renderRoot??this.host.shadowRoot,i=t.composedPath().find(t=>t instanceof Element&&t.getRootNode()===e&&t.matches(this.selector));i&&!i.matches(":disabled, [aria-disabled='true']")&&(this._clear(),this.el=i,i.setAttribute("data-pressed",""),window.addEventListener("pointerup",this.up),window.addEventListener("pointercancel",this.up))}_up(){this._unlisten();const t=this.el;this.timer=setTimeout(()=>{this.el===t&&this._clear()},120)}release(){this._unlisten(),this._clear()}_unlisten(){window.removeEventListener("pointerup",this.up),window.removeEventListener("pointercancel",this.up)}_clear(){clearTimeout(this.timer),this.el?.removeAttribute("data-pressed"),this.el=null}}function Hn(t){return!t?.type&&!t?.label&&!t?.variant}function Bn(t){return Boolean(t.icon||t.label||Array.isArray(t.cycle)&&t.cycle.length>=2)}function Un(t,e,i=!0){const s=(e,i)=>({action:"perform-action",perform_action:`cover.${e}`,target:{entity_id:t},...i?{data:i}:{}}),n={type:"group",buttons:[{icon:"mdi:arrow-up",name:"Open",tap_action:s("open_cover")},...i?[{icon:"mdi:stop",name:"Stop",tap_action:s("stop_cover")}]:[],{icon:"mdi:arrow-down",name:"Close",tap_action:s("close_cover")}]};if(!!!(128&Number(e?.attributes?.supported_features)))return[n];return[{type:"cycle",name:"Slats",attribute:"current_tilt_position",options:[{icon:"materia:slats-closed",value:"0",tap_action:s("set_cover_tilt_position",{tilt_position:0})},{icon:"materia:slats-half",value:"50",tap_action:s("set_cover_tilt_position",{tilt_position:50})},{icon:"materia:slats-open",value:"100",tap_action:s("set_cover_tilt_position",{tilt_position:100})}]},n]}function jn(t,e){return!(!Array.isArray(t)||0===t.length)&&t.every(t=>Vn(t,e))}function qn(t){return Array.isArray(t)?t:null==t?[]:[t]}function In(t,e,i=!1){const s=[],n=t=>{if(!t||"object"!=typeof t)return;const a=t.condition??"state";if("and"===a||"or"===a)return qn(t.conditions).forEach(n);"state"!==a&&"numeric_state"!==a||!t.entity||!i&&!Vn(t,e)||s.includes(t.entity)||s.push(t.entity)};return qn(t).forEach(n),s}function Vn(t,e){if(!t||"object"!=typeof t)return!1;switch(t.condition??"state"){case"state":{if(!t.entity)return!1;const i=e?.states?.[t.entity],s=t.attribute?i?.attributes?.[t.attribute]:i?.state,n=null==s?"":String(s);return null!=t.state?qn(t.state).map(String).includes(n):null!=t.state_not&&!qn(t.state_not).map(String).includes(n)}case"numeric_state":{if(!t.entity)return!1;const i=e?.states?.[t.entity],s=Number(t.attribute?i?.attributes?.[t.attribute]:i?.state);if(!Number.isFinite(s))return!1;const n=t=>Number("string"==typeof t&&e?.states?.[t]?e.states[t].state:t);return(null==t.above||s>n(t.above))&&((null==t.below||s<n(t.below))&&(null!=t.above||null!=t.below))}case"screen":return!!t.media_query&&window.matchMedia(t.media_query).matches;case"user":return qn(t.users).includes(e?.user?.id);case"and":return qn(t.conditions).every(t=>Vn(t,e));case"or":return qn(t.conditions).some(t=>Vn(t,e));case"not":return qn(t.conditions).length>0&&!qn(t.conditions).some(t=>Vn(t,e));default:return!1}}const Wn=t=>class extends t{get _disabledByCondition(){const t=this.config?.disabled_when??this.config?.disabled;return Array.isArray(t)&&jn(t,this.hass)}willUpdate(t){super.willUpdate?.(t),this.toggleAttribute("card-disabled",this._disabledByCondition)}},Kn=r`
   :host([card-disabled]) {
     opacity: 0.38;
     pointer-events: none;
@@ -3242,24 +3242,24 @@ const Qa={CHILD:2},tr=t=>(...e)=>({_$litDirective$:t,values:e});let er=class{con
       <path d="M4 9 h11 a2.5 2.5 0 1 0-2.5-2.5" />
       <path d="M4 14 h14 a2.5 2.5 0 1 1-2.5 2.5" /></g>`,exceptional:t=>wr(12,12,1.1,t.cloudDk)};function Sr(t,e=null){const i=Cr[t]||Cr.cloudy;return sr([t,e],()=>{const t=++br;return V`${function(t){return V`<defs>
     <radialGradient id="wxSunG-${t}" cx="38%" cy="30%" r="80%">
-      <stop offset="0%" stop-color="color-mix(in srgb, ${mr} 55%, #FFF4CF)" />
+      <stop offset="0%" stop-color="color-mix(in srgb, ${mr} 60%, white)" />
       <stop offset="55%" stop-color=${mr} />
-      <stop offset="100%" stop-color="color-mix(in srgb, ${mr} 72%, #B85C00)" />
+      <stop offset="100%" stop-color="color-mix(in srgb, ${mr} 65%, ${"var(--md-sys-cust-color-scale-orange, #D9713C)"})" />
     </radialGradient>
     <linearGradient id="wxCloudG-${t}" x1="0" y1="0" x2="0.25" y2="1">
-      <stop offset="0%" stop-color="color-mix(in srgb, ${gr} 30%, #FFFFFF)" />
+      <stop offset="0%" stop-color="color-mix(in srgb, ${gr} 30%, white)" />
       <stop offset="70%" stop-color=${gr} />
-      <stop offset="100%" stop-color="color-mix(in srgb, ${gr} 78%, #8B94A5)" />
+      <stop offset="100%" stop-color="color-mix(in srgb, ${gr} 90%, black)" />
     </linearGradient>
     <linearGradient id="wxCloudDkG-${t}" x1="0" y1="0" x2="0.25" y2="1">
-      <stop offset="0%" stop-color="color-mix(in srgb, ${fr} 45%, #FFFFFF)" />
+      <stop offset="0%" stop-color="color-mix(in srgb, ${fr} 45%, white)" />
       <stop offset="70%" stop-color=${fr} />
-      <stop offset="100%" stop-color="color-mix(in srgb, ${fr} 72%, #5A6474)" />
+      <stop offset="100%" stop-color="color-mix(in srgb, ${fr} 86%, black)" />
     </linearGradient>
     <radialGradient id="wxMoonG-${t}" cx="35%" cy="28%" r="85%">
-      <stop offset="0%" stop-color="color-mix(in srgb, ${yr} 45%, #FFFFFF)" />
+      <stop offset="0%" stop-color="color-mix(in srgb, ${yr} 45%, white)" />
       <stop offset="60%" stop-color=${yr} />
-      <stop offset="100%" stop-color="color-mix(in srgb, ${yr} 62%, #4A5AB8)" />
+      <stop offset="100%" stop-color="color-mix(in srgb, ${yr} 80%, black)" />
     </radialGradient>
   </defs>`}(t)}${i(function(t){return{sun:`url(#wxSunG-${t})`,cloud:`url(#wxCloudG-${t})`,cloudDk:`url(#wxCloudDkG-${t})`,moon:`url(#wxMoonG-${t})`}}(t),e)}`})}const Mr=[Ut,Lt,_t,r`
   ha-card {
@@ -3892,7 +3892,7 @@ const Qa={CHILD:2},tr=t=>(...e)=>({_$litDirective$:t,values:e});let er=class{con
     }
 
     .gauge-fill.green {
-      stroke: var(--wm-accent, #7bc96a);
+      stroke: var(--wm-accent, var(--md-sys-cust-color-scale-green, #5e9e50));
     }
 
     
@@ -4363,7 +4363,7 @@ const Qa={CHILD:2},tr=t=>(...e)=>({_$litDirective$:t,values:e});let er=class{con
           <div class="pollen-rows">
             ${n.map(t=>I`
               <div class="pollen-row">
-                <span class="pollen-dot" style="background:${t.color||"var(--wm-accent, #7bc96a)"}"></span>
+                <span class="pollen-dot" style="background:${t.color||"var(--wm-accent, var(--md-sys-cust-color-scale-green, #5e9e50))"}"></span>
                 <div class="pollen-text">
                   <span class="pollen-name">${t.label}</span>
                   <span class="pollen-level">${t.levelLabel}</span>
@@ -4380,7 +4380,7 @@ const Qa={CHILD:2},tr=t=>(...e)=>({_$litDirective$:t,values:e});let er=class{con
               <div class="gauge">
                 <svg viewBox="0 0 100 86">
                   <path d=${dr(50,50,40,-135,135)} class="gauge-track" />
-                  ${t.frac>.01?V`<path d=${dr(50,50,40,-135,270*t.frac-135)} class="gauge-fill" style="stroke:${t.color||"var(--wm-accent, #7bc96a)"}" />`:""}
+                  ${t.frac>.01?V`<path d=${dr(50,50,40,-135,270*t.frac-135)} class="gauge-fill" style="stroke:${t.color||"var(--wm-accent, var(--md-sys-cust-color-scale-green, #5e9e50))"}" />`:""}
                 </svg>
                 <div class="gauge-center">
                   <ha-icon icon=${t.icon}></ha-icon>
@@ -4506,7 +4506,7 @@ const Qa={CHILD:2},tr=t=>(...e)=>({_$litDirective$:t,values:e});let er=class{con
   
     
     .warn {
-      --tone: var(--materia-alert-yellow, #f2c94c);
+      --tone: var(--materia-alert-yellow, var(--md-sys-cust-color-weather-sun, #f2b500));
       display: inline-flex;
       align-items: center;
       gap: 4px;
@@ -4517,7 +4517,7 @@ const Qa={CHILD:2},tr=t=>(...e)=>({_$litDirective$:t,values:e});let er=class{con
       font-weight: 600;
     }
     .warn.orange {
-      --tone: var(--materia-alert-orange, #f2994a);
+      --tone: var(--materia-alert-orange, var(--md-sys-cust-color-scale-orange, #d9713c));
     }
     .warn.red {
       --tone: var(--materia-alert-red, var(--md-sys-color-error, #e5484d));
@@ -4554,8 +4554,8 @@ const Qa={CHILD:2},tr=t=>(...e)=>({_$litDirective$:t,values:e});let er=class{con
       </ha-card>
     `}getGridOptions(){return{columns:12,rows:1.5}}getCardSize(){return 2}}customElements.define("materia-weather-glance",so),window.customCards=window.customCards||[],window.customCards.push({type:"materia-weather-glance",name:"Materia Weather Glance",description:"Weather pill for the home screen: glyph, configurable metric lines or an alert, big temperature.",preview:!0});const no=[Ut,Lt,_t,r`
     :host {
-      --al-yellow: var(--materia-alert-yellow, #f2c94c);
-      --al-orange: var(--materia-alert-orange, #f2994a);
+      --al-yellow: var(--materia-alert-yellow, var(--md-sys-cust-color-weather-sun, #f2b500));
+      --al-orange: var(--materia-alert-orange, var(--md-sys-cust-color-scale-orange, #d9713c));
       --al-red: var(--materia-alert-red, var(--md-sys-color-error, #e5484d));
       --al-surface: var(--ha-card-background, var(--card-background-color, #1c1c1c));
       --al-on: var(--md-sys-color-on-surface, var(--primary-text-color));
@@ -4569,6 +4569,7 @@ const Qa={CHILD:2},tr=t=>(...e)=>({_$litDirective$:t,values:e});let er=class{con
 
     .alert {
       --tone: var(--al-yellow);
+      --on-tone: var(--md-sys-cust-color-on-scale, #1f1a12);
       display: flex;
       align-items: flex-start;
       gap: 14px;
@@ -4613,6 +4614,7 @@ const Qa={CHILD:2},tr=t=>(...e)=>({_$litDirective$:t,values:e});let er=class{con
     }
     .alert.red {
       --tone: var(--al-red);
+      --on-tone: var(--md-sys-color-on-error, #ffffff);
     }
     .alert.upcoming {
       background: color-mix(in srgb, var(--tone) 10%, var(--al-surface));
@@ -4626,7 +4628,7 @@ const Qa={CHILD:2},tr=t=>(...e)=>({_$litDirective$:t,values:e});let er=class{con
       place-items: center;
       border-radius: 14px;
       background: var(--tone);
-      color: #1b1b1b;
+      color: var(--on-tone);
     }
     .alert.upcoming .badge {
       background: color-mix(in srgb, var(--tone) 45%, var(--al-surface));
@@ -13296,7 +13298,7 @@ const{I:vu}=rt,yu=t=>t,bu=t=>void 0===t.strings,xu=()=>document.createComment(""
   
   dialog.sheet { border: 0; padding: 0; margin: auto; width: min(560px, calc(100vw - 48px)); max-height: min(90dvh, 900px); border-radius: 28px; background: var(--s-low); color: var(--on-surface); box-shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 8px 3px rgba(0,0,0,.15); overflow: hidden; }
   dialog.sheet[open] { display: flex; flex-direction: column; }
-  dialog.sheet::backdrop { background: rgba(0, 0, 0, .32); animation: fade-in var(--md-sys-motion-default-effects); }
+  dialog.sheet::backdrop { background: color-mix(in srgb, var(--md-sys-color-scrim, #000) 32%, transparent); animation: fade-in var(--md-sys-motion-default-effects); }
   dialog.sheet.closing::backdrop { opacity: 0; transition: opacity var(--md-sys-motion-fast-effects); }
   .handle { display: none; }
   .handle span { display: block; width: 32px; height: 4px; border-radius: 2px; background: var(--on-variant); opacity: .4; }
@@ -16901,7 +16903,7 @@ const{I:vu}=rt,yu=t=>t,bu=t=>void 0===t.strings,xu=()=>document.createComment(""
         box-sizing: border-box;
         padding: 8px;
         border-radius: 20px;
-        background: var(--tg-bg, #fff) center / contain no-repeat;
+        background: var(--tg-bg, var(--md-sys-cust-color-logo-backdrop, #fffbfe)) center / contain no-repeat;
         background-origin: content-box;
         
         outline: 3px solid transparent;
@@ -18773,7 +18775,7 @@ const{I:vu}=rt,yu=t=>t,bu=t=>void 0===t.strings,xu=()=>document.createComment(""
               `:K}
         </div>
       </ha-card>
-    `}getCardSize(){return 1}}customElements.define("materia-media-progress",af),window.customCards=window.customCards||[],window.customCards.push({type:"materia-media-progress",name:"Materia Media Progress",description:"Wavy (M3 expressive) media seek bar with elapsed/duration and tap-to-seek.",preview:!0});const rf=[{n:12,a:.06},{n:4,a:.16},{n:8,a:.09},{n:6,a:.13},{n:9,a:.07}];function of(t,e=0){const i=Math.max(0,t/6-e),s=Math.floor(i);return{s1:rf[s%rf.length],s2:rf[(s+1)%rf.length],k:i-s}}function lf(t,e,i,s,n,a,r,o){t.beginPath();for(let l=0;l<=180;l++){const c=l/180*Math.PI*2,h=1+n.a*Math.cos(n.n*(c+o)),d=s*(h+(1+a.a*Math.cos(a.n*(c+o))-h)*r),u=e+d*Math.cos(c),p=i+d*Math.sin(c);l?t.lineTo(u,p):t.moveTo(u,p)}t.closePath()}class cf extends HTMLElement{connectedCallback(){this.shadowRoot||(this.attachShadow({mode:"open"}).innerHTML='<style>\n        :host { display: block; width: 100%; height: 100%; }\n        canvas { display: block; width: 100%; height: 100%; }\n      </style><canvas aria-hidden="true"></canvas>',this._canvas=this.shadowRoot.querySelector("canvas")),this._ro=new ResizeObserver(()=>this._resize()),this._ro.observe(this),this._io=new IntersectionObserver(([t])=>{this._visible=t.isIntersecting,this._schedule()}),this._io.observe(this),this._onVis=()=>this._schedule(),document.addEventListener("visibilitychange",this._onVis),this._reduce=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,this._resize()}disconnectedCallback(){cancelAnimationFrame(this._raf),this._raf=null,this._ro?.disconnect(),this._io?.disconnect(),document.removeEventListener("visibilitychange",this._onVis)}_resize(){const t=this.getBoundingClientRect(),e=Math.min(window.devicePixelRatio||1,2);this._canvas.width=Math.max(1,Math.round(t.width*e)),this._canvas.height=Math.max(1,Math.round(t.height*e)),this._colors=null,this._draw(this._reduce?3:performance.now()/1e3),this._schedule()}_schedule(){const t=!1!==this._visible&&!document.hidden&&!this._reduce&&this.isConnected;if(t&&!this._raf){let t=0;const e=i=>{this._raf=requestAnimationFrame(e),i-t<33||(t=i,this._draw(i/1e3))};this._raf=requestAnimationFrame(e)}else!t&&this._raf&&(cancelAnimationFrame(this._raf),this._raf=null)}_draw(t){const e=this._canvas,i=e?.getContext("2d");if(!i)return;if(!this._colors||t-(this._colorsAt??0)>5){const e=getComputedStyle(this);this._colors={front:e.getPropertyValue("--md-sys-color-primary").trim()||"#b8c4ff",back:e.getPropertyValue("--md-sys-color-primary-container").trim()||"#36437a"},this._colorsAt=t}const s=e.width,n=e.height,a=Math.min(s,n),r=s/2,o=n/2,l=of(t),c=of(t,.5);i.clearRect(0,0,s,n),i.fillStyle=this._colors.back,lf(i,r+.04*a,o+.05*a,.34*a,c.s1,c.s2,c.k,.05*-t),i.fill(),i.fillStyle=this._colors.front,lf(i,r,o,.3*a,l.s1,l.s2,l.k,.08*t),i.fill(),i.fillStyle=this._colors.back,i.beginPath(),i.arc(r,o,.06*a,0,2*Math.PI),i.fill()}}customElements.get("materia-shape-morph")||customElements.define("materia-shape-morph",cf);const hf=[_t,r`
+    `}getCardSize(){return 1}}customElements.define("materia-media-progress",af),window.customCards=window.customCards||[],window.customCards.push({type:"materia-media-progress",name:"Materia Media Progress",description:"Wavy (M3 expressive) media seek bar with elapsed/duration and tap-to-seek.",preview:!0});const rf=[{n:12,a:.06},{n:4,a:.16},{n:8,a:.09},{n:6,a:.13},{n:9,a:.07}];function of(t,e=0){const i=Math.max(0,t/6-e),s=Math.floor(i);return{s1:rf[s%rf.length],s2:rf[(s+1)%rf.length],k:i-s}}function lf(t,e,i,s,n,a,r,o){t.beginPath();for(let l=0;l<=180;l++){const c=l/180*Math.PI*2,h=1+n.a*Math.cos(n.n*(c+o)),d=s*(h+(1+a.a*Math.cos(a.n*(c+o))-h)*r),u=e+d*Math.cos(c),p=i+d*Math.sin(c);l?t.lineTo(u,p):t.moveTo(u,p)}t.closePath()}class cf extends HTMLElement{connectedCallback(){this.shadowRoot||(this.attachShadow({mode:"open"}).innerHTML='<style>\n        :host { display: block; width: 100%; height: 100%; }\n        canvas { display: block; width: 100%; height: 100%; }\n      </style><canvas aria-hidden="true"></canvas>',this._canvas=this.shadowRoot.querySelector("canvas")),this._ro=new ResizeObserver(()=>this._resize()),this._ro.observe(this),this._io=new IntersectionObserver(([t])=>{this._visible=t.isIntersecting,this._schedule()}),this._io.observe(this),this._onVis=()=>this._schedule(),document.addEventListener("visibilitychange",this._onVis),this._reduce=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,this._resize()}disconnectedCallback(){cancelAnimationFrame(this._raf),this._raf=null,this._ro?.disconnect(),this._io?.disconnect(),document.removeEventListener("visibilitychange",this._onVis)}_resize(){const t=this.getBoundingClientRect(),e=Math.min(window.devicePixelRatio||1,2);this._canvas.width=Math.max(1,Math.round(t.width*e)),this._canvas.height=Math.max(1,Math.round(t.height*e)),this._colors=null,this._draw(this._reduce?3:performance.now()/1e3),this._schedule()}_schedule(){const t=!1!==this._visible&&!document.hidden&&!this._reduce&&this.isConnected;if(t&&!this._raf){let t=0;const e=i=>{this._raf=requestAnimationFrame(e),i-t<33||(t=i,this._draw(i/1e3))};this._raf=requestAnimationFrame(e)}else!t&&this._raf&&(cancelAnimationFrame(this._raf),this._raf=null)}_draw(t){const e=this._canvas,i=e?.getContext("2d");if(!i)return;if(!this._colors||t-(this._colorsAt??0)>5){const e=getComputedStyle(this);this._colors={front:e.getPropertyValue("--md-sys-color-primary").trim()||e.color,back:e.getPropertyValue("--md-sys-color-primary-container").trim()||e.color},this._colorsAt=t}const s=e.width,n=e.height,a=Math.min(s,n),r=s/2,o=n/2,l=of(t),c=of(t,.5);i.clearRect(0,0,s,n),i.fillStyle=this._colors.back,lf(i,r+.04*a,o+.05*a,.34*a,c.s1,c.s2,c.k,.05*-t),i.fill(),i.fillStyle=this._colors.front,lf(i,r,o,.3*a,l.s1,l.s2,l.k,.08*t),i.fill(),i.fillStyle=this._colors.back,i.beginPath(),i.arc(r,o,.06*a,0,2*Math.PI),i.fill()}}customElements.get("materia-shape-morph")||customElements.define("materia-shape-morph",cf);const hf=[_t,r`
   :host {
     display: block;
   }
@@ -18915,7 +18917,7 @@ const{I:vu}=rt,yu=t=>t,bu=t=>void 0===t.strings,xu=()=>document.createComment(""
 
   
   .art.logo {
-    background-color: #fff;
+    background-color: var(--md-sys-cust-color-logo-backdrop, #fffbfe);
     background-size: contain;
   }
 

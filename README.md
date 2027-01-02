@@ -152,6 +152,8 @@ The color picker in every visual editor shows these colors with a sample, next t
 - `water-eco` and `water-performance`
 - `warning`
 - `weather-*`, for the weather icons
+- `scale-*`, for graphs and levels
+- `logo-backdrop`, the soft white behind the logo of a radio station, in light and dark mode
 - the `on-*` and `*-container` variants of these colors
 
 ## Card Reference

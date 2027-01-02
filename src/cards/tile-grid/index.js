@@ -83,7 +83,7 @@ export class MateriaTileGrid extends ActionMixin(LitElement) {
         box-sizing: border-box;
         padding: 8px;
         border-radius: 20px;
-        background: var(--tg-bg, #fff) center / contain no-repeat;
+        background: var(--tg-bg, var(--md-sys-cust-color-logo-backdrop, #fffbfe)) center / contain no-repeat;
         background-origin: content-box;
         /* The selection ring grows out from the tile's edge. */
         outline: 3px solid transparent;

@@ -115,8 +115,8 @@ class MateriaShapeMorph extends HTMLElement {
     if (!this._colors || t - (this._colorsAt ?? 0) > 5) {
       const cs = getComputedStyle(this);
       this._colors = {
-        front: cs.getPropertyValue("--md-sys-color-primary").trim() || "#b8c4ff",
-        back: cs.getPropertyValue("--md-sys-color-primary-container").trim() || "#36437a",
+        front: cs.getPropertyValue("--md-sys-color-primary").trim() || cs.color,
+        back: cs.getPropertyValue("--md-sys-color-primary-container").trim() || cs.color,
       };
       this._colorsAt = t;
     }

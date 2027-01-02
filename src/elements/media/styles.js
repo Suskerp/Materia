@@ -147,7 +147,7 @@ export const styles = [motionTokens, css`
 
   /* Live radio: the station logo on white, contained. */
   .art.logo {
-    background-color: #fff;
+    background-color: var(--md-sys-cust-color-logo-backdrop, #fffbfe);
     background-size: contain;
   }
 

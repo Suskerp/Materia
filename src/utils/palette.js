@@ -13,11 +13,13 @@
  * The hex fallbacks mirror the light-mode defaults in custom_colors.json.
  */
 
-/** Dark ink for a full colour. Every colour paired with it reaches 4.5:1 in
- *  light and in dark mode (test/palette.test.js). */
-export const INK = "#1F1A12";
-
 const token = (name, hex) => (hex ? `var(${name}, ${hex})` : `var(${name})`);
+
+/** Dark text for a full color. Each color that is paired with it has a contrast
+ *  of 4.5:1 or more, in light and in dark mode (test/palette.test.js). */
+export const INK = token("--md-sys-cust-color-on-scale", "#1F1A12");
+/** How older configs have this color. */
+const OLD_INK = "#1F1A12";
 /** `on`: the ink that belongs on this colour, written along with it when the
  *  field has a text twin. `ink: true` marks an option that is itself an ink. */
 const cust = (key, label, hex, extra) => ({
@@ -121,6 +123,7 @@ const OPTIONS = COLOR_GROUPS.flatMap((g) => g.options);
  *  the fallback was added must still be recognised. */
 const tokenOf = (value) => /^\s*var\(\s*(--[\w-]+)\s*(?:,[^()]*)?\)\s*$/.exec(value)?.[1] ?? null;
 const BY_TOKEN = new Map(OPTIONS.map((o) => [tokenOf(o.value) ?? o.value, o]));
+BY_TOKEN.set(OLD_INK, BY_TOKEN.get(tokenOf(INK)));
 
 /** The palette entry a config value stands for, or null for a custom colour. */
 export function findColor(value) {

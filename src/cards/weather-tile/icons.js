@@ -35,6 +35,7 @@ const CLOUD_DK = "var(--md-sys-cust-color-weather-cloud-dark, #C7CEDA)";
 const RAIN = "var(--md-sys-cust-color-weather-rain, #5FA8F5)";
 const SNOW = "var(--md-sys-cust-color-weather-snow, #FFFFFF)";
 const BOLT = "var(--md-sys-cust-color-weather-sun, #FFC83D)";
+const EMBER = "var(--md-sys-cust-color-scale-orange, #D9713C)";
 const MOON = "var(--md-sys-cust-color-weather-moon, #DCE3F7)";
 const FOG = "var(--md-sys-cust-color-weather-cloud-dark, #C7CEDA)";
 
@@ -50,24 +51,24 @@ let uidCounter = 0;
 function shadeDefs(uid) {
   return svg`<defs>
     <radialGradient id="wxSunG-${uid}" cx="38%" cy="30%" r="80%">
-      <stop offset="0%" stop-color="color-mix(in srgb, ${SUN} 55%, #FFF4CF)" />
+      <stop offset="0%" stop-color="color-mix(in srgb, ${SUN} 60%, white)" />
       <stop offset="55%" stop-color=${SUN} />
-      <stop offset="100%" stop-color="color-mix(in srgb, ${SUN} 72%, #B85C00)" />
+      <stop offset="100%" stop-color="color-mix(in srgb, ${SUN} 65%, ${EMBER})" />
     </radialGradient>
     <linearGradient id="wxCloudG-${uid}" x1="0" y1="0" x2="0.25" y2="1">
-      <stop offset="0%" stop-color="color-mix(in srgb, ${CLOUD} 30%, #FFFFFF)" />
+      <stop offset="0%" stop-color="color-mix(in srgb, ${CLOUD} 30%, white)" />
       <stop offset="70%" stop-color=${CLOUD} />
-      <stop offset="100%" stop-color="color-mix(in srgb, ${CLOUD} 78%, #8B94A5)" />
+      <stop offset="100%" stop-color="color-mix(in srgb, ${CLOUD} 90%, black)" />
     </linearGradient>
     <linearGradient id="wxCloudDkG-${uid}" x1="0" y1="0" x2="0.25" y2="1">
-      <stop offset="0%" stop-color="color-mix(in srgb, ${CLOUD_DK} 45%, #FFFFFF)" />
+      <stop offset="0%" stop-color="color-mix(in srgb, ${CLOUD_DK} 45%, white)" />
       <stop offset="70%" stop-color=${CLOUD_DK} />
-      <stop offset="100%" stop-color="color-mix(in srgb, ${CLOUD_DK} 72%, #5A6474)" />
+      <stop offset="100%" stop-color="color-mix(in srgb, ${CLOUD_DK} 86%, black)" />
     </linearGradient>
     <radialGradient id="wxMoonG-${uid}" cx="35%" cy="28%" r="85%">
-      <stop offset="0%" stop-color="color-mix(in srgb, ${MOON} 45%, #FFFFFF)" />
+      <stop offset="0%" stop-color="color-mix(in srgb, ${MOON} 45%, white)" />
       <stop offset="60%" stop-color=${MOON} />
-      <stop offset="100%" stop-color="color-mix(in srgb, ${MOON} 62%, #4A5AB8)" />
+      <stop offset="100%" stop-color="color-mix(in srgb, ${MOON} 80%, black)" />
     </radialGradient>
   </defs>`;
 }

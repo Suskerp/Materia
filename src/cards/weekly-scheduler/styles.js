@@ -190,7 +190,7 @@ export const styles = [hostStyles, motionTokens, css`
   /* Modal bottom sheet on phones, a basic dialog on wider screens. */
   dialog.sheet { border: 0; padding: 0; margin: auto; width: min(560px, calc(100vw - 48px)); max-height: min(90dvh, 900px); border-radius: 28px; background: var(--s-low); color: var(--on-surface); box-shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 8px 3px rgba(0,0,0,.15); overflow: hidden; }
   dialog.sheet[open] { display: flex; flex-direction: column; }
-  dialog.sheet::backdrop { background: rgba(0, 0, 0, .32); animation: fade-in var(--md-sys-motion-default-effects); }
+  dialog.sheet::backdrop { background: color-mix(in srgb, var(--md-sys-color-scrim, #000) 32%, transparent); animation: fade-in var(--md-sys-motion-default-effects); }
   dialog.sheet.closing::backdrop { opacity: 0; transition: opacity var(--md-sys-motion-fast-effects); }
   .handle { display: none; }
   .handle span { display: block; width: 32px; height: 4px; border-radius: 2px; background: var(--on-variant); opacity: .4; }

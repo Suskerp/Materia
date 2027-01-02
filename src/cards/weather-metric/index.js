@@ -667,7 +667,7 @@ class MateriaWeatherMetric extends ActionMixin(LitElement) {
           <div class="pollen-rows">
             ${kinds.map((k) => html`
               <div class="pollen-row">
-                <span class="pollen-dot" style="background:${k.color || "var(--wm-accent, #7bc96a)"}"></span>
+                <span class="pollen-dot" style="background:${k.color || "var(--wm-accent, var(--md-sys-cust-color-scale-green, #5e9e50))"}"></span>
                 <div class="pollen-text">
                   <span class="pollen-name">${k.label}</span>
                   <span class="pollen-level">${k.levelLabel}</span>
@@ -689,7 +689,7 @@ class MateriaWeatherMetric extends ActionMixin(LitElement) {
                 <svg viewBox="0 0 100 86">
                   <path d=${arcPath(50, 50, 40, -135, 135)} class="gauge-track" />
                   ${k.frac > 0.01
-                    ? svg`<path d=${arcPath(50, 50, 40, start, start + 270 * k.frac)} class="gauge-fill" style="stroke:${k.color || "var(--wm-accent, #7bc96a)"}" />`
+                    ? svg`<path d=${arcPath(50, 50, 40, start, start + 270 * k.frac)} class="gauge-fill" style="stroke:${k.color || "var(--wm-accent, var(--md-sys-cust-color-scale-green, #5e9e50))"}" />`
                     : ""}
                 </svg>
                 <div class="gauge-center">

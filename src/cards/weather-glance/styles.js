@@ -124,7 +124,7 @@ export const styles = [
     /* An active weather warning (alerts_entity): a tonal pill leading line 2,
        mixed from the level colour so the text stays readable in both themes. */
     .warn {
-      --tone: var(--materia-alert-yellow, #f2c94c);
+      --tone: var(--materia-alert-yellow, var(--md-sys-cust-color-weather-sun, #f2b500));
       display: inline-flex;
       align-items: center;
       gap: 4px;
@@ -135,7 +135,7 @@ export const styles = [
       font-weight: 600;
     }
     .warn.orange {
-      --tone: var(--materia-alert-orange, #f2994a);
+      --tone: var(--materia-alert-orange, var(--md-sys-cust-color-scale-orange, #d9713c));
     }
     .warn.red {
       --tone: var(--materia-alert-red, var(--md-sys-color-error, #e5484d));

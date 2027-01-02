@@ -25,7 +25,7 @@ test("every colour paired with the dark ink is readable in both modes", () => {
   for (const o of paired) {
     const key = /--md-sys-cust-color-([\w-]+)/.exec(o.value)[1];
     for (const mode of ["light", "dark"]) {
-      const ratio = contrast(custom[mode].colors[key], INK);
+      const ratio = contrast(custom[mode].colors[key], custom[mode].colors["on-scale"]);
       assert.ok(ratio >= 4.5, `${key} (${mode}): ${ratio.toFixed(2)}`);
     }
   }
@@ -33,7 +33,7 @@ test("every colour paired with the dark ink is readable in both modes", () => {
 
 test("fallbacks match the light palette, and tokens are listed once", () => {
   const seen = new Set();
-  for (const o of options.filter((x) => x.value !== INK)) {
+  for (const o of options) {
     const m = /^var\(--md-sys-(cust-)?color-([\w-]+)(?:, (#\w+))?\)$/.exec(o.value);
     assert.ok(m, o.value);
     assert.ok(!seen.has(m[1] + m[2]), `${m[2]} twice`);
@@ -51,6 +51,7 @@ test("every option and group has a translated name", () => {
 test("a colour saved without its fallback is still recognised", () => {
   assert.equal(findColor("var(--md-sys-cust-color-weather-sun)"), byLabel("e_pal_sun"));
   assert.equal(findColor(INK), byLabel("e_pal_dark_ink"));
+  assert.equal(findColor("#1F1A12"), byLabel("e_pal_dark_ink"), "as older configs have it");
   assert.equal(findColor("#ff8800"), null);
   assert.equal(findColor("color-mix(in srgb, var(--md-sys-cust-color-weather-sun) 50%, white)"), null);
   assert.equal(findColor(undefined), null);
