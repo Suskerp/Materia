@@ -160,10 +160,10 @@ these one block, in this order:
 1. **State and main action, in one card.** A `materia-hero` with the state in words, and one
    `materia-button` in its `cards`. That button is always the next step: turn on, start, stop. It
    changes with the state and keeps its place. Never put the main action below the settings.
-   **Power is an action, not a setting.** Off: the main button turns the device on. On: a small
-   tonal button with `mdi:power` beside the main button turns it off. Hide it while the device is
-   off, and dim it while the device works: stop comes first. Never put power as a switch between
-   the settings or in a pop-up. Leave it out when the device has no power entity.
+   One button is the normal case. Add a second, small tonal button only when the device has another
+   action that people really use beside the main one. An oven is an example: it can be ready, and
+   then both starting it and turning it off make sense. Many devices do not need it.
+   Power is an action, so do not put it between the settings. Leave it out when nobody needs it.
    **Starting something that heats, moves or opens from a distance needs a hold** (`confirm: hold`,
    label "Hold to start"). Turning on and stopping are one tap.
 2. **The choice that decides the rest**, if there is one: one connected `materia-button-group`.
