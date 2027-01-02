@@ -17,7 +17,7 @@ const map = (width) => (width * 5) / 3 + 100;
 test("a map becomes smaller until it does not scroll", () => {
   const { width, over } = fitted(660, map);
   assert.equal(over, 0);
-  assert.ok(width > 325 && width < 340, `${width}`);
+  assert.ok(width > 320 && width < 340, `${width}`);
 });
 
 test("a card keeps its full width when it fits, or when a smaller width does not help", () => {
@@ -25,4 +25,13 @@ test("a card keeps its full width when it fits, or when a smaller width does not
   assert.equal(fitted(200, map).width, 360, "much too high");
   assert.equal(fitted(500, () => 700).width, 360, "a list");
   assert.equal(fitted(500, (w) => 250000 / w).width, 360, "a text");
+});
+
+test("the buttons of a narrow map go to more rows, and the map still fits", () => {
+  const rows = (w) => (w < 190 ? 260 : w < 340 ? 160 : 100);
+  const high = (w) => w * 1.556 + rows(w);
+  const { width, over } = fitted(572, high);
+  assert.equal(over, 0);
+  assert.ok(width > 250 && width < 266, `${width}`);
+  assert.equal(fitted(470, high).over, 0, "the narrowest width does not fit, a wider one does");
 });

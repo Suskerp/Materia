@@ -1,29 +1,22 @@
-/** The smallest width of a card that is made to fit, as a part of its full width. */
-const SMALLEST = 0.5;
+/** The smallest width of a card that is made to fit, in steps from its full width. */
+const STEPS = 20;
+const STEP = 0.025;
 
 /**
- * Makes `card` narrower until `box` does not scroll. This only works for a card that
- * becomes lower when it becomes narrower, such as a map or a picture. Any other card,
- * and a card that is much too high, keeps its full width.
+ * Makes `card` narrower until `box` does not scroll, and no narrower than that. This only
+ * works for a card that becomes lower when it becomes narrower, such as a map or a picture.
+ * Any other card, and a card that is much too high, keeps its full width.
+ *
+ * It tries widths from wide to narrow and does not calculate one: the buttons below a map
+ * can go to a second row in a narrow card, and then the height changes in a step.
  */
 export function fitHeight(box, card) {
   const { style } = card;
   style.display = "block";
   style.maxWidth = "";
   style.marginInline = "auto";
-  const over = () => box.scrollHeight - box.clientHeight;
+  const fits = () => box.scrollHeight <= box.clientHeight;
   const full = card.offsetWidth;
-  let width = full;
-  let height = card.offsetHeight;
-  let perPixel = height / width;
-  for (let i = 0; i < 4 && over() > 0; i++) {
-    const next = Math.floor(width - over() / perPixel);
-    if (!(next >= full * SMALLEST)) break;
-    style.maxWidth = `${next}px`;
-    perPixel = (height - card.offsetHeight) / (width - next);
-    if (!(perPixel > 0.1)) break;
-    width = next;
-    height = card.offsetHeight;
-  }
-  if (over() > 0) style.maxWidth = "";
+  for (let i = 1; i <= STEPS && !fits(); i++) style.maxWidth = `${Math.floor(full * (1 - i * STEP))}px`;
+  if (!fits()) style.maxWidth = "";
 }

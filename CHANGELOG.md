@@ -8,6 +8,16 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.32 — 2027-01-02
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- `materia-panel` with `size: fullscreen`: a map did not fit on a low phone screen when its buttons went to a second row, and the page scrolled. It fits now.
+
 ## 1.0.0-beta.31 — 2027-01-02
 
 ### Breaking changes
