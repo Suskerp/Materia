@@ -88,7 +88,7 @@ An editor only says in which section a field is.
 | Number | `number` with `min`, `max`, `step` and a unit |
 | Time | `secondsField`: the user sees seconds, the config keeps ms |
 | Choice of 2 to 4 | `choiceField` or `choices`: all in sight. An icon for each when it shows a shape or a direction. `toneField` when each has a color |
-| Choice of 5 or more, or a list that grows | `select` with `mode: "dropdown"` |
+| Choice of 5 or more, or a list that grows | `select` with `mode: "dropdown"`. The variants of a card are such a list, also when there are only 3 |
 | On or off | `boolean`, named for what happens when it is on |
 | List of items | `itemListField` or `materia-item-list-editor`. Never rows of its own |
 | Cards | `materia-card-list-editor`, or `materia-card-slot-editor` for one card |

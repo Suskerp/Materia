@@ -8,6 +8,21 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.24 — 2027-01-02
+
+### Breaking changes
+
+None.
+
+### Changed
+
+- `materia-card`: in the editor, the variant is now a dropdown.
+
+### Fixed
+
+- `materia-button`: during a hold, the button changes its shape once when you press and once when you let go. Before, it changed its shape several times.
+- `materia-lock`: the handle of the slider keeps its size while the lock moves.
+
 ## 1.0.0-beta.23 — 2027-01-02
 
 ### Breaking changes

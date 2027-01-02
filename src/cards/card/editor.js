@@ -25,8 +25,12 @@ export class MateriaCardEditor extends SmartEditorBase {
   get _sections() {
     const domain = this._config?.entity?.split(".")[0];
     const variant = {
-      name: "variant", top: true,
-      choices: [["default", "e_default"], ["energy", "e_energy"], ["weather", "e_weather"]],
+      name: "variant", top: true, required: true,
+      selector: { select: { mode: "dropdown", options: [
+        { value: "default", label: "e_default" },
+        { value: "energy", label: "e_energy" },
+        { value: "weather", label: "e_weather" },
+      ] } },
     };
     if (this._config?.variant === "energy") return this._energySections(variant);
     if (this._config?.variant === "weather") return weatherSections(this, variant);

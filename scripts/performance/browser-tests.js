@@ -331,6 +331,41 @@ export const TESTS = {
     }
     return faults.join(", ");
   },
+  "button: a hold changes the shape once, and the release changes it back": async ({ card, wait }) => {
+    const { renderRoot } = await card({ type: "custom:materia-button", label: "Open", confirm: "hold", confirm_hold_ms: 400, wide: true, tap_action: { action: "none" } });
+    const el = renderRoot.querySelector("button");
+    const btn = renderRoot.querySelector(".btn");
+    const shape = () => `${Math.round(parseFloat(getComputedStyle(btn).borderTopLeftRadius))} px, ${Math.round(btn.getBoundingClientRect().width)} wide`;
+    const { left, top } = el.getBoundingClientRect();
+    const at = { bubbles: true, composed: true, button: 0, clientX: left + 20, clientY: top + 10, pointerId: 1, isPrimary: true };
+    const rest = shape();
+    el.dispatchEvent(new PointerEvent("pointerdown", at));
+    await wait(380);
+    const pressed = shape();
+    const seen = new Set();
+    for (let i = 0; i < 20; i++) {
+      await wait(30);
+      seen.add(shape());
+    }
+    window.dispatchEvent(new PointerEvent("pointerup", at));
+    await wait(700);
+    if (pressed === rest) return `no pressed shape: ${rest}`;
+    if (seen.size > 1 || !seen.has(pressed)) return `pressed: ${pressed}, then: ${[...seen].join(" | ")}`;
+    return shape() === rest ? "" : `after the release: ${shape()}, before: ${rest}`;
+  },
+  "lock: the handle keeps its size while the lock works": async ({ card, wait }) => {
+    await card({ type: "custom:materia-lock", entity: "lock.front" });
+    const slider = document.createElement("materia-drag-confirm");
+    document.body.append(slider);
+    await wait(50);
+    const handle = slider.shadowRoot.querySelector(".handle");
+    const before = handle.getBoundingClientRect().height;
+    slider.pending = true;
+    await wait(900);
+    const after = handle.getBoundingClientRect().height;
+    slider.remove();
+    return Math.abs(after - before) > 0.1 ? `${before} px, then ${after} px` : "";
+  },
   "button: a completed hold never runs back, and a hold that ends too early does": async ({ card, wait }) => {
     const faults = [];
     const { renderRoot } = await card({ type: "custom:materia-button", label: "Open", confirm: "hold", confirm_hold_ms: 200, tap_action: { action: "none" } });

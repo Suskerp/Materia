@@ -116,6 +116,8 @@ class MateriaButton extends ActionMixin(LitElement) {
     if (!this.config?.morph_on_active || this.config.shape === "cookie" || window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
     const el = this.shadowRoot?.querySelector(".btn");
     if (!el?.animate) return;
+    // While a finger is on the button, it keeps its pressed shape. The release moves it to the new one.
+    if (el.parentElement.hasAttribute("data-pressed")) return;
 
     const css = getComputedStyle(el);
     const height = el.getBoundingClientRect().height || parseFloat(css.height) || 56;
@@ -272,65 +274,15 @@ class MateriaButton extends ActionMixin(LitElement) {
 
   get _gesture() {
     if (!this.__gesture) {
-      this.__lastGestureArmed = false;
       this.__gesture = new CommitGesture({
         host: this,
         surface: () => this.shadowRoot?.querySelector(".btn"),
-        onChange: () => this._onGestureChange(),
+        onChange: () => this.requestUpdate(),
       });
     }
     // The fill spans the whole button — there is no handle to leave room for.
     this.__gesture.travel = "full";
     return this.__gesture;
-  }
-
-  _onGestureChange() {
-    const armed = !!this.__gesture?.armed;
-    if (armed !== this.__lastGestureArmed) {
-      this.__lastGestureArmed = armed;
-      this._playGestureSpring(armed);
-    }
-    this.requestUpdate();
-  }
-
-  _playGestureSpring(pressed) {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
-    const el = this.shadowRoot?.querySelector(".btn");
-    if (!el?.animate || this.config?.shape === "cookie") return;
-
-    const spring = MOTION["expressive-fast-spatial"];
-    const samples = springSamples("expressive-fast-spatial");
-
-    const css = getComputedStyle(el);
-    const height = el.getBoundingClientRect().height || parseFloat(css.height) || 56;
-    const squareRadius = parseFloat(css.getPropertyValue("--mb-rsq")) || 16;
-    const pressedRadius = parseFloat(css.getPropertyValue("--mb-rpress")) || 12;
-    const baseRound = this.config?.shape !== "square";
-    const stateObj = this.config?.entity ? this.hass?.states?.[this.config.entity] : undefined;
-    const active = this._isActive(stateObj);
-    const restingRound = this.config?.morph_on_active && active ? !baseRound : baseRound;
-    const restingRadius = restingRound ? height / 2 : squareRadius;
-
-    const fromRadius = parseFloat(css.borderTopLeftRadius) || (pressed ? restingRadius : squareRadius);
-    const transform = css.transform;
-    const fromScale = transform && transform !== "none"
-      ? Number(transform.match(/^matrix\(([^,]+)/)?.[1]) || 1
-      : 1;
-    const toRadius = pressed ? pressedRadius : restingRadius;
-    const toScale = pressed ? 0.96 : 1;
-
-    this.__gestureSpring?.cancel();
-    const last = samples.length - 1;
-    const frames = samples.map((position, index) => ({
-      offset: index / last,
-      borderRadius: `${fromRadius + (toRadius - fromRadius) * position}px`,
-      transform: `scale(${fromScale + (toScale - fromScale) * position})`,
-    }));
-    this.__gestureSpring = el.animate(frames, {
-      duration: spring.ms,
-      easing: "linear",
-      fill: "none",
-    });
   }
 
   _syncGesture() {
@@ -404,7 +356,6 @@ class MateriaButton extends ActionMixin(LitElement) {
     this._waitsFrom = null;
     this.__gesture?.setProgress(0, false);
     this.__morphAnimation?.cancel();
-    this.__gestureSpring?.cancel();
     this.__gesture?.destroy();
   }
 

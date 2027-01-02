@@ -131,19 +131,9 @@ class MateriaDragConfirm extends LitElement {
         opacity: 0.38;
       }
 
-      :host([pending]) .handle {
-        animation: mdc-breathe 2s ease-in-out infinite alternate;
-      }
-
       /* Hold mode has no handle, so the in-flight label carries the pulse. */
       :host([pending][gesture="hold"]) .label {
         animation: mdc-label-breathe 2s ease-in-out infinite alternate;
-      }
-
-      @keyframes mdc-breathe {
-        to {
-          scale: 1.05;
-        }
       }
 
       @keyframes mdc-label-breathe {
@@ -156,7 +146,6 @@ class MateriaDragConfirm extends LitElement {
       }
 
       @media (prefers-reduced-motion: reduce) {
-        :host([pending]) .handle,
         :host([pending][gesture="hold"]) .label {
           animation: none;
         }

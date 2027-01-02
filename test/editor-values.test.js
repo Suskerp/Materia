@@ -50,9 +50,18 @@ test("the default action of a pill is in its field", () => {
 });
 
 test("a choice with a few options shows all of them", () => {
-  for (const [tag, config, name, count] of [["card", { entity: "sensor.a" }, "variant", 3], ["clock", {}, "numbers", 4]]) {
-    assert.equal(field(open(tag, config), name)?.choices?.length, count, `${tag} ${name}`);
+  assert.equal(field(open("clock", {}), "numbers")?.choices?.length, 4);
+});
+
+test("the variant of a card is a dropdown, and Default removes the option", () => {
+  for (const variant of [undefined, "energy", "weather"]) {
+    const { select } = field(open("card", { entity: "sensor.a", ...(variant && { variant }) }), "variant").selector;
+    assert.equal(select.mode, "dropdown");
+    assert.deepEqual(select.options.map((option) => option.value), ["default", "energy", "weather"]);
   }
+  const editor = open("card", { entity: "weather.home", variant: "weather" });
+  editor._fieldChanged("variant", { stopPropagation() {}, detail: { value: "default" } });
+  assert.ok(!("variant" in editor.saved.at(-1)) || editor.saved.at(-1).variant === "default");
 });
 
 test("a schedule gets its devices back when its purpose comes back", () => {
