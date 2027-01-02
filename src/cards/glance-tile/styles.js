@@ -1362,8 +1362,40 @@ export const styles = [
     .hours .beaten b {
       background: linear-gradient(to top, var(--g-accent) var(--at), color-mix(in srgb, var(--g-accent) var(--lean, 74%), currentColor) 0);
     }
-    .hours.on-dark {
+    :is(.hours, .shades).on-dark {
       --lean: 35%;
+    }
+
+    /* The names of the shades. label-medium */
+    .shades {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+    }
+    .shades span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .shades small {
+      font-size: inherit;
+      opacity: 0.8;
+    }
+    .shades i {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--g-accent);
+    }
+    .shades .forecast {
+      background: color-mix(in srgb, var(--g-accent) 32%, transparent);
+    }
+    .shades .above {
+      background: color-mix(in srgb, var(--g-accent) var(--lean, 74%), currentColor);
     }
 
     /* ---- chart: sensors with axes ------------------------------------------ */

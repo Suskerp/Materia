@@ -14,9 +14,16 @@ dashboard, or "None".
 
 None.
 
+### Added
+
+- `materia-level`: `high_entity` shows a range with two handles. `low_label` and `high_label` are the names of the two values.
+
 ### Changed
 
+- `materia-glance-tile` with `variant: forecast` and `actual_entity` shows the names of the shades below the bars.
 - `materia-hero` shows a chevron when a tap on the card opens a page or a panel.
+- `materia-hero` with `variant: plain` and `level_entity` shows the level as a bar, with `secondary` below it.
+- `materia-hero` with `variant: plain` and one card in `cards` shows no frame around that card.
 
 ### Fixed
 

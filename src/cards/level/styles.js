@@ -126,6 +126,37 @@ export const styles = [
       margin-left: 0.15em;
     }
 
+    /* The names and the values of the two handles, at the two ends. */
+    .ends {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .ends > div {
+      display: grid;
+      min-width: 0;
+      /* M3 body-small */
+      font-size: 12px;
+      line-height: 16px;
+      letter-spacing: 0.4px;
+    }
+
+    .ends .value {
+      color: inherit;
+    }
+
+    .ends > div:last-child {
+      text-align: end;
+    }
+
+    .ends > div > span:first-child {
+      color: var(--md-sys-color-on-surface-variant, var(--secondary-text-color));
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     materia-slider {
       display: block;
       width: 100%;

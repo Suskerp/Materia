@@ -83,6 +83,9 @@ class MateriaLevel extends OptimisticMixin(DisabledMixin(RulesMixin(ActionMixin(
     // The in-flight drag value. Display only — it keeps the readout in step
     // with the finger without a service call per frame.
     _dragging: { state: true },
+    _draggingHigh: { state: true },
+    // The second value that was just set, until its entity answers.
+    _highPin: { state: true },
   };
 
   static styles = [styles, disabledConditionStyles];
@@ -117,7 +120,33 @@ class MateriaLevel extends OptimisticMixin(DisabledMixin(RulesMixin(ActionMixin(
       this._resolveField("slider_color", "_resolvedSliderColor");
       this._resolveField("slider_track_color", "_resolvedSliderTrackColor");
       this._optimisticReconcile();
+      if (this._highPin && this._highActual !== this._highPin.from) this._releaseHigh();
     }
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    clearTimeout(this._highTimer);
+  }
+
+  _onRefused() {
+    super._onRefused?.();
+    this._releaseHigh();
+  }
+
+  _releaseHigh() {
+    clearTimeout(this._highTimer);
+    this._highPin = null;
+  }
+
+  /** The entity of the second handle. */
+  get _highObj() {
+    return this.config.high_entity ? this.hass?.states[this.config.high_entity] : undefined;
+  }
+
+  get _highActual() {
+    const raw = this._highObj?.state;
+    return raw == null || raw === "" || !Number.isFinite(Number(raw)) ? null : Number(raw);
   }
 
   get _stateObj() {
@@ -160,7 +189,8 @@ class MateriaLevel extends OptimisticMixin(DisabledMixin(RulesMixin(ActionMixin(
 
     return {
       min: num(this.config.min, base.min),
-      max: num(this.config.max ?? maxFromEntity, base.max),
+      // With a second handle, the scale goes up to the highest value of that entity.
+      max: num(this.config.max ?? maxFromEntity, num(this._highObj?.attributes?.max, base.max)),
       step: num(this.config.step, step),
       factor: base.factor,
       unit: this.config.unit ?? base.unit,
@@ -221,12 +251,16 @@ class MateriaLevel extends OptimisticMixin(DisabledMixin(RulesMixin(ActionMixin(
   _onDragging(e) {
     e.stopPropagation();
     const v = Number(e.detail?.value);
-    this._dragging = Number.isFinite(v) ? v : null;
+    this[e.detail?.high ? "_draggingHigh" : "_dragging"] = Number.isFinite(v) ? v : null;
   }
 
   _onCommit(e) {
     e.stopPropagation();
     const raw = Number(e.detail?.value);
+    if (e.detail?.high) {
+      this._commitHigh(raw);
+      return;
+    }
     this._dragging = null;
     if (!Number.isFinite(raw)) return;
     const value = this._quantize(raw, this._scale);
@@ -255,6 +289,18 @@ class MateriaLevel extends OptimisticMixin(DisabledMixin(RulesMixin(ActionMixin(
 
     const [d, s] = service.split(".");
     this._callService(d, s, { entity_id: st.entity_id, [key]: value });
+  }
+
+  _commitHigh(raw) {
+    this._draggingHigh = null;
+    const st = this._highObj;
+    if (!st || !Number.isFinite(raw)) return;
+    const value = this._quantize(raw, this._scale);
+    this._fireHaptic("selection");
+    clearTimeout(this._highTimer);
+    this._highPin = { value, from: this._highActual };
+    this._highTimer = setTimeout(() => this._releaseHigh(), 10000);
+    this._callService(st.entity_id.split(".")[0], "set_value", { entity_id: st.entity_id, value });
   }
 
   /** [service, data key] — explicit override, else the domain, else HA's
@@ -293,14 +339,18 @@ class MateriaLevel extends OptimisticMixin(DisabledMixin(RulesMixin(ActionMixin(
     const scale = this._scale;
     const value = this._current;
     // unknown is as unusable as unavailable here: there is no level to move.
-    const gone = !st || this._isUnavailable(st) || st.state === "unknown";
+    const range = !!this.config.high_entity;
+    const highObj = this._highObj;
+    const high = this._draggingHigh ?? this._highPin?.value ?? this._highActual;
+    const gone = !st || this._isUnavailable(st) || st.state === "unknown" || (range && high == null);
     // A media player that is off has no volume, but its control button must work.
     const dead = gone || value == null;
 
     const label =
       this._field("label", "_resolvedLabel") ||
-      st?.attributes?.friendly_name ||
-      this.config.entity;
+      (range ? "" : st?.attributes?.friendly_name || this.config.entity);
+    const lowLabel = this.config.low_label || st?.attributes?.friendly_name || this.config.entity;
+    const highLabel = this.config.high_label || highObj?.attributes?.friendly_name || this.config.high_entity;
     const icon = this._field("icon", "_resolvedIcon");
     const bg = this._field("color", "_resolvedColor");
     const fg = this._field("color_on", "_resolvedColorOn");
@@ -329,13 +379,17 @@ class MateriaLevel extends OptimisticMixin(DisabledMixin(RulesMixin(ActionMixin(
       <ha-card class=${gone ? "unavailable" : ""} style="--ml-accent:${accent};">
         <div class="level-row ${control ? "with-control" : ""}">
           <div class="tile ${this.config.variant === "flat" ? "flat" : ""}" style="${bg ? `background:${bg};` : ""}${fg ? `color:${fg};` : ""}">
-            <div class="head">
-              ${icon ? html`<ha-icon .icon=${icon}></ha-icon>` : nothing}
-              <span class="label">${label}</span>
-              <span class="value"
-                >${shown}${unit && !dead ? html`<span class="unit">${unit}</span>` : nothing}</span
-              >
-            </div>
+            ${range && !icon && !label && !gone
+              ? nothing
+              : html`<div class="head">
+                  ${icon ? html`<ha-icon .icon=${icon}></ha-icon>` : nothing}
+                  <span class="label">${label}</span>
+                  ${range && !gone
+                    ? nothing
+                    : html`<span class="value"
+                        >${shown}${unit && !dead ? html`<span class="unit">${unit}</span>` : nothing}</span
+                      >`}
+                </div>`}
 
             <!-- No show-label: the M3 value indicator would float a second copy
                  of the readout that already sits in the head row. -->
@@ -346,13 +400,26 @@ class MateriaLevel extends OptimisticMixin(DisabledMixin(RulesMixin(ActionMixin(
               .value=${value ?? scale.min}
               .color=${accent}
               .trackColor=${trackColor}
-              .label=${label}
+              .label=${range ? [label, lowLabel].filter(Boolean).join(", ") : label}
+              .high=${range ? high ?? scale.max : null}
+              .highLabel=${range ? [label, highLabel].filter(Boolean).join(", ") : ""}
+              .limits=${range ? { lowMax: num(st?.attributes?.max, undefined), highMin: num(highObj?.attributes?.min, undefined) } : null}
               .size=${this.config.slider_size || "xs"}
               .stops=${!this.config.hide_stops}
               ?disabled=${dead}
               @value-dragging=${this._onDragging}
               @value-changed=${this._onCommit}
             ></materia-slider>
+            ${range
+              ? html`<div class="ends">
+                  ${[[lowLabel, value], [highLabel, high]].map(
+                    ([name, v]) => html`<div>
+                      <span>${name}</span>
+                      <span class="value">${gone ? "—" : this._display(v, scale)}${unit && !gone ? html`<span class="unit">${unit}</span>` : nothing}</span>
+                    </div>`
+                  )}
+                </div>`
+              : nothing}
           </div>
           ${control ? html`<button
             class="control ${controlOn ? "on" : ""}"

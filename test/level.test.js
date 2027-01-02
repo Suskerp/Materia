@@ -37,3 +37,27 @@ test("parts of a minute show as minutes and seconds", () => {
   assert.doesNotMatch(shown("2", 1, "min"), /2:00/);
   assert.match(shown("2.5", 0.5, "bar"), /2\.5/);
 });
+
+test("a range has two handles, each with its own entity and limits", () => {
+  const limits = { "number.low": ["10", { min: 0, max: 20, step: 1, unit_of_measurement: "%" }], "number.high": ["80", { min: 80, max: 100, step: 1, unit_of_measurement: "%" }] };
+  const config = { entity: "number.low", high_entity: "number.high", label: "Limits", low_label: "Stop at", high_label: "Charge to" };
+  const drawn = openCard("level", config, limits).drawn();
+  const slider = findAll(drawn, "materia-slider")[0];
+  assert.deepEqual([slider.props.min, slider.props.max, slider.props.value, slider.props.high], [0, 100, 10, 80]);
+  assert.deepEqual(slider.props.limits, { lowMax: 20, highMin: 80 });
+  assert.match(text(drawn), /Limits.*Stop at.*10.*Charge to.*80/s);
+});
+
+test("the second handle sets the second entity", () => {
+  const card = openCard("level", { entity: "number.low", high_entity: "number.high" }, { "number.low": ["10", { min: 0, max: 20 }], "number.high": ["80", { min: 80, max: 100 }] });
+  card._fireHaptic = () => {};
+  const event = (detail) => ({ stopPropagation() {}, detail });
+  card._onCommit(event({ value: 90, high: true }));
+  card._onCommit(event({ value: 15 }));
+  clearTimeout(card._highTimer);
+  clearTimeout(card._optimisticTimer);
+  assert.deepEqual(card.calls.map(({ service, data }) => [service, data]), [
+    ["number.set_value", { entity_id: "number.high", value: 90 }],
+    ["number.set_value", { entity_id: "number.low", value: 15 }],
+  ]);
+});

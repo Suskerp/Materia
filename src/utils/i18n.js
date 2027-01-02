@@ -470,6 +470,9 @@ export const STRINGS = {
   forecast_not_supported: { en: "Forecast unavailable for this weather service", nl: "Geen verwachting beschikbaar voor deze weerdienst" },
 
   /* ---- materia-glance-tile (soil moisture) ------------------------------ */
+  gt_shade_actual: { en: "Actual", nl: "Werkelijk" },
+  gt_shade_forecast: { en: "Forecast", nl: "Verwacht" },
+  gt_shade_above: { en: "Above forecast", nl: "Boven verwachting" },
   gt_state_cleaning: { en: "Cleaning", nl: "Aan het poetsen" },
   gt_state_docked: { en: "Docked", nl: "In het dokstation" },
   gt_state_paused: { en: "Paused", nl: "Gepauzeerd" },

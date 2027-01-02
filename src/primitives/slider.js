@@ -50,6 +50,10 @@ import { motionTokens } from "../utils/motion.js";
  *                (attribute: value-label); defaults to the raw value
  *   label      — accessible name, passed through to the input's aria-label
  *   size       — M3 Expressive size: xs (16dp), s (24dp), or m (40dp)
+ *   high       — the second value: a range slider, with the active track
+ *                between two handles. null (default) is one handle
+ *   limits     — { lowMax, highMin }: how far each handle of a range goes
+ *   highLabel  — accessible name of the second handle
  *
  * Events:
  *   value-changed  { value } — a COMMIT: on release, or debounced while
@@ -57,6 +61,7 @@ import { motionTokens } from "../utils/motion.js";
  *   value-dragging { value } — every intermediate value, always. Display only:
  *                             cards use it to keep a readout in step with the
  *                             finger without firing a service call per frame.
+ * With `high`, the detail also has `high: true` for the second handle.
  */
 class MateriaSlider extends LitElement {
   static properties = {
@@ -74,6 +79,10 @@ class MateriaSlider extends LitElement {
     valueLabel: { type: String, attribute: "value-label" },
     label: { type: String },
     size: { type: String, reflect: true },
+    high: { type: Number },
+    limits: { attribute: false },
+    highLabel: { type: String, attribute: "high-label" },
+    _activeHigh: { state: true },
     _pressed: { state: true },
     _focused: { state: true },
   };
@@ -197,6 +206,54 @@ class MateriaSlider extends LitElement {
         background: var(--_track);
       }
 
+      /* A range: the active track is between the handles, one gap from each of them. */
+      .range .track {
+        --_slot-h: calc(var(--_h) * (100% - var(--slider-handle-width)));
+        --_from: calc(var(--_slot-x) + var(--slider-handle-width) + var(--slider-gap));
+        --_to: max(var(--_from), calc(var(--_slot-h) - var(--slider-gap)));
+        --_after: calc(var(--_slot-h) + var(--slider-handle-width) + var(--slider-gap));
+      }
+
+      .range .active {
+        left: var(--_from);
+        width: auto;
+        right: calc(100% - var(--_to));
+        border-radius: var(--slider-inside-corner);
+      }
+
+      .range .inactive {
+        left: var(--_after);
+      }
+
+      .range .inactive.before {
+        left: 0;
+        right: auto;
+        width: var(--_active-w);
+        border-radius: var(--_cap) var(--slider-inside-corner) var(--slider-inside-corner) var(--_cap);
+      }
+
+      .range .dots.on-inactive {
+        clip-path: inset(0 0 0 var(--_after));
+      }
+
+      .range .dots.before {
+        clip-path: inset(0 calc(100% - var(--_active-w)) 0 0);
+      }
+
+      .slot.high {
+        left: calc(var(--_h) * (100% - var(--slider-handle-width)));
+      }
+
+      /* Each handle takes the touches on its own side of the middle. */
+      .range input {
+        --_mid: calc((var(--_p) + var(--_h)) / 2 * 100%);
+        clip-path: inset(0 calc(100% - var(--_mid)) 0 0);
+      }
+
+      .range input.high {
+        clip-path: inset(0 0 0 var(--_mid));
+      }
+
       /* Stop indicators, drawn as two layers of the same dots — the structure
          material-web uses for tick marks, where .tickmarks::before carries the
          inactive-coloured set and .tickmarks::after the active-coloured one.
@@ -293,8 +350,8 @@ class MateriaSlider extends LitElement {
       }
 
       /* PressedHandleWidth / FocusHandleWidth: 2dp. */
-      .slider.pressed .handle,
-      .slider.focused .handle {
+      .slider.pressed .slot.used .handle,
+      .slider.focused .slot.used .handle {
         width: var(--slider-handle-width-pressed);
       }
 
@@ -423,6 +480,10 @@ class MateriaSlider extends LitElement {
     this.valueLabel = "";
     this.label = "";
     this.size = "xs";
+    this.high = null;
+    this.limits = null;
+    this.highLabel = "";
+    this._activeHigh = false;
     this._pressed = false;
     this._focused = false;
     this._debounceTimer = null;
@@ -438,9 +499,25 @@ class MateriaSlider extends LitElement {
 
   /** Position as a 0..1 fraction — what every CSS expression is built on. */
   get _fraction() {
+    return this._fractionOf(this.value);
+  }
+
+  _fractionOf(value) {
     const span = this.max - this.min;
     if (!(span > 0)) return 0;
-    return Math.min(1, Math.max(0, (this.value - this.min) / span));
+    return Math.min(1, Math.max(0, (value - this.min) / span));
+  }
+
+  get _isRange() {
+    return this.high != null;
+  }
+
+  /** A handle stays inside its own limits and does not pass the other one. */
+  _bounded(value, high) {
+    if (!this._isRange) return value;
+    return high
+      ? Math.max(value, this.value, this.limits?.highMin ?? -Infinity)
+      : Math.min(value, this.high, this.limits?.lowMax ?? Infinity);
   }
 
   /** Kept from the original API; some callers read it. */
@@ -487,6 +564,7 @@ class MateriaSlider extends LitElement {
       this._pressed ? "pressed" : "",
       this._focused ? "focused" : "",
       this.disabled ? "disabled" : "",
+      this._isRange ? "range" : "",
     ]
       .filter(Boolean)
       .join(" ");
@@ -494,7 +572,7 @@ class MateriaSlider extends LitElement {
     return html`
       <div
         class=${cls}
-        style="--_p:${this._fraction};--_fill:${this._fillColor};--_track:${this._trackColor};"
+        style="--_p:${this._fraction};${this._isRange ? `--_h:${this._fractionOf(this.high)};` : ""}--_fill:${this._fillColor};--_track:${this._trackColor};"
       >
         ${this.showLabel
           ? html`<div class="indicator">${this._indicatorText}</div>`
@@ -503,13 +581,15 @@ class MateriaSlider extends LitElement {
         <div class="track">
           <div class="active"></div>
           <div class="inactive"></div>
+          ${this._isRange ? html`<div class="inactive before"></div>` : nothing}
           ${dots.length
             ? html`<div class="dots on-inactive">${dots}</div>
-                <div class="dots on-active">${dots}</div>`
+                <div class="dots ${this._isRange ? "on-inactive before" : "on-active"}">${dots}</div>`
             : nothing}
         </div>
 
-        <div class="slot"><div class="handle"></div></div>
+        <div class="slot ${this._activeHigh ? "" : "used"}"><div class="handle"></div></div>
+        ${this._isRange ? html`<div class="slot high ${this._activeHigh ? "used" : ""}"><div class="handle"></div></div>` : nothing}
 
         <input
           type="range"
@@ -527,11 +607,35 @@ class MateriaSlider extends LitElement {
           @focus=${this._onFocus}
           @blur=${this._onBlur}
         />
+        ${this._isRange
+          ? html`<input
+              class="high"
+              type="range"
+              .min=${String(this.min)}
+              .max=${String(this.max)}
+              .value=${String(this.high)}
+              .step=${String(this.step)}
+              ?disabled=${this.disabled}
+              aria-label=${this.highLabel || nothing}
+              @input=${this._onInput}
+              @change=${this._onChange}
+              @pointerdown=${this._onPressStart}
+              @pointerup=${this._onPressEnd}
+              @pointercancel=${this._onPressEnd}
+              @focus=${this._onFocus}
+              @blur=${this._onBlur}
+            />`
+          : nothing}
       </div>
     `;
   }
 
-  _onPressStart() {
+  _isHigh(e) {
+    return this._isRange && !!e?.target?.classList?.contains("high");
+  }
+
+  _onPressStart(e) {
+    this._activeHigh = this._isHigh(e);
     if (!this.disabled) this._pressed = true;
   }
 
@@ -542,6 +646,7 @@ class MateriaSlider extends LitElement {
   /** Only a keyboard/AT focus earns the ring and the value indicator; a
    *  pointer press already has the handle under the finger. */
   _onFocus(e) {
+    this._activeHigh = this._isHigh(e);
     this._focused = e.target?.matches?.(":focus-visible") ?? true;
   }
 
@@ -550,15 +655,15 @@ class MateriaSlider extends LitElement {
   }
 
   _onInput(e) {
-    const val = parseFloat(e.target.value);
-    if (Number.isNaN(val)) return;
+    const val = this._take(e);
+    if (val == null) return;
+    const high = this._isHigh(e);
 
     // The drawn parts are ours now, so the primitive owns the in-flight value
     // rather than leaning on the native thumb to show it.
-    this.value = val;
     this.dispatchEvent(
       new CustomEvent("value-dragging", {
-        detail: { value: val },
+        detail: high ? { value: val, high } : { value: val },
         bubbles: true,
         composed: true,
       })
@@ -569,7 +674,7 @@ class MateriaSlider extends LitElement {
     // Debounce live commits.
     clearTimeout(this._debounceTimer);
     this._debounceTimer = setTimeout(() => {
-      this._fireValueChanged(val);
+      this._fireValueChanged(val, high);
     }, 100);
   }
 
@@ -582,16 +687,27 @@ class MateriaSlider extends LitElement {
 
   _onChange(e) {
     clearTimeout(this._debounceTimer);
-    const val = parseFloat(e.target.value);
-    if (Number.isNaN(val)) return;
-    this.value = val;
-    this._fireValueChanged(val);
+    const val = this._take(e);
+    if (val != null) this._fireValueChanged(val, this._isHigh(e));
   }
 
-  _fireValueChanged(value) {
+  /** The value of the handle that moved, inside its limits. */
+  _take(e) {
+    const raw = parseFloat(e.target.value);
+    if (Number.isNaN(raw)) return null;
+    const high = this._isHigh(e);
+    const val = this._bounded(raw, high);
+    // The native thumb must not run ahead of the drawn one.
+    if (val !== raw) e.target.value = String(val);
+    if (high) this.high = val;
+    else this.value = val;
+    return val;
+  }
+
+  _fireValueChanged(value, high = false) {
     this.dispatchEvent(
       new CustomEvent("value-changed", {
-        detail: { value },
+        detail: high ? { value, high } : { value },
         bubbles: true,
         composed: true,
       })

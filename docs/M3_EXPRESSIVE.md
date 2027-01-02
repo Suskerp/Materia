@@ -1148,7 +1148,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Slider stops / value indicator | `materia-slider` `ticks`, `show-label` | ✓ | — |
 | Centered slider | — | — | Needed for signed offsets. |
 | Slider of a target | `materia-climate-panel` | ≈ | Size S, and M with an icon. No stop indicator at the end, and only the handle takes a touch (§12). |
-| Range slider | `materia-climate-panel` with two targets | ✓ | Internal to the card. |
+| Range slider | `materia-level` with `high_entity`, `materia-climate-panel` with two targets | ✓ | — |
 | Vertical slider | — | — | — |
 | Bar-style level picker | `materia-bar-select` | ≈ | Not an M3 component. A deliberate Materia pattern. |
 | Switch | `materia-switch` | ✓ | — |

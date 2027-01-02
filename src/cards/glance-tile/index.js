@@ -1132,9 +1132,17 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
               },
             })
           : nothing}
+        ${actual && bars.length ? this._forecastNames(bars.some((b) => b.v > 0 && b.actual > b.v)) : nothing}
         ${this._facts()}
       </div>
     `;
+  }
+
+  /** What the shades of the bars mean. */
+  _forecastNames(beaten) {
+    return html`<div class="shades ${this.hass.themes?.darkMode ? "on-dark" : ""}" style="--g-accent:${this._accent || "var(--md-sys-color-primary, #6750a4)"}">
+      ${["actual", "forecast", ...(beaten ? ["above"] : [])].map((name) => html`<span><i class=${name}></i><small>${t(`gt_shade_${name}`, this.hass)}</small></span>`)}
+    </div>`;
   }
 
   /** The forecast of a weather entity. The hour that counts has the full color: the best hour

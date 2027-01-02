@@ -61,6 +61,13 @@ class MateriaLevelEditor extends SmartEditorBase {
             context: { filter_entity: "entity" },
           },
           { name: "icon", label: "e_icon", template: true, selector: { icon: {} } },
+          { name: "high_entity", label: "e_high_entity", helper: "e_high_entity_help", selector: { entity: { domain: ["number", "input_number"] } } },
+          ...(this._config?.high_entity
+            ? [
+                { name: "low_label", label: "e_low_label", sub: true, selector: { text: {} } },
+                { name: "high_label", label: "e_high_label", sub: true, selector: { text: {} } },
+              ]
+            : []),
           {
             name: "control_entity",
             label: "e_traili_contro_entity",

@@ -84,6 +84,15 @@ test("a plain card has a small icon, and a part for each card inside", () => {
   assert.doesNotMatch(find(drawn, ".hero").attrs.class, /large/);
 });
 
+test("without a shape, the level is a bar with the state below it", () => {
+  const level = (value, more) =>
+    openCard("hero", { entity: "binary_sensor.car", variant: "plain", secondary: "Charging", level_entity: "sensor.level" }, { "binary_sensor.car": "off", "sensor.level": [value, more] }).drawn();
+  assert.match(text(find(level("60", {}), ".extra")), /^60\s?%$/);
+  assert.match(find(level("60", { device_class: "battery" }), ".level-bar").attrs.class, /battery/);
+  assert.match(find(level("15", { device_class: "battery" }), ".level-bar").attrs.class, /low/);
+  assert.equal(text(find(level("60", {}), ".secondary")), "Charging");
+});
+
 test("a level fills the shape, and turns red when it is low", () => {
   const level = (value, config = {}, more = {}) =>
     openCard("hero", { entity: "binary_sensor.car", level_entity: "sensor.level", ...config }, { "binary_sensor.car": "off", "sensor.level": [value, more] }).drawn();
