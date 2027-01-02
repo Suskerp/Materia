@@ -4,7 +4,7 @@ import { RulesMixin } from "../../utils/rules.js";
 import { AlertsMixin } from "./alerts.js";
 import { styles } from "./styles.js";
 import { barLine } from "./bar.js";
-import { COOKIE, fillShape, levelBar } from "./fill.js";
+import { COOKIE, fillShape } from "./fill.js";
 import { waveLine } from "./wave.js";
 import { PressController } from "../../utils/press.js";
 import { conditionsMet } from "../../utils/conditions.js";
@@ -347,12 +347,12 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
     if (n == null) return null;
     const value = Math.min(100, Math.max(0, n));
     const limit = this.config.level_low ?? (st.attributes?.device_class === "battery" || !this.config.level_entity ? LOW_BATTERY : null);
-    return { value, entity, battery: st.attributes?.device_class === "battery", low: limit != null && value < Number(limit) };
+    return { value, entity, low: limit != null && value < Number(limit) };
   }
 
   _renderExtra(extra) {
     if (!extra) return nothing;
-    const content = extra.level ? (this.config.variant === "plain" ? html`${extra.level.slice(0, -1)}<small>%</small>` : extra.level) : html`<span class="value">${extra.value}</span>${extra.unit ? html`<span class="unit">${extra.unit}</span>` : nothing}`;
+    const content = extra.level ? extra.level : html`<span class="value">${extra.value}</span>${extra.unit ? html`<span class="unit">${extra.unit}</span>` : nothing}`;
     const cls = `extra ${extra.level ? "level" : ""}`;
     if (!extra.entity) return html`<div class=${cls}>${content}</div>`;
     return html`<button
@@ -433,8 +433,6 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
     const ownIcon = this._field("icon", "_resolvedIcon");
     const icon = fault && vacuum && !ownIcon ? "mdi:robot-vacuum-alert" : ownIcon ?? (this._vacuum ? "mdi:robot-vacuum" : null);
     const level = unavailable ? null : this._level();
-    // Without a shape, the level is a bar with the text of the state below it.
-    const flat = plain && level != null;
     const face = this._templatePending("icon", "_resolvedIcon") ? nothing : icon ? html`<ha-icon .icon=${icon}></ha-icon>` : entityIcon(this.hass, effSt);
     const shape = html`<div class="shape ${active && !fault ? "turn" : ""}">
       ${level ? fillShape(level.value, level.low) : html`<svg viewBox="0 0 100 100" aria-hidden="true"><path d=${COOKIE} /></svg>`}
@@ -453,13 +451,12 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
           ${plain ? html`<div class="icon">${face}</div>` : large ? nothing : shape}
           <div class="text" role="button" tabindex="0" @keydown=${pressKey(open)}>
             <div class="title">${title}</div>
-            ${second && !flat ? html`<div class="secondary">${second}</div>` : nothing}
+            ${second ? html`<div class="secondary">${second}</div>` : nothing}
           </div>
           ${unavailable ? nothing : this._renderExtra(this._extra(st, active))}
           ${this._hasNavigateAction ? html`<ha-icon class="chevron" icon="mdi:chevron-right"></ha-icon>` : nothing}
         </div>
         ${large ? shape : nothing}
-        ${flat ? html`${levelBar(level, name)}${second ? html`<div class="secondary">${second}</div>` : nothing}` : nothing}
         ${left != null ? barLine((left / Number(this.config.countdown)) * 100, name) : progress == null ? nothing : waveLine(progress, name)}
         ${buttons || cards.length
           ? html`<div class="controls" data-own-press @click=${(e) => e.stopPropagation()}>

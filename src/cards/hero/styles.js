@@ -366,48 +366,6 @@ export const styles = [
       --fill: var(--mh-fg);
     }
 
-    /* ---- the level of a card without a shape ---- */
-    .level-bar {
-      --fill: var(--md-sys-color-primary);
-      height: 16px;
-      border-radius: 8px;
-      overflow: hidden;
-      background: var(--md-sys-color-secondary-container);
-    }
-
-    .level-bar.battery {
-      --fill: var(--md-sys-cust-color-scale-green);
-    }
-
-    .level-bar.low {
-      --fill: var(--md-sys-color-error);
-    }
-
-    .level-bar i {
-      display: block;
-      height: 100%;
-      background: var(--fill);
-      transition: width var(--md-sys-motion-default-effects);
-    }
-
-    /* title-large, as the value of a glance tile */
-    .plain:not(.fault) .extra.level {
-      font-size: 22px;
-      line-height: 28px;
-      color: inherit;
-      gap: 2px;
-    }
-
-    .plain .extra.level small {
-      align-self: end;
-      font-size: 14px;
-      font-weight: 500;
-    }
-
-    .level-bar + .secondary {
-      margin-top: -4px;
-    }
-
     /* ---- the line of a countdown ---- */
     .bar {
       position: relative;
@@ -454,7 +412,7 @@ export const styles = [
       padding: 16px 8px 8px;
     }
 
-    .plain > :is(.top, .bar, .wave, .level-bar, .secondary) {
+    .plain > :is(.top, .bar, .wave) {
       margin-inline: var(--inset);
     }
 
@@ -506,12 +464,6 @@ export const styles = [
       /* Between the card and the page. The color of the page itself looks like a hole. */
       background: color-mix(in srgb, var(--mh-bg) 50%, var(--md-sys-color-surface, var(--primary-background-color)));
       color: var(--primary-text-color);
-    }
-
-    /* One part needs no frame of its own. */
-    .plain .part:only-child {
-      padding: 0 8px 8px;
-      background: none;
     }
 
     .part:first-child {

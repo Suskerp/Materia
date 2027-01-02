@@ -27,14 +27,4 @@ export const fillShape = (level, low) => html`<div class="tank ${low ? "low" : "
   </div>
 </div>`;
 
-/** The level of a card without a shape: a bar. A battery is green, and a low level is red. */
-export const levelBar = ({ value, low, battery }, label) => html`<div
-  class="level-bar ${low ? "low" : battery ? "battery" : ""}"
-  role="meter"
-  aria-label=${label}
-  aria-valuemin="0"
-  aria-valuemax="100"
-  aria-valuenow=${Math.round(value)}
-><i style="width:${value}%"></i></div>`;
-
 export const COOKIE = cookiePath(50, 50, 46, 9, 2.9, 0);

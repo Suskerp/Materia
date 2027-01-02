@@ -1670,7 +1670,7 @@ alerts:
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `entity` | string | **required** | The entity to show. A vacuum has [more options](#a-robot-vacuum) |
-| `variant` | `tonal` \| `plain` | `tonal` | `plain`: the color of a card, a small icon, and a separate part for each of the `cards`. A single card has no part of its own |
+| `variant` | `tonal` \| `plain` | `tonal` | `plain`: the color of a card, a small icon, and a separate part for each of the `cards` |
 | `size` | `compact` \| `large` | `compact` | `large`: for a page about one device. Not for `variant: plain` |
 | `name` | string | name of the entity | Shows when the card has no other text for that place. *Templatable* |
 | `icon` | string | icon of the entity | Icon in the shape. The shape turns slowly while the entity is active. *Templatable* |
@@ -1679,7 +1679,7 @@ alerts:
 | `value` | string | state, when it is a number | Value at the right. *Templatable* |
 | `unit` | string | unit of the entity | Unit after the value. *Templatable* |
 | `progress_entity` | string | | Sensor from 0 to 100 for the line. With `active_state`, the line shows only while the entity is active |
-| `level_entity` | string | the battery, for a vacuum | Sensor from 0 to 100 that fills the shape behind the icon, such as a battery or a tank. With `variant: plain`, the level is a bar |
+| `level_entity` | string | the battery, for a vacuum | Sensor from 0 to 100 that fills the shape behind the icon, such as a battery or a tank |
 | `level_low` | number | `20` for a battery | Below this level, the shape fills in red |
 | `countdown` | number | | Seconds to count down from the moment the entity changes. The card shows a line that gets shorter, and the seconds that are left |
 | `active_state` | string \| array | by domain | States in which the entity is active |

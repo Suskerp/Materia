@@ -8223,48 +8223,6 @@ class extends Ke{constructor(t,e,i,s=Ke.DEFAULT_SPEC_VERSION,n=Ke.DEFAULT_PLATFO
     }
 
     
-    .level-bar {
-      --fill: var(--md-sys-color-primary);
-      height: 16px;
-      border-radius: 8px;
-      overflow: hidden;
-      background: var(--md-sys-color-secondary-container);
-    }
-
-    .level-bar.battery {
-      --fill: var(--md-sys-cust-color-scale-green);
-    }
-
-    .level-bar.low {
-      --fill: var(--md-sys-color-error);
-    }
-
-    .level-bar i {
-      display: block;
-      height: 100%;
-      background: var(--fill);
-      transition: width var(--md-sys-motion-default-effects);
-    }
-
-    
-    .plain:not(.fault) .extra.level {
-      font-size: 22px;
-      line-height: 28px;
-      color: inherit;
-      gap: 2px;
-    }
-
-    .plain .extra.level small {
-      align-self: end;
-      font-size: 14px;
-      font-weight: 500;
-    }
-
-    .level-bar + .secondary {
-      margin-top: -4px;
-    }
-
-    
     .bar {
       position: relative;
       height: 4px;
@@ -8310,7 +8268,7 @@ class extends Ke{constructor(t,e,i,s=Ke.DEFAULT_SPEC_VERSION,n=Ke.DEFAULT_PLATFO
       padding: 16px 8px 8px;
     }
 
-    .plain > :is(.top, .bar, .wave, .level-bar, .secondary) {
+    .plain > :is(.top, .bar, .wave) {
       margin-inline: var(--inset);
     }
 
@@ -8362,12 +8320,6 @@ class extends Ke{constructor(t,e,i,s=Ke.DEFAULT_SPEC_VERSION,n=Ke.DEFAULT_PLATFO
       
       background: color-mix(in srgb, var(--mh-bg) 50%, var(--md-sys-color-surface, var(--primary-background-color)));
       color: var(--primary-text-color);
-    }
-
-    
-    .plain .part:only-child {
-      padding: 0 8px 8px;
-      background: none;
     }
 
     .part:first-child {
@@ -8480,49 +8432,41 @@ class extends Ke{constructor(t,e,i,s=Ke.DEFAULT_SPEC_VERSION,n=Ke.DEFAULT_PLATFO
   `],Uc=`polygon(${Array.from({length:90},(t,e)=>{const i=e/90*2*Math.PI,s=46+2.9*Math.cos(9*i);return`${(50+s*Math.cos(i)).toFixed(1)}% ${(50+s*Math.sin(i)).toFixed(1)}%`}).join(",")})`,Vc=`M0 4${Array.from({length:50},(t,e)=>{const i=2*(e+1);return`L${i} ${(4-2.6*Math.sin(i/100*6*Math.PI)).toFixed(1)}`}).join("")}V110H0Z`,Wc=wr(50,50,46,9,2.9,0),Kc=Array.from({length:801},(t,e)=>{const i=2*e;return`${e?"L":"M"}${i+2} ${(5+3*Math.sin(i/40*2*Math.PI)).toFixed(2)}`}).join(" "),Gc=new Set,Yc=new Map,Xc={publish(t,e,i,s=1e4){t&&(Yc.set(t,{state:String(e),baseline:String(i??""),until:Date.now()+s}),Gc.forEach(e=>e(t)))},withdraw(t,e){Yc.get(t)?.state===String(e)&&(Yc.delete(t),Gc.forEach(e=>e(t)))},peek(t,e){const i=Yc.get(t);return i?Date.now()>i.until||String(e)!==i.baseline?(Yc.delete(t),null):i.state:null},subscribe:t=>(Gc.add(t),()=>Gc.delete(t))};function Zc(t,e,i="locked"){return"unlocking"===t&&e&&"locked"!==e?"unlocked":"locking"===t&&e&&"unlocked"!==e?i:t}function Jc(t){return"locking"===t||"unlocking"===t||"opening"===t||"jammed"===t}const Qc={vacuum:"cleaning",light:"on",switch:"on",fan:"on",input_boolean:"on",lock:["locked","locking"],cover:"open",climate:"heat",media_player:"playing",binary_sensor:"on"},th={plain:["var(--ha-card-background, var(--card-background-color))","var(--primary-text-color)"],rest:["var(--md-sys-color-secondary-container)","var(--md-sys-color-on-secondary-container)"],active:["var(--md-sys-color-primary-container)","var(--md-sys-color-on-primary-container)"],fault:["var(--md-sys-cust-color-error-container, var(--md-sys-color-error-container))","var(--md-sys-cust-color-on-error-container, var(--md-sys-color-on-error-container))"]},eh=["var(--md-sys-color-surface-container-high)","var(--md-sys-color-on-surface)"];class ih extends(Ic(gn(hn(ht)))){static properties={_cards:{state:!0},hass:{attribute:!1},config:{state:!0},_wide:{state:!0},_resolvedName:{state:!0},_resolvedIcon:{state:!0},_resolvedTitle:{state:!0},_resolvedValue:{state:!0},_resolvedUnit:{state:!0},_resolvedSecondary:{state:!0},_resolvedColor:{state:!0},_resolvedColorOn:{state:!0},_resolvedActiveColor:{state:!0},_resolvedActiveColorOn:{state:!0}};static styles=qc;_pressController=new lr(this,".hero.tap, .note");static async getConfigElement(){return await vn(),document.createElement("materia-hero-editor")}static getStubConfig(t){const e=Object.keys(t?.states||{}).find(t=>t.startsWith("sensor."))||"";return{entity:e}}setConfig(t){if(!t.entity)throw new Error("Materia Hero: entity is required");this.config={...t},this._vacuum=t.entity.startsWith("vacuum.")?new In(t,()=>this.requestUpdate()):null,this._lastView=null,this.isConnected&&"plain"===t.variant&&this._measure();const e=JSON.stringify(t.cards||[]);this.__cardsSig!==e&&(this.__cardsSig=e,this._buildCards())}_buildCards(){const t=Array.isArray(this.config?.cards)?this.config.cards:[],e=this.__cardsSig;t.length?Is(this,this._cards,t,t=>{this.__cardsSig===e&&(this._cards=t)}):this._cards=null}willUpdate(t){super.willUpdate?.(t),this.hass&&this.config.countdown&&this._trackCountdown(this._stateObj),this._vacuum&&this.hass&&(this._vacuum.hass=this.hass,this._vacuum.track())}_trackCountdown(t){const e=1e3*Number(this.config.countdown);if(!e||!t)return void(this._countdownFrom=null);const i=Date.parse(t.last_changed);null!=this._countdownFrom&&Date.now()-this._countdownFrom<e&&!this._isActive(t)||(this._countdownFrom=Number.isNaN(i)?null:i)}_secondsLeft(){if(!(Number(this.config.countdown)>0))return null;if(null==this._countdownFrom)return 0;const t=Number(this.config.countdown)-(Date.now()-this._countdownFrom)/1e3;return clearTimeout(this._countdownTimer),t>0&&this.isConnected&&(this._countdownTimer=setTimeout(()=>this.requestUpdate(),t%1*1e3+20)),Math.max(0,Math.ceil(t))}_measure(){this._resize?.disconnect(),this._resize=new ResizeObserver(([t])=>{this._wide=t.contentRect.width>=560}),this._resize.observe(this)}_edited=new Pa(this,()=>(this._cards??[]).map((t,e)=>[t,["cards",e]]));get _needsEveryHass(){return!!this._cards?.length}updated(t){if(t.has("hass")&&this.hass&&(this._resolveField("name","_resolvedName"),this._resolveField("icon","_resolvedIcon"),this._resolveField("title","_resolvedTitle"),this._resolveField("value","_resolvedValue"),this._resolveField("unit","_resolvedUnit"),this._resolveField("secondary","_resolvedSecondary"),this._resolveField("color","_resolvedColor"),this._resolveField("color_on","_resolvedColorOn"),this._resolveField("active_color","_resolvedActiveColor"),this._resolveField("active_color_on","_resolvedActiveColorOn"),this._resolveAlertTemplates(),this._trackLockFamily(),this._cards))for(const t of this._cards)t.hass=this.hass;const e="plain"===this.config?.variant&&!!this._wide;for(const t of this._cards??[])"materia-button"===t.localName&&(t.roomy=e)}_trackLockFamily(){const t=this._stateObj;if(!t||"lock"!==this.config.entity?.split(".")[0])return;const e=this.config.locked_state??"locked",i=Zc(t.state,this._lastFamily,e);Jc(i)||(this._lastFamily=i===e?"locked":"unlocked")}_effectiveLockState(t){return t&&"lock"===this.config.entity?.split(".")[0]?Zc(t.state,this._lastFamily,this.config.locked_state??"locked"):t?.state}_field(t,e){const i=this.config[t];if(null==i)return null;const s=this._isTemplate(i)?this[e]:i;return null==s||""===s?null:s}get _stateObj(){return this.hass?.states[this.config.entity]}_isActive(t){if(!t)return!1;const e=t.entity_id.split(".")[0],i=this.config.active_state??Qc[e]??"on";return(Array.isArray(i)?i:[i]).some(e=>String(e)===t.state)}_reading(t,e){const i=t.attributes?.unit_of_measurement??"",s=this.hass.formatEntityState?.(t)??"",n=s.endsWith(i)?s.slice(0,s.length-i.length).trim():"";return n&&n.length<=7?n:Vr(e,this.hass,{maximumFractionDigits:0})}_num(t){if(null==t||""===t||"unknown"===t||"unavailable"===t)return null;const e=Number(t);return Number.isFinite(e)?e:null}connectedCallback(){super.connectedCallback(),"plain"===this.config?.variant&&this._measure(),this._busUnsub=Xc.subscribe(t=>{t===this.config?.entity&&this.requestUpdate()})}disconnectedCallback(){super.disconnectedCallback(),this._busUnsub?.(),this._busUnsub=null,this._resize?.disconnect(),clearTimeout(this._countdownTimer)}_predictedLabel(t){const e={locking:"state_locking",unlocking:"state_unlocking"}[t];return e?At(e,this.hass):t.charAt(0).toUpperCase()+t.slice(1)}_vacuumButtons(t,e){if(!this._vacuum||!1===this.config.show_controls||this._isUnavailable(t))return null;const i=e=>0!==(Number(t.attributes?.supported_features)&e),s=(t,e,i,s)=>U`<materia-button
       .hass=${this.hass}
       .config=${{size:"m",variant:"tonal",icon:e,aria_label:i,...s,tap_action:{action:"perform-action",perform_action:`vacuum.${t}`,target:{entity_id:this.config.entity}}}}
-    ></materia-button>`,n=(t,e,i)=>s(t,e,i,{variant:"filled",label:i,flex:2,wide:!0}),r="idle"===t.state&&this._cards?.length,a=i(16)&&s("return_to_base","mdi:home-export-outline",At("vh_to_dock",this.hass),r?{}:{flex:1,wide:!0}),o="paused"===t.state||"error"===t.state||e&&"docked"!==t.state&&!this._vacuum.working;if(!o&&!this._vacuum.working){const e=this._cards?.length?null:n("start","mdi:play",At("vh_start",this.hass));return"idle"===t.state?[e??K,a||K]:e&&[e]}return[o?n("start","mdi:play",At("vh_resume",this.hass)):i(4)?n("pause","mdi:pause",At("vh_pause",this.hass)):K,i(8)?s("stop","mdi:stop",At("vh_stop",this.hass),{flex:1,wide:!0}):K,a&&!["returning","docked"].includes(t.state)?a:K]}_shownCards(t){return t||!this._cards?.length?[]:this._cards.filter((t,e)=>{const i=this.config.cards?.[e]?.visibility;return!i?.length||pr(i,this.hass)})}_extra(t,e){const i=this._vacuum,s=null!=this.config.value,n=this._level();if(!s&&n&&(i||null==this._num(t?.state)))return{level:`${Math.round(n.value)}%`,value:`${Math.round(n.value)}%`,entity:n.entity};if(i&&!s)return null==i.progress?null:{value:i.progress,unit:"%",entity:i.progressEntity};if(!s&&Number(this.config.countdown)>0){const t=this._secondsLeft();return t?{value:t,unit:"s"}:null}if(this._templatePending("value","_resolvedValue"))return{value:on};const r=s?null:this._num(t?.state),a=s?this._field("value","_resolvedValue"):null==r?null:this._reading(t,r);if(null==a)return null;return{value:a,unit:this._templatePending("unit","_resolvedUnit")?null:this._field("unit","_resolvedUnit")??t?.attributes?.unit_of_measurement}}_level(){const t=this.config.level_entity??this._vacuum?.batteryEntity,e=this.hass.states[t],i=this._num(e?.state);if(null==i)return null;const s=Math.min(100,Math.max(0,i)),n=this.config.level_low??("battery"!==e.attributes?.device_class&&this.config.level_entity?null:20);return{value:s,entity:t,battery:"battery"===e.attributes?.device_class,low:null!=n&&s<Number(n)}}_renderExtra(t){if(!t)return K;const e=t.level?"plain"===this.config.variant?U`${t.level.slice(0,-1)}<small>%</small>`:t.level:U`<span class="value">${t.value}</span>${t.unit?U`<span class="unit">${t.unit}</span>`:K}`,i="extra "+(t.level?"level":"");return t.entity?U`<button
+    ></materia-button>`,n=(t,e,i)=>s(t,e,i,{variant:"filled",label:i,flex:2,wide:!0}),r="idle"===t.state&&this._cards?.length,a=i(16)&&s("return_to_base","mdi:home-export-outline",At("vh_to_dock",this.hass),r?{}:{flex:1,wide:!0}),o="paused"===t.state||"error"===t.state||e&&"docked"!==t.state&&!this._vacuum.working;if(!o&&!this._vacuum.working){const e=this._cards?.length?null:n("start","mdi:play",At("vh_start",this.hass));return"idle"===t.state?[e??K,a||K]:e&&[e]}return[o?n("start","mdi:play",At("vh_resume",this.hass)):i(4)?n("pause","mdi:pause",At("vh_pause",this.hass)):K,i(8)?s("stop","mdi:stop",At("vh_stop",this.hass),{flex:1,wide:!0}):K,a&&!["returning","docked"].includes(t.state)?a:K]}_shownCards(t){return t||!this._cards?.length?[]:this._cards.filter((t,e)=>{const i=this.config.cards?.[e]?.visibility;return!i?.length||pr(i,this.hass)})}_extra(t,e){const i=this._vacuum,s=null!=this.config.value,n=this._level();if(!s&&n&&(i||null==this._num(t?.state)))return{level:`${Math.round(n.value)}%`,value:`${Math.round(n.value)}%`,entity:n.entity};if(i&&!s)return null==i.progress?null:{value:i.progress,unit:"%",entity:i.progressEntity};if(!s&&Number(this.config.countdown)>0){const t=this._secondsLeft();return t?{value:t,unit:"s"}:null}if(this._templatePending("value","_resolvedValue"))return{value:on};const r=s?null:this._num(t?.state),a=s?this._field("value","_resolvedValue"):null==r?null:this._reading(t,r);if(null==a)return null;return{value:a,unit:this._templatePending("unit","_resolvedUnit")?null:this._field("unit","_resolvedUnit")??t?.attributes?.unit_of_measurement}}_level(){const t=this.config.level_entity??this._vacuum?.batteryEntity,e=this.hass.states[t],i=this._num(e?.state);if(null==i)return null;const s=Math.min(100,Math.max(0,i)),n=this.config.level_low??("battery"!==e.attributes?.device_class&&this.config.level_entity?null:20);return{value:s,entity:t,low:null!=n&&s<Number(n)}}_renderExtra(t){if(!t)return K;const e=t.level?t.level:U`<span class="value">${t.value}</span>${t.unit?U`<span class="unit">${t.unit}</span>`:K}`,i="extra "+(t.level?"level":"");return t.entity?U`<button
       class=${i}
       data-own-press
       aria-label=${`${this.hass.states[t.entity]?.attributes?.friendly_name??t.entity}: ${t.value}${t.unit??""}`}
       @click=${e=>{e.stopPropagation(),this._fireMoreInfo(t.entity)}}
-    >${e}</button>`:U`<div class=${i}>${e}</div>`}_progress(t){if(this._vacuum)return this._vacuum.progress;const e=t||null==this.config.active_state?this._num(this.hass.states[this.config.progress_entity]?.state):null;return null==e?null:Math.min(100,Math.max(0,e))}render(){if(!this.hass||!this.config)return U``;const t=this._stateObj;if(!t&&this._lastView)return U`<ha-card class="unavailable" inert>${this._lastView}</ha-card>`;const e=this._isUnavailable(t),i=t?Xc.peek(this.config.entity,t.state):null,s=this._effectiveLockState(t),n=t&&s!==t.state?{...t,state:s}:t,r=t&&!e?this._vacuum:null,a=!e&&(r?r.working:this._isActive(i?{...n,state:i}:n)),{fault:o,note:l}=this._shownAlerts(r?.alerts),c=r?.status,h=this._templatePending("name","_resolvedName")?on:this._field("name","_resolvedName")??t?.attributes?.friendly_name??this.config.entity,d=null!=this._num(t?.state);let u,p;if(u=e?At("unavailable",this.hass):i?this._predictedLabel(i):this._templatePending("title","_resolvedTitle")?on:this._field("title","_resolvedTitle")??(c?c.room??c.title:d?h:this.hass.formatEntityState?.(n)??n.state),o)p=o.short??o.text;else if(this._templatePending("secondary","_resolvedSecondary"))p=on;else{const t=this._field("secondary","_resolvedSecondary");p=c?c.left||c.room?[t??(c.room?c.title:null),c.left].filter(Boolean).join(", "):t&&!c.drying?t:c.secondary??t??h:t??(u===h?"":h)}const m="plain"===this.config.variant,g=a&&!this._ruleColor,f=g?["active_color","_resolvedActiveColor"]:["color","_resolvedColor"],_=g?["active_color_on","_resolvedActiveColorOn"]:["color_on","_resolvedColorOn"],v=this._templatePending(...f)||this._templatePending(..._),y=m?th.plain:v?eh:a?th.active:th.rest,b=o?o.color??th.fault[0]:v?y[0]:this._field(...f)??y[0],x=o?o.color_on??th.fault[1]:v?y[1]:this._field(..._)??y[1],w=!m&&"large"===this.config.size,k=e?null:this._progress(a),$=t?this._vacuumButtons(t,o):null,C=!!$&&"idle"!==t.state,S=this._shownCards(C),M=this._field("icon","_resolvedIcon"),T=o&&r&&!M?"mdi:robot-vacuum-alert":M??(this._vacuum?"mdi:robot-vacuum":null),A=e?null:this._level(),P=m&&null!=A,E=this._templatePending("icon","_resolvedIcon")?K:T?U`<ha-icon .icon=${T}></ha-icon>`:xr(this.hass,n),z=U`<div class="shape ${a&&!o?"turn":""}">
+    >${e}</button>`:U`<div class=${i}>${e}</div>`}_progress(t){if(this._vacuum)return this._vacuum.progress;const e=t||null==this.config.active_state?this._num(this.hass.states[this.config.progress_entity]?.state):null;return null==e?null:Math.min(100,Math.max(0,e))}render(){if(!this.hass||!this.config)return U``;const t=this._stateObj;if(!t&&this._lastView)return U`<ha-card class="unavailable" inert>${this._lastView}</ha-card>`;const e=this._isUnavailable(t),i=t?Xc.peek(this.config.entity,t.state):null,s=this._effectiveLockState(t),n=t&&s!==t.state?{...t,state:s}:t,r=t&&!e?this._vacuum:null,a=!e&&(r?r.working:this._isActive(i?{...n,state:i}:n)),{fault:o,note:l}=this._shownAlerts(r?.alerts),c=r?.status,h=this._templatePending("name","_resolvedName")?on:this._field("name","_resolvedName")??t?.attributes?.friendly_name??this.config.entity,d=null!=this._num(t?.state);let u,p;if(u=e?At("unavailable",this.hass):i?this._predictedLabel(i):this._templatePending("title","_resolvedTitle")?on:this._field("title","_resolvedTitle")??(c?c.room??c.title:d?h:this.hass.formatEntityState?.(n)??n.state),o)p=o.short??o.text;else if(this._templatePending("secondary","_resolvedSecondary"))p=on;else{const t=this._field("secondary","_resolvedSecondary");p=c?c.left||c.room?[t??(c.room?c.title:null),c.left].filter(Boolean).join(", "):t&&!c.drying?t:c.secondary??t??h:t??(u===h?"":h)}const m="plain"===this.config.variant,g=a&&!this._ruleColor,f=g?["active_color","_resolvedActiveColor"]:["color","_resolvedColor"],_=g?["active_color_on","_resolvedActiveColorOn"]:["color_on","_resolvedColorOn"],v=this._templatePending(...f)||this._templatePending(..._),y=m?th.plain:v?eh:a?th.active:th.rest,b=o?o.color??th.fault[0]:v?y[0]:this._field(...f)??y[0],x=o?o.color_on??th.fault[1]:v?y[1]:this._field(..._)??y[1],w=!m&&"large"===this.config.size,k=e?null:this._progress(a),$=t?this._vacuumButtons(t,o):null,C=!!$&&"idle"!==t.state,S=this._shownCards(C),M=this._field("icon","_resolvedIcon"),T=o&&r&&!M?"mdi:robot-vacuum-alert":M??(this._vacuum?"mdi:robot-vacuum":null),A=e?null:this._level(),P=this._templatePending("icon","_resolvedIcon")?K:T?U`<ha-icon .icon=${T}></ha-icon>`:xr(this.hass,n),E=U`<div class="shape ${a&&!o?"turn":""}">
       ${A?((t,e)=>U`<div class="tank ${e?"low":""}" style="clip-path:${Uc}" aria-hidden="true">
   <div class="steady">
     <svg class="liquid" viewBox="0 0 100 100" preserveAspectRatio="none" style="transform:translateY(${t<=0?100:t>=100?-8:100-t-4}%)">${V`<path d=${Vc} />`}</svg>
   </div>
 </div>`)(A.value,A.low):U`<svg viewBox="0 0 100 100" aria-hidden="true"><path d=${Wc} /></svg>`}
-      ${E}
-    </div>`,D=e?null:this._secondsLeft(),F=()=>this._handleAction(this.config.tap_action||{action:"more-info",entity:this.config.entity}),O=U`<div class="stack" style="--mh-bg:${b};--mh-fg:${x}">
+      ${P}
+    </div>`,z=e?null:this._secondsLeft(),D=()=>this._handleAction(this.config.tap_action||{action:"more-info",entity:this.config.entity}),F=U`<div class="stack" style="--mh-bg:${b};--mh-fg:${x}">
       <div
         class="hero tap ${w?"large":""} ${m?"plain":""} ${o?"fault":""} ${e?"unavailable":""} ${l?"attached":""}"
-        @click=${F}
+        @click=${D}
       >
         <div class="top">
-          ${m?U`<div class="icon">${E}</div>`:w?K:z}
-          <div class="text" role="button" tabindex="0" @keydown=${wa(F)}>
+          ${m?U`<div class="icon">${P}</div>`:w?K:E}
+          <div class="text" role="button" tabindex="0" @keydown=${wa(D)}>
             <div class="title">${u}</div>
-            ${p&&!P?U`<div class="secondary">${p}</div>`:K}
+            ${p?U`<div class="secondary">${p}</div>`:K}
           </div>
           ${e?K:this._renderExtra(this._extra(t,a))}
           ${this._hasNavigateAction?U`<ha-icon class="chevron" icon="mdi:chevron-right"></ha-icon>`:K}
         </div>
-        ${w?z:K}
-        ${P?U`${(({value:t,low:e,battery:i},s)=>U`<div
-  class="level-bar ${e?"low":i?"battery":""}"
-  role="meter"
-  aria-label=${s}
-  aria-valuemin="0"
-  aria-valuemax="100"
-  aria-valuenow=${Math.round(t)}
-><i style="width:${t}%"></i></div>`)(A,h)}${p?U`<div class="secondary">${p}</div>`:K}`:K}
-        ${null!=D?(N=D/Number(this.config.countdown)*100,R=h,U`<div
+        ${w?E:K}
+        ${null!=z?(O=z/Number(this.config.countdown)*100,N=h,U`<div
   class="bar"
   role="progressbar"
-  aria-label=${R}
+  aria-label=${N}
   aria-valuemin="0"
   aria-valuemax="100"
-  aria-valuenow=${Math.round(N)}
-  style="--done:${N/100}"
+  aria-valuenow=${Math.round(O)}
+  style="--done:${O/100}"
 ><i class="left"></i><i class="gone"></i></div>`):null==k?K:((t,e)=>U`<div
   class="wave"
   role="progressbar"
@@ -8540,7 +8484,7 @@ class extends Ke{constructor(t,e,i,s=Ke.DEFAULT_SPEC_VERSION,n=Ke.DEFAULT_PLATFO
             </div>`:K}
       </div>
       ${this._renderNote(l)}
-    </div>`;var N,R;return t&&(this._lastView=O),U`<ha-card>${O}</ha-card>`}getGridOptions(){return{columns:12,rows:"auto"}}getCardSize(){return"large"===this.config?.size?6:3}}customElements.define("materia-hero",ih),window.customCards=window.customCards||[],window.customCards.push({type:"materia-hero",name:"Materia Hero",description:"The state of one device, with its progress and its controls. Knows a robot vacuum.",preview:!0});const sh=[It,Ht,_t,a`
+    </div>`;var O,N;return t&&(this._lastView=F),U`<ha-card>${F}</ha-card>`}getGridOptions(){return{columns:12,rows:"auto"}}getCardSize(){return"large"===this.config?.size?6:3}}customElements.define("materia-hero",ih),window.customCards=window.customCards||[],window.customCards.push({type:"materia-hero",name:"Materia Hero",description:"The state of one device, with its progress and its controls. Knows a robot vacuum.",preview:!0});const sh=[It,Ht,_t,a`
     ha-card {
       background: transparent;
       box-shadow: none;
