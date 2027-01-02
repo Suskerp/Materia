@@ -569,6 +569,46 @@ export const TESTS = {
     await wait(450);
     return faults.join("; ");
   },
+  "weekly scheduler: in a pop-up, the days stay in view while a long day scrolls": async ({ card, wait }) => {
+    const button = await card({ type: "custom:materia-button", label: "Plan", tap_action: { action: "materia-panel", size: "fullscreen", heading: "Plan", card: { type: "custom:materia-weekly-scheduler", groups: [{ name: "Heating", schedule: "schedule.heating", members: [{ entity: "climate.living" }] }] } } });
+    button._handleAction(button.config.tap_action);
+    await wait(500);
+    const sheet = document.querySelector("materia-sheet:not([closing])");
+    const scheduler = sheet?.querySelector("materia-weekly-scheduler"), scroll = sheet?.renderRoot.querySelector(".sheet");
+    if (!scheduler) return "the pop-up does not open";
+    scheduler.style.cssText = "display:block;width:380px"; // a phone
+    await wait(100);
+    scheduler.renderRoot.querySelector(".day").style.minHeight = "2000px";
+    const top = scheduler.renderRoot.querySelector(".top"), days = scheduler.renderRoot.querySelector(".days");
+    scroll.scrollTop = 600;
+    await wait(50);
+    const view = scroll.getBoundingClientRect(), box = days.getBoundingClientRect(), faults = [];
+    if (scroll.scrollTop < 500) faults.push("the pop-up does not scroll");
+    if (getComputedStyle(top).position !== "sticky") faults.push("the top is not in place");
+    if (box.top < view.top || box.bottom > view.bottom) faults.push("the days are out of view");
+    sheet.close();
+    await wait(450);
+    return faults.join("; ");
+  },
+  "hero: a pop-up from a button inside it has the colors of the page": async ({ card, wait }) => {
+    const root = document.documentElement, token = "--md-sys-color-secondary-container";
+    root.style.setProperty(token, "rgb(1, 2, 3)");
+    const button = { type: "custom:materia-button", label: "Open", tap_action: { action: "materia-panel", heading: "Panel", card: { type: "custom:materia-button", label: "Inside" } } };
+    const hero = await card({ type: "custom:materia-hero", entity: "sensor.power", color: "rgb(0, 90, 0)", cards: [button] });
+    await wait(200);
+    const inside = hero.renderRoot.querySelector("materia-button");
+    inside._handleAction(inside.config.tap_action);
+    await wait(400);
+    const sheet = document.querySelector("materia-sheet:not([closing])");
+    const faults = [];
+    if (getComputedStyle(inside).getPropertyValue(token).includes("1, 2, 3")) faults.push("the button in the hero has the color of the page");
+    if (!sheet) faults.push("the pop-up does not open");
+    else if (!getComputedStyle(sheet).getPropertyValue(token).includes("1, 2, 3")) faults.push(`the pop-up has ${getComputedStyle(sheet).getPropertyValue(token)}`);
+    sheet?.close();
+    root.style.removeProperty(token);
+    await wait(450);
+    return faults.join("; ");
+  },
   "weekly scheduler: a drag of a handle saves at once, and Undo brings the old times back": async ({ card, wait }) => {
     const faults = [];
     const today = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][new Date().getDay()];

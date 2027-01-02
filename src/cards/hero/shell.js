@@ -83,6 +83,9 @@ export const heroShellStyles = [
       padding: clamp(16px, 4.5cqi, 22px);
       background: var(--mh-bg);
       color: var(--mh-fg);
+      /* The colors of the page, for a pop-up that opens from a card in the slot. */
+      --materia-page-secondary-container: var(--md-sys-color-secondary-container);
+      --materia-page-on-secondary-container: var(--md-sys-color-on-secondary-container);
       transition: background-color var(--md-sys-motion-default-effects),
         color var(--md-sys-motion-default-effects),
         border-radius var(--md-sys-motion-expressive-fast-spatial);

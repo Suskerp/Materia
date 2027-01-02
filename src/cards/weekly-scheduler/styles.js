@@ -18,7 +18,8 @@ export const styles = [hostStyles, motionTokens, css`
     /* The parts of this card have the color of a card. In a sheet, the sheet gives it. */
     --part: var(--materia-page-part, var(--ha-card-background, var(--card-background-color, #e6e0e9)));
     /* The time line: 24 hours that fit on the screen below the days. */
-    --day-height: clamp(320px, calc(100svh - 320px), 720px);
+    --screen: calc(100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    --day-height: clamp(320px, calc(var(--screen) - 320px), 720px);
     color: var(--on-surface);
   }
   * { box-sizing: border-box; }
@@ -58,6 +59,13 @@ export const styles = [hostStyles, motionTokens, css`
   .head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 48px; padding-inline-start: 4px; }
   .head:has(> .tool:first-child) { flex-wrap: nowrap; gap: 4px; padding: 0; }
   .head, .sheet-head, .facts { user-select: none; -webkit-user-select: none; }
+  .top { display: flex; flex-direction: column; gap: 12px; }
+  /* In a pop-up, only the day scrolls. The days and the text above them stay in view, unless the
+     screen is too low for that. */
+  @media (min-height: 560px) {
+    .in-sheet.one:not(.wide) > .top { position: sticky; top: var(--_sheet-bar, 0px); z-index: 4; margin-bottom: -8px; padding-bottom: 8px; background: var(--_sheet-bg, var(--md-sys-color-surface, var(--primary-background-color))); }
+    .in-sheet.one:not(.wide) :is(.period, .free) { scroll-margin-block: 240px 80px; }
+  }
   .status { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-height: 52px; }
   .facts { min-width: 0; padding-inline-start: 4px; }
   .tool { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 48px; height: 48px; border-radius: 24px; background: var(--part); color: var(--on-variant); }
@@ -312,12 +320,12 @@ export const styles = [hostStyles, motionTokens, css`
   materia-button-group { --md-sys-color-surface-container: var(--s-mid); }
 
   /* ---- wide: the editor beside the day ---- */
-  .wide { --day-height: clamp(400px, calc(100svh - 328px), 720px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); grid-template-rows: auto auto auto 1fr; gap: 12px 32px; align-items: start; }
-  .wide:has(> .head) { grid-template-rows: auto auto auto auto 1fr; }
+  .wide { --day-height: clamp(400px, calc(var(--screen) - 328px), 720px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); grid-template-rows: auto auto 1fr; gap: 12px 32px; align-items: start; }
+  .wide:has(> .head) { grid-template-rows: auto auto auto 1fr; }
   .wide > * { grid-column: 1; }
   .wide > .head { grid-column: 1 / -1; }
-  .wide > .pane { grid-column: 2; grid-row: 1 / 5; }
-  .wide:has(> .head) > .pane { grid-row: 2 / 6; }
+  .wide > .pane { grid-column: 2; grid-row: 1 / 4; }
+  .wide:has(> .head) > .pane { grid-row: 2 / 5; }
   .wide.overview, .wide.overview:has(> .head) { grid-template-rows: none; }
   .wide.overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .wide.overview > :is(.pane, .detail) { grid-column: 2; grid-row: 1; min-width: 0; }
@@ -329,7 +337,7 @@ export const styles = [hostStyles, motionTokens, css`
   .pane .sheet-foot { padding-inline: 0; padding-bottom: 0; }
   /* Save stays in view when the editor is longer than the sheet. */
   .pane .sheet-foot { position: sticky; bottom: 0; z-index: 3; padding-block: 12px 4px; background: var(--_sheet-bg, var(--md-sys-color-surface, var(--primary-background-color))); }
-  .one:has(.notice) { --day-height: clamp(320px, calc(100svh - 372px), 720px); }
-  .beside { --day-height: clamp(340px, calc(100svh - 380px), 720px); }
+  .one:has(.notice) { --day-height: clamp(320px, calc(var(--screen) - 372px), 720px); }
+  .beside { --day-height: clamp(340px, calc(var(--screen) - 380px), 720px); }
   .pattern { --day-height: 480px; }
 `];

@@ -500,11 +500,11 @@ class MateriaWeeklyScheduler extends LitElement {
     const mute = silent.length > 0 && silent.length === group.members.length;
     const status = stored && !mute ? this._status(group) : null;
     return html`${header}
-      ${this.pattern ? nothing : html`<div class="status">
+      ${this.pattern ? nothing : html`<div class="top"><div class="status">
         ${silent.length ? this._renderSilent(this._label("no_answer_from", { what: group.members.length === 1 && group.name ? group.name : silent.map((m) => memberName(m, this.hass)).join(", ") }), silent) : nothing}
         ${mute ? nothing : html`<div class="facts"><div class="now-text">${status?.now ?? (this._schedules ? this._label("unavailable") : "\u00a0")}</div><div class="then-text">${status?.then || "\u00a0"}</div></div>`}
       </div>
-      ${this.beside ? nothing : html`<div class="strip">${this._renderDays(this._day, (day) => this._showDay(day), { label: this._label("day"), week })}</div>`}`}
+      ${this.beside ? nothing : html`<div class="strip">${this._renderDays(this._day, (day) => this._showDay(day), { label: this._label("day"), week })}</div>`}</div>`}
       <div class="main">${renderDay(this, { periods, day: this._day, now: this._day === today ? nowMinutes() : null, chosen, drag: this._drag, ready, silent: mute })}</div>
       ${this.pattern ? nothing : html`<div class="actions">
         ${this._tool("mdi:content-copy", this._label("copy"), () => this._showSheet({ kind: "copy", destinations: [] }), { text: this._label("copy"), disabled: !ready })}

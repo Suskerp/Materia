@@ -14,6 +14,10 @@ dashboard, or "None".
 
 None.
 
+### Changed
+
+- `materia-weekly-scheduler`, in a pop-up on a phone: only the day scrolls when it is longer than the screen. The days and the text above them stay in view.
+
 ### Fixed
 
 - `materia-weekly-scheduler`, the day buttons:
@@ -24,7 +28,9 @@ None.
 - `materia-weekly-scheduler`, a list of groups in a full-screen pop-up:
   - A group opens on top of the list, with one title bar. Before, it had a second title bar below the first one.
   - The arrow in that bar goes back to the list. The back button of the phone does the same.
+- `materia-hero` and `materia-vacuum-hero`: a pop-up that opens from a button inside the card has the colors of the page. Before, some of its buttons had the color of the card.
 - `materia-weekly-scheduler`: the titles can no longer be selected as text.
+- `materia-weekly-scheduler`: on a phone with a notch, a day fits on the screen again. The card did not count the space of the notch and of the bar at the bottom.
 
 ## 1.0.0-beta.14 — 2027-01-02
 

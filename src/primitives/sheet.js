@@ -237,6 +237,8 @@ class MateriaSheet extends LitElement {
           padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
           border-radius: 0;
           --_sheet-bg: var(--md-sys-color-surface, var(--primary-background-color));
+          /* The height of the bar, for a card with a part that stays below it. */
+          --_sheet-bar: calc(64px + env(safe-area-inset-top, 0px));
         }
         :host([fullscreen]) .bar {
           display: flex;
@@ -445,12 +447,13 @@ class MateriaSheet extends LitElement {
   /** The full screen and the dialog draw the actions in a different place. */
   _resize = () => (this._small = this.fullscreen && !matchMedia(DIALOG).matches);
 
-  /** Shows `content` above `origin`, inheriting origin's art-scope tokens. */
+  /** Shows `content` above `origin`, inheriting origin's art-scope tokens. A hero changes some colors
+   *  for the cards inside it, and gives the colors of the page as `--materia-page-*`. */
   show(origin, content) {
     if (origin) {
       const cs = getComputedStyle(origin);
       for (const v of ART_VARIABLES) {
-        const value = cs.getPropertyValue(v).trim();
+        const value = (cs.getPropertyValue(v.replace("--md-sys-color-", "--materia-page-")) || cs.getPropertyValue(v)).trim();
         if (value) this.style.setProperty(v, value);
       }
     }
