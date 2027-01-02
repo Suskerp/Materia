@@ -6,7 +6,7 @@ import { PanelHostMixin } from "../../primitives/panels.js";
 import { artUrl } from "../../utils/art-palette.js";
 import { ImageColors } from "../../utils/image-colors.js";
 import { hasHeaderFor, inheritScopeEntity, isPlayer } from "../../utils/media-editor-model.js";
-import { availableHeight, playsStationOf } from "../../utils/media.js";
+import { availableHeight } from "../../utils/media.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { kioskTracks } from "./layout.js";
 import { styles } from "./styles.js";
@@ -36,10 +36,6 @@ import { styles } from "./styles.js";
  * KIOSK (`layout: kiosk`): cover | player at exactly 50/50, and a side column for
  * the panels. Open, the layout is cover 400 | player | panel 400. When these no
  * longer fit (layout.js kioskTracks), the same panels open as bottom sheets.
- *
- * live_entity: another player that sends the music to this one, such as an amplifier
- * that plays the stream of a music server. While it plays a station, the cards inside
- * show a live stream. live_sources limits that to these sources of this player.
  */
 class MateriaPanelHost extends PanelHostMixin(LitElement) {
   static properties = {
@@ -81,7 +77,6 @@ class MateriaPanelHost extends PanelHostMixin(LitElement) {
       e.detail.entity = this._player;
       e.detail.scope = this;
       e.detail.attributes = this.config.attributes;
-      e.detail.live = this._stationLive;
       e.detail.hasHeader = (entity) => hasHeaderFor(inheritScopeEntity(this.config.cards, this._player), entity);
       // From the config, not the measurement: a card that asks before the
       // first ResizeObserver callback must get the same answer as one after.
@@ -217,26 +212,8 @@ class MateriaPanelHost extends PanelHostMixin(LitElement) {
     }
   }
 
-  /* ------------------------------------------------------------------ live */
-
-  /** True while the player in `live_entity` plays a station. Else the player of the cards says it. */
-  get _stationLive() {
-    const { live_entity: sender, live_sources: sources } = this.config ?? {};
-    const states = this.hass?.states;
-    return (sender && playsStationOf(states?.[sender], states?.[this._player], sources)) || undefined;
-  }
-
-  _setLive(live) {
-    if (live === this._live) return;
-    this._live = live;
-    this.dispatchEvent(new CustomEvent("materia-scope-changed", { detail: { live } }));
-    // Cards read the scope when they render: hand them a fresh hass so they do.
-    if (this.hass && this._cards) for (const el of this._cards) el.hass = { ...this.hass };
-  }
-
   updated(changed) {
     super.updated(changed);
-    this._setLive(this._stationLive);
     this._observeKiosk();
     this._announceLayout();
     if (!this.hass) return;

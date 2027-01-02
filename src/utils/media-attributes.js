@@ -7,6 +7,5 @@ import { resolveAttributes } from "./media.js";
  */
 export function attributeMapOf(el) {
   const ctx = el.isConnected ? scopeContext(el) : {};
-  const map = resolveAttributes(el.config?.attributes, ctx.attributes);
-  return typeof ctx.live === "boolean" ? { ...map, live_state: ctx.live } : map;
+  return resolveAttributes(el.config?.attributes, ctx.attributes);
 }

@@ -80,29 +80,13 @@ export function isMediaOff(stateObj) {
 }
 
 export function isLive(stateObj, map = DEFAULT_ATTRIBUTES) {
-  // A panel host with a `live_entity` says it for every card inside it.
-  if (typeof map?.live_state === "boolean") return map.live_state;
   const v = mediaAttr(stateObj, "live", map);
   return v == null ? playsStation(stateObj) : v === true || v === "true" || v === "on";
 }
 
-const isActive = (stateObj) => ["playing", "paused", "buffering"].includes(stateObj?.state);
-
-/** The last thing in the player is a radio station, such as `library://radio/3` of Music Assistant. */
-const hasStation = (stateObj) => /^[\w.-]+:\/\/radio\//.test(String(stateObj?.attributes?.media_content_id ?? ""));
-
-const playsStation = (stateObj) => isActive(stateObj) && hasStation(stateObj);
-
-/**
- * `player` plays a station that `sender` sends to it. Without `sources`, the sender must play.
- * With `sources`, the source of the player decides, because a sender can report `idle` while
- * the player still plays its stream.
- */
-export function playsStationOf(sender, player, sources) {
-  const names = [sources ?? []].flat();
-  if (!names.length) return playsStation(sender);
-  return isActive(player) && hasStation(sender) && names.includes(player.attributes?.source);
-}
+/** The player has a radio station from a library, such as `library://radio/3` of Music Assistant. */
+const playsStation = (stateObj) =>
+  ["playing", "paused", "buffering"].includes(stateObj?.state) && /^[\w.-]+:\/\/radio\//.test(String(stateObj.attributes?.media_content_id ?? ""));
 
 /**
  * Which transport controls work right now. A player that publishes a

@@ -2450,8 +2450,6 @@ cards:
 | `background` | boolean | `false` | Draw a background behind the cards |
 | `padding` | number | `16`, or `0` without background | Space around the cards, in px |
 | `gap` | number | `16` | Space between the cards, in px |
-| `live_entity` | string | | Another media player that sends the music to this one, for example to an amplifier. While it plays a radio station, the cards show a live stream |
-| `live_sources` | string or list | | With `live_entity`: only while the player has one of these sources, such as `AirPlay` |
 | `attributes` | object | | Names of the attributes of the player. See below |
 
 **Colors.** The image sets the colors of the cards inside, also in the panels and pop-ups that they open. The custom colors of the theme, such as the yellow of a light, move a little to the main color of the image. An image in black and white does not change the colors. For an image on another website, that website must let the browser read it.

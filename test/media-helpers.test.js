@@ -14,7 +14,6 @@ import {
   currentStationIndex,
   isMediaOff,
   isLive,
-  playsStationOf,
   nowPlayingText,
   fitArtSize,
   ART_MIN,
@@ -305,21 +304,3 @@ test("a radio station from a library is a live stream", () => {
   assert.equal(isLive({ state: "playing", attributes: { media_content_id: "library://track/3" } }), false);
 });
 
-test("an amplifier plays the station of another player", () => {
-  const sender = (state, id) => ({ state, attributes: { media_content_id: id } });
-  const amplifier = (source) => ({ state: "playing", attributes: { source } });
-  const radio = "library://radio/3";
-  assert.equal(playsStationOf(sender("playing", radio), amplifier("AirPlay")), true);
-  assert.equal(playsStationOf(sender("idle", radio), amplifier("Spotify")), false);
-  assert.equal(playsStationOf(sender("idle", radio), amplifier("AirPlay"), ["AirPlay"]), true, "the sender says idle while the music plays");
-  assert.equal(playsStationOf(sender("idle", radio), amplifier("Spotify"), ["AirPlay"]), false);
-  assert.equal(playsStationOf(sender("playing", "library://track/3"), amplifier("AirPlay"), "AirPlay"), false);
-});
-
-test("a scope's live statement outranks what the player reports", () => {
-  const radio = player({ live: true });
-  const track = player({});
-  assert.equal(isLive(track, { ...DEFAULT_ATTRIBUTES, live_state: true }), true, "AirPlay radio reported as a track");
-  assert.equal(isLive(radio, { ...DEFAULT_ATTRIBUTES, live_state: false }), false, "the scope says it is not live");
-  assert.equal(isLive(radio, DEFAULT_ATTRIBUTES), true, "without a statement the player is taken at its word");
-});

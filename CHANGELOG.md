@@ -12,11 +12,10 @@ dashboard, or "None".
 
 ### Breaking changes
 
-- `materia-panel-host`: `live` is removed. Materia recognizes a radio station by itself. For an amplifier that plays the music of another player, set that player in `live_entity`.
+- `materia-panel-host`: `live` is removed. Materia now recognizes a radio station from a library by itself. For a player with its own attribute for radio, set its name in `attributes`. To show or hide a card for a source, use its visibility conditions.
 
 ### Added
 
-- `materia-panel-host`: `live_entity`, the media player that sends the music, and `live_sources`, the sources where that counts.
 - `materia-climate` is back, with the same options as before. Beta 25 removed it, but `materia-climate-panel` does not replace its large number and its tap to another page.
 
 ### Changed
