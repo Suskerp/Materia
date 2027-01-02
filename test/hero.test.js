@@ -22,7 +22,7 @@ test("a vacuum that cleans shows the room, the time left, the progress and its b
   const card = robot("cleaning", {}, { secondary: "Vac + mop" });
   assert.equal(text(find(card, ".title")), "Kitchen");
   assert.equal(text(find(card, ".secondary")), "Vac + mop, 20 min left");
-  assert.equal(text(find(card, ".value")), "50");
+  assert.equal(text(find(card, ".extra")), "80%", "the number is the level of the shape");
   assert.equal(find(card, ".wave").attrs["aria-valuenow"], "50");
   assert.deepEqual(actions(card), ["vacuum.pause", "vacuum.stop", "vacuum.return_to_base"]);
 });
@@ -30,6 +30,7 @@ test("a vacuum that cleans shows the room, the time left, the progress and its b
 test("a vacuum in its dock shows the battery and one button to start", () => {
   const card = robot("docked");
   assert.equal(text(find(card, ".extra")), "80%");
+  assert.match(find(card, ".liquid").attrs.style, /translateY\(16%\)/);
   assert.equal(find(card, ".wave"), undefined);
   assert.deepEqual(actions(card), ["vacuum.start"]);
   assert.deepEqual(actions(robot("docked", {}, { show_controls: false })), []);
@@ -81,4 +82,15 @@ test("a plain card has a small icon, and a part for each card inside", () => {
   assert.equal(find(drawn, ".shape"), undefined);
   assert.equal(findAll(drawn, ".part").length, 2);
   assert.doesNotMatch(find(drawn, ".hero").attrs.class, /large/);
+});
+
+test("a level fills the shape, and turns red when it is low", () => {
+  const level = (value, config = {}, more = {}) =>
+    openCard("hero", { entity: "binary_sensor.car", level_entity: "sensor.level", ...config }, { "binary_sensor.car": "off", "sensor.level": [value, more] }).drawn();
+  assert.equal(text(find(level("60"), ".extra")), "60%");
+  assert.ok(!/low/.test(find(level("5"), ".tank").attrs.class), "a tank has no limit of its own");
+  assert.match(find(level("5", { level_low: 10 }), ".tank").attrs.class, /low/);
+  assert.match(find(level("15", {}, { device_class: "battery" }), ".tank").attrs.class, /low/);
+  assert.equal(find(level("unknown"), ".tank"), undefined);
+  assert.equal(text(find(level("60", { value: "3 h" }), ".extra")), "3 h");
 });

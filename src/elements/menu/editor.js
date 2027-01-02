@@ -19,7 +19,7 @@ class MateriaMenuEditor extends SmartEditorBase {
   _formData() {
     const c = this._config ?? {};
     // "error" is a short name for the error color of the theme.
-    return this._isList ? { variant: "default", ...c, ...(c.color === "error" && { color: "var(--md-sys-color-error)" }), mode: "list" } : { position: "auto", menu_variant: "surface", ...c, mode: "select" };
+    return this._isList ? { variant: "default", ...c, ...(c.color === "error" && { color: "var(--md-sys-color-error)" }), mode: "list" } : { position: "auto", ...c, menu_variant: ["surface", "standard"].includes(c.menu_variant) ? "standard" : "vibrant", mode: "select" };
   }
 
   /** The two kinds share their other options. */
@@ -105,13 +105,13 @@ class MateriaMenuEditor extends SmartEditorBase {
           { name: "color", label: "e_background", color: true, template: true, selector: text },
           { name: "color_on", label: "e_text_icon_color", color: true, template: true, selector: text },
           this._choice("position", "ed_mn_place", [["auto", "e_pal_auto"], ["below", "ed_mn_below"], ["above", "ed_mn_above"]]),
-          this._choice("menu_variant", "ed_mn_style", [["surface", "ed_cp_normal"], ["expressive", "ed_mn_expressive"]]),
-          ...(look === "expressive"
-            ? [
+          this._choice("menu_variant", "ed_mn_style", [["vibrant", "ed_mn_vibrant"], ["standard", "ed_mn_standard"]]),
+          ...(["surface", "standard"].includes(look)
+            ? []
+            : [
                 { name: "menu_color", label: "ed_mn_menu_color", sub: true, color: true, selector: text },
                 { name: "menu_color_on", label: "ed_mn_menu_text", sub: true, color: true, selector: text },
-              ]
-            : []),
+              ]),
         ],
       },
     ];

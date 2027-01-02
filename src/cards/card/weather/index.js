@@ -1,13 +1,12 @@
 import { LitElement, html, svg } from "lit";
-import { t } from "../../utils/i18n.js";
-import { ActionMixin } from "../../utils/action-handler.js";
-import { coloredWeatherIcon, moonPhaseFrac } from "../weather-tile/icons.js";
-import { readAlerts, worstSoon } from "../../utils/weather-alerts.js";
+import { t } from "../../../utils/i18n.js";
+import { ActionMixin } from "../../../utils/action-handler.js";
+import { coloredWeatherIcon, moonPhaseFrac } from "../../weather-tile/icons.js";
+import { readAlerts, worstSoon } from "../../../utils/weather-alerts.js";
 import { styles } from "./styles.js";
-import { loadEditors } from "../../utils/load-editors.js";
-import { PressController } from "../../utils/press.js";
-import { clockOptions } from "../../utils/locale.js";
-import { sensorWithValue } from "../../utils/sensor-state.js";
+import { PressController } from "../../../utils/press.js";
+import { clockOptions } from "../../../utils/locale.js";
+import { sensorWithValue } from "../../../utils/sensor-state.js";
 import { DEFAULT_PRIORITY, VALUE_ICONS } from "./defaults.js";
 
 function compass(deg, hass) {
@@ -19,16 +18,15 @@ function compass(deg, hass) {
 }
 
 /**
- * Weather glance pill (Pixel "at a glance" style): condition glyph, one or
- * two compact metric lines (or an alert), and the big current temperature.
- * Meant as the home-screen row that routes to the weather page.
+ * The `weather` variant of materia-card: the condition, one line with values or a warning,
+ * and the temperature. It is the row on the home page that opens the weather page.
  */
-class MateriaWeatherGlance extends ActionMixin(LitElement) {
+class MateriaCardWeather extends ActionMixin(LitElement) {
   /** Holds the pressed shape on touch (see utils/press.js). */
   _pressController = new PressController(this, ".glance");
   static properties = {
     hass: { attribute: false },
-    config: { state: true },
+    config: { attribute: false },
     _forecast: { state: true },
     _resolvedColor: { state: true },
     _resolvedColorOn: { state: true },
@@ -37,22 +35,11 @@ class MateriaWeatherGlance extends ActionMixin(LitElement) {
 
   static styles = styles;
 
-  static async getConfigElement() {
-    await loadEditors();
-    return document.createElement("materia-weather-glance-editor");
-  }
-
-  static getStubConfig(hass) {
-    const entity = Object.keys(hass?.states || {}).find((e) => e.startsWith("weather.")) || "";
-    return { entity, metrics: ["minmax"] };
-  }
-
-  setConfig(config) {
-    if (!config.entity) throw new Error("entity is required");
-    if (this.config?.entity && this.config.entity !== config.entity) this._unsubForecast();
-    this.config = { metrics: ["minmax"], ...config };
+  willUpdate(changed) {
+    super.willUpdate?.(changed);
+    if (!changed.has("config")) return;
+    if (changed.get("config")?.entity !== this.config?.entity) this._unsubForecast();
     this._forecastRetryCount = 0;
-    this._fcEntity = undefined;
   }
 
   updated(changedProps) {
@@ -273,7 +260,7 @@ class MateriaWeatherGlance extends ActionMixin(LitElement) {
       const i = order.indexOf(t);
       return i === -1 ? 0 : (order.length - i) / (order.length + 1);
     };
-    const entries = (this.config.metrics || [])
+    const entries = (this.config.metrics || ["minmax"])
       .map((e) => (typeof e === "string" ? { type: e } : e))
       .filter((e) => e.type !== "condition"); // condition is the title, always
     const hideQuiet = this.config.hide_quiet !== false;
@@ -357,22 +344,6 @@ class MateriaWeatherGlance extends ActionMixin(LitElement) {
       </ha-card>
     `;
   }
-
-  getGridOptions() {
-    return { columns: 12, rows: 1.5 }; // same cell height as materia-card
-  }
-
-  getCardSize() {
-    return 2;
-  }
 }
 
-customElements.define("materia-weather-glance", MateriaWeatherGlance);
-
-window.customCards = window.customCards || [];
-window.customCards.push({
-  type: "materia-weather-glance",
-  name: "Materia Weather Glance",
-  description: "Weather pill for the home screen: glyph, configurable metric lines or an alert, big temperature.",
-  preview: true,
-});
+customElements.define("materia-card-weather", MateriaCardWeather);

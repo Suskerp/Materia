@@ -23,6 +23,7 @@ import { warmArt } from "../../utils/art-palette.js";
 import { evalCustomStyles, applyCustomStyles } from "../../utils/custom-styles.js";
 import { formatNumber, timeAgo } from "../../utils/locale.js";
 import { DOMAIN_ACTIVE } from "./active.js";
+import "./weather/index.js";
 
 /** The background of a row without a color. */
 export const NEUTRAL = "var(--ha-card-background, var(--card-background-color))";
@@ -130,7 +131,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
     const domain = config.entity ? config.entity.split(".")[0] : "";
     const dc = DOMAIN_CONFIG[domain] || DEFAULT_DOMAIN;
     // Only default to toggle when there's an entity to toggle.
-    const defaults = config.entity ? { tap_action: { action: "toggle" } } : {};
+    const defaults = config.entity && config.variant !== "weather" ? { tap_action: { action: "toggle" } } : {};
     if (config.entity && dc.showSubButtons) {
       defaults.show_sub_buttons = true;
       defaults.show_stop = true;
@@ -886,6 +887,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
 
   render() {
     if (!this.config || !this.hass) return html``;
+    if (this.config.variant === "weather") return html`<materia-card-weather .hass=${this.hass} .config=${this.config}></materia-card-weather>`;
 
     const stateObj = this._stateObj;
     const unavailable = this.config.entity ? this._isUnavailable(stateObj) : false;

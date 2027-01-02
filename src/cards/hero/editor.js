@@ -25,6 +25,12 @@ class MateriaHeroEditor extends SmartEditorBase {
     return String(this._config?.entity ?? "").startsWith("vacuum.");
   }
 
+  /** The limit that the card uses for a battery. */
+  get _lowDefault() {
+    const battery = this._isVacuum || this.hass?.states?.[this._config?.level_entity]?.attributes?.device_class === "battery";
+    return battery ? "20" : undefined;
+  }
+
   _setField(name, value) {
     super._setField(name, vacuumValue(name, value));
   }
@@ -48,6 +54,8 @@ class MateriaHeroEditor extends SmartEditorBase {
           ...(vacuum
             ? [{ name: "show_controls", label: "ed_he_controls", selector: { boolean: {} } }]
             : [{ name: "progress_entity", label: "ed_he_progress", helper: "ed_he_progress_help", selector: { entity: {} } }]),
+          ...(vacuum ? [] : [{ name: "level_entity", label: "ed_he_level", helper: "ed_he_level_help", selector: { entity: {} } }]),
+          ...(vacuum || this._config?.level_entity ? [{ name: "level_low", label: "ed_he_level_low", placeholder: this._lowDefault, selector: { number: { min: 0, max: 100, mode: "box", unit_of_measurement: "%" } }, sub: !vacuum }] : []),
           ...(vacuum ? [] : [{ name: "countdown", label: "ed_he_countdown", helper: "ed_he_countdown_help", selector: { number: { min: 0, max: 600, mode: "box", unit_of_measurement: "s" } } }]),
         ],
       },

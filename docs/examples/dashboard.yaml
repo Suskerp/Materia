@@ -130,7 +130,8 @@ views:
             tap_action: { action: navigate, navigation_path: /materia-example/music }
             grid_options: { columns: 6, rows: 1.5 }
 
-          - type: custom:materia-weather-glance
+          - type: custom:materia-card
+            variant: weather
             entity: weather.home
             metrics: [precipitation, minmax, uv, wind, pressure]
             priority: [minmax, precipitation, wind, humidity, uv, pressure]
@@ -246,7 +247,6 @@ views:
             entity: input_select.house_mode
             name: House mode
             icon: mdi:home-switch-outline
-            menu_variant: expressive
           - type: custom:materia-chips
             entity: input_select.light_mood
             chips:
@@ -289,20 +289,22 @@ views:
     sections:
       - type: grid
         cards:
-          # Slider, modes and foldable sections holding cards for settings
-          - type: custom:materia-climate-panel
-            entity: climate.home
+          # One device and its settings, as one group
+          - type: custom:materia-stack
+            joined: true
             grid_options: { columns: 12, rows: auto }
-            sections:
-              - title: Zones
+            cards:
+              - type: custom:materia-climate-panel
+                entity: climate.home
+              - type: custom:materia-expander
+                name: Zones
                 icon: mdi:heating-coil
-                info: "{{ states.switch | selectattr('entity_id', 'search', '_heating_zone$') | selectattr('state', 'eq', 'on') | list | count }} on"
                 cards:
                   - { type: custom:materia-switch, entity: switch.living_room_heating_zone, name: Living room, flat: true }
                   - { type: custom:materia-switch, entity: switch.bathroom_heating_zone, name: Bathroom, flat: true }
-              - title: Water heater
-                style: menu
+              - type: custom:materia-menu
                 entity: water_heater.home
+                name: Water heater
           - type: custom:materia-climate
             entity: climate.bedroom
             name: Bedroom

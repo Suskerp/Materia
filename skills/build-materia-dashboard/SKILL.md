@@ -315,10 +315,6 @@ Any other entity, such as a `water_heater`, needs `options`, each with a
 `label`, a `value` (the state that makes it selected) and a `tap_action` that
 sets it. Without `tap_action`, a tap only opens the details window.
 
-The sections of a `materia-climate-panel` fold open or open a pop-up. That is
-one `section_mode` for the whole card, `fold` or `link`. They take settings
-only, such as switches, menus and button groups.
-
 ## Templates
 
 - Many text, icon and colour options accept Jinja. The option table says which.

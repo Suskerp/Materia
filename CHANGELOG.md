@@ -8,6 +8,33 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.23 — 2027-01-02
+
+### Breaking changes
+
+- `materia-weather-glance` is removed. Use `materia-card` with `variant: weather`. All other options stay the same.
+- `materia-climate-panel`: `sections`, `section_mode` and `reserve_height` are removed. Put the cards for other settings below it, in a `materia-stack` with `joined: true`.
+- `materia-carousel` is removed. Use `materia-cards` with `carousel: true`. The old option `wrap` is also removed.
+- `materia-icon-row` is removed. Use `materia-button-group` with `group: standard`.
+- `materia-menu`: the menu has a color of its own by default. For a menu with the color of a surface, set `menu_variant: standard`.
+- `materia-hero` shows the battery of a vacuum in place of the percentage of the progress.
+
+### Added
+
+- `materia-card`: `variant: weather`, the weather in one row.
+- `materia-hero`: `level_entity` and `level_low`. The shape behind the icon fills up with the level of a battery or a tank, and a low level is red. A vacuum shows its battery in this way without an option.
+- `materia-menu`: the keyboard opens the menu and goes through its options.
+
+### Changed
+
+- `materia-menu`: the menu floats above the cards, with a shadow and the width of its options.
+
+### Fixed
+
+- `materia-menu`: a long menu stays on the screen and scrolls.
+- `materia-hero`: with `variant: plain`, the parts in the card were as dark as the page in a dark theme. The line of the countdown now has a dot at its end.
+- `materia-glance-tile`: the `detail` look no longer gets higher when you tap a day.
+
 ## 1.0.0-beta.22 — 2027-01-02
 
 ### Breaking changes

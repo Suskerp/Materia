@@ -76,9 +76,6 @@ test("another part is open when the editor removes the open one", () => {
     host.setConfig(config);
     return host;
   };
-  const panel = make("climate-panel", { entity: "climate.a", sections: [{ style: "menu" }, { title: "A" }] });
-  panel._openSection = 2;
-  assert.equal(panel._openFold, 1);
   const switcher = make("switcher", { items: [{ name: "A" }, { name: "B" }] });
   switcher._sel = 2;
   assert.equal(switcher._shown, 0);

@@ -946,7 +946,6 @@ An item has 16 at both sides [T]. The baseline list has 24 at the trailing side 
 The 28 is a choice of Materia, because M3 has 16 (§12). This rule applies to:
 
 - a joined `materia-stack` (also with `columns`: only the corners of the whole grid are 28)
-- the rows of `materia-climate-panel`
 - the groups, presets and devices of `materia-weekly-scheduler`
 
 Connected **buttons** keep the inner corners of
@@ -1139,7 +1138,6 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Icon button | `materia-button` (icon-only) | ✓ | Square footprint follows the height. M3 also has a narrow and a wide version per size. |
 | Standard button group | `materia-button-group` `group: standard` | ≈ | No 15 % width morph. Gap defaults to 8 (spec S: 12). |
 | Connected button group | `materia-button-group` (default) | ≈ | 2px gaps ✓, selected → pill ✓. Options that do not fit go in a menu behind the last button. Pressed inner corner 4 (S) ✓. Multi-select pressed corner of S is 8 (spec 4). |
-| Segmented button (deprecated) | `materia-icon-row` → forwards to button group | ✓ | Legacy alias, as intended. |
 | Split button | `materia-split-button` | ≈ | 2px gap ✓, chevron rotation ✓. Inner corners use the button's square radii (12/12/16/28/28; spec 4/4/4/8/12). Trailing icon 20–40 (spec 22–50). |
 | Split button, trailing part | `src/primitives/unfold.js`: `materia-room` | ≈ | 48px wide, gap 2, inner corner 4, icon 26. When it is open: round and `secondary-container` (the spec keeps the color). As high as its row. |
 | FAB / FAB menu | — | — | Rarely right on a dashboard (§8.4). |
@@ -1161,8 +1159,8 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Switch | `materia-switch` | ✓ | — |
 | Checkbox | `materia-checkbox` | ✓ | — |
 | Filter chips | `materia-chips` | ≈ | Drawn as toggle buttons of size S (§12). |
-| Menu | `materia-menu`, split-button menu | ≈ | The vibrant style has the M3E colors. The split-button menu selects with `secondary-container` (spec `tertiary-container`). |
-| Carousel | `materia-cards` / `materia-carousel` | ≈ | Equal-tile rail. No multi-browse masks. |
+| Menu | `materia-menu`, split-button menu | ≈ | Vibrant by default: a menu of a card lies on other cards, and the standard color hardly differs from them. Rows of 48, corners 16 and 12. The split-button menu selects with `secondary-container` (spec `tertiary-container`). |
+| Carousel | `materia-cards` with `carousel` | ≈ | Equal-tile rail. No multi-browse masks. |
 | List (standard / segmented) | `materia-list` | ≈ | Tonal surface option. No segmented items. |
 | Navigation rail / tabs | `materia-tabs` | ≈ | Vertical rail with a growing indicator, inside a card (§12), or a horizontal bar with icon buttons (`buttons`) at its end. |
 | Navigation bar | — | — | Home Assistant itself does the page navigation. |

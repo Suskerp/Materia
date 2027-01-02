@@ -31,7 +31,6 @@ const NO_EDITOR = new Set(["menu-list", "shape-morph"]);
 const NO_FIELD = {
   "climate-panel on_target": "a function from the card around it",
   "climate-panel look": "the option slider, for the control inside the card",
-  "carousel wrap": "old name of carousel",
   "clock squiggle": "old name of cookie",
   "button connected": "set by the split button",
   ...Object.fromEntries(["grass", "tree", "weed"].flatMap((kind) => [`${kind}_entity`, `${kind}_label`]).map((option) => [`weather-metric ${option}`, "old name of an item of entities"])),

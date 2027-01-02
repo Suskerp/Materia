@@ -36,8 +36,7 @@ import { entityIcon } from "../../utils/entity-icon.js";
  *   toolbar   — shuffle / repeat / volume / custom buttons of a media player
  *               as a connected group on its own container (media-groups.js).
  *
- * `group` defaults to `connected` so every existing config keeps working, and
- * the old `materia-icon-row` type forwards here as `group: standard`.
+ * `group` defaults to `connected` so every existing config keeps working.
  *
  * Note `variant` is the SURFACE style (filled/tonal) — it predates this merge,
  * which is why the configuration axis is `group` and not `variant`.

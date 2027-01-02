@@ -1,4 +1,4 @@
-import { LitElement, html, render } from "lit";
+import { LitElement, html, nothing, render } from "lit";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { t } from "../../utils/i18n.js";
 import { entityOptions, selectCall } from "../../utils/entity-options.js";
@@ -8,6 +8,12 @@ import { stateColorList } from "./state-colors.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import "../menu-list/index.js";
 
+const GAP = 4;
+/** The space between the menu and the edge of the screen. */
+const EDGE = 8;
+/** The smallest height of a menu that scrolls: three options. */
+const SMALLEST = 152;
+
 /**
  * materia-menu — two kinds of menu:
  *   select (default): a field showing the entity's value; the menu picks one
@@ -15,6 +21,10 @@ import "../menu-list/index.js";
  *   list (`mode: list`, or when it has `items`): an icon button whose menu
  *     holds rows: a switch per entity, dividers and "All off / All on"
  *     (rendered by materia-menu-list). A media header's power button is one.
+ *
+ * The menu of a select floats: it has a shadow, and it stands 4 px from the field with the
+ * width of its names. `menu_variant: vibrant` (default) has a color of its own, and
+ * `standard` the color of a surface.
  */
 class MateriaMenu extends ActionMixin(LitElement) {
   static properties = {
@@ -69,9 +79,9 @@ class MateriaMenu extends ActionMixin(LitElement) {
     const trigger = this.shadowRoot?.querySelector(".trigger");
     if (!trigger) return "below";
     const r = trigger.getBoundingClientRect();
-    const est = Math.min(this._resolvedOptions.length * 56 + 20, Math.min(600, window.innerHeight * 0.7));
-    const spaceBelow = window.innerHeight - r.bottom;
-    return spaceBelow >= est + 8 || spaceBelow >= r.top ? "below" : "above";
+    const height = this._resolvedOptions.length * 48 + 8;
+    const below = window.innerHeight - r.bottom - GAP - EDGE;
+    return below >= height || below >= r.top ? "below" : "above";
   }
 
   get _currentValue() {
@@ -101,10 +111,44 @@ class MateriaMenu extends ActionMixin(LitElement) {
     this._open = !this._open;
   }
 
+  /** Closes the menu, and the field has the focus again. */
+  _closeToTrigger() {
+    this._open = false;
+    this.shadowRoot?.querySelector(".trigger")?.focus({ preventScroll: true });
+  }
+
+  _onTriggerKey(e) {
+    if (!["Enter", " ", "ArrowDown", "ArrowUp"].includes(e.key) || this._open) return;
+    e.preventDefault();
+    this._byKey = true;
+    this._toggle();
+  }
+
+  /** The arrows go around, and a letter goes to the next option that starts with it. */
+  _onMenuKey(e) {
+    const rows = [...this._portalRoot.querySelectorAll(".menu-item")];
+    const at = rows.indexOf(this._portalRoot.activeElement);
+    if (e.key === "Escape" || e.key === "Tab") {
+      if (e.key === "Escape") e.preventDefault();
+      e.stopPropagation();
+      return this._closeToTrigger();
+    }
+    let next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1 }[e.key];
+    if (next === undefined && e.key.length === 1 && e.key !== " ") {
+      const letter = e.key.toLowerCase();
+      const order = rows.map((_, i) => (at + 1 + i) % rows.length);
+      next = order.find((i) => rows[i].innerText.trim().toLowerCase().startsWith(letter));
+    }
+    if (next === undefined) return;
+    e.preventDefault();
+    e.stopPropagation();
+    rows[(next + rows.length) % rows.length]?.focus();
+  }
+
   _selectOption(opt) {
     const value = opt.value;
     this._optimisticValue = value;
-    this._open = false;
+    this._closeToTrigger();
 
     const call = selectCall(this.config.entity, value);
     if (call) this._callService(...call);
@@ -173,6 +217,11 @@ class MateriaMenu extends ActionMixin(LitElement) {
     );
   }
 
+  /** `surface` is the older name of `standard`. */
+  get _standard() {
+    return ["standard", "surface"].includes(this.config.menu_variant);
+  }
+
   /** Resolve trigger/panel colors from config + state_colors. */
   _colors() {
     const stateObj = this.hass.states[this.config.entity];
@@ -189,13 +238,10 @@ class MateriaMenu extends ActionMixin(LitElement) {
     const triggerStyle = colored
       ? `${bg ? `background-color:${bg};` : ""}${fg ? `color:${fg};` : ""}`
       : "";
-    // Feed the panel color into --_surf so the opaque-stacking backdrop builds
-    // from THIS color (not the default surface).
-    const panelStyle =
-      `${bg ? `--_surf:${bg};` : ""}` +
-      (colored && fg
-        ? `${triggerStyle}--menu-selected-bg:color-mix(in srgb, ${fg} 22%, transparent);--menu-selected-fg:${fg};`
-        : triggerStyle);
+    // A menu in the standard style has the colors of its field.
+    const panelStyle = colored && this._standard
+      ? `${bg ? `--_surf:${bg};` : ""}${fg ? `color:${fg};--menu-selected-bg:color-mix(in srgb, ${fg} 22%, transparent);--menu-selected-fg:${fg};` : ""}`
+      : "";
     return { stateObj, unavailable, currentValue, colored, triggerStyle, panelStyle };
   }
 
@@ -239,17 +285,14 @@ class MateriaMenu extends ActionMixin(LitElement) {
    *  copying every custom property took 50-200ms per open on tablets. */
   static PORTAL_VARS = [
     "--card-background-color",
-    "--divider-color",
-    "--ha-card-background",
-    "--md-sys-color-on-secondary",
+    "--md-sys-color-on-surface",
     "--md-sys-color-on-tertiary",
     "--md-sys-color-on-tertiary-container",
-    "--md-sys-color-outline-variant",
-    "--md-sys-color-secondary",
-    "--md-sys-color-surface-container-high",
+    "--md-sys-color-surface-container-low",
     "--md-sys-color-tertiary",
     "--md-sys-color-tertiary-container",
     "--primary-text-color",
+    "--materia-font-body",
   ];
 
   _syncThemeVars() {
@@ -268,26 +311,13 @@ class MateriaMenu extends ActionMixin(LitElement) {
     if (!trigger) return;
     const r = trigger.getBoundingClientRect();
     const host = this._portal;
-    if (this.config.menu_variant === "expressive") {
-      // Spec menus size to their content and anchor to the trigger's end edge
-      // (like the ⋮ overflow menu) — not a full-width dropdown.
-      host.style.left = "auto";
-      host.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
-      host.style.width = "auto";
-      host.style.maxWidth = "min(320px, calc(100vw - 24px))";
-    } else {
-      host.style.right = "auto";
-      host.style.maxWidth = "";
-      host.style.left = `${r.left}px`;
-      host.style.width = `${r.width}px`;
-    }
-    if (this._pos === "above") {
-      host.style.top = "auto";
-      host.style.bottom = `${window.innerHeight - r.top + 2}px`;
-    } else {
-      host.style.bottom = "auto";
-      host.style.top = `${r.bottom + 2}px`;
-    }
+    host.style.right = `${Math.max(EDGE, window.innerWidth - r.right)}px`;
+    host.style.maxWidth = `min(${Math.max(280, r.width)}px, calc(100vw - ${2 * EDGE}px))`;
+    const above = this._pos === "above";
+    const room = (above ? r.top : window.innerHeight - r.bottom) - GAP - EDGE;
+    host.style.setProperty("--menu-height", `${Math.max(SMALLEST, room)}px`);
+    host.style.top = above ? "auto" : `${Math.min(r.bottom + GAP, window.innerHeight - EDGE - SMALLEST)}px`;
+    host.style.bottom = above ? `${Math.min(window.innerHeight - r.top + GAP, window.innerHeight - EDGE - SMALLEST)}px` : "auto";
   }
 
   _attachReposition() {
@@ -314,6 +344,12 @@ class MateriaMenu extends ActionMixin(LitElement) {
     this._renderPortal();
     this._animatePanel(true);
     this._attachReposition();
+    const rows = [...this._portalRoot.querySelectorAll(".menu-item")];
+    const chosen = this._portalRoot.querySelector('[aria-checked="true"]');
+    chosen?.scrollIntoView({ block: "nearest" });
+    // With a pointer, the focus gives no ring, and the keyboard works from here.
+    (chosen ?? rows[0])?.focus({ preventScroll: true, focusVisible: !!this._byKey });
+    this._byKey = false;
   }
 
   _closePortal() {
@@ -371,28 +407,29 @@ class MateriaMenu extends ActionMixin(LitElement) {
     const { panelStyle, currentValue } = this._colors();
     const options = this._resolvedOptions;
     const pos = this._pos;
-    // Expressive variant (M3 expressive menu): container-toned panel, 28px
-    // corners, roomy rows, label first with a TRAILING icon.
-    const expressive = this.config.menu_variant === "expressive";
-    const customPanel = expressive
-      ? `${this.config.menu_color ? `--_surf:${this.config.menu_color};` : ""}${this.config.menu_color_on ? `color:${this.config.menu_color_on};` : ""}`
-      : "";
+    const standard = this._standard;
+    const { menu_color: bg, menu_color_on: fg } = this.config;
+    const own = standard ? "" : `${bg ? `--_surf:${bg};` : ""}${fg ? `color:${fg};` : ""}`;
     return html`
-      <div class="portal-panel ${pos} ${expressive ? "exp" : ""} ${this._closing ? "closing" : ""}">
-        <div class="dropdown ${expressive ? "expressive" : ""}" style=${panelStyle + customPanel}>
-          ${options.map((opt, i) => html`
-            <div
-              class="menu-item ${opt.value === currentValue ? "selected" : ""}"
-              @click=${(e) => { e.stopPropagation(); this._selectOption(opt); }}
-            >
-              ${expressive
-                ? html`${this._optionText(opt, i)}${opt.icon ? html`<ha-icon .icon=${opt.icon}></ha-icon>` : ""}`
-                : html`${opt.icon ? html`<ha-icon .icon=${opt.icon}></ha-icon>` : ""}${this._optionText(opt, i)}`}
-            </div>
-          `)}
-        </div>
+      <div class="portal-panel ${pos} ${standard ? "standard" : ""} ${this._closing ? "closing" : ""}" style=${panelStyle + own} role="menu" aria-label=${this._name(this.hass.states[this.config.entity])} @keydown=${(e) => this._onMenuKey(e)}>
+        ${options.map((opt, i) => html`
+          <button
+            type="button"
+            class="menu-item ${opt.value === currentValue ? "selected" : ""}"
+            role="menuitemradio"
+            aria-checked=${opt.value === currentValue ? "true" : "false"}
+            tabindex="-1"
+            @click=${(e) => { e.stopPropagation(); this._selectOption(opt); }}
+          >
+            ${opt.icon ? html`<ha-icon .icon=${opt.icon}></ha-icon>` : nothing}${this._optionText(opt, i)}
+          </button>
+        `)}
       </div>
     `;
+  }
+
+  _name(stateObj) {
+    return this._isTemplate(this.config.name) ? this._resolvedName : this.config.name || stateObj?.attributes?.friendly_name || "";
   }
 
   /** List mode: `mode: list`, or `items` without a mode. */
@@ -411,15 +448,23 @@ class MateriaMenu extends ActionMixin(LitElement) {
     const currentLabel = unavailable ? t("unavailable", this.hass) : options.find((o) => o.value === currentValue)?.label || this._capitalize(currentValue);
     // The second text belongs to a reading that is gone too.
     const substate = unavailable ? "" : this._substate;
-    const name = this._isTemplate(this.config.name)
-      ? this._resolvedName
-      : (this.config.name || stateObj?.attributes?.friendly_name || "");
+    const name = this._name(stateObj);
 
     const { triggerStyle } = this._colors();
 
     return html`
       <ha-card>
-        <div class="trigger ${unavailable ? "unavailable" : ""} ${this._open ? (this._pos === "above" ? "open-above" : "open-below") : ""}" style=${triggerStyle} @click=${this._toggle}>
+        <div
+          class="trigger ${unavailable ? "unavailable" : ""}"
+          style=${triggerStyle}
+          role="button"
+          tabindex=${unavailable ? -1 : 0}
+          aria-haspopup="menu"
+          aria-expanded=${this._open ? "true" : "false"}
+          aria-disabled=${unavailable ? "true" : "false"}
+          @click=${this._toggle}
+          @keydown=${this._onTriggerKey}
+        >
           ${(() => {
             // config.icon → entity's customized icon → a domain default.
             const icon =
@@ -443,7 +488,7 @@ class MateriaMenu extends ActionMixin(LitElement) {
                 : ""}
             </div>
           </div>
-          <div class="chevron-btn" @click=${(e) => { e.stopPropagation(); this._toggle(); }}>
+          <div class="chevron-btn">
             <ha-icon class="chevron" icon=${this._open ? "m3of:arrow-drop-up" : "m3of:arrow-drop-down"}></ha-icon>
           </div>
         </div>

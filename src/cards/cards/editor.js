@@ -7,16 +7,10 @@ import { t } from "../../utils/i18n.js";
 
 const text = { text: {} };
 
-class MateriaCarouselEditor extends SmartEditorBase {
-  /** The rule of the card: `carousel`, then the old `wrap`, then the name of the card. */
+class MateriaCardsEditor extends SmartEditorBase {
   _formData() {
     const c = this._config ?? {};
-    return { sort_history_days: 30, ...c, carousel: c.carousel != null ? !!c.carousel : c.wrap != null ? !c.wrap : c.type === "custom:materia-carousel" };
-  }
-
-  _setCarousel(value) {
-    const { wrap, ...rest } = this._config;
-    this._commit({ ...rest, carousel: value });
+    return { sort_history_days: 30, ...c, carousel: !!c.carousel };
   }
 
   get _sections() {
@@ -53,7 +47,7 @@ class MateriaCarouselEditor extends SmartEditorBase {
             name: "carousel",
             label: "ed_ly_arrangement",
             options: [[false, "ed_ca_grid"], [true, "ed_ca_scroll"]],
-            write: (value) => this._setCarousel(value),
+            write: (value) => this._setField("carousel", value),
           }),
           { name: "color", label: "ed_ca_color", color: true, template: true, selector: text },
           { name: "color_on", label: "ed_ca_color_on", color: true, template: true, selector: text },
@@ -87,4 +81,4 @@ class MateriaCarouselEditor extends SmartEditorBase {
   }
 }
 
-customElements.define("materia-carousel-editor", MateriaCarouselEditor);
+customElements.define("materia-cards-editor", MateriaCardsEditor);

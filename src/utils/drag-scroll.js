@@ -1,6 +1,6 @@
 /**
  * Mouse drag-to-scroll for a horizontal rail, shared by every card that has
- * one (materia-carousel, the attention card's carousel). Touch pans natively;
+ * one (materia-cards, the attention card's carousel). Touch pans natively;
  * this adds the mouse. Nothing is captured until the pointer passes a small
  * threshold, so plain clicks still reach what is under it, and `didDrag()`
  * tells a click handler to ignore the click that ends a drag.

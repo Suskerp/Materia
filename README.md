@@ -185,8 +185,7 @@ For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#ex
 |  | [`materia-split-button`](#materia-split-button) | Main action plus a menu of related ones |
 |  | [`materia-menu`](#materia-menu) | Pick a value, or a menu of switches |
 |  | [`materia-chips`](#materia-chips) | Filter chips, single or multi-select |
-|  | [`materia-cards`](#materia-cards--materia-carousel) | Selectable tiles, as a grid or carousel |
-|  | [`materia-carousel`](#materia-cards--materia-carousel) | The old name of `materia-cards`, as a carousel |
+|  | [`materia-cards`](#materia-cards) | Selectable tiles, as a grid or carousel |
 |  | [`materia-checkbox`](#materia-checkbox) | Checkbox row with custom checked logic |
 |  | [`materia-bar-select`](#materia-bar-select) | A select with ordered options, as bars of increasing height |
 |  | [`materia-select-hero`](#materia-select-hero) | A select whose current option fills the card |
@@ -195,12 +194,12 @@ For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#ex
 |  | [`materia-badge`](#materia-badge) | View badge with state and colors |
 |  | [`materia-pill`](#materia-pill) | Compact status pill with ranges |
 |  | [`materia-clock`](#materia-clock) | Analog clock |
-| **Climate and schedules** | [`materia-climate-panel`](#materia-climate-panel) | Thermostat or humidifier with a slider, its modes and your own rows |
+| **Climate and schedules** | [`materia-climate-panel`](#materia-climate-panel) | Thermostat or humidifier with a slider and its modes |
 |  | [`materia-climate`](#materia-climate) | Compact thermostat |
 |  | [`materia-humidifier`](#materia-humidifier) | Humidifier or dehumidifier control |
 |  | [`materia-weekly-scheduler`](#materia-weekly-scheduler) | A week of periods for any group of devices |
 |  | [`materia-schedule`](#materia-schedule) | One-time actions, periods and plans, with Scheduler |
-| **Weather** | [`materia-weather-glance`](#materia-weather-glance) | Weather pill for the home page |
+| **Weather** | [`materia-card`](#weather) | `variant: weather`: the weather in one row, for the home page |
 |  | [`materia-weather-hero`](#materia-weather-hero) | Current conditions, large |
 |  | [`materia-forecast-hourly`](#materia-forecast-daily--materia-forecast-hourly) | Hourly forecast strip |
 |  | [`materia-forecast-daily`](#materia-forecast-daily--materia-forecast-hourly) | Daily forecast |
@@ -377,6 +376,49 @@ tap_action:
 | `max` | number | `5000` | Power in W for a full bar, in both directions |
 
 The power sensors can use W, kW or MW. `subtitle` replaces the text that the card makes.
+
+##### Weather
+
+With `variant: weather`, the card shows the weather in one row, for a home page. It shows:
+
+- the condition
+- the temperature
+- the values that need attention most. Drag them in the visual editor to change their priority
+- a chevron, when a tap opens another page
+
+```yaml
+type: custom:materia-card
+variant: weather
+entity: weather.home
+metrics: [precipitation, minmax, wind]
+tap_action:
+  action: navigate
+  navigation_path: /lovelace/weather
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-glance-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-glance-light.png" width="432" alt="materia-card with the weather">
+</picture>
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `entity` | string | **required** | Weather entity |
+| `temperature_entity` | string | | Your own sensor for the temperature |
+| `metrics` | array | `[minmax]` | The values: `minmax`, `precipitation`, `wind`, `uv`, `humidity`, `pressure`, `pollen`, `aqi` and `sensor`. As a name, or as `{ type, entity, label, icon, unit, severity }` |
+| `max_metrics` | number | all | The most values to show |
+| `hide_quiet` | boolean | `true` | Hide a value when there is nothing to report, such as no rain, no pollen or UV 0 |
+| `sort_by_severity` | boolean | `false` | Show the value that needs attention most first |
+| `priority` | array | `[precipitation, pollen, aqi]` | With `sort_by_severity`: the order of values with the same level |
+| `show_metric_icons` | boolean | `false` | Show an icon before each value |
+| `pollen_entities` | array | | The sensors for `pollen` |
+| `aqi_entity` | string | | The sensor for `aqi` |
+| `alerts_entity` | string | | Entity with weather warnings. The card shows the most serious one that is active or starts within 24 hours |
+| `alert` | string | | Your own text in place of the condition, when it is not empty. *Templatable* |
+| `show_chevron` | boolean | with `navigate` | Show the chevron |
+| `moon_entity` | string | `sensor.moon_phase` or `sensor.moon` | Sensor with the phase of the moon, for the icon of a clear night |
+| `color` / `color_on` | string | colors of a card | Background and text color. *Templatable* |
+| `tap_action` | object | more-info | Tap |
 
 ---
 
@@ -671,8 +713,6 @@ buttons:
 | `color_active` / `color_on_active` | string | | **connected**: background and text color of the selected button. Set both. They have priority over `preset`. *Templatable* |
 | `aria_label` / `name` | string | `Options` | **connected**: name of the group for screen readers. `aria_label` has priority |
 
-> `custom:materia-icon-row` is **deprecated**. It works as `group: standard`, so existing dashboards keep working. Use `materia-button-group` for new cards.
-
 #### `materia-climate-panel`
 
 <picture>
@@ -688,7 +728,8 @@ The full climate card, for `climate` and `humidifier` entities. From top to bott
   - a slider between a minus and a plus button
   - its modes, as buttons or in a menu
 - a row for the water tank of a humidifier, with `tank_entity` or `tank_full_entity`
-- rows that you set up yourself, with `sections`
+
+Put the cards for other settings, such as a schedule or a water heater, below this card. Use a [`materia-stack`](#materia-stack) with `joined: true`.
 
 The line below the name starts with a word such as "Heating" or "Idle", when the device reports
 what it does (`hvac_action`, or `action` of a humidifier). Otherwise it starts with the mode.
@@ -709,55 +750,7 @@ entity: humidifier.bedroom
 slider: icon
 ```
 
-A row is one of three kinds. `style` sets the kind:
-
-- `section`: **cards for settings**. The row can show live `info`, which accepts templates, and buttons for actions.
-- `menu`: a compact row that opens a **menu**.
-- `buttons`: the same options as a menu, as **buttons** in the row.
-
-`section_mode` sets how all rows with settings open. With `fold` they unfold in the card, and exactly one is open. With `link` each row opens a pop-up.
-
 For a humidifier or dehumidifier, the card shows `%` and uses the `humidifier` actions of Home Assistant. The range and the step come from the device.
-
-```yaml
-type: custom:materia-climate-panel
-entity: climate.home
-sections:
-  - title: Zones
-    icon: mdi:heating-coil
-    info: "{{ ... }}"            # closed-bar status, Jinja OK
-    actions:
-      - label: All off
-        tap_action: { action: perform-action, perform_action: switch.turn_off, target: { entity_id: [...] } }
-    cards:
-      - type: custom:materia-switch
-        entity: switch.zone_living
-        flat: true
-  - title: Water heater
-    style: menu                   # tap opens the operation-mode menu
-    entity: water_heater.home
-```
-
-With pop-ups, a row can show the current state of a schedule and open its settings:
-
-```yaml
-type: custom:materia-climate-panel
-entity: climate.home
-section_mode: link
-sections:
-  - title: "Day until {{ states('input_datetime.night_start')[:5] }}"
-    heading: Climate schedule     # title of the pop-up
-    icon: mdi:calendar-clock
-    info: Follows the schedule
-    cards:
-      - type: custom:materia-switch
-        entity: input_boolean.follow_schedule
-      - type: custom:materia-time-input
-        entity: input_datetime.night_start
-  - title: Water heater
-    style: menu
-    entity: water_heater.home
-```
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
@@ -766,9 +759,6 @@ sections:
 | `icon` | string | | Icon before the name |
 | `slider` | `plain` \| `dots` \| `icon` | `plain` | What is in the slider. `dots`: a dot for each step, or for each degree when the steps are smaller. `icon`: an icon, in a thicker slider. A slider with two handles has no icon |
 | `slider_icon` | string | thermometer or water drop | The icon for `slider: icon` |
-| `section_mode` | `fold` \| `link` | `fold` | Sections unfold in the card, or each open a pop-up |
-| `sections` | list | `[]` | The rows below the modes, see below |
-| `reserve_height` | boolean | `false` | Always keep the height of the tallest section |
 | `show_modes` | boolean | `true` | Show the mode buttons of a thermostat. A humidifier always shows them |
 | `hvac_modes` | list | all | The modes of a thermostat that get a button: `off`, `heat`, `cool`, `heat_cool`, `auto`, `dry`, `fan_only` |
 | `modes` | list | all | The modes of a humidifier that get a button, such as `auto` or `night`. The button to switch it off is always there. While the humidifier is unavailable, the card can show only these modes |
@@ -786,46 +776,6 @@ sections:
 | `tank_emptied_action` | action | see description | Humidifier: action of the button "Emptied" in the row of the tank. With this option, the button also shows before the tank is full, and then asks first. By default, it turns off an `input_boolean` in `tank_full_entity`, or presses a button entity. `none` removes the button |
 | `hold_default` | `next` \| `1` \| `2` \| `4` | `next` | RoomMind room: how long a change on this card stays. `next` is until the schedule changes, a number is in hours |
 | `hold_choices` | boolean | `true` | RoomMind room: show buttons to keep a change for another time |
-
-**Row**
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `style` | `section` \| `menu` \| `buttons` | `section` | Kind of row |
-| `title` / `icon` | string | `Section 1`, and so on | Title and icon of the row. *Templatable* |
-| `info` | string | see description | `section`: text when closed, or below the title with `section_mode: link`. A row with only `materia-switch` cards shows by default which switches are on. `buttons`: second line, by default the chosen option. *Templatable* |
-| `info_entity` | string | | The state of this entity, in place of `info` |
-| `cards` | list | | `section`: the cards for settings |
-| `actions` | list | | `section`: buttons in the open row or at the top of the pop-up, `{label, icon, tap_action}` |
-| `heading` | string | `title` | `section` with `section_mode: link`: title of the pop-up |
-| `entity` | string | | `menu` / `buttons`: a select entity or a water heater |
-| `options` | list | from the entity | `menu` / `buttons`: your own options, `{label, value, icon, secondary}` |
-| `substate` | string | | `menu`: second line. *Templatable* |
-| `state_colors` | list | | `menu`: colors per state, `{state, color, color_on}` |
-| `compact` | boolean | `false` | `buttons`: icons beside the text |
-
-A row with `style: section` accepts only cards for settings:
-
-- on or off: `materia-switch`, `materia-checkbox`, `materia-toggle-chip`
-- a value: `materia-level`, `materia-time-input`
-- a choice: `materia-button-group`, `materia-bar-select`, `materia-chips`, `materia-menu`
-- an action: `materia-button`, `materia-split-button`
-- a schedule: `materia-schedule`, `materia-weekly-scheduler`
-- layout: `materia-heading`, `materia-spacer`, `materia-stack`, and Home Assistant's `heading` and `conditional`
-
-Any other card, such as `materia-card`, shows an error.
-
-`style: buttons` shows the options of a select or water heater as buttons in the row. With `compact: true` they are icons beside the text. Otherwise they are words below the text, each with its `secondary`. The row shows at most three buttons. With more options it becomes a menu:
-
-```yaml
-  - title: Water heater
-    style: buttons
-    compact: true
-    icon: mdi:water-boiler
-    entity: water_heater.home
-```
-
-Switches inside the panel automatically use the color of the current mode.
 
 ---
 
@@ -1612,40 +1562,6 @@ entity: weather.home
 | `tap_action` | object | more-info | Tap. It acts on `sensor`, else on `entity` |
 
 
-#### `materia-weather-glance`
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-glance-dark.png">
-  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-glance-light.png" width="432" alt="materia-weather-glance">
-</picture>
-
-The weather in one pill, for a home page. It shows:
-
-- the condition
-- the temperature
-- the values that need attention most. Drag them in the visual editor to change their priority
-- a chevron, when a tap opens another page
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `entity` | string | **required** | Weather entity |
-| `temperature_entity` | string | | Your own sensor for the temperature |
-| `metrics` | array | `[minmax]` | The values: `minmax`, `precipitation`, `wind`, `uv`, `humidity`, `pressure`, `pollen`, `aqi` and `sensor`. As a name, or as `{ type, entity, label, icon, unit, severity }` |
-| `max_metrics` | number | all | The most values to show |
-| `hide_quiet` | boolean | `true` | Hide a value when there is nothing to report, such as no rain, no pollen or UV 0 |
-| `sort_by_severity` | boolean | `false` | Show the value that needs attention most first |
-| `priority` | array | `[precipitation, pollen, aqi]` | With `sort_by_severity`: the order of values with the same level |
-| `show_metric_icons` | boolean | `false` | Show an icon before each value |
-| `pollen_entities` | array | | The sensors for `pollen` |
-| `aqi_entity` | string | | The sensor for `aqi` |
-| `alerts_entity` | string | | Entity with weather warnings. The card shows the most serious one that is active or starts within 24 hours |
-| `alert` | string | | Your own text in place of the condition, when it is not empty. *Templatable* |
-| `show_chevron` | boolean | with `navigate` | Show the chevron |
-| `moon_entity` | string | `sensor.moon_phase` or `sensor.moon` | Sensor with the phase of the moon, for the icon of a clear night |
-| `color` / `color_on` | string | | Background and text color. *Templatable* |
-| `tap_action` | object | more-info | Tap |
-
-
 #### `materia-spacer`
 
 Empty space of an exact height. In the header of a sections view, `height` is the whole
@@ -1891,6 +1807,8 @@ alerts:
 | `value` | string | state, when it is a number | Value at the right. *Templatable* |
 | `unit` | string | unit of the entity | Unit after the value. *Templatable* |
 | `progress_entity` | string | | Sensor from 0 to 100 for the line. With `active_state`, the line shows only while the entity is active |
+| `level_entity` | string | the battery, for a vacuum | Sensor from 0 to 100 that fills the shape behind the icon, such as a battery or a tank |
+| `level_low` | number | `20` for a battery | Below this level, the shape fills in red |
 | `countdown` | number | | Seconds to count down from the moment the entity changes. The card shows a line that gets shorter, and the seconds that are left |
 | `active_state` | string \| array | by domain | States in which the entity is active |
 | `locked_state` | string | `locked` | The state of a lock that is locked |
@@ -1955,7 +1873,7 @@ cards:
 For a vacuum, the card finds the other entities itself. It shows:
 
 - the room, the time left and the progress while it cleans
-- the battery while it does not clean
+- the battery, as a number and as the level in the shape behind the icon. Below 20 % the level is red
 - the faults, and the parts that need care
 - buttons to pause, stop and go to the dock while it works
 
@@ -1982,7 +1900,7 @@ cards:
 | `consumable_hours` | number | `1` | Warn about a part when this many hours are left |
 | `consumable_percent` | number | `5` | Warn about a part when this percentage is left |
 | `idle_states` | array | from `brand` | States in which the vacuum does not work |
-| `no_progress_states` | array | see below | Parts of a state in which the card shows the battery in place of the progress |
+| `no_progress_states` | array | see below | Parts of a state in which the card does not show the progress |
 | `eta_min_progress` | number | `5` | Show the time left from this percentage of progress |
 
 The default of `no_progress_states` is:
@@ -2034,12 +1952,6 @@ secondary: "{{ states.light | selectattr('state', 'eq', 'on') | list | count }} 
 
 ---
 
-#### `materia-icon-row`
-
-The old name of [`materia-button-group`](#materia-button-group) with `group: standard`. It has the same options. Use `materia-button-group` for new cards.
-
----
-
 #### `materia-chips`
 
 Filter chips, to choose one or more values.
@@ -2075,9 +1987,9 @@ chips:
 
 ---
 
-#### `materia-cards` / `materia-carousel`
+#### `materia-cards`
 
-Tiles to choose from. `materia-cards` puts them in a grid. `materia-carousel` is the older name and puts them in one row that scrolls.
+Tiles to choose from, in a grid or in one row that scrolls.
 
 ```yaml
 type: custom:materia-cards
@@ -2093,7 +2005,7 @@ items:
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `items` | array | **required** | The tiles: a text, or an object with the options below |
-| `carousel` | boolean | `false`. `true` for `materia-carousel` | One row that scrolls, in place of a grid |
+| `carousel` | boolean | `false` | One row that scrolls, in place of a grid |
 | `entity` | string | | The entity with the current value |
 | `attribute` | string | | Attribute with the current value, in place of the state |
 | `multi_select` | boolean | `false` | The value is a list, separated by commas. More than one tile can be on |
@@ -2956,12 +2868,8 @@ The button needs an `icon`, a `label` or an `entity`. With only an `entity`, it 
 
 A button that opens a menu. Use it to pick an option of an `input_select`, `select` or `water_heater` entity, or for a list of actions. With `position: auto` (default) the menu opens upwards when there is no room below.
 
-`menu_variant: expressive` gives the menu the Material 3 Expressive style. It has:
-
-- a tertiary color and a shadow
-- rounder corners
-- icons at the end of each item
-- a width that fits the content
+The menu floats above the cards, with the width of its options. A long menu scrolls. With the
+keyboard, use the arrows or the first letter of an option.
 
 ```yaml
 type: custom:materia-menu
@@ -2991,10 +2899,10 @@ options:
 | `substate` | string | | Text after the state. *Templatable* |
 | `substate_entity` / `substate_attribute` | string | | The state or an attribute of this entity, in place of `substate` |
 | `substate_separator` | string | `·` | Sign between the state and that text |
-| `menu_variant` | `surface` \| `expressive` | `surface` | Style of the menu |
-| `menu_color` / `menu_color_on` | string | tertiary | `expressive`: background and text color of the menu |
+| `menu_variant` | `vibrant` \| `standard` | `vibrant` | Style of the menu. `vibrant`: a color of its own. `standard`: the color of a surface |
+| `menu_color` / `menu_color_on` | string | `tertiary-container` / `on-tertiary-container` | `vibrant`: background and text color of the menu. *Color picker* |
 | `variant` | `default` \| `kiosk` | `default` | `mode: list`: a button of 48 px, or a round one of 44 px |
-| `state_colors` | array | | Colors per state, `{ state, color, color_on }`, for the button and the menu. `state` can be a list. In the visual editor: **State colors** |
+| `state_colors` | array | | Colors per state, `{ state, color, color_on }`, for the button, and for a menu with `menu_variant: standard`. `state` can be a list. In the visual editor: **State colors** |
 
 ---
 

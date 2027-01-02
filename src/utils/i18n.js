@@ -148,9 +148,6 @@ export const STRINGS = {
   cp_action_off: { en: "Off", nl: "Uit" },
   cp_increase: { en: "Increase target temperature", nl: "Doeltemperatuur verhogen" },
   cp_decrease: { en: "Decrease target temperature", nl: "Doeltemperatuur verlagen" },
-  cp_all_on: { en: "All on", nl: "Alles aan" },
-  cp_all_off: { en: "All off", nl: "Alles uit" },
-  cp_on: { en: "{names} on", nl: "{names} aan" },
   cp_tank: { en: "Water tank", nl: "Watertank" },
   cp_tank_not_full: { en: "Not full", nl: "Niet vol" },
   cp_tank_empty: { en: "Empty the tank", nl: "Leeg de tank" },
@@ -171,7 +168,6 @@ export const STRINGS = {
   cp_hold_for: { en: "Hold for", nl: "Vasthouden voor" },
   cp_hold_resume: { en: "Back to schedule", nl: "Terug naar planning" },
   cp_hold_failed: { en: "RoomMind didn't take the change", nl: "RoomMind nam de wijziging niet over" },
-  cp_section_default: { en: "Section {n}", nl: "Sectie {n}" },
 
   /* ---- materia-schedule ----------------------------------------------- */
   sched_window_start: { en: "Start", nl: "Begin" },
@@ -424,7 +420,7 @@ export const STRINGS = {
   wm_pollen: { en: "Pollen", nl: "Pollen" },
   wm_pollen_hint: { en: "Add pollen sensors", nl: "Voeg pollensensoren toe" },
 
-  /* ---- materia-weather-glance ----------------------------------------- */
+  /* ---- materia-card with variant: weather ------------------------------ */
   wg_rain: { en: "Rain", nl: "Regen" },
   wg_pollen_none: { en: "none", nl: "geen" },
   alerts_level_yellow: { en: "Yellow warning", nl: "Code geel" },

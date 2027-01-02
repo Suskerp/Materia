@@ -2056,6 +2056,10 @@ export const styles = [
       box-sizing: border-box;
       min-height: calc(clamp(24px, 19cqi, 36px) * 1.28);
       align-content: end;
+      /* One line, so the card keeps its height when a tapped bar adds its day. */
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .detail-bars {

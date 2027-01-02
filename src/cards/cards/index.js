@@ -19,10 +19,6 @@ import { PageOpenController, revealDelta } from "../../utils/page-open.js";
  * Shares materia-chips' selection contract exactly, so the two are drop-in
  * swaps for one another: read from a tracked entity's state, or from a
  * comma-separated list when `multi_select` is on.
- *
- * `materia-carousel` remains defined as a legacy alias whose DEFAULT is the
- * scrolling rail (what it always was); existing dashboards keep rendering
- * identically, `wrap: true` included.
  */
 class MateriaCards extends DisabledMixin(ActionMixin(LitElement)) {
   /** Holds the pressed shape on touch (see utils/press.js). */
@@ -40,7 +36,7 @@ class MateriaCards extends DisabledMixin(ActionMixin(LitElement)) {
 
   static async getConfigElement() {
     await loadEditors();
-    return document.createElement("materia-carousel-editor");
+    return document.createElement("materia-cards-editor");
   }
 
   static getStubConfig(hass) {
@@ -50,17 +46,7 @@ class MateriaCards extends DisabledMixin(ActionMixin(LitElement)) {
   setConfig(config) {
     if (!config.items?.length) throw new Error("Materia Cards: at least one item is required");
     this.config = { ...config };
-    // Grid vs rail: `carousel` wins, then legacy `wrap` (inverted), then the
-    // tag's own default — materia-cards is a grid, the materia-carousel
-    // alias stays a rail so deployed configs don't change shape. Reflected
-    // as [wrap] so CSS owns the difference.
-    const scroll =
-      config.carousel != null
-        ? !!config.carousel
-        : config.wrap != null
-        ? !config.wrap
-        : this.localName === "materia-carousel";
-    this.toggleAttribute("wrap", !scroll);
+    this.toggleAttribute("wrap", !config.carousel);
     this._histKey = undefined; // (re)fetch history for the (new) set of entities
   }
 
@@ -363,8 +349,6 @@ class MateriaCards extends DisabledMixin(ActionMixin(LitElement)) {
 }
 
 customElements.define("materia-cards", MateriaCards);
-// Legacy alias — same class, rail-by-default (see setConfig).
-customElements.define("materia-carousel", class extends MateriaCards {});
 
 window.customCards = window.customCards || [];
 window.customCards.push({
@@ -373,4 +357,3 @@ window.customCards.push({
   description: "Grid of selectable tile cards — the richer alternative to a chip row. carousel: true scrolls instead.",
   preview: true,
 });
-// materia-carousel stays defined for existing dashboards but is no longer offered in the card picker.

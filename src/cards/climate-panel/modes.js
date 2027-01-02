@@ -94,18 +94,3 @@ export function actionWord(hass, action) {
   const word = action ? t(key, hass) : "";
   return word === key ? "" : word;
 }
-
-/** What a row with only switches says by itself: the names of the switches that
- *  are on. Empty when the row holds another card for settings too. */
-export function switchesInfo(hass, cards) {
-  if (!cards?.length || cards.some((card) => card?.type !== "custom:materia-switch" || !card.entity)) return "";
-  const known = cards
-    .map(({ entity, name }) => ({ name, state: hass?.states?.[entity] }))
-    .filter(({ state }) => state && !["unavailable", "unknown"].includes(state.state));
-  if (!known.length) return t("unavailable", hass);
-  const on = known.filter(({ state }) => state.state === "on");
-  if (!on.length) return t("cp_all_off", hass);
-  if (on.length === cards.length) return t("cp_all_on", hass);
-  const names = on.map(({ name, state }) => name ?? state.attributes?.friendly_name ?? state.entity_id);
-  return t("cp_on", hass, { names: new Intl.ListFormat(resolveLanguage(hass), { type: "conjunction" }).format(names) });
-}

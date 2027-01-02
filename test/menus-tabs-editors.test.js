@@ -4,7 +4,7 @@ import { tabNames } from "../src/cards/tabs/model.js";
 import { followGrow } from "../src/cards/stack/layout.js";
 
 globalThis.window ??= globalThis;
-const CARDS = ["tabs", "stack", "tile-grid", "switcher", "expander", "carousel"];
+const CARDS = ["tabs", "stack", "tile-grid", "switcher", "expander", "cards"];
 for (const name of CARDS) await import(`../src/cards/${name}/editor.js`);
 await import("../src/elements/menu/editor.js");
 
@@ -59,7 +59,7 @@ test("to open an editor saves nothing", () => {
 test("a field shows only while the option it belongs to is on", () => {
   const entity = "switch.a";
   const cases = [
-    ["menu", { menu_variant: "expressive" }, {}, ["menu_color", "menu_color_on"]],
+    ["menu", {}, { menu_variant: "standard" }, ["menu_color", "menu_color_on"]],
     ["menu", { substate_entity: "sensor.a" }, {}, ["substate_attribute", "substate_separator"]],
     ["menu", {}, { substate: "Text" }, ["substate_entity"]],
     ["tabs", { entity: "select.a" }, {}, ["attribute"]],
@@ -73,8 +73,8 @@ test("a field shows only while the option it belongs to is on", () => {
     ["expander", { entity }, { entity, show_switch: false }, ["tap_action", "switch_color"]],
     ["expander", {}, { collapsible: false }, ["expanded"]],
     ["expander", { progress: "sensor.a" }, {}, ["progress_color"]],
-    ["carousel", { entity: "select.a" }, {}, ["attribute", "multi_select"]],
-    ["carousel", { sort_by_history: true }, {}, ["sort_history_days"]],
+    ["cards", { entity: "select.a" }, {}, ["attribute", "multi_select"]],
+    ["cards", { sort_by_history: true }, {}, ["sort_history_days"]],
   ];
   for (const [name, on, off, fields] of cases) {
     const visible = names(open(name, on));
@@ -92,7 +92,7 @@ test("the default of the card shows, and is not saved", () => {
   assert.equal(data("tabs").variant, "connected");
   assert.equal(data("tabs").preset, "secondary");
   assert.equal(data("tile-grid").tile, "logo");
-  assert.equal(data("carousel").sort_history_days, 30);
+  assert.equal(data("cards").sort_history_days, 30);
 });
 
 test("a new tab has no empty value, and an old empty value goes away", () => {
@@ -130,22 +130,11 @@ test("the menu restores its rows when the user changes the kind back", () => {
   assert.deepEqual(saved(fresh).items, ["select.a"]);
 });
 
-test("grid or row follows the rule of the card, also with the old option", () => {
-  const scroll = (config) => open("carousel", config)._formData().carousel;
-  assert.equal(scroll({ type: "custom:materia-cards" }), false);
-  assert.equal(scroll({ type: "custom:materia-carousel" }), true);
-  assert.equal(scroll({ type: "custom:materia-carousel", wrap: true }), false);
-  assert.equal(scroll({ type: "custom:materia-carousel", wrap: true, carousel: true }), true);
-  const editor = open("carousel", { wrap: true });
-  editor._setCarousel(true);
-  assert.deepEqual(saved(editor), { carousel: true });
-});
-
 test("the entity of the tiles stays visible while it is set", () => {
   const items = [{ label: "A", entity: "switch.a" }];
-  assert.ok(!names(open("carousel", { items })).includes("entity"));
-  assert.ok(names(open("carousel", { items, entity: "select.a" })).includes("entity"));
-  const fields = (item) => open("carousel", {})._itemSchema(item).map((field) => field.name);
+  assert.ok(!names(open("cards", { items })).includes("entity"));
+  assert.ok(names(open("cards", { items, entity: "select.a" })).includes("entity"));
+  const fields = (item) => open("cards", {})._itemSchema(item).map((field) => field.name);
   assert.ok(fields({ entity: "switch.a" }).includes("match") && !fields({ entity: "switch.a" }).includes("value"));
   assert.ok(fields({}).includes("value") && !fields({}).includes("match"));
 });
@@ -183,7 +172,7 @@ test("the card that fills the height has a name, and stays the same card", () =>
 });
 
 test("a tile that is only a text has a name and a page", () => {
-  const tiles = list(open("carousel", { items: ["Day"] }), "items");
+  const tiles = list(open("cards", { items: ["Day"] }), "items");
   assert.equal(tiles.itemLabel("Day", 0), "Day");
   assert.deepEqual(tiles.toForm?.("Day"), { label: "Day", value: "Day" });
   assert.deepEqual(tiles.fromForm("Day", { label: "Day", value: "Day", icon: "mdi:home" }), { label: "Day", value: "Day", icon: "mdi:home" });

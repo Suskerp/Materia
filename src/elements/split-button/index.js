@@ -58,7 +58,7 @@ class MateriaSplitButton extends DisabledMixin(ActionMixin(LitElement)) {
       this._iconCount = Math.max(this._iconCount ?? 0, options.length);
       for (let i = 0; i < this._iconCount; i++) this._resolveTemplateValue(`icon${i}`, options[i]?.icon);
     }
-    // icon-row sets `.config` directly (bypassing setConfig), so reflect `wide`
+    // a button group sets `.config` directly (bypassing setConfig), so reflect `wide`
     // on every config change too.
     if (changed.has("config")) {
       this.toggleAttribute("wide", !!this.config?.wide);

@@ -83,8 +83,37 @@ export const styles = [
       position: relative;
     }
 
-    .shape.turn svg {
+    .shape.turn :is(svg:not(.liquid), .tank) {
       animation: mh-turn 20s linear infinite;
+    }
+
+    .tank {
+      --tint: 12%;
+      --fill: color-mix(in srgb, currentColor 26%, transparent);
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: color-mix(in srgb, currentColor var(--tint), transparent);
+    }
+
+    .tank.low {
+      --fill: color-mix(in srgb, var(--md-sys-color-error) 60%, transparent);
+    }
+
+    /* The layer that turns back, so the surface stays level. */
+    .tank .steady {
+      position: absolute;
+      inset: 0;
+    }
+
+    .shape.turn .steady {
+      animation: mh-turn 20s linear infinite reverse;
+    }
+
+    .shape .liquid {
+      overflow: visible;
+      fill: var(--fill);
+      transition: transform var(--md-sys-motion-default-effects);
     }
 
     @keyframes mh-turn {
@@ -94,8 +123,12 @@ export const styles = [
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .shape.turn svg {
+      .shape.turn :is(svg, .tank, .steady) {
         animation: none;
+      }
+
+      .shape .liquid {
+        transition: none;
       }
     }
 
@@ -173,9 +206,10 @@ export const styles = [
       align-self: last baseline;
     }
 
-    .extra.battery {
-      font-size: 14px;
-      line-height: 20px;
+    .extra.level {
+      font-size: 16px;
+      line-height: 24px;
+      font-variant-numeric: tabular-nums;
     }
 
     .wave {
@@ -284,16 +318,27 @@ export const styles = [
       color: var(--md-sys-color-on-primary);
     }
 
-    .large .shape.turn svg {
+    .large .shape.turn svg:not(.liquid) {
       fill: var(--md-sys-color-primary);
+    }
+
+    /* The words on the strong color stay readable: the liquid is the strong part. */
+    .large .shape.turn .tank {
+      background: color-mix(in srgb, var(--md-sys-color-primary) 70%, var(--mh-bg));
+      --fill: var(--md-sys-color-primary);
     }
 
     .large.fault .shape {
       color: var(--mh-bg);
     }
 
-    .large.fault .shape svg {
+    .large.fault .shape svg:not(.liquid) {
       fill: var(--mh-fg);
+    }
+
+    .large.fault .shape .tank {
+      background: color-mix(in srgb, var(--mh-fg) 70%, var(--mh-bg));
+      --fill: var(--mh-fg);
     }
 
     /* ---- the line of a countdown ---- */
@@ -318,6 +363,16 @@ export const styles = [
     .bar .gone {
       left: min(calc(var(--done) * 100% + min(var(--done) * 9999px, 4px)), 100%);
       background: color-mix(in srgb, var(--bar) 25%, transparent);
+    }
+
+    /* The end of the line (the stop indicator of M3). */
+    .bar::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 4px;
+      border-radius: 2px;
+      background: var(--bar);
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -381,7 +436,8 @@ export const styles = [
       align-content: center;
       padding: 16px;
       border-radius: 4px;
-      background: var(--md-sys-color-surface, var(--primary-background-color));
+      /* Between the card and the page. The color of the page itself looks like a hole. */
+      background: color-mix(in srgb, var(--mh-bg) 50%, var(--md-sys-color-surface, var(--primary-background-color)));
       color: var(--primary-text-color);
     }
 

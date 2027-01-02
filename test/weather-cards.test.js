@@ -1,12 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { actedOn, click, find, findAll, openCard, text } from "./helpers/card.js";
-for (const path of ["cards/weather", "cards/weather-tile", "cards/weather-hero", "cards/weather-glance", "cards/weather-metric", "cards/forecast-daily", "elements/pill"]) await import(`../src/${path}/index.js`);
+for (const path of ["cards/weather", "cards/weather-tile", "cards/weather-hero", "cards/card", "cards/weather-metric", "cards/forecast-daily", "elements/pill"]) await import(`../src/${path}/index.js`);
+
+// The element that materia-card draws for `variant: weather`. It gets its config as a property.
+customElements.get("materia-card-weather").prototype.setConfig = function (config) {
+  this.config = config;
+};
 
 const WEATHER = { temperature: 18, humidity: 64, pressure: 1012, wind_speed: 14, wind_bearing: 220, temperature_unit: "°C", wind_speed_unit: "km/h", supported_features: 3 };
 const open = (name, config, home, more) => openCard(name, { entity: "weather.home", ...config }, { "weather.home": ["partlycloudy", WEATHER], ...home }, more);
 
-for (const [name, state] of [["weather", "unavailable"], ["weather", "unknown"], ["weather-tile", "unavailable"], ["weather-tile", "unknown"], ["weather-hero", "unknown"], ["weather-glance", "unknown"]]) {
+for (const [name, state] of [["weather", "unavailable"], ["weather", "unknown"], ["weather-tile", "unavailable"], ["weather-tile", "unknown"], ["weather-hero", "unknown"], ["card-weather", "unknown"]]) {
   test(`${name}: a sensor that is ${state} gives the value of the weather entity`, () => {
     const shown = text(open(name, { temperature_entity: "sensor.a", humidity_entity: "sensor.a" }, { "sensor.a": state }).drawn());
     assert.match(shown, /18\s*°/);
@@ -20,7 +25,7 @@ test("the wind uses the direction of the weather entity when the sensor has none
 });
 
 test("the values leave out a sensor that is unknown", () => {
-  const shown = text(open("weather-glance", { hide_quiet: false, metrics: [{ type: "sensor", entity: "sensor.a" }, { type: "pollen", entities: ["sensor.a"] }] }, { "sensor.a": "unknown" }).drawn());
+  const shown = text(open("card-weather", { hide_quiet: false, metrics: [{ type: "sensor", entity: "sensor.a" }, { type: "pollen", entities: ["sensor.a"] }] }, { "sensor.a": "unknown" }).drawn());
   assert.ok(!shown.includes("unknown") && !shown.includes("Pollen"), shown);
 });
 

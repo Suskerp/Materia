@@ -5,7 +5,6 @@ import { isSplitButton } from "../src/elements/button-group/kind.js";
 
 globalThis.window ??= globalThis;
 await import("../src/elements/button-group/editor.js");
-await import("../src/cards/icon-row/editor.js");
 
 const hass = {
   language: "en",
@@ -41,7 +40,6 @@ test("to open an editor saves nothing", () => {
     ["button-group", { group: "standard", buttons: [{ icon: "mdi:play" }] }],
     ["button-group", { group: "transport", entity: "media_player.a" }],
     ["button-group", { group: "toolbar", entity: "media_player.a" }],
-    ["icon-row", { buttons: [] }],
   ]) {
     const editor = open(tag, config);
     assert.ok(names(editor).length, tag);
@@ -117,10 +115,4 @@ test("the active color shows what the card uses", () => {
 
 test("each connected option has a name for a screen reader", () => {
   assert.ok(open("button-group", {})._optionSchema({}).some((field) => field.name === "aria_label"));
-});
-
-test("the icon row has the fields of separate buttons, without a kind", () => {
-  const shown = names(open("icon-row", { buttons: [] }));
-  for (const name of ["buttons", "size", "gap", "padding", "align", "bar"]) assert.ok(shown.includes(name), name);
-  assert.ok(!shown.includes("group"));
 });

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_PRIORITY } from "../src/cards/weather-glance/defaults.js";
-import { freeTypes, listValues, typeOf, valueForm, valueFromForm, withValues } from "../src/cards/weather-glance/values.js";
+import { DEFAULT_PRIORITY } from "../src/cards/card/weather/defaults.js";
+import { freeTypes, listValues, typeOf, valueForm, valueFromForm, withValues } from "../src/cards/card/weather/values.js";
 
 /** The order of the card when all values have the same level. */
 function cardOrder(config) {

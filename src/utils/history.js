@@ -1,7 +1,7 @@
 /**
  * Numeric history for cards that draw a measurement's recent past.
  *
- * THE TRANSPORT is the one materia-carousel already uses —
+ * THE TRANSPORT is the one materia-cards already uses —
  * `history/history_during_period` over the websocket, `minimal_response` and
  * `no_attributes` — so there is one way this library asks the recorder for
  * history and not two. Carousel's own reader stays where it is: it counts how

@@ -50,7 +50,7 @@ test("the default action of a pill is in its field", () => {
 });
 
 test("a choice with a few options shows all of them", () => {
-  for (const [tag, config, name, count] of [["card", { entity: "sensor.a" }, "variant", 2], ["clock", {}, "numbers", 4]]) {
+  for (const [tag, config, name, count] of [["card", { entity: "sensor.a" }, "variant", 3], ["clock", {}, "numbers", 4]]) {
     assert.equal(field(open(tag, config), name)?.choices?.length, count, `${tag} ${name}`);
   }
 });

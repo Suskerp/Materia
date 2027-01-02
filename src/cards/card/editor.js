@@ -1,6 +1,7 @@
 import { BRAND_FIELD, USE_CARD_FIELD, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "../../utils/vacuum/fields.js";
 import { followsVacuumCard } from "../../utils/vacuum/status.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { weatherDefaults, weatherSections } from "./weather/fields.js";
 import { buttonFields, buttonSource, cardDefaults, colorFields, sliderFields, textFields } from "./fields.js";
 
 export class MateriaCardEditor extends SmartEditorBase {
@@ -16,6 +17,7 @@ export class MateriaCardEditor extends SmartEditorBase {
 
   _formData() {
     const energy = this._config?.variant === "energy" ? { max: 5000 } : {};
+    if (this._config?.variant === "weather") return { ...weatherDefaults(this._config), ...this._config };
     const vacuum = this._config?.entity?.startsWith("vacuum.") ? { ...vacuumDefaults(this._config), use_vacuum_card: this._followsVacuum } : {};
     return { variant: "default", ...energy, ...vacuum, button_source: buttonSource(this._config), ...cardDefaults(this._config, this.hass) };
   }
@@ -24,9 +26,10 @@ export class MateriaCardEditor extends SmartEditorBase {
     const domain = this._config?.entity?.split(".")[0];
     const variant = {
       name: "variant", top: true,
-      choices: [["default", "e_default"], ["energy", "e_energy"]],
+      choices: [["default", "e_default"], ["energy", "e_energy"], ["weather", "e_weather"]],
     };
     if (this._config?.variant === "energy") return this._energySections(variant);
+    if (this._config?.variant === "weather") return weatherSections(this, variant);
 
     return [
       {

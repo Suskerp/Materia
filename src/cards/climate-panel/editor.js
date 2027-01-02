@@ -1,18 +1,14 @@
 import { html } from "lit";
-import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
+import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { choiceField } from "../../utils/choice-field.js";
-import { itemListField } from "../../utils/item-list.js";
 import { sensorIds } from "../../utils/sensor-average.js";
 import { t } from "../../utils/i18n.js";
 import { humidifierModes, humidifierRange } from "../humidifier/model.js";
 import { humidifierModeLabel, modeSize } from "./modes.js";
 import { roommindRoom } from "./roommind.js";
-import { kindOf } from "./row-editor.js";
 
 /** The modes with a button on the card. */
 const MODES = { off: "ed_mode_off", heat: "ed_mode_heat", cool: "ed_mode_cool", heat_cool: "ed_mode_heat_cool", auto: "ed_mode_auto", dry: "ed_mode_dry", fan_only: "ed_mode_fan_only" };
-
-const KINDS = { section: "ed_cp_settings", menu: "e_menu", buttons: "e_cp_buttons" };
 
 const toggle = { boolean: {} };
 const sensors = (device_class) => ({ entity: { multiple: true, filter: [{ domain: "sensor", device_class }] } });
@@ -38,13 +34,12 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
     const lists = Object.fromEntries(["temperature_entity", "humidity_entity", "window_entity"]
       .filter((key) => this._config?.[key] != null)
       .map((key) => [key, sensorIds(this._config[key])]));
-    return { slider: "plain", section_mode: "fold", show_modes: true, show_current: true, mode_layout: "auto", mode_size: modeSize(this._config ?? {}), hold_choices: true, ...this._config, hold_default: String(this._config?.hold_default ?? "next"), ...lists };
+    return { slider: "plain", show_modes: true, show_current: true, mode_layout: "auto", mode_size: modeSize(this._config ?? {}), hold_choices: true, ...this._config, hold_default: String(this._config?.hold_default ?? "next"), ...lists };
   }
 
   get _sections() {
     return [
       this._content,
-      { title: "ed_cp_rows", icon: "mdi:view-agenda-outline", fields: this._rows },
       this._slider,
       ...(this._isHumidifier ? [this._tank] : []),
       ...(roommindRoom(this._config?.entity) ? [this._hold] : []),
@@ -102,50 +97,6 @@ class MateriaClimatePanelEditor extends SmartEditorBase {
       ...(this._config?.show_modes === false
         ? []
         : [{ ...this._modeField("hvac_modes", modeOptions(this._stateObj, this._config?.hvac_modes), (mode) => t(MODES[mode], this.hass)), sub: true }]),
-    ];
-  }
-
-  get _rows() {
-    const rows = this._config?.sections ?? [];
-    const settings = rows.some((row) => kindOf(row) === "section");
-    const links = this._config?.section_mode === "link";
-    return [
-      {
-        name: "sections",
-        // Read the rows here: the editor keeps this field after a change of the rows.
-        render: () =>
-          itemListField(this, "sections", this._config.sections, {
-            itemLabel: (row, i) => (row.title && !isTemplate(row.title) ? row.title : t("ed_cp_row_n", this.hass, { n: i + 1 })),
-            itemText: (row) => (kindOf(row) === "section" && row.cards?.length ? t(row.cards.length === 1 ? "ed_cp_one_setting" : "ed_cp_n_settings", this.hass, { n: row.cards.length }) : t(KINDS[kindOf(row)], this.hass)),
-            newItem: () => ({ style: "section", cards: [] }),
-            addText: "ed_cp_add_settings",
-            moreAdds: [
-              { text: "ed_cp_add_menu", icon: "mdi:plus", item: () => ({ style: "menu" }) },
-              { text: "ed_cp_add_buttons", icon: "mdi:plus", item: () => ({ style: "buttons" }) },
-            ],
-            itemBody: (row, update) => html`<materia-climate-row-editor
-              .hass=${this.hass}
-              .lovelace=${this.lovelace}
-              .row=${row}
-              .links=${this._config.section_mode === "link"}
-              @config-changed=${(e) => {
-                e.stopPropagation();
-                update(e.detail.config);
-              }}
-            ></materia-climate-row-editor>`,
-          }),
-      },
-      ...(settings
-        ? [
-            choiceField(this, {
-              name: "section_mode",
-              label: "ed_cp_section_mode",
-              options: [["fold", "ed_cp_mode_fold"], ["link", "ed_cp_mode_link"]],
-              write: (value) => this._setField("section_mode", value),
-            }),
-            ...(links ? [] : [{ name: "reserve_height", label: "ed_cp_keep_height", selector: toggle }]),
-          ]
-        : []),
     ];
   }
 

@@ -95,7 +95,7 @@ export const styles = [
       outline-offset: 2px;
     }
 
-    /* The water tank: a row like the other rows. When the tank is full, only the colors
+    /* The water tank: a row like those of other cards. When the tank is full, only the colors
        change, so nothing moves. */
     .stack > .seg.tank {
       display: flex;
@@ -333,58 +333,13 @@ export const styles = [
       margin-inline: auto;
     }
 
-    /* Menu-style section: the seg provides the group silhouette, the embedded
-       materia-menu goes transparent inside it. NO extra padding — the
-       trigger's own 18px inset already matches the accordion bars. */
-    .stack > .seg.menu-seg {
-      padding: 0;
-    }
-
-    .seg.menu-seg materia-menu {
-      --ha-card-background: transparent;
-      display: block;
-    }
-
-    /* Link mode: a two-line row, laid out like the menu rows beside it. The
-       height is fixed, so a pending or empty line never moves the page. */
-    .stack > .seg.link {
-      display: flex;
-      align-items: center;
-      width: 100%;
-      height: 56px;
-      padding: 0 16px;
-      border: 0;
-      color: inherit;
-      font: inherit;
-      text-align: start;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-      transition: background-color var(--md-sys-motion-fast-effects);
-    }
-    @media (hover: hover) {
-      .stack > .seg.link:hover {
-        background: color-mix(in srgb, currentColor 8%, var(--ha-card-background, var(--card-background-color)));
-      }
-    }
-    .stack > .seg.link:focus-visible:active,
-    .stack > .seg.link[data-pressed] {
-      background: color-mix(in srgb, currentColor 10%, var(--ha-card-background, var(--card-background-color)));
-    }
-    .stack > .seg.link:focus-visible {
-      outline: 3px solid var(--md-sys-color-secondary, currentColor);
-      outline-offset: -3px;
-    }
-    .link-icon,
-    .link-chev {
+    .link-icon {
       --mdc-icon-size: 24px;
       width: 24px;
       height: 24px;
       flex: none;
     }
-    .link-chev {
-      opacity: 0.7;
-    }
-    .gone :is(.link-icon, .link-chev) {
+    .gone .link-icon {
       opacity: 0.38;
     }
     .link-text {
@@ -412,127 +367,6 @@ export const styles = [
       line-height: 16px;
       color: var(--md-sys-color-on-surface-variant, inherit);
     }
-    /* buttons style: the same row, with its options below or (compact) beside. */
-    .stack > .seg.btn-seg {
-      padding: 0 12px 8px;
-    }
-    .btn-row {
-      display: flex;
-      align-items: center;
-      height: 56px;
-      padding-inline-start: 4px; /* + the seg's 12 = the rows' icon column */
-    }
-    .stack > .seg.btn-seg.compact {
-      display: flex;
-      align-items: center;
-      padding: 0 8px 0 12px;
-    }
-    .compact > .btn-row {
-      flex: 1;
-      min-width: 0;
-    }
-    .compact .link-text {
-      margin-inline-end: 8px;
-    }
-    .compact > materia-button-group {
-      flex: none;
-      width: calc(var(--n) * 50px - 2px); /* 48 each, 2 between */
-    }
-
-    /* reserve_height: the stack gets a JS-measured min-height (tallest
-       section); the open section absorbs the reserved space. */
-    .stack.reserve > .seg.acc-sec.open {
-      flex: 1 0 auto;
-    }
-
-    /* ---- wallet accordion INSIDE the connected stack ------------------------
-       The sections keep the group silhouette (2px seams, positional 8/28px
-       corners from the .seg first/last rules). Wallet cues: closed bars are
-       compact and slightly muted; the open one grows tall on the standard
-       spring and carries the full card tone. */
-    .stack > .seg.acc-sec {
-      padding: 0;
-      overflow: hidden;
-      background: color-mix(in srgb, var(--ha-card-background, var(--card-background-color)) 78%, var(--md-sys-color-surface, var(--ha-card-background)));
-      transition: background-color var(--md-sys-motion-default-effects);
-    }
-
-    .stack > .seg.acc-sec.open {
-      background: var(--ha-card-background, var(--card-background-color));
-    }
-
-    .acc-bar {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 14px 18px;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    /* Open: the bar hands its bottom padding to the body so header and
-       content sit on the group's seam rhythm, not a double gap. */
-    .acc-sec.open .acc-bar {
-      padding-bottom: 8px;
-    }
-
-    .acc-icon {
-      --mdc-icon-size: 20px;
-      opacity: 0.9;
-      flex-shrink: 0;
-    }
-
-    .acc-title {
-      font-family: var(--materia-font-display, inherit);
-      font-size: 14px;
-      font-weight: 600;
-      flex: 1;
-      /* C-morph: weight rides the open spring with the size. */
-      transition:
-        font-size var(--md-sys-motion-standard-default-spatial),
-        font-weight var(--md-sys-motion-standard-default-spatial);
-    }
-
-    .acc-sec.open .acc-title {
-      font-size: 16px;
-      font-weight: 700;
-    }
-
-    .acc-info {
-      font-size: 12px;
-      font-weight: 500;
-      opacity: 0.7;
-      white-space: nowrap;
-    }
-
-    .acc-chev {
-      --mdc-icon-size: 22px;
-      opacity: 0.55;
-      flex-shrink: 0;
-    }
-
-    .acc-body {
-      display: grid;
-      grid-template-rows: 0fr;
-      transition: grid-template-rows var(--md-sys-motion-standard-default-spatial);
-    }
-
-    .acc-sec.open .acc-body {
-      grid-template-rows: 1fr;
-    }
-
-    .acc-inner {
-      overflow: hidden;
-      min-height: 0;
-    }
-
-    /* All off/on — right side of the OPEN bar, no orphan band. */
-    .acc-actions {
-      display: flex;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
     .mini {
       border: 1.5px solid var(--md-sys-color-outline-variant, rgba(0, 0, 0, 0.2));
       background: transparent;
@@ -549,15 +383,6 @@ export const styles = [
     .mini:focus-visible:active,
     .mini[data-pressed] {
       background: color-mix(in srgb, currentColor 10%, transparent);
-    }
-
-    .acc-cards {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 0 12px 8px; /* halved bottom edge of the open section */
-      --materia-corner-top: initial;
-      --materia-corner-bottom: initial;
     }
   `,
 ];

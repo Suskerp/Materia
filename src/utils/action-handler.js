@@ -109,7 +109,7 @@ export const ActionMixin = (superClass) =>
           // scenes, vacuums, buttons and covers have no toggle service, so
           // route those domains explicitly (mirrors ha-frontend toggleEntity).
           // actionConfig.entity wins over the card entity so per-option
-          // buttons (button-group/icon-row) toggle THEIR OWN entity.
+          // buttons (materia-button-group) toggle THEIR OWN entity.
           const eid = actionConfig.entity || this.config?.entity;
           if (!eid) break;
           const domain = eid.split(".")[0];

@@ -129,7 +129,7 @@ export const TESTS = {
       row,
       plug,
       { type: "custom:materia-card", variant: "energy", grid_entity: "sensor.power" },
-      { type: "custom:materia-weather-glance", entity: "weather.home" },
+      { type: "custom:materia-card", variant: "weather", entity: "weather.home" },
       { type: "custom:materia-weather", entity: "weather.home" },
       { type: "custom:materia-room", entity: "switch.pump", cards: [] },
       { type: "custom:materia-menu", entity: "select.mode" },
@@ -268,6 +268,52 @@ export const TESTS = {
       heights.push(element.offsetHeight);
     }
     return new Set(heights).size === 1 ? "" : `heights ${heights}`;
+  },
+  "menu: it stays on the screen, and the keyboard goes through its options": async ({ card, wait }) => {
+    const faults = [];
+    const options = Array.from({ length: 40 }, (_, i) => ({ label: `Option ${i + 1}`, value: `${i + 1}` }));
+    for (const menu_variant of ["vibrant", "standard"]) {
+      const menu = await card({ type: "custom:materia-menu", entity: "select.mode", options, menu_variant });
+      const field = menu.renderRoot.querySelector(".trigger");
+      field.focus();
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      await wait(500);
+      const root = menu._portalRoot;
+      const panel = root?.querySelector(".portal-panel");
+      if (!panel) return "the menu is not open";
+      const { top, bottom, right } = panel.getBoundingClientRect();
+      if (top < 0 || bottom > innerHeight) faults.push(`${menu_variant}: from ${top} to ${bottom} on a screen of ${innerHeight}`);
+      if (Math.abs(right - field.getBoundingClientRect().right) > 1) faults.push(`${menu_variant}: not in line with the field`);
+      const press = (key) => root.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      if (!root.activeElement) return "no option has the focus";
+      press("End");
+      if (!root.activeElement.innerText.includes("Option 40")) faults.push("End does not go to the last option");
+      press("ArrowDown");
+      if (!/Option 1$/.test(root.activeElement.innerText.trim())) faults.push("the arrow does not go around");
+      press("Escape");
+      await wait(400);
+      if (menu._open || menu.renderRoot.activeElement !== field) faults.push("Escape does not go back to the field");
+    }
+    return faults.join(", ");
+  },
+  "glance tile: a tapped day keeps the height of the card": async ({ card, wait }) => {
+    const faults = [];
+    const tile = await card({ type: "custom:materia-glance-tile", variant: "detail", entity: "sensor.energy", days: 7, precision: 2 });
+    for (const width of [180, 330, 361, 400]) {
+      tile.style.cssText = `display:block;width:${width}px`;
+      await wait(150);
+      const height = tile.offsetHeight;
+      const bars = [...tile.renderRoot.querySelectorAll(".detail-bars i")];
+      if (!bars.length) return "no bars";
+      for (const bar of bars) {
+        bar.click();
+        await wait(30);
+        if (tile.offsetHeight !== height) faults.push(`${width} px wide: ${height} becomes ${tile.offsetHeight}`);
+      }
+      const line = tile.renderRoot.querySelector(".detail-primary .gauge-value");
+      if (width > 300 && line.scrollWidth > line.clientWidth) faults.push(`${width} px wide: the day is cut off`);
+    }
+    return faults.join(", ");
   },
   "glance tile: a narrow tile holds a long number, and the names of its parts": async ({ set, card, find, wait }) => {
     const faults = [];
@@ -525,10 +571,11 @@ export const TESTS = {
     const go = { action: "navigate", navigation_path: "#" };
     for (const [config, selector] of [
       [{ type: "custom:materia-card", entity: "sensor.power", tap_action: go }, ".container"],
-      [{ type: "custom:materia-weather-glance", entity: "weather.home", tap_action: go }, ".glance"],
+      [{ type: "custom:materia-card", variant: "weather", entity: "weather.home", tap_action: go }, ".glance"],
       [{ type: "custom:materia-weather", entity: "weather.home" }, ".container"],
     ]) {
-      const el = (await card(config)).renderRoot.querySelector(selector);
+      const { renderRoot } = await card(config);
+      const el = renderRoot.querySelector(selector) ?? renderRoot.querySelector("materia-card-weather")?.renderRoot.querySelector(selector);
       if (!el) { faults.push(`${config.type} has no ${selector}`); continue; }
       const look = () => [getComputedStyle(el, "::after").opacity, getComputedStyle(el).borderTopLeftRadius].join(" ");
       if (look() !== "0 28px") faults.push(`${config.type} at rest: ${look()}`);

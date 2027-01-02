@@ -12,14 +12,14 @@ it adds.
 | Compact sensor summary | `materia-glance-tile`, variant `plain` | A gauge or history gives useful information, not only decoration. |
 | On/off row | `materia-switch` | `materia-card` does not fit the page. Do not replace it only for variety. |
 | Media summary | `materia-media` | You want to seek (go to another position): add `materia-media-progress`. For a full player, use the media cards below. |
-| Weather overview | `materia-weather-glance` | The page needs a hero, forecast strip, or one detailed metric. |
-| Humidity control | `materia-humidifier` | You want a slider and sections: use `materia-climate-panel`. |
+| Weather overview | `materia-card` with `variant: weather` | The page needs a hero, forecast strip, or one detailed metric. |
+| Humidity control | `materia-humidifier` | You want a slider: use `materia-climate-panel`. |
 | An action with consequences | `materia-button` with `confirm: hold` | The confirmation of Home Assistant itself is enough for the risk. |
 
 ## Specialized families
 
 - **Weather:** do not use all of these on one page.
-  - `weather-glance`: the normal overview
+  - `materia-card` with `variant: weather`: the normal overview
   - `weather-hero`: the main element of a page
   - `forecast-daily` and `forecast-hourly`: the forecast
   - `weather-metric`: one value in detail

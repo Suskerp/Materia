@@ -15,7 +15,7 @@ others have `name`.
 | `materia-expander` | `entity` (optional, gives a switch), `name` T (needed without `entity`), `icon` T, `secondary` T, `progress` T (a percentage: sensor or number, a ring around the icon), `progress_color` T, `cards`, `expanded`, `collapsible`, `show_switch`, `size: large`, `flat`, `color` T, `color_on` T, `switch_color` T, `switch_color_on` T, `tap_action` (of the switch) |
 | `materia-level` | `entity`, `label` T, `icon` T, `attribute`, `min`, `max`, `max_entity`, `step`, `unit`, `variant`, `slider_size`, `hide_stops`, `color` T, `color_on` T, `slider_color` T, `slider_track_color` T, `control_entity`, `control_icon`, `control_label`, `control_action` (a button at the end) |
 | `materia-bars` | `rows` (each `entity`, `label`, `unit`, `color`, `max`; a row with only a `heading` starts a group), `eyebrow`, `meta`, `status`, `footnote`, `precision`, `auto_unit` (W or kW, Wh or kWh, by the size of the number), `ramp` (each `below`, `color`), `ramp_unit` (`percent` of the scale, or `value`), `background`, `background_on` |
-| `materia-hero` | `entity`, `variant` (`tonal`, `plain`), `size` (`compact`, `large`), `countdown`, `name`, `title` T, `secondary` T, `value` T, `unit` T, `icon`, `progress_entity`, `active_state`, `color` T, `color_on` T, `active_color` T, `active_color_on` T, `cards`, `alerts` (each `text` T, `entity`, `state`, `severity`, `icon`, `tap_action`), `tap_action` |
+| `materia-hero` | `entity`, `variant` (`tonal`, `plain`), `size` (`compact`, `large`), `countdown`, `name`, `title` T, `secondary` T, `value` T, `unit` T, `icon`, `progress_entity`, `level_entity` (a battery or a tank, fills the shape), `level_low`, `active_state`, `color` T, `color_on` T, `active_color` T, `active_color_on` T, `cards`, `alerts` (each `text` T, `entity`, `state`, `severity`, `icon`, `tap_action`), `tap_action` |
 | `materia-heading` | `heading` T, `heading_style` (`title` or `subtitle`), `icon`, `secondary` T, `tap_action` |
 | `materia-alerts` | `entity`, `max`, `expanded` |
 
@@ -75,4 +75,4 @@ the rest in the visual editor.
 | `materia-alarm` | `entity`, `modes`, `zones` (each `entity`, `name`), `zone_filter`, `hero`, `hold_ms`, `zones_start_expanded`, `disarmed_icon`, `triggered_icon`. Never a code |
 | `materia-hero` for a doorbell | `variant: plain`, `countdown` in seconds, and two buttons in `cards`: one with `shape: cookie` and `turn`, one with `confirm: hold` |
 | `materia-lock` | `entity`, `size` (`compact`, `large`), `name`, `secondary` T, `gesture` (`slide`, `hold`), `open_action`, `unlock_service` |
-| `materia-hero` for a vacuum | Also `brand`, `show_controls`, `status_entity`, `room_entity`, `battery_entity`, `error_entity`, `progress_entity`, `consumable_hours`, `consumable_percent` |
+| `materia-hero` for a vacuum | Also `brand`, `show_controls`, `status_entity`, `room_entity`, `battery_entity`, `error_entity`, `progress_entity`, `level_low`, `consumable_hours`, `consumable_percent` |

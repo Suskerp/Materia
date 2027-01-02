@@ -2294,6 +2294,8 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       : v;
     const locale = this.hass?.locale?.language || "en";
     const dayLabel = (t) => new Date(t).toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
+    // The number of the day is enough for a month or less, and it fits beside the number.
+    const shortDay = (t) => (days > 28 ? dayLabel(t) : new Date(t).toLocaleDateString(locale, { weekday: "short", day: "numeric" }));
     const head = this._scaled(headline);
     const pickDay = (ev, b) => {
       ev.stopPropagation();
@@ -2306,7 +2308,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
         <div class="detail-top">
           <div class="detail-primary">
             ${this._header("m3o:analytics")}
-            ${this._gaugeValueLine({ display: cumulative && this._dataPending ? BLANK : headline == null ? "-" : head.fmt(headline), unit: cumulative && this._dataPending ? BLANK : picked ? [head.unit, dayLabel(picked.t)].filter(Boolean).join(" · ") : head.unit })}
+            ${this._gaugeValueLine({ display: cumulative && this._dataPending ? BLANK : headline == null ? "-" : head.fmt(headline), unit: cumulative && this._dataPending ? BLANK : picked ? [head.unit, shortDay(picked.t)].filter(Boolean).join(" · ") : head.unit })}
           </div>
           ${buckets.length
             ? html`<div class="detail-bars ${this._dataPending ? "first-load" : ""}" style="--g-accent:${accent}">

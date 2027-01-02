@@ -25,15 +25,13 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
     box-sizing: border-box;
     cursor: pointer;
     z-index: 1;
-    transition: border-radius var(--md-sys-motion-expressive-fast-spatial);
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
   }
 
-  .trigger.open-below {
-    border-radius: var(--materia-corner-top, 28px) var(--materia-corner-top, 28px) 8px 8px;
-  }
-
-  .trigger.open-above {
-    border-radius: 8px 8px var(--materia-corner-bottom, 28px) var(--materia-corner-bottom, 28px);
+  .trigger:focus-visible {
+    outline: 3px solid var(--md-sys-color-secondary, currentColor);
+    outline-offset: 2px;
   }
 
   /* Unavailable: the icons dim. The name and the word that says so do not. */
@@ -81,7 +79,6 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
 
   .value {
     ${rowSecond}
-    opacity: 0.8;
     white-space: nowrap;
     display: flex;
     align-items: baseline;
@@ -120,31 +117,20 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
     pointer-events: none;
   }
 
-  /* The dropdown is rendered into a body-level portal so it escapes any
-     ancestor stacking/overflow context. The panel animates in/out with the
-     Web Animations API from the MOTION table (index.js); positioning
-     (left/top/width) is set imperatively on the portal host. */
+  /* The menu is in a layer of its own below the body, so no card cuts it off. index.js sets
+     its place, and its animation from the MOTION table.
+     Some themes have a surface that is not opaque. Several layers of the same color give an
+     opaque one, so the cards below do not show through. */
   .portal-panel {
-    max-height: min(600px, 70vh);
+    --_surf: var(--md-sys-color-tertiary-container, #ffd8e4);
+    box-sizing: border-box;
+    min-width: 112px;
+    max-height: min(600px, var(--menu-height, 70vh));
     overflow-y: auto;
-    transform-origin: top center;
-  }
-
-  .portal-panel.above {
-    transform-origin: bottom center;
-  }
-
-  .portal-panel.closing {
-    pointer-events: none;
-  }
-
-  .dropdown {
-    /* Opaque menu surface. Some themes define the surface token with alpha
-       (glassy look); stacking the SAME color over itself composites its alpha
-       up to fully opaque while keeping the exact hue — and needs no
-       relative-color syntax (some webviews drop it). Without this, when the open
-       dropdown overlaps a card below it, that card's text bleeds through. */
-    --_surf: var(--md-sys-color-surface-container-high, var(--card-background-color, var(--ha-card-background, #1c1c1c)));
+    overscroll-behavior: contain;
+    padding: 4px;
+    border-radius: 16px;
+    transform-origin: top right;
     background:
       linear-gradient(var(--_surf), var(--_surf)),
       linear-gradient(var(--_surf), var(--_surf)),
@@ -154,76 +140,48 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
       linear-gradient(var(--_surf), var(--_surf)),
       linear-gradient(var(--_surf), var(--_surf)),
       var(--_surf);
-    color: var(--primary-text-color);
-    padding: 8px;
-  }
-
-  .below .dropdown {
-    border-radius: 8px 8px 16px 16px;
-  }
-
-  .above .dropdown {
-    border-radius: 16px 16px 8px 8px;
-  }
-
-  /* M3 expressive menu: container-toned panel, 28px corners all around,
-     roomy medium-weight rows with trailing icons. Colors override via
-     menu_color / menu_color_on. */
-  /* Vibrant mapping per the M3E menu spec: tertiary-container panel,
-     on-tertiary-container items, selected = solid tertiary/on-tertiary. */
-  .dropdown.expressive {
-    --_surf: var(--md-sys-color-tertiary-container, #ffd8e4);
-    color: var(--md-sys-color-on-tertiary-container, var(--primary-text-color));
-    --menu-selected-bg: var(--md-sys-color-tertiary, #7d5260);
-    --menu-selected-fg: var(--md-sys-color-on-tertiary, #fff);
-    padding: 10px 8px;
-    min-width: 200px;
-  }
-
-  /* Elevation lives on the PANEL, not the dropdown — the panel is the scroll
-     container (overflow-y: auto) and would clip a child's shadow to a rect. */
-  .portal-panel.exp {
-    border-radius: 28px;
+    color: var(--md-sys-color-on-tertiary-container, #31111d);
+    /* Elevation level 3 of M3. */
     box-shadow:
       0 4px 8px 3px rgba(0, 0, 0, 0.15),
       0 1px 3px rgba(0, 0, 0, 0.3);
+    --menu-selected-bg: var(--md-sys-color-tertiary, #7d5260);
+    --menu-selected-fg: var(--md-sys-color-on-tertiary, #fff);
   }
 
-  .below .dropdown.expressive,
-  .above .dropdown.expressive {
-    border-radius: 28px;
+  .portal-panel.standard {
+    --_surf: var(--md-sys-color-surface-container-low, var(--card-background-color, #1c1c1c));
+    color: var(--md-sys-color-on-surface, var(--primary-text-color));
+    --menu-selected-bg: var(--md-sys-color-tertiary-container);
+    --menu-selected-fg: var(--md-sys-color-on-tertiary-container);
   }
 
-  .dropdown.expressive .menu-item {
-    min-height: 60px;
-    padding: 0 20px;
-    font-size: 15px;
-    font-weight: 500;
-    gap: 16px;
+  .portal-panel.above {
+    transform-origin: bottom right;
   }
 
-  .dropdown.expressive .menu-item ha-icon {
-    --mdc-icon-size: 22px;
-    opacity: 0.9;
-  }
-
-  .dropdown.expressive .menu-item.selected {
-    border-radius: 20px;
+  .portal-panel.closing {
+    pointer-events: none;
   }
 
   .menu-item {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 48px;
+    padding: 4px 16px;
+    border: 0;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 56px;
-    padding: 0 16px;
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: 400;
+    background: none;
     color: inherit;
-    position: relative;
-    overflow: hidden;
-    border-radius: 16px;
+    font: 500 14px / 20px "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
+    text-align: start;
+    cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .menu-item::before {
@@ -237,28 +195,34 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
     transition: opacity var(--md-sys-motion-fast-effects);
   }
 
-  .menu-item:hover::before {
-    opacity: 0.08;
+  @media (hover: hover) {
+    .menu-item:hover::before {
+      opacity: 0.08;
+    }
+  }
+
+  .menu-item:focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: -3px;
   }
 
   .menu-item:active::before {
-    opacity: 0.12;
+    opacity: 0.1;
   }
 
   .menu-item.selected {
-    background: var(--menu-selected-bg, var(--md-sys-color-tertiary, var(--md-sys-color-secondary)));
-    color: var(--menu-selected-fg, var(--md-sys-color-on-tertiary, var(--md-sys-color-on-secondary)));
-    font-weight: 500;
-    border-radius: 12px;
+    background: var(--menu-selected-bg);
+    color: var(--menu-selected-fg);
   }
 
   .menu-item ha-icon {
     --mdc-icon-size: 24px;
-    flex-shrink: 0;
+    flex: none;
   }
 
-  .menu-item .item-text {
+  .item-text {
     flex: 1;
+    min-width: 0;
   }
 
   .item-sub {
@@ -266,17 +230,9 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
     font-size: 12px;
     line-height: 16px;
     font-weight: 400;
-    opacity: 0.8;
-  }
-
-  .divider {
-    height: 1px;
-    background: var(--md-sys-color-outline-variant, var(--divider-color, rgba(0, 0, 0, 0.08)));
-    margin: 8px 16px;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .trigger,
     .menu-item::before {
       transition: none;
     }

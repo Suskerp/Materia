@@ -1,6 +1,6 @@
 import { css } from "lit";
-import { pressable, hostStyles, haCardReset, rowName, rowSecond, unavailableStyles } from "../../styles/card-styles.js";
-import { motionTokens } from "../../utils/motion.js";
+import { corners, pressable, hostStyles, haCardReset, rowName, rowSecond, unavailableStyles } from "../../../styles/card-styles.js";
+import { motionTokens } from "../../../utils/motion.js";
 
 export const styles = [
   hostStyles,
@@ -25,13 +25,13 @@ export const styles = [
       container-type: inline-size;
       width: 100%;
       height: 100%;
-      min-height: 88px; /* same height as the materia-card family */
+      min-height: var(--materia-row-height, 88px); /* as the other rows, see rowCardStyles */
       box-sizing: border-box;
       display: flex;
       align-items: center;
       background: var(--wg-bg, var(--ha-card-background, var(--card-background-color)));
       color: var(--wg-fg, var(--md-sys-color-on-surface, var(--primary-text-color)));
-      border-radius: 28px; /* match the materia-card family, not a full pill */
+      border-radius: ${corners(28)};
       padding: 0;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;

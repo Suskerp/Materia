@@ -106,7 +106,7 @@ large ones in kWh, and the same for W and kW.
 | Card | Role | Use something else when |
 |---|---|---|
 | `materia-climate` | One thermostat, compact | It has zones, a schedule or many settings |
-| `materia-climate-panel` | A thermostat or humidifier with a slider, its modes and settings rows | The page has many rooms: `materia-climate` for each |
+| `materia-climate-panel` | A thermostat or humidifier with a slider and its modes. Other settings are cards below it in a joined `materia-stack` | The page has many rooms: `materia-climate` for each |
 | `materia-humidifier` | A humidifier or dehumidifier | |
 
 ## Schedules
@@ -118,12 +118,12 @@ large ones in kWh, and the same for W and kW.
 
 ## Weather
 
-Use `materia-weather-glance` on the home page and the others on a weather page.
+Use `materia-card` with `variant: weather` on the home page and the others on a weather page.
 Do not put all of them on one page.
 
 | Card | Role |
 |---|---|
-| `materia-weather-glance` | Current weather in one row, with a warning if there is one |
+| `materia-card` with `variant: weather` | Current weather in one row, with a warning if there is one |
 | `materia-weather-hero` | Current weather, large |
 | `materia-forecast-hourly`, `materia-forecast-daily` | The coming hours and days |
 | `materia-weather-metric` | One detail: wind, UV, pollen, sun and more |
@@ -181,5 +181,7 @@ Replace these when you see them; do not use them in new pages.
 
 | Old | Now |
 |---|---|
-| `materia-icon-row` | `materia-button-group` |
+| `materia-icon-row` | `materia-button-group` with `group: standard` |
+| `materia-carousel` | `materia-cards` with `carousel: true` |
+| `materia-weather-glance` | `materia-card` with `variant: weather` |
 | `materia-climate-scheduler` | `materia-weekly-scheduler` |

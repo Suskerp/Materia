@@ -77,12 +77,12 @@ class MateriaButton extends ActionMixin(LitElement) {
 
   updated(changedProps) {
     // Reflect `wide` whenever config changes — not just in setConfig, since
-    // icon-row sets the `.config` property directly (bypassing setConfig).
+    // A button group sets the `.config` property directly (bypassing setConfig).
     if (changedProps.has("config")) {
       this.toggleAttribute("wide", !!this.config?.wide);
       // `flex` lets a row hand out uneven shares — the M3 connected-group idea
       // where the primary action is visibly wider than its neighbours. Set on
-      // the host because that's the flex item inside materia-icon-row.
+      // the host because that's the flex item inside materia-button-group.
       if (this.config?.flex != null) this.style.flex = String(this.config.flex);
     }
     if (changedProps.has("hass") && this.hass) {

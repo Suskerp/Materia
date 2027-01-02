@@ -4,9 +4,9 @@ import { RulesMixin } from "../../utils/rules.js";
 import { AlertsMixin } from "./alerts.js";
 import { styles } from "./styles.js";
 import { barLine } from "./bar.js";
+import { COOKIE, fillShape } from "./fill.js";
 import { waveLine } from "./wave.js";
 import { PressController } from "../../utils/press.js";
-import { cookiePath } from "../../utils/shapes.js";
 import { conditionsMet } from "../../utils/conditions.js";
 import { entityIcon } from "../../utils/entity-icon.js";
 import { VacuumReading } from "../../utils/vacuum/reading.js";
@@ -19,8 +19,6 @@ import { formatNumber } from "../../utils/locale.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { updateCards } from "../../utils/child-cards.js";
 import { EditedCard } from "../../utils/edited-card.js";
-
-const COOKIE = cookiePath(50, 50, 46, 9, 2.9, 0);
 
 const PAIR = {
   plain: ["var(--ha-card-background, var(--card-background-color))", "var(--primary-text-color)"],
@@ -41,6 +39,9 @@ const PAUSE = 4;
 const STOP = 8;
 const RETURN_HOME = 16;
 
+/** Below this percentage, a battery is low. */
+const LOW_BATTERY = 20;
+
 /**
  * The state of one device (materia-hero): a shape with its icon, the state in
  * large text, one line below it, a value at the right, and a line for the progress.
@@ -50,6 +51,7 @@ const RETURN_HOME = 16;
  *  - `variant: plain` has the color of a card and a small icon, for a page or a pop-up
  *    with one large button. Each of the `cards` is then a part of its own, and on a wide
  *    card the parts stand side by side.
+ *  - `level_entity` fills the shape, for a battery or a tank.
  *  - `cards` are the controls that belong to the state above them.
  *  - An alert with `severity: error` gives the whole card its color. Another alert is
  *    a row below the card.
@@ -316,15 +318,10 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
   _extra(st, active) {
     const vacuum = this._vacuum;
     const own = this.config.value != null;
-    if (vacuum && !own) {
-      const progress = vacuum.progress;
-      if (progress != null) return { value: progress, unit: "%", entity: vacuum.progressEntity };
-      const level = vacuum.battery;
-      if (level == null) return null;
-      const step = Math.round(level / 10) * 10;
-      const icon = step >= 100 ? "mdi:battery" : step < 10 ? "mdi:battery-outline" : `mdi:battery-${step}`;
-      return { battery: icon, value: `${Math.round(level)}%`, entity: vacuum.batteryEntity };
-    }
+    const level = this._level();
+    // The number beside a shape that fills up is the number of that level.
+    if (!own && level && (vacuum || this._num(st?.state) == null)) return { level: `${Math.round(level.value)}%`, value: `${Math.round(level.value)}%`, entity: level.entity };
+    if (vacuum && !own) return vacuum.progress == null ? null : { value: vacuum.progress, unit: "%", entity: vacuum.progressEntity };
     if (!own && Number(this.config.countdown) > 0) {
       const left = this._secondsLeft();
       return left ? { value: left, unit: "s" } : null;
@@ -337,12 +334,21 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
     return { value, unit };
   }
 
+  /** The level that fills the shape: { value, entity, low }, or null. A vacuum uses its battery. */
+  _level() {
+    const entity = this.config.level_entity ?? this._vacuum?.batteryEntity;
+    const st = this.hass.states[entity];
+    const n = this._num(st?.state);
+    if (n == null) return null;
+    const value = Math.min(100, Math.max(0, n));
+    const limit = this.config.level_low ?? (st.attributes?.device_class === "battery" || !this.config.level_entity ? LOW_BATTERY : null);
+    return { value, entity, low: limit != null && value < Number(limit) };
+  }
+
   _renderExtra(extra) {
     if (!extra) return nothing;
-    const content = extra.battery
-      ? html`<ha-icon .icon=${extra.battery}></ha-icon>${extra.value}`
-      : html`<span class="value">${extra.value}</span>${extra.unit ? html`<span class="unit">${extra.unit}</span>` : nothing}`;
-    const cls = `extra ${extra.battery ? "battery" : ""}`;
+    const content = extra.level ? extra.level : html`<span class="value">${extra.value}</span>${extra.unit ? html`<span class="unit">${extra.unit}</span>` : nothing}`;
+    const cls = `extra ${extra.level ? "level" : ""}`;
     if (!extra.entity) return html`<div class=${cls}>${content}</div>`;
     return html`<button
       class=${cls}
@@ -419,8 +425,9 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
     const busy = !!buttons && st.state !== "idle";
     const cards = this._shownCards(busy);
     const icon = fault && vacuum && !this.config.icon ? "mdi:robot-vacuum-alert" : this.config.icon ?? (this._vacuum ? "mdi:robot-vacuum" : null);
+    const level = unavailable ? null : this._level();
     const shape = html`<div class="shape ${active && !fault ? "turn" : ""}">
-      <svg viewBox="0 0 100 100" aria-hidden="true"><path d=${COOKIE} /></svg>
+      ${level ? fillShape(level.value, level.low) : html`<svg viewBox="0 0 100 100" aria-hidden="true"><path d=${COOKIE} /></svg>`}
       ${icon ? html`<ha-icon .icon=${icon}></ha-icon>` : entityIcon(this.hass, effSt)}
     </div>`;
 
