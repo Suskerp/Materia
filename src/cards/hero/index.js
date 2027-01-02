@@ -1,7 +1,15 @@
 import { LitElement, html, nothing } from "lit";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { RulesMixin } from "../../utils/rules.js";
-import { HeroShellMixin, SHELL_PAIR, heroShellStyles } from "./shell.js";
+import { AlertsMixin } from "./alerts.js";
+import { styles } from "./styles.js";
+import { waveLine } from "./wave.js";
+import { PressController } from "../../utils/press.js";
+import { cookiePath } from "../../utils/shapes.js";
+import { conditionsMet } from "../../utils/conditions.js";
+import { entityIcon } from "../../utils/entity-icon.js";
+import { VacuumReading } from "../../utils/vacuum/reading.js";
+import "../../elements/button/index.js";
 import { OptimismBus } from "../../utils/optimism-bus.js";
 import { settledLockState, isLockBusy } from "../../utils/lock-state.js";
 import { t } from "../../utils/i18n.js";
@@ -11,29 +19,39 @@ import { loadEditors } from "../../utils/load-editors.js";
 import { updateCards } from "../../utils/child-cards.js";
 import { EditedCard } from "../../utils/edited-card.js";
 
+const COOKIE = cookiePath(50, 50, 46, 9, 2.9, 0);
+
+const PAIR = {
+  rest: ["var(--md-sys-color-secondary-container)", "var(--md-sys-color-on-secondary-container)"],
+  active: ["var(--md-sys-color-primary-container)", "var(--md-sys-color-on-primary-container)"],
+  fault: [
+    "var(--md-sys-cust-color-error-container, var(--md-sys-color-error-container))",
+    "var(--md-sys-cust-color-on-error-container, var(--md-sys-color-on-error-container))",
+  ],
+};
+const WAITING = ["var(--md-sys-color-surface-container-high)", "var(--md-sys-color-on-surface)"];
+
+/* What a robot vacuum can do (VacuumEntityFeature of Home Assistant). */
+const PAUSE = 4;
+const STOP = 8;
+const RETURN_HOME = 16;
+
 /**
- * Expressive headline hero (materia-hero): an eyebrow row, a big state title,
- * one enormous numeral with a unit + caption, and a sub-line — on an
- * asymmetric expressive container that swaps to an accent color pair while the
- * entity is active, with a slow-turning decorative burst behind it.
+ * The state of one device (materia-hero): a shape with its icon, the state in
+ * large text, one line below it, a value at the right, and a line for the progress.
  *
- * Deliberately generic: every text slot is a template, so the same card is the
- * vacuum's "Cleaning / 34% cleaned", the laundry's remaining time, or solar's
- * live output. `value`/`title`/`caption`/`secondary` default to sensible reads
- * of the entity so a bare `entity` already renders something useful.
+ *  - `size: compact` is for a place between other cards. `size: large` is for the
+ *    page of one device.
+ *  - `cards` are the controls that belong to the state above them.
+ *  - An alert with `severity: error` gives the whole card its color. Another alert is
+ *    a row below the card.
+ *  - For a robot vacuum, the card fills in what each robot has: the room, the progress,
+ *    the time left, the battery, the faults, and the buttons while it works. What
+ *    belongs to one home, such as modes and rooms, goes in `cards`.
  *
- * `alerts` attaches a connected strip beneath the hero — the M3 connected-group
- * treatment (2dp seam, small inner corners, large outer) so the two read as one
- * object rather than two stacked cards. It only exists while something is
- * actually wrong, and the hero's own bottom corners tighten to meet it.
- *
- * LIST ORDER IS THE PRECEDENCE: entries are checked top-down and the first
- * active one is shown, so put the most serious condition first. An entry is
- * active when its `entity` matches `state` (default: any non-idle state), or —
- * with no entity — when its `text` template renders non-empty, which lets one
- * template both decide and describe the condition.
+ * The first active alert of a severity shows, so the order of `alerts` counts.
  */
-class MateriaHero extends HeroShellMixin(RulesMixin(ActionMixin(LitElement))) {
+class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
   static properties = {
     _cards: { state: true },
     hass: { attribute: false },
@@ -41,7 +59,6 @@ class MateriaHero extends HeroShellMixin(RulesMixin(ActionMixin(LitElement))) {
     _resolvedTitle: { state: true },
     _resolvedValue: { state: true },
     _resolvedUnit: { state: true },
-    _resolvedCaption: { state: true },
     _resolvedSecondary: { state: true },
     _resolvedColor: { state: true },
     _resolvedColorOn: { state: true },
@@ -49,7 +66,10 @@ class MateriaHero extends HeroShellMixin(RulesMixin(ActionMixin(LitElement))) {
     _resolvedActiveColorOn: { state: true },
   };
 
-  static styles = heroShellStyles;
+  static styles = styles;
+
+  /** Holds the pressed shape on touch (see utils/press.js). */
+  _pressController = new PressController(this, ".hero.tap, .note");
 
   static async getConfigElement() {
     await loadEditors();
@@ -64,6 +84,8 @@ class MateriaHero extends HeroShellMixin(RulesMixin(ActionMixin(LitElement))) {
   setConfig(config) {
     if (!config.entity) throw new Error("Materia Hero: entity is required");
     this.config = { ...config };
+    this._vacuum = config.entity.startsWith("vacuum.") ? new VacuumReading(config, () => this.requestUpdate()) : null;
+    this._lastView = null;
     const sig = JSON.stringify(config.cards || []);
     if (this.__cardsSig !== sig) {
       this.__cardsSig = sig;
@@ -88,6 +110,13 @@ class MateriaHero extends HeroShellMixin(RulesMixin(ActionMixin(LitElement))) {
       });
   }
 
+  willUpdate(changedProps) {
+    super.willUpdate?.(changedProps);
+    if (!this._vacuum || !this.hass) return;
+    this._vacuum.hass = this.hass;
+    this._vacuum.track();
+  }
+
   _edited = new EditedCard(this, () => (this._cards ?? []).map((el, i) => [el, ["cards", i]]));
 
   /** The cards can be outside the DOM. */
@@ -100,7 +129,6 @@ class MateriaHero extends HeroShellMixin(RulesMixin(ActionMixin(LitElement))) {
       this._resolveField("title", "_resolvedTitle");
       this._resolveField("value", "_resolvedValue");
       this._resolveField("unit", "_resolvedUnit");
-      this._resolveField("caption", "_resolvedCaption");
       this._resolveField("secondary", "_resolvedSecondary");
       this._resolveField("color", "_resolvedColor");
       this._resolveField("color_on", "_resolvedColorOn");
@@ -193,122 +221,184 @@ class MateriaHero extends HeroShellMixin(RulesMixin(ActionMixin(LitElement))) {
     return state.charAt(0).toUpperCase() + state.slice(1);
   }
 
+  /** The buttons of a robot vacuum that works, or null while it has nothing to stop. */
+  _vacuumButtons(st, fault) {
+    if (!this._vacuum || this.config.show_controls === false || this._isUnavailable(st)) return null;
+    const has = (feature) => (Number(st.attributes?.supported_features) & feature) !== 0;
+    const button = (service, icon, label, more) => html`<materia-button
+      .hass=${this.hass}
+      .config=${{
+        size: "m",
+        variant: "tonal",
+        icon,
+        aria_label: label,
+        ...more,
+        tap_action: { action: "perform-action", perform_action: `vacuum.${service}`, target: { entity_id: this.config.entity } },
+      }}
+    ></materia-button>`;
+    const main = (service, icon, label) => button(service, icon, label, { variant: "filled", label, flex: 2, wide: true });
+    // Beside the cards of the user, the button is round.
+    const beside = st.state === "idle" && this._cards?.length;
+    const dock = has(RETURN_HOME) && button("return_to_base", "mdi:home-export-outline", t("vh_to_dock", this.hass), beside ? {} : { flex: 1, wide: true });
+    const halted = st.state === "paused" || st.state === "error" || (fault && st.state !== "docked" && !this._vacuum.working);
+    if (!halted && !this._vacuum.working) {
+      // A robot that waits on the floor can go to its dock, beside the controls of the user.
+      const start = this._cards?.length ? null : main("start", "mdi:play", t("vh_start", this.hass));
+      if (st.state === "idle") return [start ?? nothing, dock || nothing];
+      return start && [start];
+    }
+    return [
+      halted
+        ? main("start", "mdi:play", t("vh_resume", this.hass))
+        : has(PAUSE)
+          ? main("pause", "mdi:pause", t("vh_pause", this.hass))
+          : nothing,
+      has(STOP) ? button("stop", "mdi:stop", t("vh_stop", this.hass), { flex: 1, wide: true }) : nothing,
+      dock && !["returning", "docked"].includes(st.state) ? dock : nothing,
+    ];
+  }
+
+  /** The cards of the user. While a robot works, its own buttons take their place. */
+  _shownCards(busy) {
+    if (busy || !this._cards?.length) return [];
+    return this._cards.filter((_, i) => {
+      const conditions = this.config.cards?.[i]?.visibility;
+      return !conditions?.length || conditionsMet(conditions, this.hass);
+    });
+  }
+
+  /** The value at the right, with the entity that a tap opens. */
+  _extra(st, active) {
+    const vacuum = this._vacuum;
+    const own = this.config.value != null;
+    if (vacuum && !own) {
+      const progress = vacuum.progress;
+      if (progress != null) return { value: progress, unit: "%", entity: vacuum.progressEntity };
+      const level = vacuum.battery;
+      if (level == null) return null;
+      const step = Math.round(level / 10) * 10;
+      const icon = step >= 100 ? "mdi:battery" : step < 10 ? "mdi:battery-outline" : `mdi:battery-${step}`;
+      return { battery: icon, value: `${Math.round(level)}%`, entity: vacuum.batteryEntity };
+    }
+    if (this._templatePending("value", "_resolvedValue")) return { value: BLANK };
+    const n = own ? null : this._num(st?.state);
+    const value = own ? this._field("value", "_resolvedValue") : n == null ? null : this._reading(st, n);
+    if (value == null) return null;
+    const unit = this._templatePending("unit", "_resolvedUnit") ? null : this._field("unit", "_resolvedUnit") ?? st?.attributes?.unit_of_measurement;
+    return { value, unit };
+  }
+
+  _renderExtra(extra) {
+    if (!extra) return nothing;
+    const content = extra.battery
+      ? html`<ha-icon .icon=${extra.battery}></ha-icon>${extra.value}`
+      : html`<span class="value">${extra.value}</span>${extra.unit ? html`<span class="unit">${extra.unit}</span>` : nothing}`;
+    const cls = `extra ${extra.battery ? "battery" : ""}`;
+    if (!extra.entity) return html`<div class=${cls}>${content}</div>`;
+    return html`<button
+      class=${cls}
+      aria-label=${`${this.hass.states[extra.entity]?.attributes?.friendly_name ?? extra.entity}: ${extra.value}${extra.unit ?? ""}`}
+      @click=${(e) => {
+        e.stopPropagation();
+        this._fireMoreInfo(extra.entity);
+      }}
+    >${content}</button>`;
+  }
+
+  /** How far the device is, in percent, or null without a line. */
+  _progress(active) {
+    if (this._vacuum) return this._vacuum.progress;
+    const n = active || this.config.active_state == null ? this._num(this.hass.states[this.config.progress_entity]?.state) : null;
+    return n == null ? null : Math.min(100, Math.max(0, n));
+  }
+
   render() {
     if (!this.hass || !this.config) return html``;
     const st = this._stateObj;
+    // After a reconnection, Home Assistant has no states for a moment. The card keeps its content.
+    if (!st && this._lastView) return html`<ha-card class="unavailable" inert>${this._lastView}</ha-card>`;
     const unavailable = this._isUnavailable(st);
-    // A live prediction outranks the (stale) reported state — for the title
-    // AND the active surface, so this card and the one that fired the
-    // command move together. peek() dies as soon as reality moves.
-    const predicted = st && this.config.entity
-      ? OptimismBus.peek(this.config.entity, st.state)
-      : null;
-    // Lock-only: a bogus direction report (this Nuki's post-relatch
-    // "unlocking", seconds after the door was already open again) gets
-    // swapped for the state it actually settled into — see
-    // _trackLockFamily/utils/lock-state.js. Every other domain is
-    // untouched: effState === st.state.
+    // A prediction wins over the state that is reported, for the title and the color. So this
+    // card and the card that sent the command change together.
+    const predicted = st ? OptimismBus.peek(this.config.entity, st.state) : null;
+    // A lock can report the wrong direction. See utils/lock-state.js.
     const effState = this._effectiveLockState(st);
     const effSt = st && effState !== st.state ? { ...st, state: effState } : st;
-    const active = !unavailable && (predicted
-      ? this._isActive({ ...effSt, state: predicted })
-      : this._isActive(effSt));
+    const vacuum = st && !unavailable ? this._vacuum : null;
+    const active = !unavailable && (vacuum
+      ? vacuum.working
+      : this._isActive(predicted ? { ...effSt, state: predicted } : effSt));
 
+    const { fault, note } = this._shownAlerts(vacuum?.alerts);
+    const status = vacuum?.status;
     const name = this.config.name ?? st?.attributes?.friendly_name ?? this.config.entity;
-    const icon = this.config.icon ?? st?.attributes?.icon;
+    const numeric = this._num(st?.state) != null;
 
-    // Title defaults to the localized state ("Cleaning", "Charging").
-    const title = predicted
-      ? this._predictedLabel(predicted)
-      : this._templatePending("title", "_resolvedTitle")
-        ? BLANK
-        : this._field("title", "_resolvedTitle")
-        ?? (effSt ? (this.hass.formatEntityState?.(effSt) ?? effSt.state) : "—");
-
-    // Value defaults to the entity's own numeric state; a non-numeric state
-    // simply leaves the big numeral out rather than printing a word at 108px.
-    let value = this._field("value", "_resolvedValue");
-    // Without these options, the title and the number are both the state: show the number only.
-    const plain = !this.config.title && !this.config.value;
-    let once = false;
-    const valuePending = this._templatePending("value", "_resolvedValue");
-    if (valuePending) value = BLANK;
-    else if (value == null && st) {
-      const n = this._num(st.state);
-      once = plain && n != null;
-      if (n != null) value = once ? this._reading(st, n) : String(Math.round(n));
+    let title;
+    if (unavailable) title = t("unavailable", this.hass);
+    else if (predicted) title = this._predictedLabel(predicted);
+    else if (this._templatePending("title", "_resolvedTitle")) title = BLANK;
+    else {
+      title = this._field("title", "_resolvedTitle")
+        ?? (status ? status.room ?? status.title : numeric ? name : this.hass.formatEntityState?.(effSt) ?? effSt.state);
     }
-    const unit = valuePending || this._templatePending("unit", "_resolvedUnit") ? null : this._field("unit", "_resolvedUnit") ?? (value != null ? st?.attributes?.unit_of_measurement : null);
-    const caption = this._field("caption", "_resolvedCaption");
-    const secondary = this._templatePending("secondary", "_resolvedSecondary")
-      ? BLANK
-      : this._field("secondary", "_resolvedSecondary");
 
-    // Token-mapped color pairs: the accent pair takes over while active. The
-    // "device" custom color is the same family materia-card gives switches,
-    // vacuums and plugs when they're doing something.
-    const alert = this._activeAlert;
-    const alertBg = alert?.color
-      || "var(--md-sys-cust-color-error-container, var(--md-sys-color-error-container))";
-    const alertFg = alert?.color_on
-      || "var(--md-sys-cust-color-on-error-container, var(--md-sys-color-on-error-container))";
+    // The line says what to do about a fault. Otherwise the text of the user, with the time left.
+    let second;
+    if (fault) second = fault.short ?? fault.text;
+    else if (this._templatePending("secondary", "_resolvedSecondary")) second = BLANK;
+    else {
+      const own = this._field("secondary", "_resolvedSecondary");
+      if (!status) second = own ?? (title === name ? "" : name);
+      else if (status.left || status.room) second = [own ?? (status.room ? status.title : null), status.left].filter(Boolean).join(", ");
+      else second = own && !status.drying ? own : status.secondary ?? own ?? name;
+    }
 
-    // An active alert takes the WHOLE object into its colour, hero included —
-    // a red strip under an otherwise-calm hero is easy to miss. The 2dp seam
-    // still shows the page through, so the two parts stay articulated even
-    // when they share a tone. Opt out with alert_tints_hero: false.
-    const tinted = alert && this.config.alert_tints_hero !== false;
+    const own = active && !this._ruleColor;
+    const keys = own ? ["active_color", "_resolvedActiveColor"] : ["color", "_resolvedColor"];
+    const keysOn = own ? ["active_color_on", "_resolvedActiveColorOn"] : ["color_on", "_resolvedColorOn"];
+    // A color from a template without an answer yet: neutral, so no wrong color first.
+    const waiting = this._templatePending(...keys) || this._templatePending(...keysOn);
+    const pair = waiting ? WAITING : active ? PAIR.active : PAIR.rest;
+    const bg = fault ? fault.color ?? PAIR.fault[0] : waiting ? pair[0] : this._field(...keys) ?? pair[0];
+    const fg = fault ? fault.color_on ?? PAIR.fault[1] : waiting ? pair[1] : this._field(...keysOn) ?? pair[1];
 
-    // The tier decides the family (see SHELL_PAIR in shell.js); config may
-    // override either channel, per state, with a template.
-    // A color template without an answer yet: neutral, so no wrong color first.
-    const ownActive = active && !this._ruleColor;
-    const waiting = ownActive
-      ? this._templatePending("active_color", "_resolvedActiveColor")
-        || this._templatePending("active_color_on", "_resolvedActiveColorOn")
-      : this._templatePending("color", "_resolvedColor")
-        || this._templatePending("color_on", "_resolvedColorOn");
-    const pair = waiting ? SHELL_PAIR.sidekick : this._shellPair(active);
-    const bgOverride = waiting ? null : ownActive
-      ? this._field("active_color", "_resolvedActiveColor")
-      : this._field("color", "_resolvedColor");
-    const fgOverride = waiting ? null : ownActive
-      ? this._field("active_color_on", "_resolvedActiveColorOn")
-      : this._field("color_on", "_resolvedColorOn");
-    const bg = tinted ? alertBg : (bgOverride ?? pair.bg);
-    const fg = tinted ? alertFg : (fgOverride ?? pair.fg);
+    const large = this.config.size === "large";
+    const progress = unavailable ? null : this._progress(active);
+    const buttons = st ? this._vacuumButtons(st, fault) : null;
+    const busy = !!buttons && st.state !== "idle";
+    const cards = this._shownCards(busy);
+    const icon = fault && vacuum && !this.config.icon ? "mdi:robot-vacuum-alert" : this.config.icon ?? (this._vacuum ? "mdi:robot-vacuum" : null);
+    const shape = html`<div class="shape ${active && !fault ? "turn" : ""}">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d=${COOKIE} /></svg>
+      ${icon ? html`<ha-icon .icon=${icon}></ha-icon>` : entityIcon(this.hass, effSt)}
+    </div>`;
 
-    return html`
-      <ha-card style="--mh-bg:${bg};--mh-fg:${fg};--mh-alert-bg:${alertBg};--mh-alert-fg:${alertFg};">
-        <div class="stack">
-        <div
-          class="hero tap ${unavailable ? "unavailable" : ""} ${alert ? "attached" : ""}"
-          @click=${() => this._handleAction(this.config.tap_action || { action: "more-info", entity: this.config.entity })}
-        >
-          ${this._renderBurst({ alarm: !!alert, working: active })}
-          <div class="content">
-            <div class="eyebrow">
-              ${icon ? html`<ha-icon .icon=${icon}></ha-icon>` : nothing}
-              <span>${name}</span>
-            </div>
-            ${once ? nothing : html`<div class="title">${unavailable ? t("unavailable", this.hass) : title}</div>`}
-            ${value != null
-              ? html`<div class="figure">
-                  <span class="value">${value}</span>
-                  ${unit ? html`<span class="unit">${unit}</span>` : nothing}
-                  ${caption ? html`<span class="caption">${caption}</span>` : nothing}
-                </div>`
-              : nothing}
-            ${secondary ? html`<div class="secondary">${secondary}</div>` : nothing}
-            ${this._cards?.length
-              ? html`<div class="slot" @click=${(e) => e.stopPropagation()}>${this._cards}</div>`
-              : nothing}
+    const view = html`<div class="stack" style="--mh-bg:${bg};--mh-fg:${fg}">
+      <div
+        class="hero tap ${large ? "large" : ""} ${fault ? "fault" : ""} ${unavailable ? "unavailable" : ""} ${note ? "attached" : ""}"
+        @click=${() => this._handleAction(this.config.tap_action || { action: "more-info", entity: this.config.entity })}
+      >
+        <div class="top">
+          ${large ? nothing : shape}
+          <div class="text">
+            <div class="title">${title}</div>
+            ${second ? html`<div class="secondary">${second}</div>` : nothing}
           </div>
+          ${unavailable ? nothing : this._renderExtra(this._extra(st, active))}
         </div>
-        ${this._renderAlertStrip(alert, this.config.entity)}
-        </div>
-      </ha-card>
-    `;
+        ${large ? shape : nothing}
+        ${progress == null ? nothing : waveLine(progress, name)}
+        ${buttons || cards.length
+          ? html`<div class="controls" @click=${(e) => e.stopPropagation()}>
+              ${cards.length ? html`<div class="slot">${cards}</div>` : nothing}${buttons ?? nothing}
+            </div>`
+          : nothing}
+      </div>
+      ${this._renderNote(note)}
+    </div>`;
+    if (st) this._lastView = view;
+    return html`<ha-card>${view}</ha-card>`;
   }
 
   getGridOptions() {
@@ -316,7 +406,7 @@ class MateriaHero extends HeroShellMixin(RulesMixin(ActionMixin(LitElement))) {
   }
 
   getCardSize() {
-    return 4;
+    return this.config?.size === "large" ? 6 : 3;
   }
 }
 
@@ -326,6 +416,6 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "materia-hero",
   name: "Materia Hero",
-  description: "Expressive headline block — big state title, one enormous numeral, and an accent swap while active.",
+  description: "The state of one device, with its progress and its controls. Knows a robot vacuum.",
   preview: true,
 });

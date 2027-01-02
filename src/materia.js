@@ -37,7 +37,6 @@ import "./cards/list/index.js";
 import "./cards/switch/index.js";
 import "./cards/glance-tile/index.js";
 import "./cards/hero/index.js";
-import "./cards/vacuum-hero/index.js";
 import "./cards/chips/index.js";
 import "./cards/bar-select/index.js";
 import "./cards/carousel/index.js";

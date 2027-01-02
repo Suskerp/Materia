@@ -57,11 +57,11 @@ const ITEM_FACTS = {
   "media-header": ["length"],
   schedule: ["groupTag"],
   "weekly-scheduler": ["backend", "roommind_area"],
-  "vacuum-hero": ["s", "t", "reset", "lu", "lc", "last_updated", "last_changed", "state"],
+  hero: ["s", "t", "reset", "lu", "lc", "last_updated", "last_changed", "state"],
 };
 
 /** Names of fields that the editor changes to another option, and fields for another card. */
-const NOT_AN_OPTION = new Set(["climate-panel source", "vacuum-hero use_vacuum_card"]);
+const NOT_AN_OPTION = new Set(["climate-panel source", "hero use_vacuum_card"]);
 
 const KNOWN = {};
 

@@ -1,5 +1,5 @@
-import { BRAND_FIELD, USE_CARD_FIELD, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "../vacuum-hero/fields.js";
-import { followsVacuumCard } from "../../utils/vacuum-status.js";
+import { BRAND_FIELD, USE_CARD_FIELD, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "../../utils/vacuum/fields.js";
+import { followsVacuumCard } from "../../utils/vacuum/status.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { buttonFields, buttonSource, cardDefaults, colorFields, sliderFields, textFields } from "./fields.js";
 

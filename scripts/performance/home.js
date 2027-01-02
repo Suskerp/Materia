@@ -118,7 +118,7 @@ export const connection = {
     if (this.fail) throw { code: "timeout", message: "Refused by the check" };
     await this.held;
     if (message.type === "history/history_during_period") return history(message);
-    if (message.type === "lovelace/config") return { views: [{ cards: [{ type: "custom:materia-vacuum-hero", entity: "vacuum.robot" }] }] };
+    if (message.type === "lovelace/config") return { views: [{ cards: [{ type: "custom:materia-hero", entity: "vacuum.robot" }] }] };
     if (message.type === "schedule/list") return [];
     if (message.type === "roommind/rooms/list") return { rooms: {} };
     return {};

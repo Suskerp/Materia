@@ -10,22 +10,7 @@ import { PressController } from "../../utils/press.js";
 const BURST_CALM = softBurstPath(90, 90, 86);
 const BURST_BOOM = boomPath(90, 90, 88);
 
-/**
- * THE HERO SHELL — one anatomy, three cards.
- *
- * materia-hero, materia-vacuum-hero and materia-select-hero are not three
- * designs that happen to look alike; they are one object with three brains.
- * The shell owns everything they share — the asymmetric container, the eyebrow
- * / title / figure / secondary stack, the decorative burst, the connected alert
- * strip, and the two emphasis TIERS — and each card supplies only what it
- * alone knows: a generic entity read, a vacuum's derived ETA, or a select's
- * current option.
- *
- * Keeping this in one place is not tidiness. Every one of these parts was
- * fixed at least once (the burst's shape, the alert seam, the sidekick's
- * colour roles, the heading scale), and while the sheets were copies each fix
- * had to be found and re-applied per card — which is exactly how they drifted.
- */
+/** The container, the colors, the decorative shape and the alert row of materia-select-hero. */
 
 /** Container colour pairs, per tier. The one place these tokens are decided.
  *
@@ -428,12 +413,7 @@ export const heroShellStyles = [
   `,
 ];
 
-/**
- * Behaviour every hero shares: the tier, the burst, and the generic alert
- * list. Cards with a richer alert story (vacuum-hero derives its own from
- * consumables and error codes) simply define their own members — a subclass
- * body wins over a mixin prototype, so they keep the tier for free.
- */
+/** The size, the decorative shape and the alerts. */
 export const HeroShellMixin = (Base) =>
   class extends Base {
     /** Holds the pressed shape on touch (see utils/press.js). */

@@ -24,7 +24,6 @@ import "./cards/list/editor.js";
 import "./cards/switch/editor.js";
 import "./cards/glance-tile/editor.js";
 import "./cards/hero/editor.js";
-import "./cards/vacuum-hero/editor.js";
 import "./cards/chips/editor.js";
 import "./cards/bar-select/editor.js";
 import "./cards/carousel/editor.js";

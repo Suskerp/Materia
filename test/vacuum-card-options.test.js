@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { currentDashboard } from "../src/utils/dashboard-config.js";
-import { followsVacuumCard, vacuumCards, vacuumConfig } from "../src/utils/vacuum-status.js";
+import { followsVacuumCard, vacuumCards, vacuumConfig } from "../src/utils/vacuum/status.js";
 
-const hero = (entity, options) => ({ type: "custom:materia-vacuum-hero", entity, name: "Robot", ...options });
+const hero = (entity, options) => ({ type: "custom:materia-hero", entity, name: "Robot", ...options });
 
 test("the options of each vacuum card are found, also inside other cards", () => {
   const dashboard = { views: [

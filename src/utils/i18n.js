@@ -103,11 +103,16 @@ export const STRINGS = {
   /* ---- materia-badge ------------------------------------------------- */
   badge_hold_hint: { en: "hold, don't tap", nl: "even vasthouden" },
 
-  /* ---- materia-vacuum-hero ------------------------------------------- */
-  vh_min_left: { en: "about {mins} min left", nl: "nog zo'n {mins} min" },
+  /* ---- robot vacuum --------------------------------------------------- */
+  vh_min_left: { en: "{mins} min left", nl: "nog {mins} min" },
   vh_drying: { en: "Drying the mop", nl: "De mop droogt" },
   just_now: { en: "just now", nl: "zojuist" },
   vh_last_cleaned: { en: "Last cleaned {rel} ago", nl: "Laatst gepoetst {rel} geleden" },
+  vh_to_dock: { en: "To the dock", nl: "Naar het dok" },
+  vh_start: { en: "Start", nl: "Start" },
+  vh_pause: { en: "Pause", nl: "Pauze" },
+  vh_resume: { en: "Resume", nl: "Hervatten" },
+  vh_stop: { en: "Stop", nl: "Stop" },
   vh_docked: { en: "Docked", nl: "In het dokstation" },
   unit_min: { en: "{n} min", nl: "{n} min" },
   unit_hours: { en: "{n} h", nl: "{n} u" },
@@ -514,7 +519,7 @@ export const STRINGS = {
   gt_optimal: { en: "Optimal", nl: "Optimaal" },
   gt_overwatered: { en: "Overwatered", nl: "Te veel water" },
 
-  /* ---- materia-vacuum-hero ------------------------------------------- */
+  /* ---- robot vacuum --------------------------------------------------- */
   vh_vacuum_error: { en: "Vacuum error", nl: "Fout met de stofzuiger" },
   vh_dock_error: { en: "Dock error", nl: "Fout met het dock" },
   vh_water_shortage: { en: "Water shortage - cannot mop", nl: "Te weinig water - kan niet dweilen" },

@@ -157,7 +157,9 @@ the colours from the scope.
 
 ## Vacuum
 
-`materia-vacuum-hero` shows state, progress and maintenance. Add
+`materia-hero` with a vacuum as its entity shows room, progress, battery, faults and
+maintenance, and the buttons to pause, stop and dock while it works. Put the start button in
+its `cards`. Add
 `materia-cards` for rooms and `materia-bar-select` for suction or water.
 
 ## Layout

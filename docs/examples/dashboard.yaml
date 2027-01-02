@@ -488,7 +488,6 @@ views:
             name: Front door
             active_state: unlocked
             title: "{{ 'Locked' if is_state('lock.front_door', 'locked') else 'Open' }}"
-            burst: false
           - type: custom:materia-lock
             entity: lock.front_door
             gesture: slide
@@ -618,32 +617,23 @@ views:
     sections:
       - type: grid
         cards:
-          - type: custom:materia-vacuum-hero
+          # While the robot works, the card shows its own buttons
+          - type: custom:materia-hero
             entity: vacuum.robot
             brand: ecovacs # or roborock
             name: Robot
             consumable_percent: 15
             grid_options: { columns: 12, rows: auto }
-          - type: custom:materia-button-group
-            group: standard
-            size: m
-            gap: 4
-            padding: 0
-            grid_options: { columns: 12, rows: auto }
-            buttons:
-              - type: split
+            cards:
+              - type: custom:materia-split-button
                 entity: vacuum.robot
                 preset_entity: select.robot_work_mode
-                active_state: cleaning
-                morph_on_active: true
                 variant: filled
+                size: m
                 wide: true
-                flex: 2.4
-                icon: "{{ 'm3o:pause' if is_state('vacuum.robot', 'cleaning') else 'm3o:play-arrow' }}"
-                label: "{{ 'Pause' if is_state('vacuum.robot', 'cleaning') else 'Clean' }}"
-                tap_action_map:
-                  cleaning: { action: perform-action, perform_action: vacuum.pause, target: { entity_id: vacuum.robot } }
-                  default: { action: perform-action, perform_action: vacuum.start, target: { entity_id: vacuum.robot } }
+                icon: m3o:play-arrow
+                label: Clean
+                tap_action: { action: perform-action, perform_action: vacuum.start, target: { entity_id: vacuum.robot } }
                 options:
                   - label: Vacuum and mop
                     icon: mdi:water
@@ -653,20 +643,6 @@ views:
                     icon: mdi:water-off
                     value: vacuum
                     tap_action: { action: perform-action, perform_action: select.select_option, target: { entity_id: select.robot_work_mode }, data: { option: vacuum } }
-              - icon: m3o:stop
-                variant: tonal
-                shape: round
-                wide: true
-                flex: 1
-                disabled: "{{ states('vacuum.robot') not in ['cleaning', 'paused'] }}"
-                tap_action: { action: perform-action, perform_action: vacuum.stop, target: { entity_id: vacuum.robot } }
-              - icon: mdi:home-export-outline
-                variant: tonal
-                shape: round
-                wide: true
-                flex: 1
-                disabled: "{{ is_state('vacuum.robot', 'docked') }}"
-                tap_action: { action: perform-action, perform_action: vacuum.return_to_base, target: { entity_id: vacuum.robot } }
           - type: custom:materia-select-hero
             entity: select.robot_work_mode
             name: Cleaning mode

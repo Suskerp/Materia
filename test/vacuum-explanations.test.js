@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { explainError, isNoError } from "../src/cards/vacuum-hero/explanations.js";
+import { explainError, isNoError } from "../src/utils/vacuum/explanations.js";
 
 test("an Ecovacs error code becomes what to do", () => {
   assert.equal(explainError("111", "en"), "The bumper is stuck: tap it loose and check for debris");

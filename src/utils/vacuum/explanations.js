@@ -12,12 +12,12 @@
  * Where Home Assistant already localises something (entity states via
  * formatEntityState), we defer to it. These strings only cover what HA does not.
  *
- * The EN/NL lookup itself (`pickLocalized`) lives in ../../utils/i18n.js, which
+ * The EN/NL lookup itself (`pickLocalized`) lives in ../i18n.js, which
  * every other card's UI text also goes through — this file only owns the
  * vacuum-specific CONSUMABLES/ERRORS vocabulary, not a second copy of the
  * language-resolution mechanism.
  */
-import { pickLocalized } from "../../utils/i18n.js";
+import { pickLocalized } from "../i18n.js";
 
 /** Consumable chores, keyed by a fragment of the entity id. FIRST MATCH WINS,
  *  so the specific Ecovacs parts come before the bare "filter"/"mop" fragments

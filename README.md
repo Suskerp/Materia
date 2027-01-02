@@ -219,7 +219,6 @@ For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#ex
 | **Security** | [`materia-alarm`](#materia-alarm) | Alarm panel: press and hold to arm, zones with bypass |
 |  | [`materia-lock`](#materia-lock) | Slide, or press and hold, to lock and unlock |
 |  | [`materia-doorbell`](#materia-doorbell) | Ring countdown, buzz and unlock |
-| **Vacuum** | [`materia-vacuum-hero`](#materia-vacuum-hero) | Robot status, progress and maintenance warnings |
 | **Layout** | [`materia-stack`](#materia-stack) | Cards in a column, a row or a grid |
 |  | [`materia-tabs`](#materia-tabs) | Tabs, each with its own cards |
 |  | [`materia-switcher`](#materia-switcher) | Segmented bar over one card slot |
@@ -1693,7 +1692,6 @@ Pair it with `materia-hero` for the title block. The hero's default active state
   name: Apartment door
   active_state: unlocked          # hero defaults to `locked` for locks
   title: "{{ 'Locked' if is_state('lock.front_door','locked') else 'Open' }}"
-  burst: false
 - type: custom:materia-lock
   entity: lock.front_door
   gesture: slide
@@ -1873,44 +1871,47 @@ rows:
 
 #### `materia-hero`
 
-The state of one entity in large text. The card can also show:
+The state of one device in large text. The card can also show:
 
-- a number
+- a value at the right
+- a line for the progress
 - an alert
-- cards
+- cards, such as the buttons of the device
 
 ```yaml
 type: custom:materia-hero
-entity: climate.living_room
-value: "{{ state_attr('climate.living_room', 'current_temperature') }}"
-unit: °C
+entity: sensor.dishwasher
+title: "{{ states('sensor.dishwasher_time_left') }} min left"
+progress_entity: sensor.dishwasher_progress
+active_state: run
 alerts:
-  - entity: binary_sensor.living_room_window
-    text: The window is open
+  - entity: binary_sensor.dishwasher_salt
+    text: Add salt
+    severity: warning
 ```
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `entity` | string | **required** | The entity to show |
-| `name` | string | name of the entity | Small text at the top |
-| `icon` | string | icon of the entity | Icon before the name |
-| `title` | string | state | The large text. When the state is a number, and the card has no `title` and `value`, only the large number shows. *Templatable* |
-| `value` | string | state, when it is a number | The large number. *Templatable* |
-| `unit` | string | unit of the entity | Unit after the number. *Templatable* |
-| `caption` | string | | Text beside the number. *Templatable* |
-| `secondary` | string | | Line below the title. *Templatable* |
+| `entity` | string | **required** | The entity to show. A vacuum has [more options](#a-robot-vacuum) |
+| `size` | `compact` \| `large` | `compact` | `large`: for a page about one device |
+| `name` | string | name of the entity | Shows when the card has no other text for that place |
+| `icon` | string | icon of the entity | Icon in the shape. The shape turns slowly while the entity is active |
+| `title` | string | state, or the name when the state is a number | The large text. *Templatable* |
+| `secondary` | string | `name` | Line below the title. *Templatable* |
+| `value` | string | state, when it is a number | Value at the right. *Templatable* |
+| `unit` | string | unit of the entity | Unit after the value. *Templatable* |
+| `progress_entity` | string | | Sensor from 0 to 100 for the line. With `active_state`, the line shows only while the entity is active |
 | `active_state` | string \| array | by domain | States in which the entity is active |
 | `locked_state` | string | `locked` | The state of a lock that is locked |
-| `variant` | `hero` \| `sidekick` | `hero` | `sidekick`: smaller and in neutral colors, beside a hero |
-| `burst` | boolean | `true` | Show the shape in the background. A `sidekick` never has it |
-| `color` / `color_on` | string | | Background and text color. *Templatable* |
-| `active_color` / `active_color_on` | string | | Background and text color while active. *Templatable* |
-| `cards` | array | | Cards inside the hero |
-| `alerts` | array | | Alerts. The card shows the first one that is active |
+| `color` / `color_on` | string | `secondary-container` / `on-secondary-container` | Background and text color. *Templatable* |
+| `active_color` / `active_color_on` | string | `primary-container` / `on-primary-container` | Background and text color while active. *Templatable* |
+| `cards` | array | | Cards inside the card. A card with a `visibility` condition shows only while the condition is true |
+| `alerts` | array | | Alerts. The first active error and the first other active alert show |
 | `alert` | object | | One alert, the older form of `alerts` |
-| `alert_tints_hero` | boolean | `true` | The whole card gets the color of the alert |
 | `tap_action` | object | more-info | Tap |
 | `rules` | array | | Color and icon for a state, as in [`materia-expander`](#materia-expander) |
+
+To attach rows to the card, put it in a [`materia-stack`](#materia-stack) with `joined: true`.
 
 **Alert options:**
 
@@ -1919,11 +1920,73 @@ alerts:
 | `entity` | string | | The entity of the alert. Without it, the alert shows while `text` is not empty |
 | `state` | string \| array | any active state | States in which the alert shows |
 | `text` | string | state | Text of the alert. *Templatable* |
-| `icon` | string | `mdi:alert-circle-outline` | Icon of the alert |
-| `color` / `color_on` | string | `error-container` / `on-error-container` | Background and text color |
-| `tap_action` | object | more-info | Tap on the alert |
+| `severity` | `error` \| `warning` \| `info` | `error` | An error gives the whole card its color, and its text replaces `secondary`. The others are a row below the card |
+| `icon` | string | `mdi:alert-circle-outline` | Icon of the row |
+| `color` / `color_on` | string | `error-container` / `on-error-container`, or the colors of a card | Background and text color |
+| `tap_action` | object | more-info | Tap on the row |
 
----
+##### A robot vacuum
+
+For a vacuum, the card finds the other entities itself. It shows:
+
+- the room, the time left and the progress while it cleans
+- the battery while it does not clean
+- the faults, and the parts that need care
+- buttons to pause, stop and go to the dock while it works
+
+Put your own start button in `cards`. It shows while the vacuum does not work.
+
+```yaml
+type: custom:materia-hero
+entity: vacuum.robot
+secondary: "{{ states('select.cleaning_mode') }}"
+cards:
+  - type: custom:materia-button
+    icon: mdi:play
+    label: Start
+    wide: true
+    tap_action:
+      action: perform-action
+      perform_action: script.start_cleaning
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `brand` | `roborock` \| `ecovacs` \| `generic` | `roborock` | Decides which states mean that the vacuum does not work |
+| `show_controls` | boolean | `true` | Show the buttons of the vacuum |
+| `consumable_hours` | number | `1` | Warn about a part when this many hours are left |
+| `consumable_percent` | number | `5` | Warn about a part when this percentage is left |
+| `idle_states` | array | from `brand` | States in which the vacuum does not work |
+| `no_progress_states` | array | see below | Parts of a state in which the card shows the battery in place of the progress |
+| `eta_min_progress` | number | `5` | Show the time left from this percentage of progress |
+
+The default of `no_progress_states` is:
+
+- `return`
+- `empty`
+- `wash`
+- `dry`
+- `charg`
+- `dock`
+- `locat`
+- `seek`
+- `idle`
+
+**Entities.** Set one only when the card does not find the correct entity:
+
+| Option | Value |
+|---|---|
+| `status_entity` | Status or work mode |
+| `progress_entity` | Progress of the cleaning |
+| `battery_entity` | Battery |
+| `room_entity` | Current room |
+| `cleaning_time_entity` / `cleaning_area_entity` | Time and area of the cleaning |
+| `error_entity` / `dock_error_entity` | Error of the vacuum and of the dock |
+| `water_shortage_entity` | Too little water |
+| `clean_water_entity` / `dirty_water_entity` | Water tanks of the dock |
+| `mop_drying_entity` | The mop dries |
+| `last_clean_entity` | End of the last cleaning |
+| `consumable_entities` | List of sensors for the parts that wear |
 
 #### `materia-heading`
 
@@ -2176,9 +2239,9 @@ items:
 |---|---|---|---|
 | `entity` | string | | The vacuum |
 | `errors_only` | boolean | `false` | Show errors only, and no worn parts or water tanks |
-| `use_vacuum_card` | boolean | `true`, unless the rule has such options itself | Use the options of the `materia-vacuum-hero` card of this vacuum |
+| `use_vacuum_card` | boolean | `true`, unless the rule has such options itself | Use the options of the `materia-hero` card of this vacuum |
 
-The rule also accepts the options of [`materia-vacuum-hero`](#materia-vacuum-hero) that find entities and set limits, such as `brand` and `consumable_hours`.
+The rule also accepts the options of [`materia-hero`](#a-robot-vacuum) that find entities and set limits, such as `brand` and `consumable_hours`.
 
 **`type: battery`**, one message for each low battery:
 
@@ -2513,93 +2576,6 @@ lock: lock.front_door
 | `replay_action` | object | | Action of the button **Replay ring**. Without it, there is no button |
 | `mute_entity` | string | | Entity that the button **Silence** turns on or off. Without it, there is no button |
 | `demo` | string | | Always show one step, to try the card: `ringing`, `buzzing`, `buzzed`, `opened` or `lapsed` |
-
----
-
-#### `materia-vacuum-hero`
-
-A card for the status of a robot vacuum. It shows:
-
-- the status in large text
-- the progress
-- the battery
-- the most important alert
-
-The card finds the other entities of the vacuum itself.
-
-```yaml
-type: custom:materia-vacuum-hero
-entity: vacuum.robot
-```
-
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `entity` | string | **required** | The vacuum |
-| `brand` | `roborock` \| `ecovacs` \| `generic` | `roborock` | Decides which states mean that the vacuum does not work |
-| `name` | string | name of the entity | Small text at the top |
-| `icon` | string | `mdi:robot-vacuum` | Icon before the name |
-| `docked_label` | string | `Docked` | Text at a full battery |
-| `drying_label` | string | `Drying the mop` | Line while the mop dries |
-| `consumable_hours` | number | `1` | Warn about a part when this many hours are left |
-| `consumable_percent` | number | `5` | Warn about a part when this percentage is left |
-| `idle_states` | array | from `brand` | States in which the vacuum does not work |
-| `no_progress_states` | array | see below | Parts of a state in which the card shows the battery in place of the progress |
-| `eta_min_progress` | number | `5` | Show the time left from this percentage of progress |
-| `alerts` | array | | Your own alerts, after those of the vacuum |
-| `alert_tints_hero` | boolean | `true` | The whole card gets the color of an error |
-| `variant` | `hero` \| `sidekick` | `hero` | `sidekick`: smaller and in neutral colors, beside a hero |
-| `burst` | boolean | `true` | Show the shape in the background. A `sidekick` never has it |
-| `color` / `color_on` | string | | Background and text color while the vacuum does not work |
-| `working_color` / `working_color_on` | string | | Background and text color while the vacuum works |
-| `tap_action` | object | more-info | Tap |
-
-An alert with `severity: info` can show what the next cleaning does, in the colors of the card. The button that starts the vacuum can then have a short text, such as "Start":
-
-```yaml
-alerts:
-  - severity: info
-    icon: mdi:broom
-    text: "{{ states('select.cleaning_mode') }} · {{ states('sensor.selected_rooms') }} rooms"
-```
-
-The default of `no_progress_states` is:
-
-- `return`
-- `empty`
-- `wash`
-- `dry`
-- `charg`
-- `dock`
-- `locat`
-- `seek`
-- `idle`
-
-**Entities.** Set one only when the card does not find the correct entity:
-
-| Option | Value |
-|---|---|
-| `status_entity` | Status or work mode |
-| `progress_entity` | Progress of the cleaning |
-| `battery_entity` | Battery |
-| `room_entity` | Current room |
-| `cleaning_time_entity` / `cleaning_area_entity` | Time and area of the cleaning |
-| `error_entity` / `dock_error_entity` | Error of the vacuum and of the dock |
-| `water_shortage_entity` | Too little water |
-| `clean_water_entity` / `dirty_water_entity` | Water tanks of the dock |
-| `mop_drying_entity` | The mop dries |
-| `last_clean_entity` | End of the last cleaning |
-| `consumable_entities` | List of sensors for the parts that wear |
-
-**Alert options:**
-
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `text` | string | | Text of the alert. The alert shows while it is not empty. *Templatable* |
-| `severity` | `error` \| `warning` \| `info` | `error` | Decides the color of the alert |
-| `icon` | string | `mdi:alert-circle-outline` | Icon of the alert |
-| `color` / `color_on` | string | from `severity` | Background and text color |
-| `entity` | string | the vacuum | Entity for the tap |
-| `tap_action` | object | more-info | Tap on the alert |
 
 ---
 

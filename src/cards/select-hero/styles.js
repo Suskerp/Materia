@@ -1,6 +1,6 @@
 import { overflowStyles } from "../../utils/overflow.js";
 import { css } from "lit";
-import { heroShellStyles } from "../hero/shell.js";
+import { heroShellStyles } from "./shell.js";
 
 /* Only what a SELECT hero adds to the shared hero anatomy (shell.js): the
  * route glyph, the consequence line, and the option pills. Container, tiers,

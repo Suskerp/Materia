@@ -1,16 +1,12 @@
-import { currentDashboard, dashboardConfig, onDashboardSaved } from "./dashboard-config.js";
+import { currentDashboard, dashboardConfig, onDashboardSaved } from "../dashboard-config.js";
+import { VacuumReading } from "./reading.js";
 
 /**
- * The robot-vacuum hero's reading of a vacuum, for other cards.
- *
- * materia-vacuum-hero is where a vacuum gets understood: it finds the dock's
- * entities, decides what counts as working, turns error codes into what to do,
- * and spots worn consumables. Other cards (a navigation row's state line, the
- * attention card) must say the same thing, so instead of a second copy of
- * that logic they ask a detached hero. It is never connected, so it never
- * renders; only its getters run, against the hass it is handed.
+ * The reading of a vacuum (see reading.js) for cards that are not about a vacuum only, such
+ * as a row that opens its page. They use the same options as its `materia-hero`, so all
+ * cards say the same.
  */
-const heroes = new Map();
+const readings = new Map();
 let byConfig = new WeakMap();
 
 /** Options of the vacuum card that other cards accept too. The texts and colors stay on that card. */
@@ -28,7 +24,7 @@ export function vacuumCards(dashboard) {
   const found = {};
   const walk = (node) => {
     if (!node || typeof node !== "object") return;
-    if (node.type === "custom:materia-vacuum-hero" && node.entity) found[node.entity] ??= optionsOf(node);
+    if (node.type === "custom:materia-hero" && String(node.entity).startsWith("vacuum.")) found[node.entity] ??= optionsOf(node);
     for (const value of Object.values(node)) walk(value);
   };
   walk(dashboard);
@@ -118,42 +114,32 @@ export const followsVacuumCard = (config, hass, element) =>
   config.use_vacuum_card ?? (usesVacuumCard(config) && vacuumCardOptions(hass, config.entity, element) !== null);
 
 /** `config`: the config of the card, or the item of the attention card. */
-function heroFor(hass, config, element) {
-  if (!config?.entity || !customElements.get("materia-vacuum-hero")) return null;
+function readingFor(hass, config, element) {
+  if (!hass?.states?.[config?.entity]) return null;
   const shared = usesVacuumCard(config) ? vacuumCardOptions(hass, config.entity, element) : null;
-  let el = byConfig.get(config);
-  if (!el) {
+  let reading = byConfig.get(config);
+  if (!reading) {
     const own = vacuumConfig(config, shared);
-    // Cards with the same options share one hero.
+    // Cards with the same options share one reading.
     const key = JSON.stringify(own);
-    el = heroes.get(key);
-    if (!el) {
-      el = document.createElement("materia-vacuum-hero");
-      el.setConfig(own);
-      heroes.set(key, el);
-    }
-    byConfig.set(config, el);
+    reading = readings.get(key) ?? new VacuumReading(own);
+    readings.set(key, reading);
+    byConfig.set(config, reading);
   }
-  el.hass = hass;
-  return el;
+  reading.hass = hass;
+  return reading;
 }
 
 /**
- * Everything a card needs to talk about a vacuum the way the hero does:
- * { working, title, secondary, battery, error } (error = the hero's top error
- * alert text, or null), or null when the vacuum or the hero is missing.
+ * What a card needs to talk about a vacuum: { working, title, secondary, battery, error }
+ * (error = the text of the worst fault, or null), or null without the vacuum.
  */
 export function vacuumReading(hass, config, element) {
-  const st = hass?.states?.[config?.entity];
-  const el = heroFor(hass, config, element);
-  if (!st || !el) return null;
-  try {
-    const { title, secondary } = el._statusLines(st);
-    const error = el._alerts.find((a) => a.severity === "error")?.text ?? null;
-    return { working: el._working, title, secondary, battery: el._numOf(el._caps.battery), error };
-  } catch (_) {
-    return null;
-  }
+  const reading = readingFor(hass, config, element);
+  if (!reading) return null;
+  const { title, secondary } = reading.status;
+  const error = reading.alerts.find((a) => a.severity === "error")?.text ?? null;
+  return { working: reading.working, title, secondary, battery: reading.battery, error };
 }
 
 /** "Cleaning · Kitchen - 12 min left", "Docked · Last cleaned 3 h ago", or null.
@@ -164,18 +150,8 @@ export function vacuumStatusLine(hass, config, element) {
   return [r.title, r.error ?? r.secondary].filter(Boolean).join(" · ") || null;
 }
 
-/**
- * The hero's built-in alerts (vacuum and dock errors, water, worn parts),
- * worst first: [{ icon, text, severity: "error" | "warning", entity, reset }].
- * The hero's own appended alerts are not included: they live in that card's
- * config, not on the machine.
- */
+/** The faults and chores of the vacuum and its dock, the worst first:
+ *  [{ icon, text, severity: "error" | "warning", entity, reset }]. */
 export function vacuumAlerts(hass, config, element) {
-  const el = heroFor(hass, config, element);
-  if (!el || !hass?.states?.[config?.entity]) return [];
-  try {
-    return el._alerts.filter((a) => a.severity === "error" || a.severity === "warning");
-  } catch (_) {
-    return [];
-  }
+  return readingFor(hass, config, element)?.alerts ?? [];
 }

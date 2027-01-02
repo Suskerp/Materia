@@ -2,7 +2,7 @@ import { placeholderForecast } from "../../utils/first-load.js";
 import { HourlyForecastController } from "../../utils/forecast.js";
 import { LitElement, html, svg, nothing } from "lit";
 import { t } from "../../utils/i18n.js";
-import { vacuumReading } from "../../utils/vacuum-status.js";
+import { vacuumReading } from "../../utils/vacuum/status.js";
 import { HoldSlide } from "../../utils/hold-slide.js";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { RulesMixin } from "../../utils/rules.js";
@@ -1842,7 +1842,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
 
   _vacuum() {
     const st = this._stateObj;
-    // The robot-vacuum hero's reading (shared, utils/vacuum-status.js): working
+    // The robot-vacuum hero's reading (shared, utils/vacuum/status.js): working
     // by negation, the richer status sensor and room it discovers itself.
     // Explicit status_entity / room_entity still win.
     const hero = vacuumReading(this.hass, this.config, this);

@@ -12,7 +12,7 @@ import { resolveLanguage, t } from "../../utils/i18n.js";
 import { motionTokens } from "../../utils/motion.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
-import { vacuumReading, vacuumStatusLine } from "../../utils/vacuum-status.js";
+import { vacuumReading, vacuumStatusLine } from "../../utils/vacuum/status.js";
 import { isActiveState } from "../../utils/active-state.js";
 import { PressController } from "../../utils/press.js";
 import { isPlainSubButton, subButtonConfigs, drawable, defaultCoverSubButtons } from "./sub-buttons.js";

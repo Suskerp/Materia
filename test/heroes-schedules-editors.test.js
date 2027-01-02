@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 globalThis.window ??= globalThis;
-for (const name of ["hero", "select-hero", "vacuum-hero", "attention", "schedule", "weekly-scheduler"]) await import(`../src/cards/${name}/editor.js`);
+for (const name of ["hero", "select-hero", "attention", "schedule", "weekly-scheduler"]) await import(`../src/cards/${name}/editor.js`);
 await import("../src/cards/select-hero/index.js");
 const { quickFromForm, quickToForm } = await import("../src/cards/weekly-scheduler/editor.js");
 
@@ -53,7 +53,7 @@ test("to open an editor saves nothing", () => {
   for (const [tag, config] of [
     ["hero", { entity: "light.a", alerts: [{ text: "A" }] }],
     ["select-hero", { entity: "select.a", options: [{ label: "Low" }] }],
-    ["vacuum-hero", { entity: "vacuum.a" }],
+    ["hero", { entity: "vacuum.a" }],
     ["attention", { items: [{ entity: "light.a" }] }],
     ["schedule", {}],
     ["schedule", { presentation: "moment" }],
@@ -68,20 +68,25 @@ test("to open an editor saves nothing", () => {
 });
 
 test("the shape shows only for the large size", () => {
-  for (const [tag, entity] of [["hero", "light.a"], ["select-hero", "select.a"], ["vacuum-hero", "vacuum.a"]]) {
+  for (const [tag, entity] of [["select-hero", "select.a"]]) {
     assert.equal(has(tag, { entity }, "burst"), true, tag);
     assert.equal(has(tag, { entity, variant: "sidekick" }, "burst"), false, tag);
   }
 });
 
 test("the color of an alert shows only when the card can have an alert", () => {
-  for (const [tag, entity] of [["hero", "light.a"], ["select-hero", "select.a"]]) {
+  for (const [tag, entity] of [["select-hero", "select.a"]]) {
     assert.equal(has(tag, { entity }, "alert_tints_hero"), false, tag);
     assert.equal(has(tag, { entity, alerts: [{ text: "A" }] }, "alert_tints_hero"), true, tag);
     assert.equal(has(tag, { entity, alert: { text: "A" } }, "alert_tints_hero"), true, tag);
   }
-  // The errors of the vacuum are built in.
-  assert.equal(has("vacuum-hero", { entity: "vacuum.a" }, "alert_tints_hero"), true);
+});
+
+test("only a vacuum has the options of a vacuum", () => {
+  for (const name of ["brand", "show_controls", "consumable_hours", "room_entity", "idle_states"]) {
+    assert.equal(has("hero", { entity: "vacuum.a" }, name), true, name);
+    assert.equal(has("hero", { entity: "light.a" }, name), false, name);
+  }
 });
 
 test("only a lock has a locked state", () => {

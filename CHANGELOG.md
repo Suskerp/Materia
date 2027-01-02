@@ -8,6 +8,25 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.21 — 2027-01-02
+
+### Breaking changes
+
+- `materia-vacuum-hero` is removed. Use `materia-hero` with the vacuum as `entity`. Options that change:
+  - `alerts` with `severity: info` become a row below the card.
+  - `working_color` and `working_color_on` are now `active_color` and `active_color_on`.
+  - `docked_label` and `drying_label` are removed. Use `title` or `secondary`.
+  - `variant`, `burst` and `alert_tints_hero` are removed.
+- `materia-hero` has a new layout. `variant`, `burst`, `caption` and `alert_tints_hero` are removed. Use `size` for a large card, and `severity: warning` for an alert that does not color the whole card.
+- `materia-hero` shows buttons for a vacuum. Remove your own buttons for pause, stop and dock, or set `show_controls: false`.
+
+### Added
+
+- `materia-hero`: `size`, `progress_entity`, and `severity` for an alert.
+- `materia-hero` knows a robot vacuum. It shows the room, the progress, the time left, the battery, the faults, and the buttons to pause, stop and go to the dock.
+- `materia-hero` can be attached to rows in a joined `materia-stack`.
+- `materia-hero`: a card in `cards` can have a `visibility` condition.
+
 ## 1.0.0-beta.20 — 2027-01-02
 
 ### Breaking changes

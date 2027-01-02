@@ -1,5 +1,5 @@
 /**
- * Brand capability profiles for materia-vacuum-hero.
+ * Brand capability profiles for the reading of a vacuum.
  *
  * Rather than guessing entity ids from string prefixes (which breaks the moment
  * a user renames something, or runs a non-English integration), the card finds

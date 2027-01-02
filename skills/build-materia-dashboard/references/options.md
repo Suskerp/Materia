@@ -15,7 +15,7 @@ others have `name`.
 | `materia-expander` | `entity` (optional, gives a switch), `name` T (needed without `entity`), `icon` T, `secondary` T, `progress` T (a percentage: sensor or number, a ring around the icon), `progress_color` T, `cards`, `expanded`, `collapsible`, `show_switch`, `size: large`, `flat`, `color` T, `color_on` T, `switch_color` T, `switch_color_on` T, `tap_action` (of the switch) |
 | `materia-level` | `entity`, `label` T, `icon` T, `attribute`, `min`, `max`, `max_entity`, `step`, `unit`, `variant`, `slider_size`, `hide_stops`, `color` T, `color_on` T, `slider_color` T, `slider_track_color` T, `control_entity`, `control_icon`, `control_label`, `control_action` (a button at the end) |
 | `materia-bars` | `rows` (each `entity`, `label`, `unit`, `color`, `max`; a row with only a `heading` starts a group), `eyebrow`, `meta`, `status`, `footnote`, `precision`, `auto_unit` (W or kW, Wh or kWh, by the size of the number), `ramp` (each `below`, `color`), `ramp_unit` (`percent` of the scale, or `value`), `background`, `background_on` |
-| `materia-hero` | `entity`, `name`, `title`, `value`, `unit` T, `caption`, `secondary`, `icon`, `active_state`, `burst`, `color`, `color_on`, `active_color`, `active_color_on`, `tap_action` |
+| `materia-hero` | `entity`, `size` (`compact`, `large`), `name`, `title` T, `secondary` T, `value` T, `unit` T, `icon`, `progress_entity`, `active_state`, `color` T, `color_on` T, `active_color` T, `active_color_on` T, `cards`, `alerts` (each `text` T, `entity`, `state`, `severity`, `icon`, `tap_action`), `tap_action` |
 | `materia-heading` | `heading` T, `heading_style` (`title` or `subtitle`), `icon`, `secondary` T, `tap_action` |
 | `materia-alerts` | `entity`, `max`, `expanded` |
 
@@ -42,7 +42,7 @@ Each item: `name` T, `secondary` T, `icon`, `level` (`urgent`, `warning` or
 `action` with `action_label`, `action2` with `action2_label`, `later`,
 `later_hours`. An item with `type: vacuum` brings in the messages of a robot:
 `entity`, `brand`, `errors_only`. The item uses the options of the
-`materia-vacuum-hero` for the same robot on the dashboard, as do `materia-card`
+`materia-hero` for the same robot on the dashboard, as do `materia-card`
 and `materia-glance-tile`. `use_vacuum_card: false` turns this off.
 
 ## Layout
@@ -74,4 +74,4 @@ the rest in the visual editor.
 |---|---|
 | `materia-alarm` | `entity`, `modes`, `zones` (each `entity`, `name`), `zone_filter`, `hero`, `hold_ms`, `zones_start_expanded`, `disarmed_icon`, `triggered_icon`. Never a code |
 | `materia-doorbell` | `entity`, `name`, `place`, `lock`, `open_action`, `open_gesture`, `buzz_entity` or `buzz_action`, `mute_entity`, `ring_seconds`, `timeout` |
-| `materia-vacuum-hero` | `entity`, `brand`, `name`, `icon`, `alerts`, `status_entity`, `room_entity`, `battery_entity`, `error_entity`, `progress_entity`, `tap_action` |
+| `materia-hero` for a vacuum | Also `brand`, `show_controls`, `status_entity`, `room_entity`, `battery_entity`, `error_entity`, `progress_entity`, `consumable_hours`, `consumable_percent` |

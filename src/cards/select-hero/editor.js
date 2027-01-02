@@ -3,9 +3,24 @@ import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import { itemListField } from "../../utils/item-list.js";
 import { t } from "../../utils/i18n.js";
 import { itemFields, noteField } from "../../utils/item-fields.js";
-import { alertColorField, alertList, alertsField, burstField, sizeField } from "../hero/editor-fields.js";
+import { choiceField } from "../../utils/choice-field.js";
+import { alertList, alertsField } from "../hero/editor-fields.js";
 
 const text = { text: {} };
+
+const sizeField = (editor) =>
+  choiceField(editor, {
+    name: "variant",
+    label: "f_size",
+    options: [["hero", "e_large"], ["sidekick", "e_small"]],
+    write: (value) => editor._setField("variant", value),
+  });
+
+/** Only the large card has the shape. */
+const burstField = (editor) =>
+  editor._config?.variant === "sidekick" ? [] : [{ name: "burst", label: "e_show_decora_shape", selector: { boolean: {} } }];
+
+const alertColorField = { name: "alert_tints_hero", label: "ed_alert_tints", selector: { boolean: {} } };
 
 class MateriaSelectHeroEditor extends SmartEditorBase {
   /* Mirror the card's own defaults so the form shows what it is ACTUALLY

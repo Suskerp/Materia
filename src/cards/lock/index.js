@@ -280,7 +280,7 @@ class MateriaLock extends ActionMixin(LitElement) {
      A CSS animation cannot stop gracefully: removing it snaps the shape back to
      its resting angle, which is the opposite of graceful. So the spin is
      integrated per frame — ramp up, cruise at 40 deg/s (one revolution in 9s,
-     the pace vacuum-hero's burst already established for "working"), and on
+     the pace the hero's shape already established for "working"), and on
      arrival decelerate to the NEXT SYMMETRIC POSE of the silhouette. The stop
      duration is derived so the ease-out's initial slope EQUALS the cruise
      speed, so the wind-down begins without a kick at the seam.

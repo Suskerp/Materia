@@ -2,7 +2,7 @@ import { LitElement, html, svg, nothing } from "lit";
 import { MOTION, reducedMotion } from "../../utils/motion.js";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
-import { HeroShellMixin } from "../hero/shell.js";
+import { HeroShellMixin } from "./shell.js";
 import { OptimisticMixin } from "../../utils/optimistic.js";
 import { t } from "../../utils/i18n.js";
 import { OverflowController, outerCorners, sizer } from "../../utils/overflow.js";
@@ -17,7 +17,7 @@ import { loadEditors } from "../../utils/load-editors.js";
  * object as the explanation.
  *
  * It is a VARIANT OF materia-hero, not a lookalike: container, tiers, eyebrow,
- * title, burst and alert strip all come from the shared shell (../hero/shell.js).
+ * title, burst and alert strip all come from the shared shell (./shell.js).
  * What this card adds is the select's own brain — options, the route glyph, and
  * the pills.
  *

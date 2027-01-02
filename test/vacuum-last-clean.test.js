@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lastCleanEnd, fetchLastCleanEnd } from "../src/cards/vacuum-hero/last-clean.js";
+import { lastCleanEnd, fetchLastCleanEnd } from "../src/utils/vacuum/last-clean.js";
 
 const at = (iso) => new Date(iso).getTime();
 const row = (s, iso) => ({ s, lu: at(iso) / 1000 });

@@ -227,7 +227,7 @@ export const styles = [
       }
     }
 
-    /* THE MACHINE IS WORKING. vacuum-hero's rule — motion means the machine is
+    /* THE MACHINE IS WORKING. materia-hero's rule — motion means the machine is
        doing something — applies here too: a frozen card during a 3-second bolt
        drive reads as hung. Shapes with a SHORT symmetry period (the cookie, 40
        degrees) SPIN while in flight — see the spinner in index.js, which also

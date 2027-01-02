@@ -7,8 +7,8 @@ import { toneField } from "../../utils/tone-field.js";
 import { t } from "../../utils/i18n.js";
 import { WHEN, needsValue, readWhen, writeWhen } from "./when.js";
 import { RULES, PREVIEW_EVENT } from "./index.js";
-import { followsVacuumCard } from "../../utils/vacuum-status.js";
-import { BRAND_FIELD, USE_CARD_FIELD, VACUUM_ALERT_FIELDS } from "../vacuum-hero/fields.js";
+import { followsVacuumCard } from "../../utils/vacuum/status.js";
+import { BRAND_FIELD, USE_CARD_FIELD, VACUUM_ALERT_FIELDS } from "../../utils/vacuum/fields.js";
 import "../../utils/card-list-editor.js";
 
 const BATTERY_FILTER = [{ domain: "sensor", device_class: "battery" }, { domain: "binary_sensor", device_class: "battery" }];

@@ -1,7 +1,7 @@
 import { LitElement, html, nothing } from "lit";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { t } from "../../utils/i18n.js";
-import { vacuumAlerts } from "../../utils/vacuum-status.js";
+import { vacuumAlerts } from "../../utils/vacuum/status.js";
 import { dashboardConfig, onDashboardSaved } from "../../utils/dashboard-config.js";
 import { activeItems, findRules, ruleConditions } from "./model.js";
 import { triggeringEntities } from "../../utils/conditions.js";

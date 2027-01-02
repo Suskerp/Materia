@@ -68,12 +68,12 @@ test("a button group without content says what to do", () => {
   assert.equal(draw("button-group", { entity: "select.gone" }, { preview: true }), "");
 });
 
-test("a hero shows a numeric state once", () => {
+test("a hero shows a number beside the name", () => {
   const plain = draw("hero", { entity: "sensor.t" });
   assert.match(plain, /class="value">15\.6</);
-  assert.doesNotMatch(plain, /class="title"/);
+  assert.doesNotMatch(plain, /class="title">15/);
   assert.match(draw("hero", { entity: "sensor.e" }), /class="value">123,457</);
-  for (const own of [{ title: "A" }, { value: "5" }]) assert.match(draw("hero", { entity: "sensor.t", ...own }), /class="title"/);
-  assert.doesNotMatch(draw("hero", { entity: "sensor.t", name: "A" }), /class="title"/);
+  for (const own of [{ title: "A" }, { name: "A" }]) assert.match(draw("hero", { entity: "sensor.t", ...own }), /class="title">A</);
+  assert.match(draw("hero", { entity: "sensor.t", value: "5" }), /class="value">5</);
   assert.match(draw("hero", { entity }), /class="title">on</);
 });

@@ -2,7 +2,9 @@ import { html } from "lit";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { activeStates } from "../../elements/button/fields.js";
 import { DOMAIN_ACTIVE } from "./active.js";
-import { alertColorField, alertList, alertsField, burstField, sizeField } from "./editor-fields.js";
+import { alertsField } from "./editor-fields.js";
+import { choiceField } from "../../utils/choice-field.js";
+import { BRAND_FIELD, VACUUM_LIMIT_FIELDS, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "../../utils/vacuum/fields.js";
 import "../../utils/card-list-editor.js";
 import { stateSelector } from "../../utils/editor-helpers.js";
 import { rulesField } from "../../utils/rules-editor.js";
@@ -16,11 +18,20 @@ class MateriaHeroEditor extends SmartEditorBase {
      is actually on, and merely opening the editor and saving would turn it off
      for real. Config still wins, so an explicit false is preserved. */
   _formData() {
-    return { burst: true, variant: "hero", alert_tints_hero: true, ...this._config };
+    return { ...(this._isVacuum ? { ...vacuumDefaults(this._config), show_controls: true } : {}), size: "compact", ...this._config };
+  }
+
+  get _isVacuum() {
+    return String(this._config?.entity ?? "").startsWith("vacuum.");
+  }
+
+  _setField(name, value) {
+    super._setField(name, vacuumValue(name, value));
   }
 
   get _sections() {
     const entity = this._config?.entity ?? "";
+    const vacuum = this._isVacuum;
     return [
       {
         title: "e_content",
@@ -28,11 +39,15 @@ class MateriaHeroEditor extends SmartEditorBase {
           { name: "entity", required: true, selector: { entity: {} } },
           { name: "name", selector: text },
           { name: "icon", selector: { icon: {} }, context: { icon_entity: "entity" } },
+          ...(vacuum ? [BRAND_FIELD] : []),
           { name: "title", helper: "ed_he_title_help", template: true, selector: text },
           { name: "value", label: "ed_he_number", helper: "ed_he_number_help", template: true, selector: text },
-          { name: "unit", helper: "ed_he_unit_help", template: true, selector: text },
-          { name: "caption", label: "ed_he_beside_number", template: true, selector: text },
+          // The value that the card takes from a vacuum has its own unit.
+          ...(vacuum && !this._config.value ? [] : [{ name: "unit", helper: "ed_he_unit_help", template: true, selector: text }]),
           { name: "secondary", label: "e_extra_text", template: true, selector: text },
+          ...(vacuum
+            ? [{ name: "show_controls", label: "ed_he_controls", selector: { boolean: {} } }]
+            : [{ name: "progress_entity", label: "ed_he_progress", helper: "ed_he_progress_help", selector: { entity: {} } }]),
         ],
       },
       ...(entity
@@ -41,7 +56,7 @@ class MateriaHeroEditor extends SmartEditorBase {
               title: "e_when_on",
               icon: "mdi:toggle-switch-outline",
               fields: [
-                { name: "active_state", render: () => activeStates(this, DOMAIN_ACTIVE) },
+                ...(vacuum ? [] : [{ name: "active_state", render: () => activeStates(this, DOMAIN_ACTIVE) }]),
                 ...(entity.startsWith("lock.") ? [{ name: "locked_state", label: "e_hero_locked_state", placeholder: "locked", selector: stateSelector(entity) }] : []),
                 { name: "active_color", label: "e_background", color: true, template: true, selector: text },
                 { name: "active_color_on", label: "e_text_color", color: true, template: true, selector: text },
@@ -49,11 +64,17 @@ class MateriaHeroEditor extends SmartEditorBase {
             },
           ]
         : []),
+      // The card finds these on the device of the vacuum.
+      ...(vacuum ? [vacuumEntitySection(), vacuumStateSection()] : []),
       {
         title: "e_appearance",
         fields: [
-          sizeField(this),
-          ...burstField(this),
+          choiceField(this, {
+            name: "size",
+            label: "f_size",
+            options: [["compact", "e_small"], ["large", "e_large"]],
+            write: (value) => this._setField("size", value),
+          }),
           { name: "color", label: "e_background", color: true, template: true, selector: text },
           { name: "color_on", label: "e_text_color", color: true, template: true, selector: text },
           rulesField(this),
@@ -66,7 +87,7 @@ class MateriaHeroEditor extends SmartEditorBase {
       {
         title: "e_alerts",
         icon: "mdi:alert-circle-outline",
-        fields: [alertsField(this), ...(alertList(this._config).length ? [alertColorField] : [])],
+        fields: [...(vacuum ? [...VACUUM_LIMIT_FIELDS, { heading: "ed_vh_own_alerts" }] : []), alertsField(this, true)],
       },
     ];
   }
