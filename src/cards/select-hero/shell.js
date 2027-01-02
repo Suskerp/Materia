@@ -344,7 +344,7 @@ export const heroShellStyles = [
     }
 
     .title {
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-size: clamp(21px, 7.6cqi, 32px);
       font-weight: 700;
       letter-spacing: -0.03em;
@@ -361,7 +361,7 @@ export const heroShellStyles = [
     }
 
     .value {
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-size: clamp(40px, 17cqi, 70px);
       font-weight: 700;
       letter-spacing: -0.06em;

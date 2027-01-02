@@ -110,7 +110,7 @@ export const styles = [
        coloured so the number and the track it belongs to read as one thing. */
     .value {
       flex: none;
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-weight: 500;
       ${rowName}
       color: var(--ml-accent);

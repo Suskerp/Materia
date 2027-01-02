@@ -112,7 +112,7 @@ export const styles = [
     .target {
       flex: none;
       margin-inline-start: 12px;
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-size: 28px;
       font-weight: 500;
       line-height: 36px;

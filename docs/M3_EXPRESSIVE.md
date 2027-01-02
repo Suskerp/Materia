@@ -250,17 +250,12 @@ one card, neither stands out.
   from `src/styles/card-styles.js`:
   - name: title-small (14/20, 500)
   - second line: body-small (12/16)
-- There are three fonts:
-  - body: **Figtree** (`hostStyles`)
-  - display: `--materia-font-display` (Outfit). Use it only for large numbers and titles,
-    once per card. M3 advises caution with an expressive font in title styles **[P]**.
-  - accent: `--materia-font-accent` (Fraunces)
+- There is one font, **Figtree** (`hostStyles`). Large numbers and titles also use it. Size and
+  weight make the difference.
 - Figtree is a variable font (300–900), so emphasized weights need no extra
   download.
   Weights outside the scale (600, 800) are not tokens.
 - Add `font-variant-numeric: tabular-nums` anywhere digits change in place.
-  Outfit has proportional figures, so measure the text and reserve the
-  width.
 - The spec's variable-font axes (width, roundness on Google Sans Flex) are not
   available in Figtree. Do not fake them with `transform: scaleX`.
 

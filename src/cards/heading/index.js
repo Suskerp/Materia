@@ -97,6 +97,6 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "materia-heading",
   name: "Materia Heading",
-  description: "Section heading in the family's display voice, with a templatable right-aligned meta line.",
+  description: "Section heading with a templatable text at the right.",
   preview: true,
 });

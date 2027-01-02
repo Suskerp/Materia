@@ -52,9 +52,9 @@ export const styles = [
 
     .temp-value,
     .temp-deg {
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-size: clamp(72px, 38cqi, 150px);
-      font-weight: 300; /* display voice: big-but-LIGHT */
+      font-weight: 300; /* large but light */
       letter-spacing: normal;
       font-variant-numeric: tabular-nums;
     }

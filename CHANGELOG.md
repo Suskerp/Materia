@@ -8,14 +8,20 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## Unreleased
+## 1.0.0-beta.27 — 2027-01-02
 
 ### Breaking changes
 
-None.
+- Materia removes these fonts and CSS variables:
+  - the font Outfit
+  - the font Fraunces
+  - the CSS variable `--materia-font-display`
+  - the CSS variable `--materia-font-accent`
+- Large numbers and headings now use Figtree.
 
 ### Changed
 
+- The README explains how to store Figtree on Home Assistant.
 - `materia-climate-panel`: the icon and the text of a hold start at the same place as in the rows around it.
 
 ## 1.0.0-beta.26 — 2027-01-02

@@ -26,7 +26,7 @@ export const styles = css`
 
   .num {
     fill: var(--clock-number, color-mix(in srgb, var(--md-sys-color-primary, #888) 45%, transparent));
-    font-family: var(--materia-font-display, inherit);
+    font-family: inherit;
     font-weight: 700;
   }
 
@@ -36,7 +36,7 @@ export const styles = css`
 
   .digital {
     fill: var(--clock-number, color-mix(in srgb, var(--md-sys-color-primary, #888) 26%, transparent));
-    font-family: var(--materia-font-display, inherit);
+    font-family: inherit;
     font-weight: 800;
     letter-spacing: -1px;
     font-variant-numeric: tabular-nums;
@@ -46,9 +46,7 @@ export const styles = css`
 
   .date {
     fill: var(--clock-number, color-mix(in srgb, var(--md-sys-color-primary, #888) 45%, transparent));
-    /* Was the system's one Fraunces-italic accent moment; retired — it read
-       as a different product wedged into the clock face. */
-    font-family: var(--materia-font-display, inherit);
+    font-family: inherit;
     font-weight: 600;
   }
 

@@ -79,7 +79,10 @@ export const styles = css`
     border-radius: 20px;
     background: var(--md-sys-color-secondary-container, var(--secondary-background-color));
     color: var(--md-sys-color-on-secondary-container, var(--primary-text-color));
-    font: 500 14px / 20px var(--materia-font-display, inherit);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
     letter-spacing: 0.1px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

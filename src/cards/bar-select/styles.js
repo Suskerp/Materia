@@ -45,7 +45,7 @@ export const styles = [
     }
 
     .value {
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-size: clamp(16px, 5.6cqi, 20px);
       font-weight: 700;
       letter-spacing: -0.02em;

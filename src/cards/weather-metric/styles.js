@@ -78,7 +78,7 @@ export const styles = [
     }
 
     .big {
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-size: clamp(28px, 24cqi, 52px);
       font-weight: 700;
       /* 1.05 clipped the tops of tall digits (e.g. "6") on this bold display

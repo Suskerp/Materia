@@ -259,7 +259,7 @@ export const styles = [
     /* M3 title-medium, tabular so the column of numbers does not jitter as
        digits change width. */
     .value {
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-size: 16px;
       font-weight: 500;
       line-height: 24px;

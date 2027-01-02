@@ -158,10 +158,10 @@ export const styles = [
     }
 
     .big {
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-size: clamp(28px, 24cqi, 52px);
       font-weight: 700;
-      /* 1.05 clipped the tops of tall digits on this bold display font — the
+      /* 1.05 clipped the tops of tall digits of a bold font — the
          line box computed from font-size × line-height came in shorter than
          the glyph's actual ink extent. Padding is the belt to line-height's
          suspenders: guarantees headroom regardless of how the browser
@@ -621,7 +621,7 @@ export const styles = [
          body-small      12sp / 400 / 16sp / +0.4px
 
        These deliberately do NOT touch .big / .sub, which the older variants
-       share and which are tuned around that display font's ink extent.
+       share and which are tuned around the height of its digits.
 
        SHAPE. Radii are shape-scale tokens, not the concept's literal pixels:
        extra-large 28dp for tiles and the status row, full for tracks, bars,
@@ -631,12 +631,12 @@ export const styles = [
        battery ramp); every track is secondary-container. */
 
     .gauge-value {
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-weight: 400;
       line-height: 1.22;
       letter-spacing: 0;
       font-variant-numeric: tabular-nums;
-      /* Same headroom guard the .big rule documents: this display font's ink
+      /* Same headroom guard the .big rule documents: the ink of the digits
          runs taller than its computed line box. */
       padding-top: 0.06em;
     }
@@ -1065,7 +1065,10 @@ export const styles = [
     .level-text {
       flex: 1;
       min-width: 0;
-      font: 500 24px / 32px var(--materia-font-display, inherit);
+      font-family: inherit;
+      font-size: 24px;
+      font-weight: 500;
+      line-height: 32px;
     }
 
     .level-value {
@@ -1187,7 +1190,7 @@ export const styles = [
     /* title-large */
     .row-reading {
       flex: none;
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-size: 22px;
       line-height: 28px;
       font-variant-numeric: tabular-nums;
@@ -1731,7 +1734,7 @@ export const styles = [
     }
     /* headline-small, smaller for a long number */
     .part-center b {
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-size: 24px;
       font-weight: 500;
       line-height: 32px;
@@ -1930,7 +1933,7 @@ export const styles = [
     /* title-medium */
     .fact strong {
       display: block;
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-size: 16px;
       font-weight: 500;
       line-height: 24px;
@@ -2184,7 +2187,7 @@ export const styles = [
     }
 
     .detail-metric strong {
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-size: clamp(17px, 5cqi, 24px);
       line-height: 1.15;
       font-weight: 650;
@@ -2218,7 +2221,7 @@ export const styles = [
     }
 
     .progress-headline {
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-size: clamp(26px, 8cqi, 42px);
       line-height: 1.08;
       font-weight: 650;

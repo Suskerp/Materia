@@ -45,7 +45,7 @@ export const volumeControlStyles = css`
     }
 
     .readout b {
-      font-family: var(--materia-font-display);
+      font-family: inherit;
       font-size: 57px;
       font-weight: 400;
       font-variant-numeric: tabular-nums;
@@ -359,7 +359,7 @@ export const volumeControlStyles = css`
     }
 
     .col .colhead .num {
-      font-family: var(--materia-font-display);
+      font-family: inherit;
       font-size: 40px;
       line-height: 44px;
       font-variant-numeric: tabular-nums;
@@ -405,7 +405,7 @@ export const volumeControlStyles = css`
     }
 
     .treadout .num {
-      font-family: var(--materia-font-display);
+      font-family: inherit;
       font-size: 64px;
       font-weight: 400;
       font-variant-numeric: tabular-nums;

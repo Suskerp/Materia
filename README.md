@@ -2735,18 +2735,28 @@ entity: media_player.living_room
 
 Materia uses the font of Home Assistant by default. So a dashboard also works without internet access, and it does not load fonts from other servers.
 
-Three other fonts are optional:
+Materia is designed for one font: [Figtree](https://fonts.google.com/specimen/Figtree). It is optional. When the browser has Figtree, all cards use it.
 
-- Figtree
-- Outfit
-- Fraunces
+To store Figtree on Home Assistant:
 
-To use them, do one of these:
+1. Put the `woff2` files of Figtree in `config/www/fonts/figtree`. Use the variable version, because the cards use several weights.
+2. Create `figtree.css` in the same folder, with one `@font-face` rule for each file:
 
-- Set `window.MATERIA_LOAD_REMOTE_FONTS = true` before the Materia resource loads.
-- Provide the fonts locally through your theme.
+   ```css
+   @font-face {
+     font-family: 'Figtree';
+     font-style: normal;
+     font-weight: 300 900;
+     font-display: swap;
+     src: url(/local/fonts/figtree/figtree.woff2) format('woff2');
+   }
+   ```
 
-`--materia-font-display` sets the font for large text.
+3. If the `www` folder is new, restart Home Assistant.
+4. Add `/local/fonts/figtree/figtree.css` as a stylesheet in **Settings** > **Dashboards** > **Resources**.
+5. Reload the page.
+
+To load Figtree from Google instead, set `window.MATERIA_LOAD_REMOTE_FONTS = true` before the Materia resource loads. Each device then connects to Google.
 
 ### Visual editor
 

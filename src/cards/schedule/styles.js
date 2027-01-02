@@ -61,7 +61,7 @@ export const styles = [
     }
 
     .manager-title {
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-size: 24px;
       font-weight: 700;
       letter-spacing: -0.02em;
@@ -571,7 +571,7 @@ export const styles = [
     /* The chosen moment is echoed large so it can be confirmed without
        re-reading the chips. */
     .echo .headline {
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-size: clamp(30px, 10.5cqi, 44px);
       font-weight: 700;
       letter-spacing: -0.03em;
@@ -709,7 +709,7 @@ export const styles = [
     .title {
       flex: 1;
       min-width: 0;
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-size: 24px;
       line-height: 32px;
       font-weight: 500;
@@ -990,7 +990,7 @@ export const styles = [
 
     .win-head .val,
     .native-time-input {
-      font-family: var(--materia-font-display, inherit);
+      font-family: inherit;
       font-size: 22px;
       font-weight: 700;
       letter-spacing: -0.02em;
