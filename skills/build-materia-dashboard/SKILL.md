@@ -117,7 +117,8 @@ Judge a page first by how much a person must hold in the head. Then by how much 
   Settings and controls that are used now and then are in a pop-up.
 - **Details are behind the thing they are about.** A tap on the battery opens all about the
   battery: limits, history and totals. Do not put them below it on the page.
-- **About three to five blocks on a page.** With more blocks, combine or move some.
+- **About three to five blocks on a page.** With more blocks, combine or move some. A block is
+  what the eye sees as one thing: a card, a joined stack or a loose row of buttons. Count them.
 - **Each fact is there one time.** The same number in two cards is one card too many.
 - **No tabs on a page that can be one short page.** A tab hides the other half.
 - **Show only what is true and known.** Leave a value out while no meter measures it.
@@ -148,11 +149,75 @@ A main page does not have:
 - A wall tablet can show complete devices on its first page, because it stays on that page. Ask the
   user which form the page has when it is not clear.
 
+## The page of one device
+
+A person opens this page to see the state, to do one thing, or to change a setting. Give each of
+these one block, in this order:
+
+1. **State and main action, in one card.** A `materia-hero` with the state in words, and one
+   `materia-button` in its `cards`. That button is always the next step: turn on, start, stop. It
+   changes with the state and keeps its place. Never put the main action below the settings.
+2. **The choice that decides the rest**, if there is one: one connected `materia-button-group`.
+3. **All settings in one block**: a `materia-stack` with `joined: true`. Show only the settings of
+   the current choice, about two to four rows. The rest is in a pop-up.
+4. **One related extra**, such as a timer or a schedule, if people use it here.
+
+More than four blocks is a sign that settings are loose. This is what makes a page look cluttered:
+
+- **Loose rows.** Three settings as three cards are three things to look at. Joined, they are one.
+- **Rows of buttons below each other.** One button group on the page, for the choice in step 2.
+  Inside the settings block, use rows: a `materia-menu` for a list, a `materia-level` for a number,
+  a `materia-switch` for on and off.
+- **A button for each combination**, such as a start button for each time. Choose the value, then
+  use the one main button.
+- **A second strong button.** One filled button on the page. Another action is tonal, and small.
+
+Other decisions:
+
+- **One device with two functions** is one device: one card on the main page, one page, one state.
+  The function is the choice in step 2. Two cards would block each other.
+- **Settings that cannot change now**: dim the complete block, and keep its place. The state card
+  says why, in words. Do not dim row by row, and do not add a line that explains it.
+- **Page or pop-up?** A device with its own state, a main action and settings gets a page. One
+  setting, or a few that belong to one thing, get a pop-up (`materia-panel`).
+- **Color:** only the state card gets the color of the state. `climate-heat` for something that
+  heats, `climate-cool` for something that cools, `device` for other work, `error-container` for a
+  fault. Settings stay neutral.
+- **An action that uses a chosen value** needs a script. The data of an action takes no template, so
+  save the value in a helper (`input_number`, `input_select`) and let the script read it.
+
+Example, a car charger:
+
+```yaml
+- type: custom:materia-hero
+  entity: sensor.charger_state
+  name: Charger
+  title: "{{ states('sensor.charger_text') }}"
+  secondary: "{{ states('sensor.charger_session') }}"
+  active_state: charging
+  active_color: var(--md-sys-cust-color-device)
+  active_color_on: var(--md-sys-cust-color-on-device)
+  cards:
+    - type: custom:materia-button
+      entity: switch.charger
+      label: "{{ 'Pause' if is_state('switch.charger', 'on') else 'Charge' }}"
+      icon: "{{ 'mdi:pause' if is_state('switch.charger', 'on') else 'mdi:play' }}"
+      size: m
+      wide: true
+      tap_action: { action: toggle }
+- type: custom:materia-stack
+  joined: true
+  cards:
+    - { type: custom:materia-menu, entity: select.charger_mode, name: Mode }
+    - { type: custom:materia-level, entity: number.charger_current, label: Limit }
+    - { type: custom:materia-switch, entity: switch.charger_solar_only, name: Solar only }
+```
+
 ## Layout
 
 - Use `type: sections` with one `type: grid` section per subject.
 - Put **separate cards** in the section, not one large stack. The user can then
-  move and edit each card.
+  move and edit each card. The rows of one settings block are the exception: join them.
 - Order: what needs attention, status, controls, then history and settings.
 - A page behind a card is `subview: true`, so the back button works.
 - Rarely needed detail goes behind a fold or a pop-up. Tall content, such as a
@@ -257,6 +322,7 @@ only, such as switches, menus and button groups.
 - [ ] No card_mod on a custom:materia-* card
 - [ ] Phone and wide screen, light and dark
 - [ ] Devices on, off and unavailable
+- [ ] The page of a device: at most four blocks, one filled button, and it is in the state card
 - [ ] Edges line up, and nothing moves while the page loads
 - [ ] Page reloaded after a Materia update (close the app fully)
 ```

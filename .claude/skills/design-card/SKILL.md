@@ -81,6 +81,12 @@ what is used today.
   the repository.
 - Show them **in the page they will live in**, at phone width and at tablet
   width, with real-looking values. A card alone on a white page hides problems.
+- **Use the real cards.** Load `dist/materia.js` in the page with a made-up `hass`, as
+  `scripts/performance/home.js` does. A card drawn by hand gets other sizes, corners and
+  spacing, and hides what the card cannot do. Draw by hand only what does not exist yet.
+- **Open on the design.** The recommended option is first and complete, with the new screen
+  visible without a tap, in a state in which the device works. Light and dark stand side by
+  side. Other options and the other states follow.
 - Make the mock-up work: tap, drag, open. Include off, unavailable, loading,
   the longest text and the largest number.
 - Leave out captions that explain the design. They end up in the product.
@@ -160,6 +166,10 @@ recommend one. Their choice wins. Record it as a divergence in §12.
   or one simple tap such as a light. Modes, settings, schedules and a second control belong
   on the subview. So each card for a complex device needs a small form for a main page, or
   `materia-card` does that job. Wall tablets are judged apart.
+- **Calm comes from few blocks, not from few functions.** Look at the page from a distance and
+  count what you see as one thing. Put the main action in the card with the state, and join
+  settings into one block. Loose row below loose row looks cluttered, also when each row is
+  correct. The order and the limits are in `build-materia-dashboard`, "The page of one device".
 - **The card's outer edge is its own.** Neighbours in a section have the same
   width, corners and inset. No wider, narrower or shifted card.
 - **No surface on the same surface.** A nested row is transparent or one step
@@ -191,7 +201,8 @@ recommend one. Their choice wins. Record it as a divergence in §12.
   entity. A `tap_action` of the card wins.
 - One way per card: rows fold **or** open pop-ups, never a mix.
 - Something tappable must look tappable. Something not tappable must not react.
-- Disable what is not available now. Keep its place, so nothing shifts.
+- Disable what is not available now. Keep its place, so nothing shifts. If all settings are
+  unavailable together, dim the complete block one time.
 - Prefer an icon when it is universal (play, volume, power). Use one or the
   other, not both, when space is short. Give an icon-only button an
   accessible name.
@@ -326,6 +337,8 @@ Look at real pictures of the result, not at the code:
 - [ ] `npm run check:performance` is green, with a case for the new part.
 - [ ] Each repaired fault has a unit test in `test/` that failed before the repair. A pattern that other cards can have is a general check (`docs/PERFORMANCE.md`).
 - [ ] A card that holds cards uses `updateCards` and `EditedCard`, and has a case in `PREVIEWS` (`scripts/performance/cases.js`).
+
+- [ ] Blocks counted on a page of one device: at most four, and one filled button.
 
 Then ask: what would someone notice in the first two seconds? Fix that before
 you show it. If it could not be checked on a real screen, say so.
