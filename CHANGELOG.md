@@ -8,6 +8,20 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.10 — 2027-01-02
+
+### Breaking changes
+
+None.
+
+### Added
+
+- `materia-glance-tile`: hold a graph with bars or lines and slide to read the values of each moment. A tap still shows one moment.
+
+### Changed
+
+- `materia-glance-tile`: in `lines`, a vertical mark and a dot on each graph line show which moment you read. The moments are now half a bar apart when no sensor is a meter and a bar is at most 12 hours.
+
 ## 1.0.0-beta.9 — 2027-01-02
 
 ### Breaking changes

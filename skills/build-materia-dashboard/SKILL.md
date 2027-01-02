@@ -107,6 +107,22 @@ There is no option for it.
 
 card-mod is only for cards of others that have no option for it.
 
+## A page asks for little thinking
+
+Judge a page first by how much a person must hold in the head. Then by how much it shows.
+
+- **Answer first.** Write down the one or two questions that people open the page for. The top of
+  the page answers them without a tap.
+- **The control that is used most is on the page**, visible without scrolling on a phone.
+  Settings and controls that are used now and then are in a pop-up.
+- **Details are behind the thing they are about.** A tap on the battery opens all about the
+  battery: limits, history and totals. Do not put them below it on the page.
+- **About three to five blocks on a page.** With more blocks, combine or move some.
+- **Each fact is there one time.** The same number in two cards is one card too many.
+- **No tabs on a page that can be one short page.** A tab hides the other half.
+- **Show only what is true and known.** Leave a value out while no meter measures it.
+- Not sure what is used most? Ask the user. Do not guess from what the device offers.
+
 ## Layout
 
 - Use `type: sections` with one `type: grid` section per subject.

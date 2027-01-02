@@ -3,6 +3,7 @@ import { HourlyForecastController } from "../../utils/forecast.js";
 import { LitElement, html, svg, nothing } from "lit";
 import { t } from "../../utils/i18n.js";
 import { vacuumReading } from "../../utils/vacuum-status.js";
+import { HoldSlide } from "../../utils/hold-slide.js";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { RulesMixin } from "../../utils/rules.js";
 import { roundedPolygonPath } from "../../utils/shapes.js";
@@ -1301,7 +1302,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
   }
 
   _chart() {
-    const { sensors, slots, lines, yesterday, period } = this._chartData;
+    const { sensors, slots, stops, lines, yesterday, period } = this._chartData;
     const pending = this._dataPending;
     const bars = this._variant === "columns";
     const stacked = bars && this.config.stacked === true && sensors.length > 1;
@@ -1309,7 +1310,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const axis = chartAxis(drawn, { bars, min: this._num(this.config.min), max: this._num(this.config.max) });
     const at = (value) => Math.min(100, Math.max(0, ((value - axis.min) / (axis.max - axis.min)) * 100));
     const { axis: clock, full } = this._slotTimes(slots);
-    const picked = slots.find((slot) => slot.t === this._pickedHour) ?? null;
+    const picked = stops.find((stop) => stop.t === this._pickedHour) ?? null;
     const valueOf = (sensor, i) => (picked ? picked.values[i] : this._chartValue(sensor, slots, i, period));
     const text = (sensor, i) => {
       const gone = this._noValue(sensor.state);
@@ -1329,12 +1330,13 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
         ${this._legend(sensors, text)}
         ${this._hourPlot(slots, {
           picked,
+          stops,
           axis: this.config.show_y_axis === false ? null : { ...axis, at },
           clock,
           named: full,
           summary: [sensors.map((sensor, i) => `${sensor.name} ${text(sensor, i)}`).join(", "), sum].filter((part) => part && part !== BLANK).join(", "),
           spoken: (slot) => [...sensors.map((sensor, i) => `${sensor.name} ${this._withUnit(slot.values[i], sensor.unit)}`), stacked && total(slot.values)].filter(Boolean).join(", "),
-          behind: html`${axis.values.map((value) => html`<s style="bottom:${at(value).toFixed(1)}%"></s>`)}${bars ? nothing : this._chartLines(sensors, lines, at, axis.min <= 0 && axis.max >= 0)}`,
+          behind: html`${axis.values.map((value) => html`<s style="bottom:${at(value).toFixed(1)}%"></s>`)}${bars ? nothing : this._chartLines(sensors, lines, at, axis.min <= 0 && axis.max >= 0)}${bars || !picked ? nothing : this._mark(picked, sensors, at)}`,
           column: bars ? (slot) => (stacked ? this._stack(slot, sensors, at) : this._columns(slot, sensors, at)) : () => nothing,
         })}
       </div>
@@ -1361,6 +1363,12 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       const to = at((ends[side] += value));
       return html`<em style="bottom:${Math.min(from, to).toFixed(1)}%;height:calc(${Math.abs(to - from).toFixed(1)}% - 1px);background:${sensors[i].color}"></em>`;
     })}</u>`;
+  }
+
+  /** The moment that the user reads on the lines. */
+  _mark({ x, values }, sensors, at) {
+    const left = `left:${(x * 100).toFixed(2)}%`;
+    return html`<span class="mark" style=${left}></span>${values.map((value, i) => (value == null ? nothing : html`<span class="mark dot" style="${left};bottom:${at(value).toFixed(1)}%;background:${sensors[i].color}"></span>`))}`;
   }
 
   /** All areas lie below all lines, so each line stays visible. An area shows an amount, so a
@@ -1608,7 +1616,27 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     ev.stopPropagation();
     clearTimeout(this._pickedHourTimer);
     this._pickedHour = hour === this._pickedHour ? null : hour;
-    if (this._pickedHour != null) this._pickedHourTimer = setTimeout(() => { this._pickedHour = null; }, 10000);
+    if (this._pickedHour != null) this._letGo();
+  }
+
+  /** Hold a graph and slide. The reading stays as long as after a tap. */
+  get _slide() {
+    return (this._slideMemo ??= new HoldSlide({
+      start: () => {
+        clearTimeout(this._pickedHourTimer);
+        this._fireHaptic("selection");
+      },
+      move: (x) => {
+        const stops = this._slideStops;
+        this._pickedHour = stops[Math.min(stops.length - 1, Math.floor(x * this._slideCount))]?.t ?? null;
+      },
+      end: () => this._letGo(),
+    }));
+  }
+
+  _letGo() {
+    clearTimeout(this._pickedHourTimer);
+    this._pickedHourTimer = setTimeout(() => { this._pickedHour = null; }, 10000);
   }
 
   _hourKey(ev, bars) {
@@ -1630,21 +1658,26 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
    *   column(bar): another drawing in the place of the bar
    *   behind: what stands behind all columns
    *   named: the time of a bar for a screen reader
+   *   stops: the moments that the user can read, when they are not the bars
    * One bar is in the tab order, and the arrow keys go to the other ones. A bar of a chart that
    * is still to come is no button.
    */
-  _hourPlot(bars, { picked, axis, summary, spoken, shape, column, behind = nothing, empty = "", clock = (ms) => this._clock(ms), named = clock }) {
+  _hourPlot(bars, { picked, axis, summary, spoken, shape, column, behind = nothing, empty = "", clock = (ms) => this._clock(ms), named = clock, stops = bars }) {
     const now = Date.now();
     const coming = (b) => !!column && b.t > now;
-    const stop = bars.find((b) => b.t === this._stopHour) ?? picked ?? bars.findLast((b) => b.t <= now) ?? bars[0];
+    const stop = stops.find((b) => b.t === this._stopHour) ?? picked ?? stops.findLast((b) => b.t <= now) ?? stops[0];
+    const slide = this._slide;
+    this._slideStops = stops.filter((b) => !coming(b));
+    this._slideCount = stops.length;
     const few = !!column && bars.length <= 7;
     const labels = few ? bars : [...new Set([0, 1, 2, 3].map((i) => bars[Math.round((i * (bars.length - 1)) / 3)]))];
     return html`<div class="plot ${this._dataPending ? "first-load" : ""}">
       <div class="hours ${picked ? "picking" : ""}" style="--g-accent:${this._accent || "var(--md-sys-color-primary, #6750a4)"}"
-        role="group" aria-label=${[this._name, summary].filter(Boolean).join(", ")} @keydown=${(ev) => this._hourKey(ev, bars.filter((b) => !coming(b)))}>
+        role="group" aria-label=${[this._name, summary].filter(Boolean).join(", ")} @keydown=${(ev) => this._hourKey(ev, this._slideStops)}
+        @pointerdown=${slide.down} @pointermove=${slide.move} @pointerup=${slide.up} @pointercancel=${slide.up} @touchmove=${slide.touch} @contextmenu=${slide.menu} @click=${slide.click}>
         ${empty ? html`<span class="empty">${empty}</span>` : nothing}
         ${behind}
-        ${bars.map((b) => {
+        ${stops.map((b) => {
           if (coming(b)) return html`<span class="slot"></span>`;
           const { height, share, beaten } = column ? {} : shape(b);
           return html`<button
@@ -1952,6 +1985,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     clearTimeout(this._histRetry);
     if (this._onPageShown) document.removeEventListener("visibilitychange", this._onPageShown);
     clearTimeout(this._detailDayTimer);
+    this._slideMemo?.stop();
     clearTimeout(this._pickedHourTimer);
     this._pickedHour = null;
   }

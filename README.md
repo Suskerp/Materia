@@ -1347,7 +1347,7 @@ entities:
 - All sensors share one scale. The values are in the unit of the first sensor, so one chart can have both W and kW. A sensor that measures something else keeps its own unit.
 - A chart of today leaves out the empty hours at both ends, such as the night of solar panels. Until the hour of the first value of yesterday, it shows yesterday.
 - A sensor that counts, such as an energy meter, shows how much it counted in each bar. A meter with the state class `total` starts again only when its attribute `last_reset` changes. The statistics of Home Assistant do the same.
-- A tap on a bar shows the values of that bar. With a keyboard, the arrow keys go from bar to bar.
+- A tap on a bar or a line shows the values of that moment. Or hold the graph and slide. With a keyboard, the arrow keys go to the next or the previous moment.
 - With `stacked: true`, `columns` stacks the bars and shows the total.
 
 ##### Period

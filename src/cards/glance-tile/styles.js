@@ -1288,6 +1288,9 @@ export const styles = [
       display: flex;
       align-items: flex-end;
       height: 72px;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
     /* No data: the word is at the place of the bars. body-medium */
@@ -1372,6 +1375,28 @@ export const styles = [
     }
     .chart-tile .hours.picking button[aria-pressed="false"] {
       opacity: 0.45;
+    }
+
+    /* The moment that the user reads on the lines, with a dot on each line. */
+    .hours:has(.mark) button[aria-pressed="true"] {
+      background: none;
+    }
+    .hours .mark {
+      position: absolute;
+      inset-block: 0;
+      width: 2px;
+      margin-left: -1px;
+      border-radius: 1px;
+      background: currentColor;
+      pointer-events: none;
+    }
+    .hours .mark.dot {
+      top: auto;
+      width: 10px;
+      height: 10px;
+      margin: 0 0 -5px -5px;
+      border-radius: 50%;
+      box-shadow: 0 0 0 2px var(--ms-color, var(--ha-card-background, var(--card-background-color)));
     }
 
     .hours s {

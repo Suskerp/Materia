@@ -230,7 +230,7 @@ export const readFrom = (config, period) => (isChart(config.variant) && period.t
  * hour of the first value of yesterday, the chart shows yesterday.
  *
  * @param sensors one `{ points, rows, rawStart, counter, convert }` for each sensor
- * @returns {{ slots: {t,length,values}[], lines: {x,v}[][], yesterday: boolean }}
+ * @returns {{ slots: {t,length,values}[], stops: {t,length,values,x}[], lines: {x,v}[][], yesterday: boolean }}
  *   `lines`: the points of each line, with `x` from 0 to 1. A meter has one point for each bar,
  *   without the bar that is not complete. Another sensor has two. Only for the look `lines`.
  */
@@ -262,7 +262,17 @@ export function chartData(sensors, config, { now = Date.now() } = {}) {
         : [0, 1].map((half) => ({ x: (n + 0.25 + half / 2) / slots.length, v: read(sensor, t + (half * length) / 2, length / 2) }))
     )
   );
-  return { slots, lines, yesterday, period };
+  return { slots, stops: lines.length ? lineStops(slots, lines, sensors) : slots, lines, yesterday, period };
+}
+
+/** The moments that a graph with lines can show, `{ t, length, values, x }[]`. One for each point of
+ *  the lines, or one for each bar with a meter or with long bars. */
+function lineStops(slots, lines, sensors) {
+  const whole = sensors.some((sensor) => sensor.counter) || slots.some((slot) => slot.length > DAY / 2);
+  if (whole) return slots.map((slot, n) => ({ ...slot, x: (n + 0.5) / slots.length }));
+  return slots.flatMap(({ t, length }, n) =>
+    [0, 1].map((half) => ({ t: t + (half * length) / 2, length: length / 2, x: lines[0][2 * n + half].x, values: lines.map((line) => line[2 * n + half].v) }))
+  );
 }
 
 /** The sums above and below zero of each bar with the parts on each other. */
