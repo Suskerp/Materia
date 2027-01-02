@@ -139,7 +139,7 @@ export const styles = [
 
     .sub {
       font-size: 12px;
-      opacity: 0.65;
+      opacity: 0.8;
       margin-top: 1px;
       overflow: hidden;
       text-overflow: ellipsis;

@@ -11,6 +11,11 @@ export const idleColor = (accent, card = "var(--ha-card-background, var(--card-b
 export const styles = [
   motionTokens,
   css`
+    .head .text:focus-visible {
+      outline: 3px solid var(--md-sys-color-secondary, currentColor);
+      outline-offset: 4px;
+    }
+
     :host {
       display: block;
     }

@@ -1,10 +1,11 @@
-import { LitElement, html } from "lit";
+import { LitElement, html, nothing } from "lit";
 import { ActionMixin, HOLD_MS } from "../../utils/action-handler.js";
 import { unavailableStyles } from "../../styles/card-styles.js";
 import { t } from "../../utils/i18n.js";
 import { styles, VARIANT_COLORS } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { entityIcon } from "../../utils/entity-icon.js";
+import { pressKey } from "../../utils/press-key.js";
 
 /** Default "active" state(s) per entity domain. Mirrors materia-card DOMAIN_CONFIG. */
 const DOMAIN_ACTIVE_STATE = {
@@ -190,6 +191,7 @@ class MateriaBadge extends ActionMixin(LitElement) {
     const variant = this.config.variant || "secondary";
     const showState = this.config.show_state;
     const action = this._isActionRole;
+    const tappable = this.config.tap_action?.action !== "none";
 
     // Template colors: use ONLY the resolved value — an empty result means
     // "no override, use the variant color". Falling back to the raw template
@@ -286,7 +288,10 @@ class MateriaBadge extends ActionMixin(LitElement) {
       <div
         class=${rootClass}
         style="background-color: ${bgColor}; color: ${textColor};"
+        role=${tappable ? "button" : nothing}
+        tabindex=${tappable ? "0" : nothing}
         @click=${this._handleTap}
+        @keydown=${pressKey((ev) => this._handleTap(ev))}
         @dblclick=${this._handleDoubleTap}
         @pointerdown=${this._holdDown}
         @pointermove=${this._holdMove}

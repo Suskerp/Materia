@@ -57,7 +57,7 @@ export const styles = [
     .body {
       position: relative;
       overflow: hidden;
-      border-radius: 32px 32px 14px 32px;
+      border-radius: 32px 32px 12px 32px;
       padding: clamp(16px, 4.5cqi, 22px);
       background: var(--ma-bg);
       color: var(--ma-fg);
@@ -362,7 +362,7 @@ export const styles = [
       font-size: clamp(12px, 3.6cqi, 14px);
       line-height: 20px;
       font-weight: 500;
-      opacity: 0.72;
+      opacity: 0.8;
     }
 
     .sub.warn {
@@ -504,7 +504,7 @@ export const styles = [
       font-size: 11px;
       font-weight: 500;
       line-height: 16px;
-      opacity: 0.75;
+      opacity: 0.8;
       max-width: 100%;
       white-space: nowrap;
       overflow: hidden;
@@ -540,7 +540,7 @@ export const styles = [
       line-height: 16px;
       font-weight: 500;
       text-align: center;
-      opacity: 0.72;
+      opacity: 0.8;
       padding: 0 8px;
     }
 
@@ -574,7 +574,7 @@ export const styles = [
       font-size: 14px;
       font-weight: 500;
       line-height: 20px;
-      opacity: 0.72;
+      opacity: 0.8;
       padding: 4px 4px 0;
     }
 
@@ -630,7 +630,7 @@ export const styles = [
     .zstate {
       font-size: 12px;
       line-height: 16px;
-      opacity: 0.7;
+      opacity: 0.8;
     }
 
     /* M3 assist chip geometry: 32dp tall, 8dp corner, label-large, 18dp
@@ -791,7 +791,7 @@ export const styles = [
       line-height: 16px;
       font-weight: 600;
       letter-spacing: 0.02em;
-      opacity: 0.7;
+      opacity: 0.8;
       text-align: center;
     }
   `,

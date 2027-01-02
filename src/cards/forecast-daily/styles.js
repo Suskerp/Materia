@@ -163,7 +163,7 @@ export const styles = [
     .detail-inner .hours {
       margin-top: 8px;
       background: var(--ha-card-background, var(--card-background-color));
-      border-radius: 24px;
+      border-radius: 20px;
       padding: 8px 10px;
     }
   `,

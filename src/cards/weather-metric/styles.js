@@ -171,7 +171,7 @@ export const styles = [
     }
 
     .sub.hint {
-      opacity: 0.6;
+      opacity: 0.8;
       max-width: 85%;
       line-height: 1.4;
     }
@@ -504,7 +504,7 @@ export const styles = [
 
     .pollen-level {
       font-size: clamp(12px, 5.5cqi, 15px);
-      opacity: 0.7;
+      opacity: 0.8;
     }
   `,
 ];

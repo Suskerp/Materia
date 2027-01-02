@@ -12,6 +12,7 @@ import { styles } from "./styles.js";
 import "../../primitives/drag-confirm.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import "../../elements/button/index.js";
+import { pressKey } from "../../utils/press-key.js";
 
 /** Silhouettes the shape can take, drawn in a 180x180 box.
  *
@@ -621,7 +622,7 @@ class MateriaLock extends ActionMixin(LitElement) {
         <div class="body ${large ? "large" : ""} ${tap ? "tap" : ""}" @click=${tap ? () => this._handleAction(action) : undefined}>
           <div class="top">
             ${large ? nothing : shape}
-            <div class="words">
+            <div class="words" role=${tap ? "button" : nothing} tabindex=${tap ? "0" : nothing} @keydown=${tap ? pressKey(() => this._handleAction(action)) : undefined}>
               <div class="title">${title}</div>
               ${second ? html`<div class="secondary">${second}</div>` : nothing}
             </div>

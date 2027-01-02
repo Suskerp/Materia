@@ -174,7 +174,40 @@ export const TESTS = {
       const child = element.shadowRoot.querySelector(".body materia-switch").getBoundingClientRect();
       if (child.left < face.left + 10 || child.bottom > face.bottom - 10) faults.push("the opened card is not inside the card of the row");
     }
-    if (heights.join() !== "58,58") faults.push(`heights ${heights}`);
+    if (heights.join() !== "56,56") faults.push(`heights ${heights}`);
+    return faults.join("; ");
+  },
+  "keyboard: Enter on a card does the same as a tap": async ({ card, find, wait }) => {
+    const faults = [];
+    const entity = "switch.pump";
+    for (const [type, config, part] of [
+      ["card", { entity, tap_action: { action: "more-info" } }, ".container"],
+      ["room", { entity, cards: [{ type: "custom:materia-switch", entity }] }, ".container"],
+      ["hero", { entity }, ".text"],
+      ["list", { entities: [entity] }, ".row"],
+      ["badge", { entity, tap_action: { action: "more-info" } }, ".badge"],
+      ["heading", { heading: "Lights", tap_action: { action: "more-info", entity } }, ".row"],
+      ["media", { entity: "media_player.tv" }, ".wrap"],
+    ]) {
+      const element = await card({ type: `custom:materia-${type}`, ...config });
+      await wait(40);
+      const target = find(element, part);
+      if (target?.tabIndex !== 0 || target.getAttribute("role") !== "button") { faults.push(`${type}: no button`); continue; }
+      let opened = 0;
+      const count = () => (opened += 1);
+      for (const name of ["hass-more-info", "hass-action"]) element.addEventListener(name, count);
+      target.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, composed: true, cancelable: true }));
+      await wait(400);
+      if (type !== "room" && opened !== 1) faults.push(`${type}: ${opened} times`);
+    }
+    const lamp = await card({ type: "custom:materia-card", entity: "light.living", show_slider: true });
+    const levels = [];
+    lamp._callService = (_domain, _service, data) => levels.push(Math.round(data.brightness / 2.55));
+    const face = find(lamp, ".container");
+    const from = Number(face.getAttribute("aria-valuenow"));
+    if (face.getAttribute("role") !== "slider") faults.push("light: no slider");
+    face.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
+    if (levels[0] !== from - 5) faults.push(`light: ${from} to ${levels}`);
     return faults.join("; ");
   },
   "options menu: the keyboard reaches every option, and the group stays on one line": async ({ card, wait }) => {

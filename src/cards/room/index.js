@@ -141,6 +141,7 @@ class MateriaRoom extends MateriaCard {
           ? `${stateDisplay} · ${subtitle}`
           : subtitle
         : stateDisplay;
+    const face = this._faceRole(showSlider, fillPct, stateLine);
     const columns = this.config.columns || 2;
 
     return html`
@@ -152,7 +153,15 @@ class MateriaRoom extends MateriaCard {
           class="container unfold-main ${containerBg === NEUTRAL ? "neutral" : ""} ${unavailable ? "unavailable" : ""} ${showSlider ? "slider-active" : ""}"
           style="background-color: ${containerBg}; color: ${textColor};"
           @pointerdown=${showSlider ? this._onPointerDown : undefined}
+          role=${face.role}
+          tabindex=${face.tab}
+          aria-label=${face.name}
+          aria-valuemin=${face.min}
+          aria-valuemax=${face.max}
+          aria-valuenow=${face.now}
+          aria-valuetext=${face.text}
           @click=${showSlider ? undefined : () => this._handleTap()}
+          @keydown=${face.key}
         >
           ${showSlider
             ? html`<div class="fill" style="width: ${fillPct}%; background-color: ${sliderColor}; opacity: 1;"></div>`

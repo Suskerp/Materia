@@ -25,7 +25,8 @@ export const styles = [
       padding: 14px 16px;
       display: flex;
       flex-direction: column;
-      gap: 0;
+      /* The handle stays clear of the icon. */
+      gap: 4px;
       box-sizing: border-box;
       color: var(--md-sys-color-on-surface, var(--primary-text-color));
       transition: background-color var(--md-sys-motion-default-effects),
@@ -72,18 +73,20 @@ export const styles = [
     .tile.flat {
       background: transparent;
       border-radius: 0;
+      gap: 0;
       padding: 4px 0;
     }
 
     .head {
       display: flex;
       align-items: baseline;
-      gap: 10px;
+      /* The text starts at the same place as in materia-card. */
+      gap: 16px;
       min-width: 0;
     }
 
     .head ha-icon {
-      --mdc-icon-size: 20px;
+      --mdc-icon-size: 24px;
       flex: none;
       /* Baseline alignment would hang a glyph off the text baseline. */
       align-self: center;

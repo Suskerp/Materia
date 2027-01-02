@@ -5,7 +5,7 @@ import { WAVE_DEGREES } from "../../utils/progress-ring.js";
 
 /* Deliberately BUILT ON materia-switch's stylesheet rather than a copy of it.
    An expander is a switch row that happens to open, so a column mixing the two
-   has to align to the pixel — same 11/14 padding, same 22px icon, same
+   has to align to the pixel — same padding, same 24px icon, same
    name and second line, same M3 SwitchTokens track. Anything
    duplicated here would drift the moment one of them was tuned. */
 export const styles = [
@@ -26,7 +26,7 @@ export const styles = [
       flex-direction: column;
       align-items: stretch;
       gap: 0;
-      min-height: 48px;
+      min-height: 56px;
       padding: 0;
     }
 
@@ -35,17 +35,17 @@ export const styles = [
       flex: 1 0 auto;
       display: flex;
       align-items: center;
-      min-height: 48px;
+      min-height: 56px;
     }
 
     .disclosure {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 16px;
       align-self: stretch;
       flex: 1;
       min-width: 0;
-      padding: 11px 14px;
+      padding: 10px 14px 10px 16px;
       border: 0;
       background: transparent;
       color: inherit;
@@ -93,12 +93,10 @@ export const styles = [
     }
 
     .large .disclosure {
-      gap: 16px;
       padding: 12px 12px 12px 16px;
     }
 
-    .large .r-icon {
-      --mdc-icon-size: 24px;
+    .r-icon {
       width: 24px;
       height: 24px;
     }
@@ -110,11 +108,6 @@ export const styles = [
       display: grid;
       place-items: center;
       flex: none;
-      width: 22px;
-      height: 22px;
-    }
-
-    .large .lead {
       width: 24px;
       height: 24px;
     }
@@ -233,9 +226,9 @@ export const styles = [
       padding: 0 12px 12px;
     }
 
-    /* Rows without a surface line up with the large header: icon under icon,
+    /* Rows without a surface line up with the header: icon under icon,
        text under text. */
-    .large .body {
+    .body {
       --materia-row-inset: 7px;
       --materia-row-gap: 19px;
     }

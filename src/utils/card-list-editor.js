@@ -88,7 +88,7 @@ const styles = css`
   .hint,
   .loading {
     font-size: 12px;
-    opacity: 0.6;
+    opacity: 0.8;
     margin-bottom: 4px;
   }
   .card-row {

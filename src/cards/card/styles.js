@@ -158,8 +158,7 @@ export const styles = css`
   .sub-buttons {
     display: flex;
     align-items: center;
-    gap: 2px;
-    margin-right: 8px;
+    margin-right: 2px;
     position: relative;
     z-index: 3;
   }
@@ -201,9 +200,11 @@ export const styles = css`
     width: 48px;
   }
 
+  /* The size of a touch target. It does not make the card higher. */
   .sub-btn {
-    width: 36px;
-    height: 36px;
+    width: 48px;
+    height: 48px;
+    margin-block: -6px;
     border-radius: 50%;
     border: none;
     background: transparent;

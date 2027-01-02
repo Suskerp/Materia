@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## Unreleased
+## 1.0.0-beta.26 — 2027-01-02
 
 ### Breaking changes
 
@@ -17,6 +17,18 @@ None.
 ### Changed
 
 - `materia-select-hero` with `variant: sidekick`: when no option has a `secondary`, the card shows only the name and the buttons. The large text repeated the selected button.
+- `materia-switch`, `materia-expander` and `materia-level`: the icon and the text start at the same place as in `materia-card` and `materia-menu`, so the cards in a joined stack line up. A switch and a small expander are now 56 px high.
+- `materia-level`: a value in parts of a minute shows minutes and seconds, such as 2:30.
+- Small gray text has more contrast.
+- The small buttons in `materia-card` and `materia-room`, and the buttons of `materia-bar-select`, have a touch target of 48 px.
+- The corners of several cards are on the Material scale: `materia-list`, `materia-bar-select`, `materia-forecast-hourly`, `materia-forecast-daily`, `materia-media`, `materia-badge`, `materia-alarm`, `materia-schedule` and the heroes.
+
+### Added
+
+- The keyboard reaches the tap of `materia-hero`, `materia-lock`, `materia-room`, `materia-list`, `materia-heading`, `materia-badge`, `materia-media` and the name in `materia-climate-panel`. A screen reader calls them a button.
+- `materia-card` and `materia-room` with a slider: the arrow keys set the level, and Enter does the tap.
+- `materia-stack` and `materia-menu`: `disabled_when`.
+- `materia-hero`: `name` and `icon` can be a template.
 
 ## 1.0.0-beta.25 — 2027-01-02
 

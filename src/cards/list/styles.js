@@ -8,8 +8,13 @@ export const styles = [
   unavailableStyles,
   motionTokens,
   css`
+    .row:focus-visible {
+      outline: 3px solid var(--md-sys-color-secondary, currentColor);
+      outline-offset: -3px;
+    }
+
     ha-card {
-      border-radius: 24px;
+      border-radius: 28px;
       padding: 16px 20px;
       /* haCardReset clears the background — restore the surface (obvious on
          dark themes, where the rows otherwise float on the view). The variable

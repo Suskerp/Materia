@@ -95,7 +95,7 @@ export const materiaCardStyles = css`
   :host {
     display: block;
     font-family: "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
-    --materia-border-radius: 18px;
+    --materia-border-radius: 20px;
     --materia-card-height: 107px;
   }
 

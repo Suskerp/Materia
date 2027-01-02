@@ -3,7 +3,7 @@ import { corners } from "../../styles/card-styles.js";
 import { LitElement, html, css, nothing } from "lit";
 import { updateCards } from "../../utils/child-cards.js";
 import { EditedCard } from "../../utils/edited-card.js";
-import { conditionsMet } from "../../utils/conditions.js";
+import { conditionsMet, DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { arrangementOf, columnsOf } from "./layout.js";
 
@@ -58,7 +58,7 @@ export function places(n, columns) {
   };
 }
 
-class MateriaStack extends LitElement {
+class MateriaStack extends DisabledMixin(LitElement) {
   static properties = {
     hass: { attribute: false },
     config: { state: true },
@@ -66,7 +66,7 @@ class MateriaStack extends LitElement {
     _cards: { state: true },
   };
 
-  static styles = css`
+  static styles = [disabledConditionStyles, css`
     :host {
       display: block;
       height: 100%;
@@ -139,7 +139,7 @@ class MateriaStack extends LitElement {
     .stack.joined > .surface {
       --ha-card-border-radius: ${corners(28)};
     }
-  `;
+  `];
 
   static async getConfigElement() {
     await loadEditors();

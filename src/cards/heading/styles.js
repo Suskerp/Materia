@@ -7,6 +7,11 @@ export const styles = [
   haCardReset,
   motionTokens,
   css`
+    .row.tappable:focus-visible {
+      outline: 3px solid var(--md-sys-color-secondary, currentColor);
+      outline-offset: 2px;
+    }
+
     ha-card {
       background: transparent;
       box-shadow: none;
@@ -98,7 +103,7 @@ export const styles = [
     .secondary {
       font-size: 14px;
       font-weight: 500;
-      opacity: 0.62;
+      opacity: 0.8;
       white-space: nowrap;
     }
   `,

@@ -19,6 +19,7 @@ import { formatNumber } from "../../utils/locale.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { updateCards } from "../../utils/child-cards.js";
 import { EditedCard } from "../../utils/edited-card.js";
+import { pressKey } from "../../utils/press-key.js";
 
 const PAIR = {
   plain: ["var(--ha-card-background, var(--card-background-color))", "var(--primary-text-color)"],
@@ -67,6 +68,8 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
     hass: { attribute: false },
     config: { state: true },
     _wide: { state: true },
+    _resolvedName: { state: true },
+    _resolvedIcon: { state: true },
     _resolvedTitle: { state: true },
     _resolvedValue: { state: true },
     _resolvedUnit: { state: true },
@@ -168,6 +171,8 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
 
   updated(changedProps) {
     if (changedProps.has("hass") && this.hass) {
+      this._resolveField("name", "_resolvedName");
+      this._resolveField("icon", "_resolvedIcon");
       this._resolveField("title", "_resolvedTitle");
       this._resolveField("value", "_resolvedValue");
       this._resolveField("unit", "_resolvedUnit");
@@ -386,7 +391,7 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
 
     const { fault, note } = this._shownAlerts(vacuum?.alerts);
     const status = vacuum?.status;
-    const name = this.config.name ?? st?.attributes?.friendly_name ?? this.config.entity;
+    const name = this._templatePending("name", "_resolvedName") ? BLANK : this._field("name", "_resolvedName") ?? st?.attributes?.friendly_name ?? this.config.entity;
     const numeric = this._num(st?.state) != null;
 
     let title;
@@ -424,24 +429,26 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
     const buttons = st ? this._vacuumButtons(st, fault) : null;
     const busy = !!buttons && st.state !== "idle";
     const cards = this._shownCards(busy);
-    const icon = fault && vacuum && !this.config.icon ? "mdi:robot-vacuum-alert" : this.config.icon ?? (this._vacuum ? "mdi:robot-vacuum" : null);
+    const ownIcon = this._field("icon", "_resolvedIcon");
+    const icon = fault && vacuum && !ownIcon ? "mdi:robot-vacuum-alert" : ownIcon ?? (this._vacuum ? "mdi:robot-vacuum" : null);
     const level = unavailable ? null : this._level();
+    const face = this._templatePending("icon", "_resolvedIcon") ? nothing : icon ? html`<ha-icon .icon=${icon}></ha-icon>` : entityIcon(this.hass, effSt);
     const shape = html`<div class="shape ${active && !fault ? "turn" : ""}">
       ${level ? fillShape(level.value, level.low) : html`<svg viewBox="0 0 100 100" aria-hidden="true"><path d=${COOKIE} /></svg>`}
-      ${icon ? html`<ha-icon .icon=${icon}></ha-icon>` : entityIcon(this.hass, effSt)}
+      ${face}
     </div>`;
 
-    const face = icon ? html`<ha-icon .icon=${icon}></ha-icon>` : entityIcon(this.hass, effSt);
     const left = unavailable ? null : this._secondsLeft();
 
+    const open = () => this._handleAction(this.config.tap_action || { action: "more-info", entity: this.config.entity });
     const view = html`<div class="stack" style="--mh-bg:${bg};--mh-fg:${fg}">
       <div
         class="hero tap ${large ? "large" : ""} ${plain ? "plain" : ""} ${fault ? "fault" : ""} ${unavailable ? "unavailable" : ""} ${note ? "attached" : ""}"
-        @click=${() => this._handleAction(this.config.tap_action || { action: "more-info", entity: this.config.entity })}
+        @click=${open}
       >
         <div class="top">
           ${plain ? html`<div class="icon">${face}</div>` : large ? nothing : shape}
-          <div class="text">
+          <div class="text" role="button" tabindex="0" @keydown=${pressKey(open)}>
             <div class="title">${title}</div>
             ${second ? html`<div class="secondary">${second}</div>` : nothing}
           </div>

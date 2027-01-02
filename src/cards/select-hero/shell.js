@@ -64,7 +64,7 @@ export const heroShellStyles = [
       /* NOT overflow: hidden. Only the burst needs clipping, and it gets its
          own .deco layer; clipping the whole hero also cut off popups opened
          by cards inside it (a split button's menu in the cards slot). */
-      border-radius: 32px 32px 14px 32px;
+      border-radius: 32px 32px 12px 32px;
       padding: clamp(16px, 4.5cqi, 22px);
       background: var(--mh-bg);
       color: var(--mh-fg);
@@ -179,7 +179,7 @@ export const heroShellStyles = [
       /* Mirror of the hero: small where they meet, large on the outside, and
          the one tight corner kept at bottom-right so the silhouette still has
          the family's asymmetry. */
-      border-radius: 8px 8px 14px 32px;
+      border-radius: 8px 8px 12px 32px;
       background: var(--mh-alert-bg);
       color: var(--mh-alert-fg);
       cursor: pointer;
@@ -328,7 +328,7 @@ export const heroShellStyles = [
       font-weight: 600;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      opacity: 0.62;
+      opacity: 0.8;
       min-width: 0;
     }
 
@@ -379,7 +379,7 @@ export const heroShellStyles = [
     .caption {
       font-size: clamp(12px, 3.4cqi, 14px);
       padding-bottom: clamp(8px, 3.6cqi, 15px);
-      opacity: 0.62;
+      opacity: 0.8;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -387,7 +387,7 @@ export const heroShellStyles = [
 
     .secondary {
       font-size: clamp(13px, 3.7cqi, 15px);
-      opacity: 0.62;
+      opacity: 0.8;
       margin-top: 6px;
     }
 

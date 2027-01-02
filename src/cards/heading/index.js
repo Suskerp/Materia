@@ -4,6 +4,7 @@ import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
+import { pressKey } from "../../utils/press-key.js";
 
 /**
  * Section heading (materia-heading) — the native heading card in the family's
@@ -62,11 +63,15 @@ class MateriaHeading extends ActionMixin(LitElement) {
     // Less wide than the section: another card, such as a button, can be beside it.
     const beside = this.config.grid_options?.columns < 12;
 
+    const open = tappable ? () => this._handleAction(this.config.tap_action) : undefined;
     return html`
       <ha-card>
         <div
           class="row ${beside ? "beside" : ""} ${sub ? "subtitle" : ""} ${tappable ? "tappable" : ""}"
-          @click=${tappable ? () => this._handleAction(this.config.tap_action) : undefined}
+          role=${tappable ? "button" : nothing}
+          tabindex=${tappable ? "0" : nothing}
+          @click=${open}
+          @keydown=${open && pressKey(open)}
         >
           ${this.config.icon ? html`<ha-icon .icon=${this.config.icon}></ha-icon>` : nothing}
           <span class="title">${this.config.heading ?? ""}</span>

@@ -8,6 +8,7 @@ import { humidifierRange, humidifierTarget } from "./humidifier.js";
 import { actionWord, climateModeLabel, humidifierModeLabel, reportedAction } from "./modes.js";
 import { dotPlaces, onStep, placeOf, trackParts } from "./slider.js";
 import { styles } from "./control-styles.js";
+import { pressKey } from "../../utils/press-key.js";
 
 const numberOf = (value) => {
   if (value == null || value === "") return null;
@@ -297,7 +298,7 @@ class MateriaClimateControl extends ActionMixin(LitElement) {
     return html`<div class="control ${state} ${this._dragging ? "dragging" : ""} ${look === "icon" ? "thick" : ""} ${gone ? "gone" : ""}">
       <div class="head">
         ${icon ? html`<ha-icon class="lead" icon=${icon}></ha-icon>` : nothing}
-        <div class="text" @click=${() => this._fireMoreInfo(this.config.entity)}>
+        <div class="text" role="button" tabindex="0" @click=${() => this._fireMoreInfo(this.config.entity)} @keydown=${pressKey(() => this._fireMoreInfo(this.config.entity))}>
           <div class="name">${name}</div>
           ${status ? html`<div class="status">${status}</div>` : nothing}
         </div>

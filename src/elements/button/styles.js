@@ -121,7 +121,7 @@ export const styles = [
       white-space: nowrap;
       font-size: 0.72em;
       font-weight: 500;
-      opacity: 0.75;
+      opacity: 0.8;
       overflow: hidden;
       text-overflow: ellipsis;
       max-width: 100%;

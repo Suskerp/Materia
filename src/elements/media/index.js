@@ -15,6 +15,7 @@ import { scopeContext } from "../../primitives/sheet.js";
 import { attributeMapOf } from "../../utils/media-attributes.js";
 import { t } from "../../utils/i18n.js";
 import { loadEditors } from "../../utils/load-editors.js";
+import { pressKey } from "../../utils/press-key.js";
 
 /** Remembered auto cover sizes (best effort: storage can be unavailable). */
 function readArtCache(key) {
@@ -315,9 +316,18 @@ class MateriaMedia extends ActionMixin(LitElement) {
   _tap() {
     // The player variant is a control surface: it does nothing on tap
     // unless a tap_action asks for it. The plain card keeps more-info.
-    const fallback = this.config.variant === "player" ? { action: "none" } : { action: "more-info" };
-    this._handleAction(this.config.tap_action || fallback);
+    this._handleAction(this._tapAction);
   }
+
+  get _tapAction() {
+    return this.config.tap_action || { action: this.config.variant === "player" ? "none" : "more-info" };
+  }
+
+  get _tappable() {
+    return this._tapAction.action !== "none";
+  }
+
+  _key = pressKey(() => this._tap());
 
   /**
    * Art size: a number is a px cap (the original behaviour); "auto" shrinks
@@ -365,7 +375,7 @@ class MateriaMedia extends ActionMixin(LitElement) {
     const app = chip && !off && !same(np.appChip, title) ? np.appChip : null;
     return html`
       <ha-card>
-        <div class="player ${off ? "off" : ""}" @click=${this._tap}>
+        <div class="player ${off ? "off" : ""}" role=${this._tappable ? "button" : nothing} tabindex=${this._tappable ? "0" : nothing} @click=${this._tap} @keydown=${this._key}>
           ${this.config.show_art === false
             ? nothing
             : html`<div
@@ -415,7 +425,7 @@ class MateriaMedia extends ActionMixin(LitElement) {
     const paused = editorial && stateObj.state === "paused";
     return html`
       <ha-card>
-        <div class="wrap ${unavailable ? "unavailable" : ""} ${editorial ? "editorial" : ""} ${this._beat ? "beat" : ""} ${paused ? "paused" : ""}" @click=${this._tap}>
+        <div class="wrap ${unavailable ? "unavailable" : ""} ${editorial ? "editorial" : ""} ${this._beat ? "beat" : ""} ${paused ? "paused" : ""}" role=${this._tappable ? "button" : nothing} tabindex=${this._tappable ? "0" : nothing} @click=${this._tap} @keydown=${this._key}>
           ${this.config.show_art === false
             ? nothing
             : html`<div class="art ${size.cls}" style=${artStyle}></div>`}

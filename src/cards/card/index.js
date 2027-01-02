@@ -24,6 +24,7 @@ import { evalCustomStyles, applyCustomStyles } from "../../utils/custom-styles.j
 import { formatNumber, timeAgo } from "../../utils/locale.js";
 import { DOMAIN_ACTIVE } from "./active.js";
 import "./weather/index.js";
+import { pressKey } from "../../utils/press-key.js";
 
 /** The background of a row without a color. */
 export const NEUTRAL = "var(--ha-card-background, var(--card-background-color))";
@@ -837,7 +838,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
   _renderSubButton(btn) {
     if (isPlainSubButton(btn)) {
       return html`
-        <button class="sub-btn" title=${btn.name || ""} @click=${(ev) => this._handleSubButton(btn, ev)}>
+        <button class="sub-btn" title=${btn.name || ""} aria-label=${btn.name || this.hass?.states?.[btn.entity]?.attributes?.friendly_name || nothing} @click=${(ev) => this._handleSubButton(btn, ev)}>
           <ha-icon .icon=${btn.icon}></ha-icon>
         </button>
       `;
@@ -877,10 +878,29 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
   }
 
   /** Enter and Space work as a tap. A sub-button handles its own keys. */
-  _onKey(ev) {
-    if (ev.target !== ev.currentTarget || (ev.key !== "Enter" && ev.key !== " ")) return;
+  _onKey = pressKey(() => this._handleTap());
+
+  /** On a card that is a slider, the arrows, Home and End also set the level. */
+  _onSliderKey(ev) {
+    this._onKey(ev);
+    if (ev.target !== ev.currentTarget) return;
+    const now = this._keyLevel ?? this._fillPercent;
+    const step = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, Home: -100, End: 100 }[ev.key];
+    if (!step) return;
     ev.preventDefault();
-    if (!ev.repeat) this._handleTap();
+    this._keyLevel = Math.max(0, Math.min(100, now + step));
+    // The device answers late: the next press counts from the chosen level.
+    clearTimeout(this._keyTimer);
+    this._keyTimer = setTimeout(() => (this._keyLevel = null), 1500);
+    this._updateFillVisual(this._keyLevel);
+    this._throttledSetValue(this._keyLevel);
+  }
+
+  /** What a screen reader and the keyboard need of the face of the card. */
+  _faceRole(showSlider, level, text) {
+    if (showSlider) return { role: "slider", tab: "0", name: this._name || nothing, now: level, min: 0, max: 100, text: text || nothing, key: this._onSliderKey };
+    const none = { name: nothing, now: nothing, min: nothing, max: nothing, text: nothing };
+    return this._hasAction ? { ...none, role: "button", tab: "0", key: this._onKey } : { ...none, role: nothing, tab: nothing, key: undefined };
   }
 
   /* ---- Render --------------------------------------------------- */
@@ -937,6 +957,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
           ? subtitle === BLANK ? stateDisplay : `${stateDisplay} · ${subtitle}`
           : subtitle
         : stateDisplay;
+    const face = this._faceRole(showSlider, fillPct, stateLine);
 
     return html`
       <ha-card>
@@ -944,10 +965,15 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
           class="container ${showSlider || this._hasAction ? "tap" : ""} ${this.config.grid_options?.rows === 1 ? "one-row" : ""} ${unavailable ? "unavailable" : ""} ${this._hasNavigateAction ? "opens" : ""} ${showSlider ? "slider-active" : ""} ${[NEUTRAL, "transparent"].includes(containerBg) && /--(primary-text-color|md-sys-color-on-surface)\)/.test(textColor) ? "neutral" : ""}"
           style="background-color: ${containerBg}; color: ${textColor};"
           @pointerdown=${showSlider ? this._onPointerDown : undefined}
-          role=${showSlider || !this._hasAction ? nothing : "button"}
-          tabindex=${showSlider || !this._hasAction ? nothing : "0"}
+          role=${face.role}
+          tabindex=${face.tab}
+          aria-label=${face.name}
+          aria-valuemin=${face.min}
+          aria-valuemax=${face.max}
+          aria-valuenow=${face.now}
+          aria-valuetext=${face.text}
           @click=${showSlider ? undefined : () => this._handleTap()}
-          @keydown=${showSlider ? undefined : (ev) => this._onKey(ev)}
+          @keydown=${face.key}
         >
           ${showSlider
             ? html`

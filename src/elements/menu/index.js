@@ -1,5 +1,6 @@
 import { LitElement, html, nothing, render } from "lit";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
+import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
 import { t } from "../../utils/i18n.js";
 import { entityOptions, selectCall } from "../../utils/entity-options.js";
 import { motionTiming } from "../../utils/motion.js";
@@ -26,7 +27,7 @@ const SMALLEST = 152;
  * width of its names. `menu_variant: vibrant` (default) has a color of its own, and
  * `standard` the color of a surface.
  */
-class MateriaMenu extends ActionMixin(LitElement) {
+class MateriaMenu extends DisabledMixin(ActionMixin(LitElement)) {
   static properties = {
     hass: { attribute: false },
     config: { state: true },
@@ -42,7 +43,7 @@ class MateriaMenu extends ActionMixin(LitElement) {
     _resolvedColorOn: { state: true },
   };
 
-  static styles = styles;
+  static styles = [styles, disabledConditionStyles];
 
   static async getConfigElement() {
     await loadEditors();

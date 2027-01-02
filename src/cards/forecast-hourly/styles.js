@@ -74,7 +74,7 @@ export const styles = [
   hourlyRowStyles,
   css`
     ha-card {
-      border-radius: 24px;
+      border-radius: 28px;
       padding: 12px 14px;
       /* haCardReset clears the background — restore the surface so the strip
          reads as a card like its neighbors, not floating glyphs. */

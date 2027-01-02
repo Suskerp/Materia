@@ -4,6 +4,7 @@ import { styles } from "./styles.js";
 import { isTextRow } from "./rows.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { PressController } from "../../utils/press.js";
+import { pressKey } from "../../utils/press-key.js";
 
 /**
  * Row list: an optional header (icon + title) and one row per entry.
@@ -168,10 +169,14 @@ class MateriaList extends ActionMixin(LitElement) {
     const stateObj = this.hass.states[r.entity];
     const name = this._rowField(r, "name") || stateObj?.attributes?.friendly_name || r.entity;
     const icon = this._rowField(r, "icon");
+    const open = () => this._handleAction({ entity: r.entity, ...(r.tap_action || { action: "more-info" }) });
     return html`
       <div
         class="row ${stateObj && this._isUnavailable(stateObj) ? "unavailable" : ""}"
-        @click=${() => this._handleAction({ entity: r.entity, ...(r.tap_action || { action: "more-info" }) })}
+        role="button"
+        tabindex="0"
+        @click=${open}
+        @keydown=${pressKey(open)}
       >
         ${icon ? html`<ha-icon class="row-icon" icon=${icon}></ha-icon>` : ""}
         <span class="name">${name}</span>
@@ -187,11 +192,15 @@ class MateriaList extends ActionMixin(LitElement) {
        than a line that plainly does not. */
     const action = r.tap_action || (r.entity ? { action: "more-info" } : null);
     const live = !!action && action.action !== "none";
+    const open = live ? () => this._handleAction({ entity: r.entity, ...action }) : undefined;
     const icon = this._rowField(r, "icon");
     return html`
       <div
         class="row text ${live ? "live" : ""}"
-        @click=${live ? () => this._handleAction({ entity: r.entity, ...action }) : undefined}
+        role=${live ? "button" : nothing}
+        tabindex=${live ? "0" : nothing}
+        @click=${open}
+        @keydown=${open && pressKey(open)}
       >
         ${icon ? html`<ha-icon class="row-icon" icon=${icon}></ha-icon>` : ""}
         <span class="line">${this._text(r)}</span>

@@ -207,6 +207,11 @@ class MateriaLevel extends OptimisticMixin(DisabledMixin(RulesMixin(ActionMixin(
     // exactly the precision its own step implies.
     const dp = scale.factor === 1 ? decimalsOf(scale.step) : 0;
     const rounded = Number(shown.toFixed(dp));
+    // Parts of a minute are seconds: 2:30, not 2.5.
+    if (scale.unit === "min" && dp) {
+      const seconds = Math.round(rounded * 60);
+      return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+    }
     return formatNumber(rounded, this.hass, {
       minimumFractionDigits: dp,
       maximumFractionDigits: dp,

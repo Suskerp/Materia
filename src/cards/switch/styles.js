@@ -12,10 +12,11 @@ export const styles = [
     ha-card.row {
       display: flex;
       align-items: center;
-      gap: 12px;
-      min-height: 50px;
+      /* The icon and the text start at the same place as in materia-card. */
+      gap: 16px;
+      min-height: 56px;
       box-sizing: border-box;
-      padding: 11px 14px;
+      padding: 10px 14px 10px 16px;
       border-radius: ${corners(16)};
       background: var(--row-bg);
       transition:
@@ -59,7 +60,7 @@ export const styles = [
     }
 
     .r-icon {
-      --mdc-icon-size: 22px;
+      --mdc-icon-size: 24px;
       flex-shrink: 0;
     }
 

@@ -7,6 +7,15 @@ export const styles = [
   haCardReset,
   motionTokens,
   css`
+    .words:focus {
+      outline: none;
+    }
+
+    .body:has(.words:focus-visible) {
+      outline: 3px solid var(--md-sys-color-secondary, currentColor);
+      outline-offset: 2px;
+    }
+
     ha-card {
       background: transparent;
       box-shadow: none;

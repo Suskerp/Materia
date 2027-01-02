@@ -2,6 +2,11 @@ import { css } from "lit";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [motionTokens, css`
+    :is(.wrap, .player):focus-visible {
+      outline: 3px solid var(--md-sys-color-secondary, currentColor);
+      outline-offset: 2px;
+    }
+
   :host {
     display: block;
   }
@@ -25,7 +30,7 @@ export const styles = [motionTokens, css`
     width: 100%;
     max-width: var(--mm-art, 240px);
     aspect-ratio: 1;
-    border-radius: 18px;
+    border-radius: 20px;
     background-color: var(--md-sys-color-surface-container-highest, var(--md-sys-color-surface-variant, rgba(127, 127, 127, 0.2)));
     background-size: cover;
     background-position: center;

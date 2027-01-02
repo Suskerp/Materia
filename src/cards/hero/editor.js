@@ -43,8 +43,8 @@ class MateriaHeroEditor extends SmartEditorBase {
         title: "e_content",
         fields: [
           { name: "entity", required: true, selector: { entity: {} } },
-          { name: "name", selector: text },
-          { name: "icon", selector: { icon: {} }, context: { icon_entity: "entity" } },
+          { name: "name", template: true, selector: text },
+          { name: "icon", template: true, selector: { icon: {} }, context: { icon_entity: "entity" } },
           ...(vacuum ? [BRAND_FIELD] : []),
           { name: "title", helper: "ed_he_title_help", template: true, selector: text },
           { name: "value", label: "ed_he_number", helper: "ed_he_number_help", template: true, selector: text },

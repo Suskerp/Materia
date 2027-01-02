@@ -29,3 +29,11 @@ test("a level of 0 stays 0", () => {
   assert.equal(value, 0);
   assert.equal(disabled, false);
 });
+
+test("parts of a minute show as minutes and seconds", () => {
+  const shown = (state, step, unit) => draw({ entity: "number.timer" }, { "number.timer": [state, { min: 0, max: 10, step, unit_of_measurement: unit }] }).text;
+  assert.match(shown("2.5", 0.5, "min"), /2:30/);
+  assert.match(shown("2", 0.5, "min"), /2:00/);
+  assert.doesNotMatch(shown("2", 1, "min"), /2:00/);
+  assert.match(shown("2.5", 0.5, "bar"), /2\.5/);
+});

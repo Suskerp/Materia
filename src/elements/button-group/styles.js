@@ -48,7 +48,7 @@ export const styles = [
       font-size: 12px;
       line-height: 16px;
       font-weight: 600;
-      opacity: 0.7;
+      opacity: 0.8;
       text-align: center;
     }
 

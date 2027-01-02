@@ -8,6 +8,15 @@ export const styles = [
   unavailableStyles,
   motionTokens,
   css`
+    .text:focus {
+      outline: none;
+    }
+
+    .hero:has(.text:focus-visible) {
+      outline: 3px solid var(--md-sys-color-secondary, currentColor);
+      outline-offset: 2px;
+    }
+
     ha-card {
       background: transparent;
       cursor: pointer;

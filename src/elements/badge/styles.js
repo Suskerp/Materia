@@ -33,6 +33,11 @@ export const styles = [
   hostStyles,
   motionTokens,
   css`
+    .badge:focus-visible {
+      outline: 3px solid var(--md-sys-color-secondary, currentColor);
+      outline-offset: -3px;
+    }
+
     :host {
       display: inline-block;
     }
@@ -79,7 +84,7 @@ export const styles = [
        before the colour does. */
     .badge.alarm {
       max-width: 196px;
-      border-radius: 18px;
+      border-radius: 20px;
     }
 
     .row-top {

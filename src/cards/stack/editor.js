@@ -1,5 +1,5 @@
 import { html } from "lit";
-import { SmartEditorBase } from "../../utils/smart-editor.js";
+import { SmartEditorBase, DISABLED_FIELD } from "../../utils/smart-editor.js";
 import { choiceField } from "../../utils/choice-field.js";
 import { t } from "../../utils/i18n.js";
 import { cardNames } from "../../utils/card-list-editor.js";
@@ -85,6 +85,7 @@ class MateriaStackEditor extends SmartEditorBase {
             : []),
         ],
       },
+      { title: "e_disabled", belowList: true, fields: [DISABLED_FIELD] },
     ];
   }
 

@@ -190,7 +190,7 @@ export const styles = [
     }
 
     .sub.hint {
-      opacity: 0.6;
+      opacity: 0.8;
       max-width: 85%;
       line-height: 1.4;
     }
@@ -661,7 +661,7 @@ export const styles = [
       font-size: clamp(10px, 5cqi, 12px);
       font-weight: 500;
       letter-spacing: 0.5px;
-      opacity: 0.75;
+      opacity: 0.8;
       margin-left: 0.2em;
     }
 
@@ -671,7 +671,7 @@ export const styles = [
       font-weight: 400;
       line-height: 1.33;
       letter-spacing: 0.4px;
-      opacity: 0.7;
+      opacity: 0.8;
     }
 
     .rect-tile.gauge {
@@ -1200,7 +1200,7 @@ export const styles = [
       font-size: 12px;
       font-weight: 500;
       letter-spacing: 0.5px;
-      opacity: 0.75;
+      opacity: 0.8;
     }
 
     /* The same height with one size in the reading, with two sizes, and without a reading. */
@@ -1805,7 +1805,7 @@ export const styles = [
       font-weight: 500;
       line-height: 20px;
       letter-spacing: 0.1px;
-      opacity: 0.75;
+      opacity: 0.8;
     }
 
     /* title-medium */
@@ -1830,7 +1830,7 @@ export const styles = [
       line-height: 16px;
       letter-spacing: 0.4px;
       font-variant-numeric: tabular-nums;
-      opacity: 0.75;
+      opacity: 0.8;
     }
     /* Half a line past both ends, so each value is centred on its height. */
     .axis-labels.values {
@@ -1917,7 +1917,7 @@ export const styles = [
       font-weight: 500;
       line-height: 16px;
       letter-spacing: 0.5px;
-      opacity: 0.75;
+      opacity: 0.8;
     }
 
     .fact .dot {
@@ -2177,7 +2177,7 @@ export const styles = [
       font-weight: 700;
       letter-spacing: 0.5px;
       text-transform: uppercase;
-      opacity: 0.7;
+      opacity: 0.8;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -2229,7 +2229,7 @@ export const styles = [
     .progress-footer {
       font-size: clamp(12px, 3.8cqi, 16px);
       line-height: 1.35;
-      opacity: 0.72;
+      opacity: 0.8;
     }
 
     .progress-footer {

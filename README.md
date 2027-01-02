@@ -1579,7 +1579,7 @@ control_entity: light.reading_lamp
 | `min` / `max` / `step` | number | from the entity, or `0` / `100` / `1` | Range and step of the slider |
 | `max_entity` | string | | Entity with the highest value. Used only without `max` |
 | `max_entity_factor` | number | `1` | The card multiplies the value of `max_entity` by this number |
-| `unit` | string | unit of the entity | Unit after the value |
+| `unit` | string | unit of the entity | Unit after the value. With `min`, parts of a minute show as seconds, such as 2:30 |
 | `service` | string | from the kind of entity | Action that sets the value, such as `number.set_value` |
 | `service_key` | string | from the kind of entity | Name of the value in the data of that action |
 | `control_entity` | string | | Shows a round button beside the slider, for this entity |
@@ -1680,8 +1680,8 @@ alerts:
 | `entity` | string | **required** | The entity to show. A vacuum has [more options](#a-robot-vacuum) |
 | `variant` | `tonal` \| `plain` | `tonal` | `plain`: the color of a card, a small icon, and a separate part for each of the `cards` |
 | `size` | `compact` \| `large` | `compact` | `large`: for a page about one device. Not for `variant: plain` |
-| `name` | string | name of the entity | Shows when the card has no other text for that place |
-| `icon` | string | icon of the entity | Icon in the shape. The shape turns slowly while the entity is active |
+| `name` | string | name of the entity | Shows when the card has no other text for that place. *Templatable* |
+| `icon` | string | icon of the entity | Icon in the shape. The shape turns slowly while the entity is active. *Templatable* |
 | `title` | string | state, or the name when the state is a number | The large text. *Templatable* |
 | `secondary` | string | `name` | Line below the title. *Templatable* |
 | `value` | string | state, when it is a number | Value at the right. *Templatable* |
@@ -2323,6 +2323,7 @@ A card with `visibility` shows only while its conditions are true.
 | `columns` | number | `1` | `column`: with 2 or more, the cards are in a grid with this number of columns. If the last row is not full, its cards share the width |
 | `gap` | number | `16` | Space between the cards, in px |
 | `grow` | number | last card | `column` without `columns`: the card that takes the space that is left. The first card is `0` |
+| `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
 
 ---
 
@@ -2610,6 +2611,7 @@ options:
 | `menu_color` / `menu_color_on` | string | `tertiary-container` / `on-tertiary-container` | `vibrant`: background and text color of the menu. *Color picker* |
 | `variant` | `default` \| `kiosk` | `default` | `mode: list`: a button of 48 px, or a round one of 44 px |
 | `state_colors` | array | | Colors per state, `{ state, color, color_on }`, for the button, and for a menu with `menu_variant: standard`. `state` can be a list. In the visual editor: **State colors** |
+| `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
 
 ---
 

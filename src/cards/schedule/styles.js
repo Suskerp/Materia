@@ -16,7 +16,7 @@ export const styles = [
     }
 
     .sheet {
-      border-radius: 32px 32px 14px 32px;
+      border-radius: 32px 32px 12px 32px;
       background: var(--ha-card-background, var(--card-background-color));
       color: var(--md-sys-color-on-surface);
       padding: clamp(14px, 4cqi, 20px);
@@ -71,7 +71,7 @@ export const styles = [
     .schedule-sub {
       font-size: 13px;
       color: var(--md-sys-color-on-surface-variant, currentColor);
-      opacity: 0.76;
+      opacity: 0.8;
     }
 
     .manager-add {
@@ -521,7 +521,7 @@ export const styles = [
 
     .strip .sub {
       font-size: clamp(12px, 3.4cqi, 13px);
-      opacity: 0.68;
+      opacity: 0.8;
     }
 
     /* Inline cancel on the armed strip. Tonal against the filled glyph, so it
@@ -565,7 +565,7 @@ export const styles = [
       font-weight: 600;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      opacity: 0.62;
+      opacity: 0.8;
     }
 
     /* The chosen moment is echoed large so it can be confirmed without
@@ -607,7 +607,7 @@ export const styles = [
 
     .echo .subline {
       font-size: clamp(12px, 3.6cqi, 14px);
-      opacity: 0.62;
+      opacity: 0.8;
     }
 
     /* ---- rows of choices ---- */
@@ -682,7 +682,7 @@ export const styles = [
 
     .quick .t {
       font-size: 12px;
-      opacity: 0.66;
+      opacity: 0.8;
       white-space: nowrap;
     }
 
@@ -1058,7 +1058,7 @@ export const styles = [
     .win-days-label {
       font-size: 12px;
       font-weight: 600;
-      opacity: 0.66;
+      opacity: 0.8;
     }
 
     /* A second timeslot on schedule_entity is refused rather than silently

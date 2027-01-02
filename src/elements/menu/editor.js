@@ -1,5 +1,5 @@
 import { html } from "lit";
-import { SmartEditorBase, isTemplate } from "../../utils/smart-editor.js";
+import { SmartEditorBase, DISABLED_FIELD, isTemplate } from "../../utils/smart-editor.js";
 import { choiceField } from "../../utils/choice-field.js";
 import { stateSelector } from "../../utils/editor-helpers.js";
 import { itemListField } from "../../utils/item-list.js";
@@ -8,6 +8,7 @@ import { menuItemsField } from "../../utils/media-editors.js";
 import { stateColorsField } from "./state-colors-field.js";
 
 const text = { text: {} };
+const DISABLED = { title: "e_disabled", fields: [DISABLED_FIELD] };
 const readable = (value) => typeof value === "string" && value && !isTemplate(value);
 
 class MateriaMenuEditor extends SmartEditorBase {
@@ -64,6 +65,7 @@ class MateriaMenuEditor extends SmartEditorBase {
         ],
       },
       { title: "e_advanced", fields: [{ name: "name", top: false, label: "ed_btn_reader", selector: text }] },
+      DISABLED,
     ];
   }
 
@@ -114,6 +116,7 @@ class MateriaMenuEditor extends SmartEditorBase {
               ]),
         ],
       },
+      DISABLED,
     ];
   }
 

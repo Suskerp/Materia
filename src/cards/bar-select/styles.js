@@ -17,7 +17,7 @@ export const styles = [
 
     .tile {
       background: var(--ha-card-background, var(--card-background-color));
-      border-radius: 24px;
+      border-radius: 28px;
       padding: 14px 16px;
       display: flex;
       align-items: flex-end;
@@ -38,7 +38,7 @@ export const styles = [
       font-size: 11px;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      opacity: 0.65;
+      opacity: 0.8;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -60,8 +60,8 @@ export const styles = [
 
     /* The "off" choice — a round button, because off isn't a rung. */
     .off {
-      width: 46px;
-      height: 46px;
+      width: 48px;
+      height: 48px;
       flex: none;
       border: none;
       border-radius: 50%;
@@ -98,7 +98,7 @@ export const styles = [
       display: flex;
       align-items: flex-end;
       gap: 6px;
-      height: clamp(40px, 15cqi, 54px);
+      height: clamp(52px, 15cqi, 54px);
       min-width: 0;
     }
 
@@ -107,7 +107,7 @@ export const styles = [
       min-width: 0;
       border: none;
       padding: 0;
-      border-radius: 9px;
+      border-radius: 8px;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       background: color-mix(in srgb, currentColor 12%, transparent);

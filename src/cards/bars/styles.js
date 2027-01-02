@@ -76,7 +76,7 @@ export const styles = [
       line-height: 20px;
       letter-spacing: 0.1px;
       text-transform: uppercase;
-      opacity: 0.72;
+      opacity: 0.8;
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -91,7 +91,7 @@ export const styles = [
       font-weight: 500;
       line-height: 16px;
       letter-spacing: 0.5px;
-      opacity: 0.55;
+      opacity: 0.8;
       white-space: nowrap;
     }
 
@@ -274,7 +274,7 @@ export const styles = [
       font-weight: 500;
       line-height: 16px;
       letter-spacing: 0.5px;
-      opacity: 0.7;
+      opacity: 0.8;
       white-space: nowrap;
     }
 
@@ -317,14 +317,14 @@ export const styles = [
       font-size: 12px;
       line-height: 16px;
       letter-spacing: 0.4px;
-      opacity: 0.66;
+      opacity: 0.8;
     }
 
     .note {
       font-size: 12px;
       line-height: 16px;
       font-weight: 600;
-      opacity: 0.7;
+      opacity: 0.8;
       text-align: center;
     }
 
