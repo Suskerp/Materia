@@ -40,7 +40,6 @@ https://github.com/Suskerp/Materia. Cards without a table there are in
 |---|---|---|
 | `materia-button` | One action | It shows a device state: `materia-card` |
 | `materia-split-button` | A main action with a menu of related ones | The actions are equal: a button group with `group: standard` |
-| `materia-confirm` | Hold or slide, for an action with consequences. Says what happens | The action is harmless: `materia-button` |
 
 ## Readings
 

@@ -42,7 +42,6 @@ import "./cards/tabs/editor.js";
 import "./cards/expander/editor.js";
 import "./cards/level/editor.js";
 import "./cards/alarm/editor.js";
-import "./cards/confirm/editor.js";
 import "./cards/bars/editor.js";
 import "./cards/art-scope/editor.js";
 import "./cards/panel-host/editor.js";

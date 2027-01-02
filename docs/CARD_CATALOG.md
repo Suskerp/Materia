@@ -7,14 +7,14 @@ it adds.
 
 | Need | Start with | Choose something else when… |
 |---|---|---|
-| Entity, navigation, or simple action | `materia-card` | You need a safety gesture (`materia-confirm`) or a dedicated slider (`materia-level`). |
+| Entity, navigation, or simple action | `materia-card` | You need a safety gesture (`materia-button` with `confirm`) or a dedicated slider (`materia-level`). |
 | Room overview | `materia-room` | The page already supplies navigation and only needs a plain list. |
 | Compact sensor summary | `materia-glance-tile`, variant `plain` | A gauge or history gives useful information, not only decoration. |
 | On/off row | `materia-switch` | `materia-card` does not fit the page. Do not replace it only for variety. |
 | Media summary | `materia-media` | You want to seek (go to another position): add `materia-media-progress`. For a full player, use the media cards below. |
 | Weather overview | `materia-weather-glance` | The page needs a hero, forecast strip, or one detailed metric. |
 | Humidity control | `materia-humidifier` | You want a slider and sections: use `materia-climate-panel`. |
-| An action with consequences | `materia-confirm` | The confirmation of Home Assistant itself is enough for the risk. |
+| An action with consequences | `materia-button` with `confirm: hold` | The confirmation of Home Assistant itself is enough for the risk. |
 
 ## Specialized families
 

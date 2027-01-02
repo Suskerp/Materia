@@ -569,13 +569,12 @@ views:
               - { icon: "m3of:bolt", text: Uses the grid only when needed. }
               - { entity: sensor.charger_power, name: Charging power }
           # Starting takes a hold, stopping is a plain tap
-          - type: custom:materia-confirm
+          - type: custom:materia-button
             entity: input_boolean.force_charging
-            gesture: hold
-            hold_ms: 800
-            label: Hold to charge now
-            active_label: Charging now, tap to stop
-            caption: Ignores solar surplus and the schedule.
+            confirm: hold
+            wide: true
+            icon: m3of:bolt
+            label: "{{ 'Stop charging' if is_state('input_boolean.force_charging', 'on') else 'Hold to charge now' }}"
       - type: grid
         cards:
           - type: custom:materia-heading

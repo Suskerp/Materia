@@ -8,6 +8,44 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.11 — 2027-01-02
+
+### Breaking changes
+
+- **`materia-confirm` is gone.** `materia-button` does the same with `confirm`. Replace the card in your dashboard before you update:
+
+  ```yaml
+  # Before
+  type: custom:materia-confirm
+  entity: switch.garden_pump
+  label: Hold to start the pump
+  active_label: Stop the pump
+
+  # After
+  type: custom:materia-button
+  entity: switch.garden_pump
+  confirm: hold
+  wide: true
+  label: "{{ 'Stop the pump' if is_state('switch.garden_pump', 'on') else 'Hold to start the pump' }}"
+  ```
+
+  | Option of `materia-confirm` | On `materia-button` |
+  |---|---|
+  | `gesture` | `confirm` |
+  | `require_gesture: both` | `confirm_direction: both` |
+  | `hold_ms` / `threshold` | `confirm_hold_ms` / `confirm_threshold` |
+  | `action` and `deactivate_action` | `tap_action`, or `tap_action_map` for an action per state |
+  | `active_label` | a template in `label` |
+  | `eyebrow`, `caption` | a `materia-heading` above the button, or `subtitle` |
+
+### Added
+
+- `materia-button`: after a hold or a slide, the button shows "Working…" until the state of its `entity` changes. It shows this for at most 10 seconds.
+
+### Fixed
+
+- `materia-expander`: the example in the card picker has a card inside, so it shows the chevron.
+
 ## 1.0.0-beta.10 — 2027-01-02
 
 ### Breaking changes

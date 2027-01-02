@@ -4,7 +4,7 @@ import { tabNames } from "../src/cards/tabs/model.js";
 import { followGrow } from "../src/cards/stack/layout.js";
 
 globalThis.window ??= globalThis;
-const CARDS = ["confirm", "tabs", "stack", "tile-grid", "switcher", "expander", "carousel"];
+const CARDS = ["tabs", "stack", "tile-grid", "switcher", "expander", "carousel"];
 for (const name of CARDS) await import(`../src/cards/${name}/editor.js`);
 await import("../src/elements/menu/editor.js");
 
@@ -62,11 +62,6 @@ test("a field shows only while the option it belongs to is on", () => {
     ["menu", { menu_variant: "expressive" }, {}, ["menu_color", "menu_color_on"]],
     ["menu", { substate_entity: "sensor.a" }, {}, ["substate_attribute", "substate_separator"]],
     ["menu", {}, { substate: "Text" }, ["substate_entity"]],
-    ["confirm", { entity }, {}, ["require_gesture", "active_state", "active_label", "active_color", "deactivate_action", "pending_timeout_ms:s", "busy_label"]],
-    ["confirm", { entity }, { entity, require_gesture: "both" }, ["active_icon", "active_color", "deactivate_hint"]],
-    ["confirm", { gesture: "slide" }, {}, ["threshold:%", "gesture_icon", "handle_color_on"]],
-    ["confirm", {}, { gesture: "slide" }, ["hold_ms:s"]],
-    ["confirm", { caption: "Warning" }, {}, ["caption_warn"]],
     ["tabs", { entity: "select.a" }, {}, ["attribute"]],
     ["tabs", {}, { entity: "select.a" }, ["selected"]],
     ["tabs", {}, { variant: "secondary" }, ["vertical", "preset"]],
@@ -98,7 +93,6 @@ test("the default of the card shows, and is not saved", () => {
   assert.equal(data("tabs").preset, "secondary");
   assert.equal(data("tile-grid").tile, "logo");
   assert.equal(data("carousel").sort_history_days, 30);
-  assert.equal(data("confirm")["pending_timeout_ms:s"], 10);
 });
 
 test("a new tab has no empty value, and an old empty value goes away", () => {
@@ -134,13 +128,6 @@ test("the menu restores its rows when the user changes the kind back", () => {
   const fresh = open("menu", { entity: "select.a" });
   fresh._setMode("list");
   assert.deepEqual(saved(fresh).items, ["select.a"]);
-});
-
-test("the waiting time of the confirm card is in seconds, and the config has milliseconds", () => {
-  const editor = open("confirm", { entity: "switch.a", pending_timeout_ms: 2500 });
-  assert.equal(editor._formData()["pending_timeout_ms:s"], 2.5);
-  editor._setField("pending_timeout_ms:s", 20);
-  assert.equal(saved(editor).pending_timeout_ms, 20000);
 });
 
 test("grid or row follows the rule of the card, also with the old option", () => {

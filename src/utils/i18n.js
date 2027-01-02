@@ -541,11 +541,7 @@ export const STRINGS = {
      (t(`al_mode_${mode.key}`) / t(`al_state_armed_${mode.key}`)), so every
      MODES entry in cards/alarm/index.js needs a pair here. A missing key
      renders as its own name, and a grep for t("...") will not find these. */
-  cf_hold_to_confirm: { en: "Hold to confirm", nl: "Houd vast om te bevestigen" },
-  cf_active: { en: "Active", nl: "Actief" },
-  cf_working: { en: "Working…", nl: "Bezig…" },
-  cf_tap_to_stop: { en: "Tap to stop", nl: "Tik om te stoppen" },
-  cf_tap_to_stop_aria: { en: "Stop {what}", nl: "{what} stoppen" },
+  btn_working: { en: "Working…", nl: "Bezig…" },
   bg_no_buttons: { en: "Add a button in the card settings", nl: "Voeg een knop toe bij de kaartinstellingen" },
   bg_no_options: { en: "Add an option in the card settings", nl: "Voeg een optie toe bij de kaartinstellingen" },
   button_empty: { en: "Choose an icon, a text or an entity", nl: "Kies een pictogram, een tekst of een entiteit" },

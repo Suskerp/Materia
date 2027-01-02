@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { openCard } from "./helpers/card.js";
-for (const name of ["alarm", "lock", "confirm"]) await import(`../src/cards/${name}/index.js`);
+for (const name of ["alarm", "lock"]) await import(`../src/cards/${name}/index.js`);
 const { OptimismBus } = await import("../src/utils/optimism-bus.js");
 
 /** The gesture of the alarm card removes its listeners from these. */
@@ -30,4 +30,3 @@ refused("alarm", "alarm_control_panel.home", "armed_away", (card) => {
   card._commit();
 }, (card) => card._state, { supported_features: 3 });
 refused("lock", "lock.front", "unlocked", (card) => card._confirm(), (card) => card._transitioning);
-refused("confirm", "switch.pump", "off", (card) => card._commit(), (card) => card._active);

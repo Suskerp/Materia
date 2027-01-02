@@ -54,7 +54,6 @@ import "./cards/tabs/index.js";
 import "./cards/expander/index.js";
 import "./cards/level/index.js";
 import "./cards/alarm/index.js";
-import "./cards/confirm/index.js";
 import "./cards/bars/index.js";
 import "./cards/art-scope/index.js";
 import "./cards/panel-host/index.js";

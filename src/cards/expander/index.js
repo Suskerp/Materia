@@ -67,11 +67,12 @@ class MateriaExpander extends DisabledMixin(RulesMixin(ActionMixin(LitElement)))
   }
 
   static getStubConfig(hass) {
-    const entity =
-      Object.keys(hass?.states || {}).find(
-        (e) => e.startsWith("automation.") || e.startsWith("switch.") || e.startsWith("input_boolean.")
-      ) || "";
-    return entity ? { entity, cards: [] } : { name: t("stub_details", hass), cards: [] };
+    const ids = Object.keys(hass?.states || {});
+    const entity = ids.find((e) => /^(automation|switch|input_boolean)\./.test(e));
+    // The chevron only shows with a card inside. Without it, the example looks like a switch.
+    const inside = ids.find((e) => e.startsWith("light.")) ?? ids.find((e) => e.startsWith("sensor.")) ?? entity;
+    const cards = inside ? [{ type: "tile", entity: inside }] : [];
+    return entity ? { entity, cards } : { name: t("stub_details", hass), cards };
   }
 
   setConfig(config) {

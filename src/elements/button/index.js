@@ -17,6 +17,9 @@ const VARIANT_ALIAS = {
   standard: "text",
 };
 
+/** How long the button waits for its entity after a confirm gesture. */
+const WAIT_MS = 10000;
+
 /** Home Assistant sends the result of a template as a text, a boolean or a number. */
 const isTrue = (value) => ["true", "on", "yes", "1"].includes(String(value ?? "").trim().toLowerCase());
 
@@ -33,6 +36,8 @@ class MateriaButton extends ActionMixin(LitElement) {
     _resolvedActive: { state: true },
     /** Cycle button: the option tapped to, until the entity catches up. */
     _cyclePending: { state: true },
+    /** After a confirm gesture: waits for the entity to leave this state. */
+    _waitsFrom: { state: true },
   };
 
   static styles = styles;
@@ -92,6 +97,7 @@ class MateriaButton extends ActionMixin(LitElement) {
         this._cyclePending = null;
         clearTimeout(this.__cycleRelease);
       }
+      if (this._waitsFrom != null && stateObj?.state !== this._waitsFrom) this._endWait();
       const active = this._activePending ? undefined : this._isActive(stateObj);
       if (active !== undefined && this.__lastActive !== undefined && active !== this.__lastActive) {
         this._animateStateMorph(this.__lastActive, active);
@@ -177,7 +183,7 @@ class MateriaButton extends ActionMixin(LitElement) {
       ev?.stopImmediatePropagation?.();
       return;
     }
-    if (this._disabled) return;
+    if (this._disabled || this._waitsFrom != null) return;
     if (this._confirmMode) return; // a confirm button has no tap path at all
     if (this._cycle.length) return this._cycleTap();
     this._handleAction(this._resolveTapAction());
@@ -327,6 +333,7 @@ class MateriaButton extends ActionMixin(LitElement) {
     g.threshold = Number(this.config?.confirm_threshold ?? 0.55);
     g.holdMs = Number(this.config?.confirm_hold_ms ?? 800);
     g.disabled = this._disabled;
+    g.pending = this._waitsFrom != null;
     return g;
   }
 
@@ -348,12 +355,29 @@ class MateriaButton extends ActionMixin(LitElement) {
     this.__suppressClickTimer = setTimeout(() => {
       this.__suppressNextClick = false;
     }, 3000);
-    this._handleAction(this._resolveTapAction());
+    const from = this.hass?.states?.[this.config.entity]?.state;
+    const result = this._handleAction(this._resolveTapAction());
 
-    // CommitGesture intentionally parks at 100% to let hosts show a busy
-    // receipt. A button has the entity state as its receipt instead. Return the
-    // sweep to zero now, otherwise it resurfaces as a permanent tint the next
-    // time confirm mode becomes active (typically after toggling back off).
+    // Without an entity there is no state change to wait for.
+    if (from === undefined) {
+      this._releaseFill();
+      return;
+    }
+    this._waitsFrom = from;
+    clearTimeout(this.__waitTimer);
+    this.__waitTimer = setTimeout(() => this._endWait(), WAIT_MS);
+    // Home Assistant refused the action.
+    result?.then((answer) => answer?.ok === false && this._endWait());
+  }
+
+  _endWait() {
+    clearTimeout(this.__waitTimer);
+    this._waitsFrom = null;
+    this._releaseFill();
+  }
+
+  /** Empties the fill. The gesture leaves it at 100%, so it would show again with the next gesture. */
+  _releaseFill() {
     cancelAnimationFrame(this.__confirmResetRaf);
     this.__confirmResetRaf = requestAnimationFrame(() => {
       this.__gesture?.setProgress(0, true);
@@ -376,6 +400,9 @@ class MateriaButton extends ActionMixin(LitElement) {
     this.removeEventListener("confirm", this.__onConfirm);
     clearTimeout(this.__suppressClickTimer);
     cancelAnimationFrame(this.__confirmResetRaf);
+    clearTimeout(this.__waitTimer);
+    this._waitsFrom = null;
+    this.__gesture?.setProgress(0, false);
     this.__morphAnimation?.cancel();
     this.__gestureSpring?.cancel();
     this.__gesture?.destroy();
@@ -453,11 +480,12 @@ class MateriaButton extends ActionMixin(LitElement) {
     const accessibleName = this.config.aria_label || label || subtitle ||
       stateObj?.attributes?.friendly_name || this.config.name || this._targetName || t("sched_action", this.hass);
 
-    const content = html`
+    const waits = this._waitsFrom != null;
+    const face = (shown) => html`
       ${icon ? html`<ha-icon .icon=${icon}></ha-icon>` : !ownContent && this.config.entity ? entityIcon(this.hass, stateObj) : nothing}
       ${label || subtitle
         ? html`<span class="text">
-            ${label ? html`<span class="label">${label}</span>` : nothing}
+            ${shown ? html`<span class="label">${shown}</span>` : nothing}
             ${subtitle ? html`<span class="sub">${subtitle}</span>` : nothing}
           </span>`
         : nothing}
@@ -470,6 +498,7 @@ class MateriaButton extends ActionMixin(LitElement) {
         style=${sizeStyle}${confirm ? `--mb-p:${g.p};` : ""}
         ?disabled=${disabled || unavailable}
         aria-disabled=${disabled || unavailable ? "true" : "false"}
+        aria-busy=${waits ? "true" : nothing}
         aria-label=${iconOnly || this.config.aria_label ? accessibleName : nothing}
         aria-pressed=${(this.config.entity || this.config.active != null) && !option ? (active ? "true" : "false") : nothing}
         @click=${this._handleTap}
@@ -477,8 +506,8 @@ class MateriaButton extends ActionMixin(LitElement) {
         @keydown=${confirm ? this._onConfirmKey : undefined}
       >
         <span class="btn variant-${variant} ${role ? `role-${role}` : ""} shape-${shape} ${active ? "active" : "inactive"} ${this.config.connected ? `connected-${this.config.connected}` : ""} ${iconOnly ? "icon-only" : ""} ${stacked ? "stacked" : ""} ${disabled ? "disabled" : ""} ${unavailable ? "unavailable" : ""} ${confirm ? "confirming" : ""} ${g?.armed ? "armed" : ""} ${g && g.settling && !g.armed ? "settling" : ""}">
-          ${content}
-          ${confirm && (g.p || g.settling) ? html`<span class="commit-fill" aria-hidden="true">${content}</span>` : nothing}
+          ${face(label)}
+          ${confirm && (g.p || g.settling) ? html`<span class="commit-fill" aria-hidden="true">${face(waits && label ? t("btn_working", this.hass) : label)}</span>` : nothing}
         </span>
       </button>
     `;

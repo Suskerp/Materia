@@ -184,7 +184,6 @@ For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#ex
 |  | [`materia-checkbox`](#materia-checkbox) | Checkbox row with custom checked logic |
 |  | [`materia-bar-select`](#materia-bar-select) | A select with ordered options, as bars of increasing height |
 |  | [`materia-select-hero`](#materia-select-hero) | A select whose current option fills the card |
-|  | [`materia-confirm`](#materia-confirm) | Press and hold, or slide, to run an action |
 |  | [`materia-time-input`](#materia-time-input) | Time, date or date and time picker |
 | **Status** | [`materia-attention`](#materia-attention) | Messages that show only while their rule is true, most urgent first |
 |  | [`materia-badge`](#materia-badge) | View badge with state and colors |
@@ -2080,45 +2079,6 @@ options:
 
 ---
 
-#### `materia-confirm`
-
-An action that starts only after you press and hold, or slide. After that, the card shows that it is active. A tap then stops it.
-
-```yaml
-type: custom:materia-confirm
-entity: switch.garden_pump
-label: Hold to start the pump
-active_label: The pump is on
-```
-
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `entity` | string | | The entity to turn on and off |
-| `gesture` | `hold` \| `slide` | `hold` | The gesture that starts the action |
-| `require_gesture` | `activate` \| `both` | `activate` | `both`: to stop also needs the gesture |
-| `hold_ms` | number | `800` | Time to hold, in ms |
-| `threshold` | number | `0.55` | Part of the track to slide, from 0 to 1 |
-| `action` | object | turn on | Action after the gesture |
-| `deactivate_action` | object | turn off | Action that stops it |
-| `active_state` | string | a state such as `on`, `open` or `unlocked` | State in which the card is active |
-| `pending_timeout_ms` | number | `10000` | Time to wait for the new state, in ms |
-| `eyebrow` | string | | Small text at the top. *Templatable* |
-| `label` | string | `Hold to confirm` | Text on the track. *Templatable* |
-| `active_label` | string | `label` | That text while active. *Templatable* |
-| `caption` | string | | Text below the track. *Templatable* |
-| `active_caption` | string | `caption` | That text while active. *Templatable* |
-| `caption_warn` | boolean | `true` | Show the caption in a warning color while the card is not active |
-| `busy_label` | string | `Working…` | Text while the card waits for the new state |
-| `deactivate_hint` | string | `Tap to stop` | Second line while active |
-| `gesture_icon` | string | | Icon of the gesture |
-| `active_icon` | string | `m3o:check-circle` | Icon while active |
-| `track_color` / `track_color_on` | string | `surface-container-high` / `on-surface` | Background and text color of the track |
-| `handle_color` / `handle_color_on` | string | `primary` / `on-primary` | Colors of the handle |
-| `active_color` / `active_color_on` | string | `tertiary-container` / `on-tertiary-container` | Background and text color while active |
-| `disabled_when` | list | | Conditions, as for the visibility of a card. While they are true, the card dims and does not respond |
-
----
-
 #### `materia-time-input`
 
 A field for the time, the date or both of an `input_datetime` entity. The entity decides which of them the card shows.
@@ -2999,7 +2959,7 @@ The button needs an `icon`, a `label` or an `entity`. With only an `entity`, it 
 | `active` | string | | A template that gives `true` while the button is active, in place of `active_state`. *Templatable* |
 | `morph_on_active` | boolean | `false` | Change between round and square when active |
 | `disabled_when` | list \| string | | Turns the button off: a list of conditions, as for the visibility of a card, or a template that gives `true` |
-| `confirm` | `hold` \| `slide` | | Press and hold, or slide, in place of a tap |
+| `confirm` | `hold` \| `slide` | | Press and hold, or slide, in place of a tap. With an `entity`, the button then shows "Working…" until the state changes, for at most 10 seconds |
 | `confirm_direction` | `both` | only to turn on | With `confirm`: also ask for it when the entity is active |
 | `confirm_hold_ms` | number | `800` | `hold`: how long to hold, in ms |
 | `confirm_threshold` | number | `0.55` | `slide`: how much of the button the finger must pass, from 0 to 1 |

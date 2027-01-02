@@ -29,7 +29,6 @@ others have `name`.
 | `materia-select-hero` | `entity`, `name`, `options` (each `label`, `value`, `icon`, `short`, `secondary`), `burst`, `color`, `color_on` |
 | `materia-time-input` | `entity`, `name`, `clearable`, `short_date`, `step` |
 | `materia-toggle-chip` | `entity`, `name`, `icon`, `variant`, `label_on`, `label_off` |
-| `materia-confirm` | `entity`, `gesture` (`hold` or `slide`), `hold_ms`, `label`, `active_label`, `caption`, `active_caption`, `caption_warn`, `action`, `deactivate_action`, `active_state`, `require_gesture`, `gesture_icon`, `active_icon` |
 
 ## Attention
 
