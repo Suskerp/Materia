@@ -22,9 +22,8 @@ export const styles = [
       align-items: center;
       justify-content: center;
       gap: 6px;
-      font-size: clamp(12px, 6cqi, 15px);
-      font-weight: 600;
-      opacity: 0.92;
+      font-weight: 500;
+      ${rowName} /* title-small */
       max-width: 100%;
     }
 
@@ -35,7 +34,7 @@ export const styles = [
     }
 
     .header ha-icon {
-      --mdc-icon-size: clamp(14px, 7cqi, 18px);
+      --mdc-icon-size: 18px;
       flex-shrink: 0;
       transition: color var(--md-sys-motion-default-effects);
     }
@@ -157,18 +156,12 @@ export const styles = [
       color: var(--ms-color-on, var(--md-sys-color-on-surface, var(--primary-text-color)));
     }
 
+    /* One text style for the number of each tile: display-small, emphasized. */
     .big {
       font-family: inherit;
-      font-size: clamp(28px, 24cqi, 52px);
-      font-weight: 700;
-      /* 1.05 clipped the tops of tall digits of a bold font — the
-         line box computed from font-size × line-height came in shorter than
-         the glyph's actual ink extent. Padding is the belt to line-height's
-         suspenders: guarantees headroom regardless of how the browser
-         computes this variable font's line box. */
-      line-height: 1.3;
-      padding-top: 0.08em;
-      letter-spacing: -0.02em;
+      font-size: 36px;
+      font-weight: 500;
+      line-height: 44px;
       font-variant-numeric: tabular-nums;
     }
 
@@ -177,10 +170,11 @@ export const styles = [
       line-height: 1.2;
     }
 
+    /* title-medium */
     .big .unit {
-      font-size: 0.42em;
-      font-weight: 600;
-      opacity: 0.85;
+      margin-inline-start: 2px;
+      font-size: 16px;
+      color: var(--ms-color-on, var(--md-sys-color-on-surface-variant, currentColor));
     }
 
     .sub {
@@ -264,37 +258,12 @@ export const styles = [
       text-align: start;
     }
 
-    /* title-small */
-    :is(.glass-tile, .binary) .header {
-      font-weight: 500;
-      ${rowName}
-      opacity: 1;
-    }
-
-    :is(.glass-tile, .binary) .header ha-icon {
-      --mdc-icon-size: 18px;
-    }
-
     .gone .header ha-icon {
       opacity: 0.38;
     }
 
-    /* display-small, emphasized */
     .glass-tile .big {
       margin-top: 4px;
-      padding: 0;
-      font-size: 36px;
-      font-weight: 500;
-      line-height: 44px;
-      letter-spacing: 0;
-    }
-
-    /* title-medium */
-    .glass-tile .big .unit {
-      margin-inline-start: 2px;
-      font-size: 16px;
-      font-weight: 500;
-      opacity: 1;
     }
 
     /* label-medium, at the bottom. The number is at the same height with or without it. */
@@ -325,7 +294,6 @@ export const styles = [
       flex: none;
     }
 
-    .glass-tile .big .unit,
     .glass-tile .sub,
     .glass-tile .word {
       color: var(--ms-color-on, var(--md-sys-color-on-surface-variant, currentColor));
@@ -377,8 +345,11 @@ export const styles = [
         display: contents;
       }
 
-      .glass {
+      .glass-tile :is(.glass, .thermo) {
         grid-area: 2 / 2 / 4 / 3;
+      }
+
+      .glass {
         width: 20px;
         border-radius: 10px;
       }
@@ -460,7 +431,7 @@ export const styles = [
       }
 
       /* display-medium, emphasized */
-      .glass-tile .big {
+      .big:not(.small-big, .binary .big) {
         font-size: 45px;
         line-height: 52px;
       }
@@ -547,6 +518,12 @@ export const styles = [
       align-self: center;
     }
 
+    .glass-tile .thermo {
+      align-self: stretch;
+      height: auto;
+      min-height: 0;
+    }
+
     .thermo i {
       position: absolute;
       bottom: 0;
@@ -582,10 +559,7 @@ export const styles = [
       white-space: nowrap;
     }
     .fit .big {
-      font-size: clamp(14px, min(24cqi, (100cqi - var(--unit) * 7px - 6px) / var(--chars) / 0.55), 52px);
-    }
-    .fit .unit {
-      font-size: max(0.42em, 12px);
+      font-size: clamp(14px, min(24cqi, (100cqi - var(--unit) * 9px - 6px) / var(--chars) / 0.55), 45px);
     }
 
     .corner {

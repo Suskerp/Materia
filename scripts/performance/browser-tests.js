@@ -455,6 +455,21 @@ export const TESTS = {
     if (part() !== 0 || !fill()) faults.push("a short hold does not run back");
     return faults.join(", ");
   },
+  "glance tile: the name and the number look the same on each tile with a level": async ({ card, wait }) => {
+    const faults = [];
+    const stack = await card({ type: "custom:materia-stack", joined: true, columns: 3, cards: ["upright", "percent", "upright"].map((variant, i) => ({ type: "custom:materia-glance-tile", variant, entity: ["sensor.temperature", "sensor.humidity", "sensor.battery"][i] })) });
+    for (const width of [340, 430, 700]) {
+      stack.style.width = `${width}px`;
+      await wait(40);
+      const seen = [...stack.shadowRoot.querySelectorAll("materia-glance-tile")].map((tile) => [".header", ".big", ".unit"].map((part) => {
+        const el = tile.shadowRoot.querySelector(part);
+        const { fontSize, fontWeight, letterSpacing, color } = getComputedStyle(el);
+        return [part, fontSize, fontWeight, letterSpacing, color, Math.round(el.getBoundingClientRect().top)].join(" ");
+      }).join(", "));
+      if (seen.length !== 3 || new Set(seen).size !== 1) faults.push(`${width} px: ${seen.join(" / ")}`);
+    }
+    return faults.join("; ");
+  },
   "glance tile: a tapped day keeps the height of the card": async ({ card, wait }) => {
     const faults = [];
     const tile = await card({ type: "custom:materia-glance-tile", variant: "detail", entity: "sensor.energy", days: 7, precision: 2 });

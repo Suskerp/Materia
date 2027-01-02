@@ -523,16 +523,14 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const text = this._label ?? (critical ? t("attention_battery_low", this.hass) : "");
     const shown = unit === "%" && this.config.precision == null ? Math.round(v) : this._fmtNum(v);
     return html`
-      <div class="rect-tile left">
-        ${this._header({ battery: "mdi:battery", temperature: "mdi:thermometer" }[measuredKind(this._stateObj) ?? set] ?? "m3o:speed")}
-        <div class="split-row">
-          <div class="split-main">
-            <div class="big">${shown}<span class="unit">${unit}</span></div>
-            ${critical ? html`<div class="sub state">${this._warning}<span>${text}</span></div>` : text ? html`<div class="sub ${set === "battery" ? "state" : ""}"><span>${text}</span></div>` : ""}
-          </div>
-          <div class="thermo">
-            <i style="height:${Math.max(8, frac * 100)}%;background:${color}"></i>
-          </div>
+      <div class="rect-tile glass-tile">
+        <div class="thermo">
+          <i style="height:${Math.max(8, frac * 100)}%;background:${color}"></i>
+        </div>
+        <div class="overlay">
+          ${this._header({ battery: "mdi:battery", temperature: "mdi:thermometer" }[measuredKind(this._stateObj) ?? set] ?? "m3o:speed")}
+          <div class="big">${shown}<span class="unit">${unit}</span></div>
+          ${critical ? html`<div class="sub state">${this._warning}<span>${text}</span></div>` : text ? html`<div class="sub ${set === "battery" ? "state" : ""}"><span>${text}</span></div>` : ""}
         </div>
       </div>
     `;

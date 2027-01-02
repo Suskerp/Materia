@@ -5288,9 +5288,8 @@ class extends Ge{constructor(t,e,i,s=Ge.DEFAULT_SPEC_VERSION,n=Ge.DEFAULT_PLATFO
       align-items: center;
       justify-content: center;
       gap: 6px;
-      font-size: clamp(12px, 6cqi, 15px);
-      font-weight: 600;
-      opacity: 0.92;
+      font-weight: 500;
+      ${$t} 
       max-width: 100%;
     }
 
@@ -5301,7 +5300,7 @@ class extends Ge{constructor(t,e,i,s=Ge.DEFAULT_SPEC_VERSION,n=Ge.DEFAULT_PLATFO
     }
 
     .header ha-icon {
-      --mdc-icon-size: clamp(14px, 7cqi, 18px);
+      --mdc-icon-size: 18px;
       flex-shrink: 0;
       transition: color var(--md-sys-motion-default-effects);
     }
@@ -5418,14 +5417,12 @@ class extends Ge{constructor(t,e,i,s=Ge.DEFAULT_SPEC_VERSION,n=Ge.DEFAULT_PLATFO
       color: var(--ms-color-on, var(--md-sys-color-on-surface, var(--primary-text-color)));
     }
 
+    
     .big {
       font-family: inherit;
-      font-size: clamp(28px, 24cqi, 52px);
-      font-weight: 700;
-      
-      line-height: 1.3;
-      padding-top: 0.08em;
-      letter-spacing: -0.02em;
+      font-size: 36px;
+      font-weight: 500;
+      line-height: 44px;
       font-variant-numeric: tabular-nums;
     }
 
@@ -5434,10 +5431,11 @@ class extends Ge{constructor(t,e,i,s=Ge.DEFAULT_SPEC_VERSION,n=Ge.DEFAULT_PLATFO
       line-height: 1.2;
     }
 
+    
     .big .unit {
-      font-size: 0.42em;
-      font-weight: 600;
-      opacity: 0.85;
+      margin-inline-start: 2px;
+      font-size: 16px;
+      color: var(--ms-color-on, var(--md-sys-color-on-surface-variant, currentColor));
     }
 
     .sub {
@@ -5520,37 +5518,12 @@ class extends Ge{constructor(t,e,i,s=Ge.DEFAULT_SPEC_VERSION,n=Ge.DEFAULT_PLATFO
       text-align: start;
     }
 
-    
-    :is(.glass-tile, .binary) .header {
-      font-weight: 500;
-      ${$t}
-      opacity: 1;
-    }
-
-    :is(.glass-tile, .binary) .header ha-icon {
-      --mdc-icon-size: 18px;
-    }
-
     .gone .header ha-icon {
       opacity: 0.38;
     }
 
-    
     .glass-tile .big {
       margin-top: 4px;
-      padding: 0;
-      font-size: 36px;
-      font-weight: 500;
-      line-height: 44px;
-      letter-spacing: 0;
-    }
-
-    
-    .glass-tile .big .unit {
-      margin-inline-start: 2px;
-      font-size: 16px;
-      font-weight: 500;
-      opacity: 1;
     }
 
     
@@ -5581,7 +5554,6 @@ class extends Ge{constructor(t,e,i,s=Ge.DEFAULT_SPEC_VERSION,n=Ge.DEFAULT_PLATFO
       flex: none;
     }
 
-    .glass-tile .big .unit,
     .glass-tile .sub,
     .glass-tile .word {
       color: var(--ms-color-on, var(--md-sys-color-on-surface-variant, currentColor));
@@ -5632,8 +5604,11 @@ class extends Ge{constructor(t,e,i,s=Ge.DEFAULT_SPEC_VERSION,n=Ge.DEFAULT_PLATFO
         display: contents;
       }
 
-      .glass {
+      .glass-tile :is(.glass, .thermo) {
         grid-area: 2 / 2 / 4 / 3;
+      }
+
+      .glass {
         width: 20px;
         border-radius: 10px;
       }
@@ -5714,7 +5689,7 @@ class extends Ge{constructor(t,e,i,s=Ge.DEFAULT_SPEC_VERSION,n=Ge.DEFAULT_PLATFO
       }
 
       
-      .glass-tile .big {
+      .big:not(.small-big, .binary .big) {
         font-size: 45px;
         line-height: 52px;
       }
@@ -5796,6 +5771,12 @@ class extends Ge{constructor(t,e,i,s=Ge.DEFAULT_SPEC_VERSION,n=Ge.DEFAULT_PLATFO
       align-self: center;
     }
 
+    .glass-tile .thermo {
+      align-self: stretch;
+      height: auto;
+      min-height: 0;
+    }
+
     .thermo i {
       position: absolute;
       bottom: 0;
@@ -5831,10 +5812,7 @@ class extends Ge{constructor(t,e,i,s=Ge.DEFAULT_SPEC_VERSION,n=Ge.DEFAULT_PLATFO
       white-space: nowrap;
     }
     .fit .big {
-      font-size: clamp(14px, min(24cqi, (100cqi - var(--unit) * 7px - 6px) / var(--chars) / 0.55), 52px);
-    }
-    .fit .unit {
-      font-size: max(0.42em, 12px);
+      font-size: clamp(14px, min(24cqi, (100cqi - var(--unit) * 9px - 6px) / var(--chars) / 0.55), 45px);
     }
 
     .corner {
@@ -7491,16 +7469,14 @@ class extends Ge{constructor(t,e,i,s=Ge.DEFAULT_SPEC_VERSION,n=Ge.DEFAULT_PLATFO
         </div>
       </div>
     `}get _degrees(){const t=this._stateObj?.attributes?.unit_of_measurement||this._unit||"°C";return["°C","°F"].find(e=>e===t)}_tempColor(t,e){const i="°F"===e?5*(t-32)/9:t;return i<16?Lc:i<23?Hc:i<27?jc:Ic}_batteryColor(t){return t>.4?Hc:t>.15?jc:Ic}_upright(){const t=this._num(this._stateObj.state);if(null==t)return this._plain();const e=pc(this.config,this._stateObj),i=this._stateObj.attributes.unit_of_measurement||this._unit,s="battery"===e&&(!i||dc(i)),n=s?"%":this._unit||("temperature"===e?"°C":""),r="temperature"===e&&this._degrees,a=s?[0,100]:"°F"===r?[50,86]:r?[10,30]:null;let o=this._range(n);if(a){const[t,e]=[this._num(this.config.min)??a[0],this._num(this.config.max)??a[1]];o=e>t?{min:t,max:e}:{min:a[0],max:a[1]}}if(!o)return this._plain();const l=Math.min(1,Math.max(0,(t-o.min)/(o.max-o.min))),c=this._gaugeAccent(l,t),h="battery"===e&&c===Ic,d=this._label??(h?Bt("attention_battery_low",this.hass):""),u="%"===n&&null==this.config.precision?Math.round(t):this._fmtNum(t);return U`
-      <div class="rect-tile left">
-        ${this._header({battery:"mdi:battery",temperature:"mdi:thermometer"}[uc(this._stateObj)??e]??"m3o:speed")}
-        <div class="split-row">
-          <div class="split-main">
-            <div class="big">${u}<span class="unit">${n}</span></div>
-            ${h?U`<div class="sub state">${this._warning}<span>${d}</span></div>`:d?U`<div class="sub ${"battery"===e?"state":""}"><span>${d}</span></div>`:""}
-          </div>
-          <div class="thermo">
-            <i style="height:${Math.max(8,100*l)}%;background:${c}"></i>
-          </div>
+      <div class="rect-tile glass-tile">
+        <div class="thermo">
+          <i style="height:${Math.max(8,100*l)}%;background:${c}"></i>
+        </div>
+        <div class="overlay">
+          ${this._header({battery:"mdi:battery",temperature:"mdi:thermometer"}[uc(this._stateObj)??e]??"m3o:speed")}
+          <div class="big">${u}<span class="unit">${n}</span></div>
+          ${h?U`<div class="sub state">${this._warning}<span>${d}</span></div>`:d?U`<div class="sub ${"battery"===e?"state":""}"><span>${d}</span></div>`:""}
         </div>
       </div>
     `}static _POWER_PRESET={adapt(t,e,i){const s="kW"===e.attributes.unit_of_measurement?1e3:1,n=t*s;return{value:n,unit:n>=1e3?"kW":"W",maxDefault:3e3,factor:"power"===i?1:s}},displayValue:t=>t>=1e3?Math.round(t/100)/10:Math.round(t)};_gauge(t=null){const e=this._stateObj,i=this._num(e?.state);if(null==i)return null;const s=t?.adapt?t.adapt(i,e,this._variant):{},n=s.value??i,r=s.unit??this._unit,a=this._range(r,s);if(!a)return null;const{min:o,max:l}=a,c=Math.min(1,Math.max(0,(n-o)/(l-o))),h=t?.displayValue?t.displayValue(n):n,d={value:n,min:o,max:l,frac:c,unit:r,display:this._fmtNum(h),accent:this._gaugeAccent(c,n)};return d.caption=this._caption(d,"bar"===this._variant),d}_range(t=this._unit,e={}){const i=this._stateObj?.attributes||{},s=t=>null==this._num(t)?null:this._num(t)*(e.factor??1),n=s(this.config.min)??s(i.min)??e.minDefault??0,r=s(this.config.max)??s(i.max)??e.maxDefault??("%"===t?100:null);return null!=r&&r>n?{min:n,max:r}:null}_fmtNum(t){const e=this._num(this.config.precision);if(null!=e){const i=Math.max(0,Math.min(6,Math.round(e)));return Zr(t,this.hass,{minimumFractionDigits:i,maximumFractionDigits:i})}return Zr(Math.round(10*t)/10,this.hass)}_scaled(t){const e=Wr(this.config.auto_unit&&t,this._unit);return{...e,fmt:t=>e.small?Zr(Math.round(t*e.factor),this.hass):this._fmtNum(t*e.factor)}}_interpolate(t,e,i=null){let s=String(t);e&&(s=s.replaceAll("{value}",e.display).replaceAll("{min}",this._fmtNum(e.min)).replaceAll("{max}",this._fmtNum(e.max)).replaceAll("{unit}",e.unit??"").replaceAll("{percent}",String(Math.round(100*e.frac))));for(const[t,e]of Object.entries(i||{}))s=s.replaceAll(`{${t}}`,String(e));return s}_caption(t,e){const i=this.config.caption;if(null!=i&&""!==i){const e=this._isTemplate(i)?this._resolvedCaption:i;return null==e?this._firstLoad.late?"":cn:this._interpolate(e,t)}return e?`${this._fmtNum(t.max)}${t.unit?` ${t.unit}`:""}`:""}get _accent(){const t=this._isTemplate(this.config.accent)?this._resolvedAccent:this.config.accent;return 1===this._items.length&&this._items[0].color||t}get _showsLoad(){const{unit_of_measurement:t,max:e}=this._stateObj?.attributes??{};return["W","kW"].includes(t)&&(!0===this.config.auto_unit||null==this._num(this.config.max)&&null==this._num(e))}_gaugeAccent(t,e=this._num(this._stateObj?.state)){const i=this._accent&&!this.config.colors?"one":pc(this.config,this._stateObj);if("battery"===i)return this._batteryColor(t);if("temperature"===i&&null!=e&&this._degrees)return this._tempColor(e,this._degrees);return("own"===i?Dc(this.config.ramp,100*t)?.color:this._accent)||"var(--md-sys-color-primary, #6750a4)"}_valueSizeClass(t){const e=String(t).replace(/\s/g,"").length;return e<=3?"v-display":e<=5?"v-headline":"v-headline-sm"}_captionLine(t){const e=null!=this._label&&""!==this._label?this._label:t.caption;return e?U`<div class="gauge-caption">${e}</div>`:K}_gaugeValueLine(t){return U`<div class="gauge-value ${this._valueSizeClass(t.display)}">
