@@ -20,3 +20,8 @@ test("the small card without texts has the name and the buttons only", () => {
   assert.ok(find(drawn("sidekick", { ...option, secondary: "Text" }), ".head"));
   assert.ok(find(drawn("hero", option), ".head"));
 });
+
+test("the small variant has the background of the cards around it", async () => {
+  const { SHELL_PAIR } = await import("../src/cards/select-hero/shell.js");
+  assert.match(SHELL_PAIR.sidekick.bg, /^var\(--ha-card-background/);
+});

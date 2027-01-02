@@ -16,7 +16,7 @@ const BURST_BOOM = boomPath(90, 90, 88);
  *
  *  `rest` is a quiet tonal surface; `active` is the palette's "this device is
  *  doing something" family (the same one materia-card gives a running vacuum);
- *  `sidekick` sits on the page's own neutral surface, because a sidekick must
+ *  `sidekick` has the color of the cards around it, because a sidekick must
  *  read as a peer of the rows around it rather than a second announcement. */
 export const SHELL_PAIR = {
   rest: {
@@ -28,7 +28,7 @@ export const SHELL_PAIR = {
     fg: "var(--md-sys-cust-color-on-device, var(--md-sys-color-on-primary-container))",
   },
   sidekick: {
-    bg: "var(--md-sys-color-surface-container-high, rgba(0, 0, 0, 0.06))",
+    bg: "var(--ha-card-background, var(--card-background-color))",
     fg: "var(--md-sys-color-on-surface)",
   },
 };

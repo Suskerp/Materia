@@ -1947,7 +1947,7 @@ options:
 | `entity` | string | **required** | The `select` or `input_select` entity |
 | `name` | string | | Small text at the top |
 | `options` | array | from the entity | The options, with the settings below |
-| `variant` | `hero` \| `sidekick` | `hero` | `sidekick`: smaller and in neutral colors, beside a hero. Without a `secondary` in the options, it shows only the name and the buttons |
+| `variant` | `hero` \| `sidekick` | `hero` | `sidekick`: smaller, with the background of a normal card, beside a hero. Without a `secondary` in the options, it shows only the name and the buttons |
 | `burst` | boolean | `true` | Show the shape in the background. A `sidekick` never has it |
 | `color` / `color_on` | string | | Background and text color |
 | `alerts` | array | | Alerts, as in [`materia-hero`](#materia-hero): `{ entity, state, text, icon, color, color_on, tap_action }` |

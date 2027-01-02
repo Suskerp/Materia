@@ -8,6 +8,16 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.31 — 2027-01-02
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- `materia-select-hero` with `variant: sidekick`: the card has the same background as the cards around it. Before, it had its own shade of grey.
+
 ## 1.0.0-beta.30 — 2027-01-02
 
 ### Breaking changes
