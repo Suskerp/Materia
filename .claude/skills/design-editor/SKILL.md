@@ -28,7 +28,12 @@ as a user does.
 
 ## 1. What gets a field
 
-**What can be configured has a field.** There is no "YAML only".
+**What can be configured has a field.** There is no "YAML only". This also
+counts for a key that a parent reads from the cards inside it, such as
+`visibility` in a stack: the field belongs in the list of cards of that parent.
+Before you finish, search the card for every key it reads, also from nested
+configs, and open each one in the editor. Never put a key in a dashboard that
+the editor does not show.
 
 | The option is | Do |
 |---|---|

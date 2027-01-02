@@ -90,7 +90,8 @@ What always holds:
 - **No card-mod on Materia cards**, in examples or in advice. A missing option
   is a feature to add.
 - **Every option has a visual editor field**, nested cards included, in English
-  and Dutch. Users never need YAML.
+  and Dutch. Users never need YAML. A key that a parent reads from the cards
+  inside it (`visibility`) also counts, and so does a key you put in an example.
 - **Nothing moves by itself.** Same height in every state, while templates
   load and when a tab changes.
 - **Everything lines up.** One icon column, one text column, one right edge.
