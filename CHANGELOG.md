@@ -8,6 +8,16 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.19 — 2027-01-02
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- `materia-schedule`: the arrow of "Other time" and the check mark of the chosen row did not show.
+
 ## 1.0.0-beta.18 — 2027-01-02
 
 ### Breaking changes

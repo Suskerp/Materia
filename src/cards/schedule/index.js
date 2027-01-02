@@ -2006,7 +2006,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
                 ${this._isSheet
                   ? nothing
                   : html`<button class="fold" aria-label=${t("sched_close", this.hass)} @click=${this._dismiss}>
-                      <ha-icon icon="m3o:keyboard-arrow-up"></ha-icon>
+                      <ha-icon icon="mdi:chevron-up"></ha-icon>
                     </button>`}
               </div>`
             : nothing}
@@ -2091,7 +2091,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
       <div class="line own ${own ? "on" : ""}" @click=${this._showNativeTimePicker}>
         <ha-icon icon="m3o:schedule"></ha-icon>
         <span class="n">${own ? this._formatMoment(this._resolvedWhen) : t("sched_other_time", this.hass)}</span>
-        <ha-icon icon=${own ? "m3o:check" : "m3o:chevron-right"}></ha-icon>
+        <ha-icon icon=${own ? "mdi:check" : "mdi:chevron-right"}></ha-icon>
         <input
           class="own-input"
           type="datetime-local"
@@ -2341,7 +2341,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
         return html`<button class="line ${on ? "on" : ""}" aria-pressed=${on ? "true" : "false"} @click=${() => { this._event = e.key; }}>
           <ha-icon .icon=${e.icon}></ha-icon>
           <span class="text"><span class="n">${e.name}</span>${e.sub ? html`<span class="s">${e.sub}</span>` : nothing}</span>
-          ${on ? html`<ha-icon icon="m3o:check"></ha-icon>` : nothing}
+          ${on ? html`<ha-icon icon="mdi:check"></ha-icon>` : nothing}
         </button>`;
       })}
     </div>`;

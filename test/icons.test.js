@@ -21,3 +21,12 @@ test("the reversed slats are the mirror image of the half-open ones", async () =
   const b = (await target.customIcons.materia.getIcon("slats-half-reversed")).path;
   assert.notEqual(a, b);
 });
+
+test("no card uses an outlined icon that the icon set has only in the filled style", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const src = new URL("../src/", import.meta.url);
+  const used = readdirSync(src, { recursive: true })
+    .filter((file) => file.endsWith(".js"))
+    .flatMap((file) => (readFileSync(new URL(file, src), "utf8").match(/m3o:(check|close|add|chevron-[a-z]+|expand-[a-z]+|keyboard-arrow-[a-z]+|arrow-drop-[a-z]+)(?![a-z-])/g) ?? []).map((icon) => `${file} ${icon}`));
+  assert.deepEqual(used, []);
+});
