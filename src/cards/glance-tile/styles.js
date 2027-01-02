@@ -1198,7 +1198,7 @@ export const styles = [
     }
 
     /* label-medium */
-    .row-reading span {
+    .row-reading span:not(.amount) {
       margin-left: 0.25em;
       font-size: 12px;
       font-weight: 500;

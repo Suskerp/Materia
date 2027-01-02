@@ -3,10 +3,6 @@ import { corners, pressable } from "../../styles/card-styles.js";
 
 export const styles = css`
   ${pressable(".container.tap")}
-  /* The mouse is on a button in the card, and that button shows its own response. */
-  .container.tap:has(.sub-btn:hover)::after {
-    opacity: 0;
-  }
 
   /* Artwork in the icon slot. Sized to fill .icon-container's own 42px
      footprint exactly (see rowCardStyles) so a row that switches between icon

@@ -357,6 +357,7 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
     if (!extra.entity) return html`<div class=${cls}>${content}</div>`;
     return html`<button
       class=${cls}
+      data-own-press
       aria-label=${`${this.hass.states[extra.entity]?.attributes?.friendly_name ?? extra.entity}: ${extra.value}${extra.unit ?? ""}`}
       @click=${(e) => {
         e.stopPropagation();
@@ -453,11 +454,12 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
             ${second ? html`<div class="secondary">${second}</div>` : nothing}
           </div>
           ${unavailable ? nothing : this._renderExtra(this._extra(st, active))}
+          ${this._hasNavigateAction ? html`<ha-icon class="chevron" icon="mdi:chevron-right"></ha-icon>` : nothing}
         </div>
         ${large ? shape : nothing}
         ${left != null ? barLine((left / Number(this.config.countdown)) * 100, name) : progress == null ? nothing : waveLine(progress, name)}
         ${buttons || cards.length
-          ? html`<div class="controls" @click=${(e) => e.stopPropagation()}>
+          ? html`<div class="controls" data-own-press @click=${(e) => e.stopPropagation()}>
               ${cards.length ? html`<div class="slot">${plain ? cards.map((card) => html`<div class="part">${card}</div>`) : cards}</div>` : nothing}${buttons ?? nothing}
             </div>`
           : nothing}

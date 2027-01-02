@@ -775,6 +775,16 @@ export const TESTS = {
     window.dispatchEvent(new PointerEvent("pointermove", { clientX: 60, clientY: 20, pointerId: 1 }));
     if (lamp.hasAttribute("data-pressed")) faults.push("the card stays pressed while the slider moves");
     window.dispatchEvent(new PointerEvent("pointerup", { clientX: 60, clientY: 20, pointerId: 1 }));
+    const bell = (await card({ type: "custom:materia-hero", variant: "plain", entity: "sensor.power", cards: [{ type: "custom:materia-button", label: "Hold", confirm: "hold" }] })).renderRoot;
+    const inside = bell.querySelector(".controls materia-button");
+    if (!inside) return "the hero has no button";
+    await wait(100);
+    down(inside.renderRoot.querySelector(".touch-target") ?? inside);
+    if (bell.querySelector(".hero").hasAttribute("data-pressed")) faults.push("a press on a button inside a card changes the whole card");
+    window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1 }));
+    down(bell.querySelector(".text"));
+    if (!bell.querySelector(".hero").hasAttribute("data-pressed")) faults.push("a hero does not answer a press on its text");
+    window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1 }));
     return faults.join("; ");
   },
   "weekly scheduler: a day button changes its shape together with its color, and the ends stay round": async ({ card, wait }) => {

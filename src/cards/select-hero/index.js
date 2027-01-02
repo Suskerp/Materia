@@ -238,7 +238,7 @@ class MateriaSelectHero extends OptimisticMixin(DisabledMixin(HeroShellMixin(Act
                   ${described ? html`<div class="blurb">${active?.secondary}</div>` : nothing}
                 </div>
               </div>`}
-              <div class="pills ${tight ? "tight" : ""}" @keydown=${this._onKeydown}>
+              <div class="pills ${tight ? "tight" : ""}" data-own-press @keydown=${this._onKeydown}>
                 <div
                   class="options"
                   role="radiogroup"

@@ -8,6 +8,25 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.29 — 2027-01-02
+
+### Breaking changes
+
+None.
+
+### Changed
+
+- `materia-hero` shows a chevron when a tap on the card opens a page or a panel.
+
+### Fixed
+
+- A press on a button inside a card no longer changes the color and the corners of the whole card. An example is the button to hold on a doorbell. This applies to:
+  - `materia-hero`
+  - `materia-lock`
+  - `materia-select-hero`
+  - `materia-card`
+- `materia-glance-tile` with `variant: forecast` and a `tap_action`: the measured value has the same size as the forecast again.
+
 ## 1.0.0-beta.28 — 2027-01-02
 
 ### Breaking changes

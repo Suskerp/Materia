@@ -8,7 +8,8 @@ export const corners = (px) =>
 /** The response of a card to a mouse and a press: a layer in the color of the text, and tighter
  *  corners while it is pressed. Each card that does something on a tap uses this, with a
  *  PressController for the same selector. No plain :active, because a browser keeps it for a
- *  moment after a touch. A joined materia-stack keeps its own corners. */
+ *  moment after a touch. A joined materia-stack keeps its own corners. A part with controls of
+ *  its own has data-own-press: the card does not respond to it. */
 export const pressable = (selector, radius = 20) => css`
   ${unsafeCSS(selector)}::after {
     content: "";
@@ -22,7 +23,7 @@ export const pressable = (selector, radius = 20) => css`
     transition: opacity var(--md-sys-motion-fast-effects);
   }
   @media (hover: hover) {
-    ${unsafeCSS(selector)}:hover::after {
+    ${unsafeCSS(selector)}:hover:not(:has([data-own-press]:hover))::after {
       opacity: 0.08;
     }
   }

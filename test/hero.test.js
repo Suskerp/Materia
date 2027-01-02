@@ -94,3 +94,12 @@ test("a level fills the shape, and turns red when it is low", () => {
   assert.equal(find(level("unknown"), ".tank"), undefined);
   assert.equal(text(find(level("60", { value: "3 h" }), ".extra")), "3 h");
 });
+
+test("an arrow shows only when the card opens a page or a panel", () => {
+  const arrow = (tap_action) =>
+    find(openCard("hero", { entity: "switch.washer", ...(tap_action && { tap_action }) }, { "switch.washer": "on" }).drawn(), ".chevron");
+  assert.ok(arrow({ action: "navigate", navigation_path: "/lovelace/laundry" }));
+  assert.ok(arrow({ action: "materia-panel", cards: [] }));
+  assert.equal(arrow(), undefined);
+  assert.equal(arrow({ action: "toggle" }), undefined);
+});

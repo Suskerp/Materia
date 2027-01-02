@@ -151,6 +151,9 @@ recommend one. Their choice wins. Record it as a divergence in §12.
   of device.
 - **A corner moves in one direction.** The pressed value is between rest and selected:
   8, 12, 24 is one movement, and 8, 4, 24 is two.
+- **A button inside a card answers its own press.** The card around it keeps its color and
+  its corners. Put `data-own-press` on the part with the controls, when the card uses
+  `pressable` or a `PressController`.
 - **A temporary message (Saved, Undo) stands above the buttons at the bottom**, and
   never covers them.
 - **Measure a button also below the mouse and while it is pressed**, against the card

@@ -1114,7 +1114,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
       <div class="rect-tile left row-tile">
         ${picked
           ? this._rowHead("m3of:bar-chart", hourText(picked), [hourUnit(picked).unit, clock(picked.t)].filter(Boolean).join(" · "))
-          : this._rowHead("m3of:bar-chart", sum == null || this._dataPending ? reading : html`${this._ownPart(this.config.actual_entity, day.fmt(sum))} / ${expected}`, this._dataPending ? BLANK : state == null ? "" : day.unit)}
+          : this._rowHead("m3of:bar-chart", sum == null || this._dataPending ? reading : html`${this._ownPart(this.config.actual_entity, day.fmt(sum), "amount")} / ${expected}`, this._dataPending ? BLANK : state == null ? "" : day.unit)}
         ${bars.length
           ? this._hourPlot(bars, {
               picked,

@@ -221,6 +221,17 @@ export const styles = [
       font-variant-numeric: tabular-nums;
     }
 
+    /* The card opens a page or a panel: the same arrow as on a glance tile. */
+    .chevron {
+      flex: none;
+      --mdc-icon-size: 24px;
+      opacity: 0.7;
+    }
+
+    .extra + .chevron {
+      margin-inline-start: -12px;
+    }
+
     .wave {
       position: relative;
       height: 10px;
@@ -313,8 +324,13 @@ export const styles = [
       line-height: 36px;
     }
 
-    .large .extra {
+    .large :is(.extra, .chevron) {
       min-height: 36px;
+    }
+
+    .large .chevron {
+      display: grid;
+      place-items: center;
     }
 
     .large .shape {

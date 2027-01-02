@@ -12,6 +12,9 @@
  */
 const HOLD_MS = 120;
 
+/** On a part with controls of its own: a press there does not change the card around it. */
+const OWN_PRESS = "data-own-press";
+
 /** An element that shows a choice. Its color changes on the click, and the shape must go with it. */
 const CHOICE = "[aria-pressed], [aria-selected], [aria-checked], [role='tab'], [role='radio'], [role='switch']";
 
@@ -42,8 +45,11 @@ export class PressController {
   _down(e) {
     if (e.button > 0) return;
     const root = this.host.renderRoot ?? this.host.shadowRoot;
-    const el = e.composedPath().find((n) => n instanceof Element && n.getRootNode() === root && n.matches(this.selector));
-    if (!el || el.matches(":disabled, [aria-disabled='true']")) return;
+    const path = e.composedPath().filter((n) => n instanceof Element);
+    const at = path.findIndex((n) => n.getRootNode() === root && n.matches(this.selector));
+    const el = path[at];
+    // A control inside the card answers the press itself.
+    if (!el || path.slice(0, at).some((n) => n.hasAttribute(OWN_PRESS)) || el.matches(":disabled, [aria-disabled='true']")) return;
     this._clear();
     this.el = el;
     el.setAttribute("data-pressed", "");

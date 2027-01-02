@@ -1687,7 +1687,7 @@ alerts:
 | `cards` | array | | Cards inside the card. A card with a `visibility` condition shows only while the condition is true |
 | `alerts` | array | | Alerts. The first active error and the first other active alert show |
 | `alert` | object | | One alert, the older form of `alerts` |
-| `tap_action` | object | more-info | Tap |
+| `tap_action` | object | more-info | Tap. `navigate` and `materia-panel` add a chevron |
 | `rules` | array | | Color and icon for a state, as in [`materia-expander`](#materia-expander) |
 
 To attach rows to the card, put it in a [`materia-stack`](#materia-stack) with `joined: true`.

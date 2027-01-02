@@ -899,7 +899,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
   _renderSubButton(btn) {
     if (isPlainSubButton(btn)) {
       return html`
-        <button class="sub-btn" title=${btn.name || ""} aria-label=${btn.name || this.hass?.states?.[btn.entity]?.attributes?.friendly_name || nothing} @click=${(ev) => this._handleSubButton(btn, ev)}>
+        <button class="sub-btn" data-own-press title=${btn.name || ""} aria-label=${btn.name || this.hass?.states?.[btn.entity]?.attributes?.friendly_name || nothing} @click=${(ev) => this._handleSubButton(btn, ev)}>
           <ha-icon .icon=${btn.icon}></ha-icon>
         </button>
       `;
@@ -907,6 +907,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
     const active = this._isActive && !this._isTonal && !this._isUnavailable?.(this._stateObj);
     return html`<span
       class="sub-m3 ${active ? "active" : ""}"
+      data-own-press
       style=${active ? `--mx-tile-fg:${this._getTextColor()};--mx-tile-bg:${this._getContainerBg()};` : ""}
       @click=${(ev) => ev.stopPropagation()}
     >

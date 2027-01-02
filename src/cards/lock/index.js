@@ -629,7 +629,7 @@ class MateriaLock extends ActionMixin(LitElement) {
           </div>
           ${large ? shape : nothing}
 
-          <div class="controls" @click=${(e) => e.stopPropagation()}>
+          <div class="controls" data-own-press @click=${(e) => e.stopPropagation()}>
             ${gone
               ? html`<div class="gone"></div>`
               : html`<materia-drag-confirm

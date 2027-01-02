@@ -67,6 +67,7 @@ export const AlertsMixin = (Base) =>
         <span class="note-text">${note.text}</span>
         ${note.reset
           ? html`<materia-button
+              data-own-press
               .hass=${this.hass}
               .config=${{
                 variant: "tonal",
