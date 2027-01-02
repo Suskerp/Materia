@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { highestSource, withHighestSource } from "../src/cards/level/highest.js";
 
-const CARDS = ["alerts", "bar-select", "bars", "chips", "forecast-daily", "forecast-hourly", "heading", "level", "switch", "toggle-chip", "volume", "weather-hero", "weather-metric", "weather-tile"];
-const ELEMENTS = ["checkbox", "clock"];
+const CARDS = ["alerts", "bar-select", "bars", "chips", "forecast-daily", "forecast-hourly", "heading", "level", "switch", "volume", "weather-hero", "weather-metric", "weather-tile"];
+const ELEMENTS = ["clock"];
 
 globalThis.window ??= globalThis;
 for (const name of CARDS) await import(`../src/cards/${name}/editor.js`);
@@ -41,14 +41,12 @@ test("a field shows only while the option it belongs to is on", () => {
     ["bar-select", { off_option: "off" }, {}, ["off_icon"]],
     ["bars", { status: "Text" }, {}, ["status_icon"]],
     ["bars", { status: "Text", status_icon: "mdi:check" }, { status: "Text" }, ["status_color"]],
-    ["checkbox", { checked_entity: "sensor.a" }, {}, ["checked_values"]],
     ["chips", { entity: "select.a" }, {}, ["attribute", "multi_select"]],
     ["clock", {}, { show_seconds: false }, ["second_dot", "smooth", "second_color"]],
     ["forecast-daily", {}, { show_precipitation: false }, ["min_precipitation"]],
     ["forecast-hourly", {}, { show_header: false, show_precipitation: false }, ["name", "min_precipitation"]],
     ["level", { control_entity: "switch.a" }, {}, ["control_icon", "control_label", "control_action"]],
     ["level", { max_entity: "sensor.a" }, { max: 10 }, ["max_entity", "max_entity_factor"]],
-    ["toggle-chip", {}, { variant: "switch" }, ["label_on", "label_off"]],
     ["weather-hero", {}, { show_condition: false, show_feels_like: false, show_minmax: false }, ["show_icon", "feels_like_entity", "low_entity", "high_entity", "night_label", "day_label", "separator"]],
     ["weather-tile", { show_minmax: true }, {}, ["high_entity", "low_entity", "minmax_color"]],
     ["weather-tile", {}, { icon: "mdi:sun", tilt: "none" }, ["moon_entity", "mirror"]],
@@ -71,16 +69,6 @@ test("a field stands directly below the option it belongs to", () => {
   below("chips", { entity: "select.a" }, "entity", "attribute");
   below("forecast-hourly", {}, "show_header", "name");
   below("weather-hero", {}, "show_feels_like", "feels_like_entity");
-});
-
-test("the checkbox has one list of states, also for an old single value", () => {
-  const old = { checked_entity: "sensor.a", checked_value: "done" };
-  const editor = open("checkbox", old);
-  assert.deepEqual(editor._formData().checked_values, ["done"]);
-  editor._setField("checked_values", ["done", "ready"]);
-  editor._setField("checked_values", []);
-  assert.deepEqual(editor.saved, [{ checked_entity: "sensor.a", checked_values: ["done", "ready"] }, { checked_entity: "sensor.a" }]);
-  assert.deepEqual(open("checkbox", { ...old, checked_values: ["a"] })._formData().checked_values, ["a"]);
 });
 
 test("the level card has one source for the highest value", () => {
@@ -112,7 +100,7 @@ test("weather-metric has a size for each value, and a unit where the card uses i
 
 test("a new chip has no name yet", () => {
   const editor = open("chips", { chips: [{}] });
-  const nameOf = shown(editor).find((field) => field.name === "chips").render([{}]).values.filter((value) => typeof value === "function")[0];
+  const nameOf = shown(editor).find((field) => field.name === "chips").render([{}]).values.filter((value) => typeof value === "function")[1];
   assert.equal(nameOf({ label: "Day" }), "Day");
   assert.equal(nameOf("Day"), "Day");
   assert.equal(nameOf({}), "");

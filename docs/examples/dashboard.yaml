@@ -388,11 +388,7 @@ views:
                   volume:
                     heading: Volume
                     actions:
-                      - type: custom:materia-toggle-chip
-                        entity: input_boolean.link_zones
-                        name: Link zones
-                        icon: mdi:link-variant
-                        variant: switch
+                      - { type: custom:materia-chips, show_check: false, chips: [ { entity: input_boolean.link_zones, label: Link zones, icon: "mdi:link-variant" } ] }
                     cards:
                       - type: custom:materia-tabs
                         vertical: false
@@ -441,12 +437,6 @@ views:
             heading_style: title
           - type: custom:materia-media
             entity: media_player.kitchen
-          - type: custom:materia-stack
-            direction: row
-            gap: 8
-            cards:
-              - { type: custom:materia-media-source, entity: media_player.kitchen, mode: menu }
-              - { type: custom:materia-volume-ring, entity: media_player.kitchen }
 
   # -------------------------------------------------------------------- Security
   - title: Security
@@ -728,7 +718,7 @@ views:
             name: Porch light always on
             icon: mdi:outdoor-lamp
             grid_options: { columns: 12, rows: auto }
-          - type: custom:materia-checkbox
+          - type: custom:materia-switch
             entity: input_boolean.guest_mode
             name: Guest mode
 

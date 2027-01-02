@@ -1157,7 +1157,7 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Vertical slider | — | — | — |
 | Bar-style level picker | `materia-bar-select` | ≈ | Not an M3 component. A deliberate Materia pattern. |
 | Switch | `materia-switch` | ✓ | — |
-| Checkbox | `materia-checkbox` | ✓ | — |
+| Checkbox | — | — | — |
 | Filter chips | `materia-chips` | ≈ | Drawn as toggle buttons of size S (§12). |
 | Menu | `materia-menu`, split-button menu | ≈ | Vibrant by default: a menu of a card lies on other cards, and the standard color hardly differs from them. Rows of 48, corners 16 and 12. The split-button menu selects with `secondary-container` (spec `tertiary-container`). |
 | Carousel | `materia-cards` with `carousel` | ≈ | Equal-tile rail. No multi-browse masks. |

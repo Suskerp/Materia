@@ -184,9 +184,8 @@ For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#ex
 |  | [`materia-button`](#materia-button) | M3 button, with optional press and hold to confirm |
 |  | [`materia-split-button`](#materia-split-button) | Main action plus a menu of related ones |
 |  | [`materia-menu`](#materia-menu) | Pick a value, or a menu of switches |
-|  | [`materia-chips`](#materia-chips) | Filter chips, single or multi-select |
+|  | [`materia-chips`](#materia-chips) | Filter chips, single or multi-select, or on/off entities |
 |  | [`materia-cards`](#materia-cards) | Selectable tiles, as a grid or carousel |
-|  | [`materia-checkbox`](#materia-checkbox) | Checkbox row with custom checked logic |
 |  | [`materia-bar-select`](#materia-bar-select) | A select with ordered options, as bars of increasing height |
 |  | [`materia-select-hero`](#materia-select-hero) | A select whose current option fills the card |
 |  | [`materia-time-input`](#materia-time-input) | Time, date or date and time picker |
@@ -207,16 +206,13 @@ For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#ex
 |  | [`materia-media`](#materia-media) | Now playing, compact or as a player |
 |  | [`materia-media-progress`](#materia-media-progress) | Wavy seek bar |
 |  | [`materia-media-header`](#materia-media-header) | Source, power, stations and volume |
-|  | [`materia-media-source`](#materia-media-source) | Source button |
 |  | [`materia-volume`](#materia-volume) | Volume as a knob, arc or tap-first bar |
-|  | [`materia-volume-ring`](#materia-volume-ring) | Round button that opens the volume |
 |  | [`materia-tile-grid`](#materia-tile-grid) | Image tiles, such as radio stations |
 | **Security** | [`materia-alarm`](#materia-alarm) | Alarm panel: press and hold to arm, zones with bypass |
 |  | [`materia-lock`](#materia-lock) | Slide, or press and hold, to lock and unlock |
 | **Layout** | [`materia-stack`](#materia-stack) | Cards in a column, a row or a grid |
 |  | [`materia-tabs`](#materia-tabs) | Tabs, each with its own cards |
 |  | [`materia-panel-host`](#materia-panel-host) | Buttons that open named panels, in the card or in a bottom sheet |
-|  | [`materia-toggle-chip`](#materia-toggle-chip) | On/off chip or switch with a label, also for panel headers |
 |  | [`materia-spacer`](#materia-spacer) | Empty space of an exact height |
 
 ### Gallery
@@ -1838,7 +1834,7 @@ secondary: "{{ states.light | selectattr('state', 'eq', 'on') | list | count }} 
 
 #### `materia-chips`
 
-Filter chips, to choose one or more values.
+Filter chips, to choose one or more values. A chip can also turn an entity on or off.
 
 ```yaml
 type: custom:materia-chips
@@ -1848,6 +1844,8 @@ chips:
   - Away
   - label: At night
     value: Night
+  - label: Guests
+    entity: input_boolean.guest_mode
 ```
 
 | Option | Type | Default | Description |
@@ -1864,9 +1862,10 @@ chips:
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `label` | string | | Text of the chip |
+| `label` | string | `value`, or the name of `entity` | Text of the chip. *Templatable* |
 | `value` | string | `label` | The value for which the chip is on |
-| `icon` | string | | Icon. Shows only with `show_check: false` |
+| `entity` | string | | An on/off entity. The chip is on while this entity is on, and a tap toggles it |
+| `icon` | string | | Icon. With `show_check`, the check mark replaces it while the chip is on |
 | `tap_action` | object | select the value | Tap. The default works for a `select` or `input_select` entity |
 
 ---
@@ -2191,23 +2190,6 @@ stations:
 
 ---
 
-#### `materia-media-source`
-
-A button for the source of a media player. The card hides itself when the player has no list of sources.
-
-```yaml
-type: custom:materia-media-source
-entity: media_player.living_room
-mode: menu
-```
-
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `entity` | string | **required** | The media player. Inside a [`materia-art-scope`](#materia-art-scope), the default is its player |
-| `mode` | `cycle` \| `menu` | `cycle` | `cycle`: a tap selects the next source. `menu`: a tap opens a list |
-
----
-
 #### `materia-volume`
 
 The volume of a media player, with buttons for mute, lower and higher.
@@ -2225,22 +2207,6 @@ style: arc
 | `name` | string | `Volume` | Name for a screen reader. With `column`, the card also shows it, and the default is the name of the player |
 | `column` | boolean | `false` | `tap`: a narrow column |
 | `show_name` | boolean | `true` | `column`: show the name |
-| `attributes` | object | | Names of the attributes of the player, as in [`materia-art-scope`](#materia-art-scope) |
-
----
-
-#### `materia-volume-ring`
-
-A round button that shows the volume. A tap opens the panel `volume` of the card around it, or the volume in a bottom sheet.
-
-```yaml
-type: custom:materia-volume-ring
-entity: media_player.living_room
-```
-
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `entity` | string | **required** | The media player. Inside a [`materia-art-scope`](#materia-art-scope), the default is its player |
 | `attributes` | object | | Names of the attributes of the player, as in [`materia-art-scope`](#materia-art-scope) |
 
 ---
@@ -2490,29 +2456,8 @@ cards:
 |---|---|---|---|
 | `cards` | array | | The content of the panel |
 | `heading` | string | | Title of the panel |
-| `actions` | array | | Cards beside the title, such as [`materia-toggle-chip`](#materia-toggle-chip) |
+| `actions` | array | | Cards beside the title, such as [`materia-chips`](#materia-chips) |
 | `head` | boolean | `true` | `false`: no row with the title |
-
----
-
-#### `materia-toggle-chip`
-
-A chip or a switch with a label that turns an entity on or off.
-
-```yaml
-type: custom:materia-toggle-chip
-entity: input_boolean.guest_mode
-label_on: Guests
-label_off: No guests
-```
-
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `entity` | string | **required** | The entity to turn on or off |
-| `variant` | `chip` \| `switch` | `chip` | A chip, or a switch with a label |
-| `name` | string | name of the entity | The label. *Templatable* |
-| `label_on` / `label_off` | string | `name` | `chip`: label while on and while off. *Templatable* |
-| `icon` | string | icon of the entity | Icon. For a `switch`, the default is a check mark |
 
 ---
 
@@ -2566,34 +2511,6 @@ show_state: true
 | Device | `device-container` | `device`, `device-state` |
 
 With `battery`, the badge shows a color only when the battery is low.
-
----
-
-#### `materia-checkbox`
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-checkbox-dark.png">
-  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-checkbox-light.png" width="432" alt="materia-checkbox">
-</picture>
-
-A row with a checkbox. You decide when it is checked, and what a tap does when it is checked or not checked.
-
-```yaml
-type: custom:materia-checkbox
-entity: input_boolean.do_not_disturb
-name: Do Not Disturb
-```
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `entity` | string | **required** | Entity ID |
-| `name` | string | friendly name | Display name. *Templatable* |
-| `checked_entity` | string | | Another entity that decides if the box is checked |
-| `checked_value` | string | | Checked when the state of `checked_entity` contains this value |
-| `checked_values` | array | | Checked when the state of `checked_entity` contains all these values |
-| `tap_action` | object | `{ action: "toggle" }` | Default tap action |
-| `tap_action_checked` | object | | Tap action when checked |
-| `tap_action_unchecked` | object | | Tap action when not checked |
 
 ---
 

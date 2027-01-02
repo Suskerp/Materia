@@ -42,18 +42,14 @@ import "./cards/stack/editor.js";
 import "./cards/media-header/editor.js";
 import "./cards/volume/editor.js";
 import "./cards/tile-grid/editor.js";
-import "./cards/toggle-chip/editor.js";
 import "./elements/badge/editor.js";
 import "./elements/button-group/editor.js";
 import "./elements/button/editor.js";
-import "./elements/checkbox/editor.js";
 import "./elements/menu/editor.js";
 import "./elements/split-button/editor.js";
 import "./elements/media-progress/editor.js";
 import "./elements/media/editor.js";
 import "./elements/clock/editor.js";
-import "./elements/volume-ring/editor.js";
-import "./elements/media-source/editor.js";
 
 // Last: customElements.define behaves normally again.
 import "./utils/editors-define-release.js";

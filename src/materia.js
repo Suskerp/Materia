@@ -54,22 +54,18 @@ import "./cards/stack/index.js";
 import "./cards/media-header/index.js";
 import "./cards/volume/index.js";
 import "./cards/tile-grid/index.js";
-import "./cards/toggle-chip/index.js";
 import "./cards/spacer/index.js";
 
 // Elements (native Lit)
 import "./elements/badge/index.js";
 import "./elements/button-group/index.js";
 import "./elements/button/index.js";
-import "./elements/checkbox/index.js";
 import "./elements/menu/index.js";
 import "./elements/split-button/index.js";
 import "./elements/media-progress/index.js";
 import "./elements/media/index.js";
 import "./elements/clock/index.js";
-import "./elements/volume-ring/index.js";
 import "./elements/menu-list/index.js";
-import "./elements/media-source/index.js";
 
 // Inject Figtree font globally
 injectFonts();

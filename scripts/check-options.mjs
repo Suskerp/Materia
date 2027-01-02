@@ -25,7 +25,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const HOME_ASSISTANT = new Set(["type", "view_layout", "grid_options", "layout_options", "visibility"]);
 
 /** Elements that are only a part of other cards. */
-const NO_EDITOR = new Set(["menu-list", "shape-morph"]);
+const NO_EDITOR = new Set(["media-source", "menu-list", "shape-morph"]);
 
 /** Options that need no field, with the reason. */
 const NO_FIELD = {

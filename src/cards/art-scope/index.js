@@ -1,7 +1,7 @@
 import { LitElement, html, nothing } from "lit";
 import { updateCards } from "../../utils/child-cards.js";
 import { EditedCard } from "../../utils/edited-card.js";
-import { artPalette, artPaletteNow, artUrl, themeSettings, ART_TOKENS, ART_HA_VARS } from "../../utils/art-palette.js";
+import { artPalette, artPaletteNow, artUrl, themeSettings, ART_TOKENS, ART_OTHER_VARS } from "../../utils/art-palette.js";
 import { PanelHostMixin } from "../../primitives/panels.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -282,7 +282,7 @@ class MateriaArtScope extends PanelHostMixin(LitElement) {
         if (tokens?.[token]) this.style.setProperty(v, tokens[token]);
         else this.style.removeProperty(v);
       }
-      for (const [v, token] of Object.entries(ART_HA_VARS)) {
+      for (const [v, token] of Object.entries(ART_OTHER_VARS)) {
         if (tokens?.[token]) this.style.setProperty(v, tokens[token]);
         else this.style.removeProperty(v);
       }

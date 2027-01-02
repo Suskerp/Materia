@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 globalThis.window ??= globalThis;
 for (const name of ["art-scope", "media-header", "panel-host", "volume"]) await import(`../src/cards/${name}/editor.js`);
-for (const name of ["media", "media-progress", "media-source", "volume-ring"]) await import(`../src/elements/${name}/editor.js`);
+for (const name of ["media", "media-progress"]) await import(`../src/elements/${name}/editor.js`);
 const { openedBy } = await import("../src/cards/panel-host/openers.js");
 
 const hass = { language: "en", states: {} };
@@ -23,7 +23,7 @@ const names = (editor) => {
 };
 
 test("to open an editor saves nothing", () => {
-  for (const name of ["art-scope", "media-header", "media", "media-progress", "media-source", "volume-ring"]) {
+  for (const name of ["art-scope", "media-header", "media", "media-progress"]) {
     const editor = open(name, { entity: "media_player.a" });
     assert.ok(names(editor).includes("entity"), name);
     editor._formData();
@@ -113,7 +113,7 @@ test("the zone name shows when the name of the player ends with it", () => {
 });
 
 test("the player can stay empty inside an art scope only", () => {
-  for (const name of ["media-header", "media", "media-progress", "media-source", "volume-ring", "volume-card"]) {
+  for (const name of ["media-header", "media", "media-progress", "volume-card"]) {
     const player = (parentNode) => {
       const editor = open(name);
       Object.defineProperty(editor, "parentNode", { value: parentNode });

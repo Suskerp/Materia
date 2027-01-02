@@ -1,6 +1,6 @@
 import { LitElement, html, nothing } from "lit";
 import { t } from "../../utils/i18n.js";
-import { ActionMixin } from "../../utils/action-handler.js";
+import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -18,6 +18,9 @@ import { PressController } from "../../utils/press.js";
  *   multi_select: true  — the state is a comma-separated list and a chip is on
  *                 when its `value` appears in it (the input_text + toggle-script
  *                 pattern), so several chips can be lit at once.
+ *
+ * A chip with its own `entity` stands apart from that selection: it is on while
+ * the entity is on, and a tap toggles it.
  *
  * Each chip carries its own `tap_action`; without one, a select-like entity is
  * driven with select_option so the common case needs no wiring.
@@ -46,6 +49,11 @@ class MateriaChips extends DisabledMixin(ActionMixin(LitElement)) {
   setConfig(config) {
     if (!config.chips?.length) throw new Error("Materia Chips: at least one chip is required");
     this.config = { ...config };
+  }
+
+  willUpdate(changed) {
+    super.willUpdate?.(changed);
+    if (this.hass && this.config) this._chips().forEach((chip, i) => this._resolveTemplateValue(`label_${i}`, chip.label));
   }
 
   updated(changedProps) {
@@ -92,6 +100,10 @@ class MateriaChips extends DisabledMixin(ActionMixin(LitElement)) {
       this._handleAction(chip.tap_action);
       return;
     }
+    if (chip.entity) {
+      this._handleAction({ action: "toggle", entity: chip.entity });
+      return;
+    }
     // No explicit action: drive a select-like entity directly.
     const st = this._stateObj;
     const domain = st?.entity_id?.split(".")[0];
@@ -99,6 +111,18 @@ class MateriaChips extends DisabledMixin(ActionMixin(LitElement)) {
     if ((domain === "select" || domain === "input_select") && value != null) {
       this._callService(domain, "select_option", { entity_id: st.entity_id, option: String(value) });
     }
+  }
+
+  _label(chip, i) {
+    if (this._valuePending(`label_${i}`, chip.label)) return BLANK;
+    if (this._isTemplate(chip.label)) return this._tplResults?.[`label_${i}`] ?? "";
+    return chip.label ?? chip.value ?? this.hass.states[chip.entity]?.attributes?.friendly_name ?? chip.entity;
+  }
+
+  /** The check takes the place of an icon, and slides in when there is none. */
+  _mark(chip, on, showCheck) {
+    if (chip.icon) return html`<ha-icon class="lead" .icon=${on && showCheck ? "m3of:check" : chip.icon}></ha-icon>`;
+    return showCheck ? html`<ha-icon class="check" icon="m3of:check"></ha-icon>` : nothing;
   }
 
   render() {
@@ -113,17 +137,18 @@ class MateriaChips extends DisabledMixin(ActionMixin(LitElement)) {
     return html`
       <ha-card style="--mc-bg:${bg};--mc-fg:${fg};">
         <div class="chips">
-          ${this._chips().map((chip) => {
-            const value = chip.value ?? chip.label;
-            const on = selected.some((s) => s === String(value));
+          ${this._chips().map((chip, i) => {
+            const own = chip.entity ? this.hass.states[chip.entity] : null;
+            const on = chip.entity ? own?.state === "on" : selected.includes(String(chip.value ?? chip.label));
             return html`
-              <button class="chip ${on ? "on" : ""}" @click=${() => this._tap(chip)} aria-pressed=${on ? "true" : "false"}>
-                ${showCheck
-                  ? html`<ha-icon class="check" icon="m3of:check"></ha-icon>`
-                  : chip.icon
-                    ? html`<ha-icon class="lead" .icon=${chip.icon}></ha-icon>`
-                    : nothing}
-                <span class="text">${chip.label ?? value}</span>
+              <button
+                class="chip ${on ? "on" : ""}"
+                ?disabled=${!!chip.entity && this._isUnavailable(own)}
+                @click=${() => this._tap(chip)}
+                aria-pressed=${on ? "true" : "false"}
+              >
+                ${this._mark(chip, on, showCheck)}
+                <span class="text">${this._label(chip, i)}</span>
               </button>
             `;
           })}
@@ -147,6 +172,6 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "materia-chips",
   name: "Materia Chips",
-  description: "M3 filter chips — wrapping, single or multi-select, with a check that slides in when chosen.",
+  description: "M3 filter chips — wrapping, single or multi-select, or on/off entities.",
   preview: true,
 });

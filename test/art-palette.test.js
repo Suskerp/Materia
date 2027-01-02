@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { artPalette, artPaletteNow, warmArt } from "../src/utils/art-palette.js";
+import { ART_OTHER_VARS, ART_TOKENS, ART_VARIABLES, artPalette, artPaletteNow, warmArt } from "../src/utils/art-palette.js";
 
 const SETTINGS = { scheme: "tonalspot", contrast: 0, spec: "2025", platform: "phone" };
 let loads = 0;
@@ -55,4 +55,12 @@ test("no cover does nothing, an unreadable one keeps the theme", async () => {
   await wait();
   assert.equal(loads, 1);
   assert.equal(artPaletteNow("/broken", SETTINGS, true), null);
+});
+
+test("a device that is on follows the cover, also in a pop-up", () => {
+  for (const name of ["device", "on-device", "device-container"]) {
+    const variable = `--md-sys-cust-color-${name}`;
+    assert.ok(ART_OTHER_VARS[variable] in ART_TOKENS, name);
+    assert.ok(ART_VARIABLES.includes(variable), name);
+  }
 });

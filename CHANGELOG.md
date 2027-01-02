@@ -16,6 +16,19 @@ dashboard, or "None".
 - `materia-climate` and `materia-humidifier` are removed. Use `materia-climate-panel`. For a card that only opens a page, use `materia-card`. These options have no replacement: `outdoor_temp_entity`, `tap_action`, and `show_modes` for a humidifier.
 - `materia-switcher` is removed. Use `materia-tabs` with `vertical: false`. In each item, `name` becomes `label`, `value` becomes `count`, and `card` can stay. The tabs keep the last choice until the browser session ends.
 - `materia-pill` is removed. Use `materia-card`. In place of `ranges`, use a template in `subtitle`.
+- `materia-toggle-chip` is removed. Use `materia-chips`, with the `entity` in the chip. In place of `label_on` and `label_off`, use a template in `label`.
+- `materia-checkbox` is removed. Use `materia-switch`. For `checked_entity`, use `materia-chips` with `multi_select`.
+- `materia-volume-ring` and `materia-media-source` are removed as cards. Use `materia-media-header`, which still has both buttons.
+
+### Added
+
+- `materia-chips`: a chip can have its own `entity`. The chip is on while the entity is on, and a tap toggles it.
+- `materia-chips`: `label` can be a template.
+
+### Changed
+
+- `materia-chips`: a chip shows its icon also with `show_check`. The check mark replaces the icon while the chip is on.
+- `materia-art-scope`: the color of a device that is on also comes from the cover. Before, cards such as chips and button groups kept the color of the theme.
 
 ## 1.0.0-beta.24 — 2027-01-02
 

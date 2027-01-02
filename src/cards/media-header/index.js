@@ -3,7 +3,7 @@ import { ActionMixin } from "../../utils/action-handler.js";
 import { SheetOpenerMixin } from "../../primitives/sheet.js";
 import { isMediaOff, isLive, visibleEdges, nowPlayingText, sameText, powerTransition, mediaAttr } from "../../utils/media.js";
 import { t } from "../../utils/i18n.js";
-import { volumeRing } from "../../elements/volume-ring/ring.js";
+import { volumeRing } from "./volume-ring.js";
 import { attributeMapOf } from "../../utils/media-attributes.js";
 import "../../cards/tile-grid/index.js";
 import "../../elements/menu/index.js";

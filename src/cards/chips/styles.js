@@ -70,6 +70,11 @@ export const styles = [
       font-weight: 600;
     }
 
+    .chip:disabled {
+      opacity: 0.38;
+      cursor: default;
+    }
+
     /* Check collapses to zero width when unselected — the chip closes up
        around the label instead of holding an empty slot. Width only, so
        nothing can overshoot the chip's own bounds. */

@@ -5,8 +5,7 @@ import { dialArc } from "../../utils/kinetic-knob.js";
 /**
  * The volume ring: a thin 270° arc showing the level on 0 … the limit (the
  * range above the limit can't be used, so it isn't drawn), with a speaker icon
- * inside (no number), drawn in a 48 px square. Shared by materia-volume-ring
- * and the media header, so both read identically.
+ * inside (no number), drawn in a 48 px square.
  */
 export function volumeRing(stateObj, map) {
   const off = isMediaOff(stateObj);

@@ -76,18 +76,22 @@ export const ART_TOKENS = {
   "outline-variant": "outlineVariant",
 };
 
-/** HA variables an art scope also sets, so core cards inside follow the cover. */
-export const ART_HA_VARS = {
+/** Other variables that an art scope sets, so that each card inside follows the cover:
+ *  those of Home Assistant, and the color of a device that is on. */
+export const ART_OTHER_VARS = {
   "--primary-color": "primary",
   "--accent-color": "primary",
   "--primary-text-color": "on-surface",
   "--secondary-text-color": "on-surface-variant",
+  "--md-sys-cust-color-device": "secondary-container",
+  "--md-sys-cust-color-on-device": "on-secondary-container",
+  "--md-sys-cust-color-device-container": "surface-container-high",
 };
 
 /** Every custom property an art scope may set (copied into sheets it opens). */
 export const ART_VARIABLES = [
   ...Object.keys(ART_TOKENS).map((t) => `--md-sys-color-${t}`),
-  ...Object.keys(ART_HA_VARS),
+  ...Object.keys(ART_OTHER_VARS),
 ];
 
 // The JS quantizer seeds its clusters with Math.random(); seed it like the

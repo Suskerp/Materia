@@ -20,7 +20,6 @@ https://github.com/Suskerp/Materia. Cards without a table there are in
 | `materia-switch` | A row with a switch. Use several for a list | The device also has a level: `materia-card` or `materia-level` |
 | `materia-expander` | A row that folds open to show its settings, with or without a switch | The settings are always needed: put them on the page |
 | `materia-level` | A slider row for a dimmer, volume or number | It is a light tile: `materia-card` with `show_slider` |
-| `materia-checkbox` | A row to tick, with its own rule for "checked" | It switches a device: `materia-switch` |
 
 ## Choosing
 
@@ -28,7 +27,7 @@ https://github.com/Suskerp/Materia. Cards without a table there are in
 |---|---|---|
 | `materia-button-group` | Pick one of 2 to 5, always visible | More options, or long names: `materia-menu` |
 | `materia-menu` | Pick one of many, or a menu of switches | There are 2 or 3 short options |
-| `materia-chips` | Filters, one or several at once, wrapping | It is a single choice with a few options |
+| `materia-chips` | Filters, one or several at once, wrapping. Also on/off entities, for example in the title of a pop-up | It is a single choice with a few options |
 | `materia-cards` | Selectable tiles with icons, such as rooms to clean | Text alone is enough: `materia-chips` |
 | `materia-bar-select` | An ordered level, such as fan speed | The options have no order |
 | `materia-select-hero` | A choice whose current option is the subject of the page | It is one setting among others |
@@ -140,8 +139,6 @@ the colours from the scope.
 | `materia-media-progress` | Position in the track |
 | `materia-button-group` with `group: standard` | Play and skip, or shuffle, repeat and volume: one button for each. `bar: true` puts them on a bar |
 | `materia-volume` | Volume: `style` is `knob`, `arc` or `tap`. `tap` is easiest on a wall screen |
-| `materia-volume-ring` | A small button that opens the volume |
-| `materia-media-source` | Source button on its own |
 | `materia-tile-grid` | Pictures to tap, such as radio stations |
 
 ## Security
@@ -168,7 +165,6 @@ its `cards`. Add
 | `materia-tabs` | Pages about the same subject, or one place with several cards, such as volume per zone. Keeps the height of the tallest | A tab holds something very tall: put that in a pop-up |
 | `materia-stack` | A row, column or grid (`columns`) of cards inside a pop-up or tab. With `joined: true`: a few devices and their row that belong together | It is a page section: put the cards in the section |
 | `materia-panel-host` | Buttons that share named pop-ups | One card opens one pop-up: `tap_action` with `cards` |
-| `materia-toggle-chip` | A small switch, for example in the title of a pop-up | It is a row in a list: `materia-switch` |
 | `materia-spacer` | An exact gap | The gap repairs a wrong layout |
 
 ## Old names
@@ -183,4 +179,7 @@ Replace these when you see them; do not use them in new pages.
 | `materia-climate`, `materia-humidifier` | `materia-climate-panel`, or `materia-card` to open a page |
 | `materia-switcher` | `materia-tabs` with `vertical: false` |
 | `materia-pill` | `materia-card` |
+| `materia-toggle-chip` | `materia-chips`, a chip with its own `entity` |
+| `materia-checkbox` | `materia-switch`, or `materia-chips` with `multi_select` |
+| `materia-volume-ring`, `materia-media-source` | `materia-media-header` |
 | `materia-climate-scheduler` | `materia-weekly-scheduler` |

@@ -80,7 +80,6 @@ attributes:
 | Toolbar | `materia-button-group`, `group: toolbar` | Shuffle, repeat, volume, custom buttons. |
 | Header | `materia-media-header` | Source, input, app · zone, stations + volume ring. |
 | Volume | `materia-volume` | One player's volume: knob, arc or tap-first bar. |
-| Volume ring | `materia-volume-ring` | Button of 48 px that opens the volume panel. |
 | Tiles | `materia-tile-grid` | Square image tiles (`items`, `tile: logo` or `cover`, `tile_background`); the `active` one gets a ring. |
 
 **Set the entity once.** Inside a `materia-art-scope`, a media card without an `entity`
@@ -106,15 +105,20 @@ Any button, chip or tile opens a panel with
 `tap_action: { action: materia-panel, panel: <id> }`.
 
 **Zones.** Use one `materia-volume` card per zone, in horizontal `materia-tabs` or in a row of a
-`materia-stack`. A `materia-toggle-chip` in the `actions:` of the panel can link the zones.
+`materia-stack`. A chip of `materia-chips` with its own `entity`, in the `actions:` of the panel can link the zones.
 
 A complete phone player is in the
 [example dashboard](examples/dashboard.yaml).
 
 ### materia-art-scope
 
-Takes the colors from the cover art, for the `--md-sys-color-*` tokens and for the primary
-and text colors of Home Assistant. The browser calculates the colors, with the
+Takes the colors from the cover art, for:
+
+- the `--md-sys-color-*` tokens
+- the color of a device that is on
+- the primary and text colors of Home Assistant
+
+Colors with a fixed meaning, such as a light or a thermostat that heats, stay the same. The browser calculates the colors, with the
 material-color-utilities of the theme and the `material_you_*` helpers. The helpers of the
 user have priority over the global helpers.
 
@@ -140,7 +144,7 @@ cards:
       volume:
         heading: Volume
         actions:
-          - { type: custom:materia-toggle-chip, entity: input_boolean.link_zones, name: Link zones, variant: switch }
+          - { type: custom:materia-chips, show_check: false, chips: [ { entity: input_boolean.link_zones, label: Link zones, icon: "mdi:link-variant" } ] }
         cards:
           - type: custom:materia-tabs
             vertical: false
@@ -329,13 +333,6 @@ column: false        # tap: a narrow column with the zone name on top, for a row
   - Press and hold − or + to repeat.
 
 Every style shows the maximum from the `limit` attribute in the error color.
-
-### materia-volume-ring
-
-```yaml
-type: custom:materia-volume-ring
-entity: media_player.living_room
-```
 
 ### materia-tile-grid
 

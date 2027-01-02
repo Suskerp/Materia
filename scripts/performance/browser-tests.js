@@ -434,13 +434,13 @@ export const TESTS = {
     return faults.join(", ");
   },
   "tabs and attention: a card inside keeps its own layout": async ({ card, wait }) => {
-    const inner = [{ type: "custom:materia-toggle-chip", entity: "switch.pump", variant: "switch" }];
+    const inner = [{ type: "custom:materia-button", label: "A" }];
     const holders = [{ type: "custom:materia-tabs", items: [{ label: "A", cards: inner }] }, ...inner.map((held) => ({ type: "custom:materia-attention", mode: "frame", items: [], card: held }))];
     const seen = [];
     for (const config of holders) {
       const holder = await card(config);
       await wait(60);
-      for (const element of holder.shadowRoot.querySelectorAll("materia-toggle-chip")) seen.push([`${element.localName} in ${config.type.slice(7)}`, getComputedStyle(element).display]);
+      for (const element of holder.shadowRoot.querySelectorAll("materia-button")) seen.push([`${element.localName} in ${config.type.slice(7)}`, getComputedStyle(element).display]);
     }
     return seen.length !== 2 ? `${seen.length} cards` : seen.filter(([, display]) => display !== "flex").map((part) => part.join(": ")).join(", ");
   },
