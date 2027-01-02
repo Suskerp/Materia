@@ -47,3 +47,16 @@ test("christmas string-light colours stay readable in both modes", () => {
     }
   }
 });
+
+test("the text on the button of a thermostat that waits is readable in both modes", () => {
+  const cards = { light: "#E9E0EB", dark: "#373339" };
+  const mix = (color, card) =>
+    "#" + [1, 3, 5].map((at) => Math.round(parseInt(color.slice(at, at + 2), 16) * 0.55 + parseInt(card.slice(at, at + 2), 16) * 0.45).toString(16).padStart(2, "0")).join("");
+  for (const mode of ["light", "dark"]) {
+    const colors = palette[mode].colors;
+    for (const name of ["heat", "cool", "auto"]) {
+      const ratio = contrast(colors[`on-climate-${name}-idle`], mix(colors[`climate-${name}-accent`], cards[mode]));
+      assert.ok(ratio >= 4.5, `${mode}: on-climate-${name}-idle must reach 4.5:1, it is ${ratio.toFixed(1)}`);
+    }
+  }
+});

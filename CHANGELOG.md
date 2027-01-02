@@ -8,6 +8,41 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.13 — 2027-01-02
+
+### Breaking changes
+
+None.
+
+### Added
+
+- New colors in `custom_colors.json`:
+  - `on-climate-heat-idle`
+  - `on-climate-cool-idle`
+  - `on-climate-auto-idle`
+  - `on-scale`
+  - `logo-backdrop`
+
+  If you use your own copy of the file, add them to it. Without them, Materia uses a default color that does not follow your theme.
+
+### Changed
+
+- `materia-climate-panel`: the current temperature or humidity is easier to read. The second line is larger, and its number is dark.
+- `materia-climate-panel`: a device that is off shows "Off" in place of its target.
+- `materia-climate-panel`: the chosen mode button has the same color as the filled part of the slider. The color is:
+  - strong while the device heats, cools or dries
+  - softer while the device waits
+  - gray when the device is off
+- The logo of a radio station has a soft white background that follows the theme, in `materia-media` and `materia-tile-grid`.
+
+### Fixed
+
+- These colors did not follow the theme, and now they do:
+  - the weather icons
+  - the weather warnings
+  - the pollen levels
+  - the "Dark ink" text color
+
 ## 1.0.0-beta.12 — 2027-01-02
 
 ### Breaking changes

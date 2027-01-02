@@ -6,7 +6,8 @@ import { updateCards } from "../../utils/child-cards.js";
 import { EditedCard } from "../../utils/edited-card.js";
 import { t } from "../../utils/i18n.js";
 import { humidifierAction, humidifierModes } from "../humidifier/model.js";
-import { CLIMATE_MODES, climateModeIcon, climateModeLabel, humidifierModeIcons, humidifierModeLabel, lastMode, modeSize, modesInMenu, switchesInfo } from "./modes.js";
+import { CLIMATE_MODES, climateModeIcon, climateModeLabel, humidifierModeIcons, humidifierModeLabel, lastMode, modeSize, modesInMenu, reportedAction, switchesInfo } from "./modes.js";
+import { idleColor } from "./control-styles.js";
 import { SIZES } from "../../elements/button-group/styles.js";
 import { styles } from "./styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -35,17 +36,23 @@ import { clockOptions } from "../../utils/locale.js";
  * bar. The card also works with no sections at all.
  */
 
-// The colors of a mode, and those on it: for the slider, the chosen button and the switches.
+// Each mode has three colors:
+// - a strong color
+// - the color of what is on the strong color
+// - the color of what is on the softer color, while the device waits
+const HEAT = ["var(--md-sys-cust-color-climate-heat-accent, #a14614)", "var(--md-sys-cust-color-climate-heat-container, #ffeee9)", "var(--md-sys-cust-color-on-climate-heat-idle, #3a1200)"];
+const COOL = ["var(--md-sys-cust-color-climate-cool-accent, #205f82)", "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)", "var(--md-sys-cust-color-on-climate-cool-idle, #00202f)"];
+const AUTO = ["var(--md-sys-cust-color-climate-auto-accent, #2e5e44)", "var(--md-sys-cust-color-climate-auto-container, #eaf6ee)", "var(--md-sys-cust-color-on-climate-auto-idle, #08210f)"];
 const MODE_COLORS = {
-  heat: ["var(--md-sys-cust-color-climate-heat-accent, #a14614)", "var(--md-sys-cust-color-climate-heat-container, #ffeee9)"],
-  cool: ["var(--md-sys-cust-color-climate-cool-accent, #327ea7)", "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)"],
-  auto: ["var(--md-sys-cust-color-climate-auto-accent, var(--md-sys-color-primary))", "var(--md-sys-cust-color-climate-auto-container, var(--md-sys-color-primary-container))"],
-  heat_cool: ["var(--md-sys-cust-color-climate-auto-accent, var(--md-sys-color-primary))", "var(--md-sys-cust-color-climate-auto-container, var(--md-sys-color-primary-container))"],
-  dry: ["var(--md-sys-cust-color-climate-cool-accent, #327ea7)", "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)"],
-  fan_only: ["var(--md-sys-cust-color-climate-auto-accent, var(--md-sys-color-primary))", "var(--md-sys-cust-color-climate-auto-container, var(--md-sys-color-primary-container))"],
-  off: ["var(--md-sys-color-secondary)", "var(--md-sys-color-on-secondary)"],
-  humidity: ["var(--md-sys-cust-color-climate-cool-accent, #205f82)", "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)"],
-  drying: ["var(--md-sys-cust-color-climate-cool-accent, #327ea7)", "var(--md-sys-cust-color-climate-cool-container, #eaf3ff)"],
+  heat: HEAT,
+  cool: COOL,
+  auto: AUTO,
+  heat_cool: AUTO,
+  dry: COOL,
+  fan_only: AUTO,
+  off: ["var(--md-sys-color-outline, #79747e)", "var(--md-sys-color-surface, #fef7ff)"],
+  humidity: COOL,
+  drying: COOL,
 };
 
 // A water heater's modes have their own pairs.
@@ -244,9 +251,14 @@ class MateriaClimatePanel extends OptimisticMixin(ActionMixin(LitElement)) {
 
   /* ---- fragments ------------------------------------------------------------ */
 
-  /** The colors of the chosen button, in each group of the card. */
-  get _chosenColors() {
+  get _modeColors() {
     return MODE_COLORS[this._accentKey] ?? MODE_COLORS.off;
+  }
+
+  /** The colors of the chosen button, in each group of the card: those of the filled part of the slider. */
+  get _chosenColors() {
+    const [accent, onAccent, onIdle] = this._modeColors;
+    return onIdle && reportedAction(this._entity) === "idle" ? [idleColor(accent), onIdle] : [accent, onAccent];
   }
 
   get _modeSize() {
@@ -388,7 +400,7 @@ class MateriaClimatePanel extends OptimisticMixin(ActionMixin(LitElement)) {
       label: climateModeLabel(this.hass, this._entity, mode),
       value: mode,
       // Its own color: a tap shows the choice before the device answers.
-      colors: MODE_COLORS[mode],
+      colors: mode === this._entity.state ? this._chosenColors : MODE_COLORS[mode],
       tap_action: {
         action: "perform-action",
         perform_action: "climate.set_hvac_mode",
@@ -718,14 +730,14 @@ class MateriaClimatePanel extends OptimisticMixin(ActionMixin(LitElement)) {
     const mode = this._accentKey;
     const sync = mode !== "off" && MODE_COLORS[mode];
     const modes = this._modeGroup();
-    const [accent, onAccent] = this._chosenColors;
+    const [accent, onAccent, onIdle] = this._modeColors;
     // The accordion sections LIVE IN the connected stack (2px seams, group
     // silhouette), below the device: closed bars are compact segments, the
     // open one grows tall.
     return html`
       <ha-card class="panel" style=${sync ? `--ms-track:${sync[0]};--ms-thumb:${sync[1]};` : ""}>
         <div class="stack ${this.config.reserve_height ? "reserve" : ""} ${this._isUnavailable(this._entity) ? "gone" : ""}">
-        <div class="seg hero" style="--cc-accent:${accent};--cc-on-accent:${onAccent};">
+        <div class="seg hero" style="--cc-accent:${accent};--cc-on-accent:${onAccent};${onIdle ? `--cc-on-idle:${onIdle};` : ""}">
         <materia-climate-control
           .hass=${this.hass}
           .config=${{

@@ -153,8 +153,12 @@ The color picker in every visual editor shows these colors with a sample, next t
 - `warning`
 - `weather-*`, for the weather icons
 - `scale-*`, for graphs and levels
-- `logo-backdrop`, the soft white behind the logo of a radio station, in light and dark mode
 - the `on-*` and `*-container` variants of these colors
+
+The cards also use these colors. They are not in the color picker:
+
+- `logo-backdrop`, the soft white behind the logo of a radio station, in light and dark mode
+- `on-climate-*-idle`, the text on the mode button of a device that waits
 
 ## Card Reference
 

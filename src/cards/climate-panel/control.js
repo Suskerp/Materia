@@ -278,10 +278,15 @@ class MateriaClimateControl extends ActionMixin(LitElement) {
     const decimals = step % 1 ? 1 : 0;
     const text = (value) => formatNumber(value, this.hass, { minimumFractionDigits: decimals, maximumFractionDigits: 1 });
     const current = gone || this.config.show_current === false ? null : this._current;
-    const now = current == null ? "" : ` · ${t("cp_currently", this.hass).toLowerCase()} ${formatNumber(Math.round(current * 10) / 10, this.hass)}\u00a0${unit}`;
+    const off = !gone && stateObj.state === "off";
+    const word = off ? "" : this._word(stateObj);
+    const label = t("cp_currently", this.hass);
+    const status = current == null
+      ? word
+      : html`${word ? `${word} · ${label.toLowerCase()}` : label} <b>${formatNumber(Math.round(current * 10) / 10, this.hass)}\u00a0${unit}</b>`;
     const { name, icon, look } = this.config;
     // Only a device that reports what it does can be idle.
-    const state = gone || stateObj.state === "off" ? "off" : reportedAction(stateObj) === "idle" ? "idle" : "";
+    const state = gone || off ? "off" : reportedAction(stateObj) === "idle" ? "idle" : "";
     const button = (direction, glyph, key) => html`<button
       type="button"
       class="step"
@@ -294,12 +299,14 @@ class MateriaClimateControl extends ActionMixin(LitElement) {
         ${icon ? html`<ha-icon class="lead" icon=${icon}></ha-icon>` : nothing}
         <div class="text" @click=${() => this._fireMoreInfo(this.config.entity)}>
           <div class="name">${name}</div>
-          <div class="status">${this._word(stateObj)}${now}</div>
+          ${status ? html`<div class="status">${status}</div>` : nothing}
         </div>
         ${windowOpen(this.hass, this.config)
           ? html`<ha-icon class="window" icon="mdi:window-open-variant" role="img" aria-label=${t("cp_window_open", this.hass)} title=${t("cp_window_open", this.hass)}></ha-icon>`
           : nothing}
-        ${targets.length
+        ${off && !this._chosen
+          ? html`<div class="target">${t("cp_action_off", this.hass)}</div>`
+          : targets.length
           ? html`<div class="target">${targets.length === 1
               ? text(targets[0])
               : targets.map((value, i) => html`${i ? html`<span class="dash">–</span>` : nothing}<button

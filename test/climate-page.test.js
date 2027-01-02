@@ -16,12 +16,13 @@ const control = (home, config) => openCard("climate-control", { entity: Object.k
 const top = (home, config) => control(home, config).drawn();
 const status = (home, config) => text(find(top(home, config), ".status"));
 
-test("the target is always the large number, and the current value is in the second line", () => {
-  for (const state of ["heat", "off"]) {
-    assert.match(text(find(top(heater(state)), ".target")), /^20\.5/);
-    assert.match(status(heater(state)), /now 19\.2.°C$/);
-  }
-  assert.equal(status(heater("off"), { show_current: false }), "Off");
+test("the large text is the target, or Off, and the current value is in the second line", () => {
+  assert.match(text(find(top(heater("heat")), ".target")), /^20\.5/);
+  assert.match(status(heater("heat")), /now 19\.2.°C$/);
+  const off = top(heater("off"));
+  assert.equal(text(find(off, ".target")), "Off");
+  assert.match(text(find(off, ".status")), /^Now 19\.2.°C$/);
+  assert.equal(find(top(heater("off"), { show_current: false }), ".status"), undefined);
   const whole = top(heater("heat", { temperature: 18, target_temp_step: 0.5 }));
   assert.match(text(find(whole, ".target")), /^18\.0/, "the decimals stay");
 });
@@ -35,7 +36,7 @@ test("the card says what the device does, or its mode when the device does not s
     assert.equal(word(heater("heat", { hvac_action })), "Idle");
     assert.equal(resting(heater("heat", { hvac_action })), true);
   }
-  assert.equal(word(heater("off", { hvac_action: "idle" })), "Off");
+  assert.equal(resting(heater("off", { hvac_action: "idle" })), false, "off is not idle");
   assert.equal(word(heater("heat")), "heat");
   assert.equal(resting(heater("heat")), false);
   assert.equal(word(heater("heat", { hvac_action: "new_word" })), "heat");
@@ -57,6 +58,18 @@ test("a device without a target shows its current value in the second line only"
   const drawn = top(heater("heat", { temperature: null }));
   assert.equal(find(drawn, ".target"), undefined);
   assert.match(text(find(drawn, ".status")), /now 19\.2/);
+});
+
+test("the chosen button has the color of the active part of the slider", () => {
+  const colors = (state, attributes) => {
+    const drawn = openCard("climate-panel", { entity: "climate.home" }, heater(state, attributes)).drawn();
+    return find(drawn, "materia-button-group").props.config.options.find(({ value }) => value === state).colors;
+  };
+  assert.match(colors("heat", { hvac_action: "heating" })[0], /^var\(--md-sys-cust-color-climate-heat-accent/);
+  const [idle, onIdle] = colors("heat", { hvac_action: "idle" });
+  assert.match(idle, /^color-mix\(in srgb, var\(--md-sys-cust-color-climate-heat-accent, #a14614\) 55%/);
+  assert.match(onIdle, /on-climate-heat-idle/);
+  assert.match(colors("off", { hvac_action: "idle" })[0], /^var\(--md-sys-color-outline/);
 });
 
 /** A drag of the handle on a track of 200 px. */
@@ -155,7 +168,7 @@ test("the chosen mode has the strong color of the mode", () => {
   };
   assert.match(group(heater("heat")).config.color_active, /color-climate-heat-accent/);
   assert.match(group(heater("heat")).config.color_on_active, /color-climate-heat-container/);
-  assert.match(group(heater("off")).config.color_active, /color-secondary\)/);
+  assert.match(group(heater("off")).config.color_active, /color-outline/);
   assert.match(group(dryer("72")).config.color_active, /color-climate-cool-accent/);
 });
 

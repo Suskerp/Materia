@@ -15,8 +15,8 @@
 
 const token = (name, hex) => (hex ? `var(${name}, ${hex})` : `var(${name})`);
 
-/** Dark text for a full color. Each color that is paired with it has a contrast
- *  of 4.5:1 or more, in light and in dark mode (test/palette.test.js). */
+/** Dark text for a full color. Each color that the palette pairs with this text
+ *  has a contrast of 4.5:1 or more, in light and in dark mode (test/palette.test.js). */
 export const INK = token("--md-sys-cust-color-on-scale", "#1F1A12");
 /** How older configs have this color. */
 const OLD_INK = "#1F1A12";

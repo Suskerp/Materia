@@ -1,7 +1,13 @@
-import { css } from "lit";
+import { css, unsafeCSS } from "lit";
 import { motionTokens } from "../../utils/motion.js";
 
-/* The panel sets --cc-accent and --cc-on-accent: the strong color of the mode, and the color on it. */
+/** The color of a device that waits. */
+export const idleColor = (accent, card = "var(--ha-card-background, var(--card-background-color))") => `color-mix(in srgb, ${accent} 55%, ${card})`;
+
+/* The panel sets the colors of the mode:
+   - --cc-accent
+   - --cc-on-accent, for what is on the accent
+   - --cc-on-idle, for what is on the softer color of a device that waits */
 export const styles = [
   motionTokens,
   css`
@@ -30,7 +36,8 @@ export const styles = [
     }
 
     .idle {
-      --active: color-mix(in srgb, var(--accent) 55%, var(--card));
+      --active: ${unsafeCSS(idleColor("var(--accent)", "var(--card)"))};
+      --on-accent: var(--cc-on-idle, var(--cc-on-accent, var(--md-sys-color-on-primary)));
     }
 
     .off {
@@ -41,7 +48,7 @@ export const styles = [
     .head {
       display: flex;
       align-items: center;
-      height: 40px;
+      height: 44px;
     }
 
     .lead {
@@ -76,11 +83,17 @@ export const styles = [
       color: var(--md-sys-color-on-surface, var(--primary-text-color));
     }
 
-    /* M3 body-small */
+    /* M3 body-medium */
     .status {
-      font-size: 12px;
-      line-height: 16px;
+      font-size: 14px;
+      line-height: 20px;
       color: var(--md-sys-color-on-surface-variant, var(--secondary-text-color));
+    }
+
+    .status b {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--md-sys-color-on-surface, var(--primary-text-color));
     }
 
     .window {
