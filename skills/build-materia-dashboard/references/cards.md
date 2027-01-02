@@ -103,6 +103,7 @@ large ones in kWh, and the same for W and kW.
 
 | Card | Role | Use something else when |
 |---|---|---|
+| `materia-climate` | One thermostat on the home page: the target with minus and plus, and a tap opens the climate page | It needs modes or other settings: `materia-climate-panel` |
 | `materia-climate-panel` | A thermostat or humidifier with a slider and its modes. Other settings are cards below it in a joined `materia-stack` | It only shows a value or opens a page: `materia-card` |
 
 ## Schedules
@@ -176,7 +177,7 @@ Replace these when you see them; do not use them in new pages.
 | `materia-icon-row` | `materia-button-group` with `group: standard` |
 | `materia-carousel` | `materia-cards` with `carousel: true` |
 | `materia-weather-glance`, `materia-weather` | `materia-card` with `variant: weather` |
-| `materia-climate`, `materia-humidifier` | `materia-climate-panel`, or `materia-card` to open a page |
+| `materia-humidifier` | `materia-climate-panel`, or `materia-card` to open a page |
 | `materia-switcher` | `materia-tabs` with `vertical: false` |
 | `materia-pill` | `materia-card` |
 | `materia-art-scope` | `materia-panel-host` with `entity` and `background: true` |

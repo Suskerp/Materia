@@ -47,7 +47,7 @@ test("a field shows only while the card uses its option", () => {
     ["panel-host", { layout: "kiosk" }, {}, ["padding"]],
     ["panel-host", {}, { layout: "kiosk" }, ["mode"]],
     ["panel-host", {}, { mode: "sheet" }, ["close_itself", "timeout"]],
-    ["panel-host", { entity: "media_player.a" }, { entity: "person.a" }, ["live", "attributes"]],
+    ["panel-host", { entity: "media_player.a" }, { entity: "person.a" }, ["live_entity", "attributes"]],
     ["panel-host", { entity: "person.a" }, { image: "/local/a.jpg" }, ["entity"]],
     ["panel-host", { image: "/local/a.jpg" }, {}, ["image"]],
   ];

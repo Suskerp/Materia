@@ -45,6 +45,8 @@ export const cases = {
   "weather-metric": c("weather-metric", { entity: "weather.home", metric: "humidity" }),
   "forecast-hourly": c("forecast-hourly", { entity: "weather.home" }),
   "forecast-daily": daily,
+  climate: c("climate", { entity: "climate.living" }),
+  "climate off step": c("climate", { entity: "climate.living", step: 0.5 }),
   "climate-panel": climatePanel,
   "media player": c("media", { entity: "media_player.den", variant: "player" }),
   "media-progress": c("media-progress", { entity: "media_player.den" }),

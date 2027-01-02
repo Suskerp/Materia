@@ -8,6 +8,25 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.33 — 2027-01-02
+
+### Breaking changes
+
+- `materia-panel-host`: `live` is removed. Materia recognizes a radio station by itself. For an amplifier that plays the music of another player, set that player in `live_entity`.
+
+### Added
+
+- `materia-panel-host`: `live_entity`, the media player that sends the music, and `live_sources`, the sources where that counts.
+- `materia-climate` is back, with the same options as before. Beta 25 removed it, but `materia-climate-panel` does not replace its large number and its tap to another page.
+
+### Changed
+
+- `materia-hero`: a warning below the card has the warning color again, and its "Reset" button has a clear contrast.
+
+### Fixed
+
+- `materia-split-button`, `materia-media` and `materia-media-progress`: the text uses the same font as the other cards. Before, it used the font of the theme.
+
 ## 1.0.0-beta.32 — 2027-01-02
 
 ### Breaking changes

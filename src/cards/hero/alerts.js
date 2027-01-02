@@ -62,7 +62,7 @@ export const AlertsMixin = (Base) =>
       if (!note) return nothing;
       const color = (note.color ? `--mh-note-bg:${note.color};` : "") + (note.color_on ? `--mh-note-fg:${note.color_on};` : "");
       const open = () => this._handleAction({ entity: note.entity || this.config.entity, ...(note.tap_action || { action: "more-info" }) });
-      return html`<div class="note" role="status" style=${color} @click=${open}>
+      return html`<div class="note ${note.severity === "warning" ? "warning" : ""}" role="status" style=${color} @click=${open}>
         <ha-icon .icon=${note.icon ?? "mdi:alert-circle-outline"}></ha-icon>
         <span class="note-text">${note.text}</span>
         ${note.reset
@@ -70,7 +70,7 @@ export const AlertsMixin = (Base) =>
               data-own-press
               .hass=${this.hass}
               .config=${{
-                variant: "tonal",
+                variant: "filled",
                 size: "s",
                 label: t("reset", this.hass),
                 tap_action: { action: "perform-action", perform_action: "button.press", target: { entity_id: note.reset } },

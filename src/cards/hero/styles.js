@@ -549,6 +549,15 @@ export const styles = [
       --mdc-icon-size: 24px;
     }
 
+    .note.warning {
+      --row-bg: var(--mh-note-bg, var(--md-sys-cust-color-warning-container, var(--md-sys-color-tertiary-container)));
+      --row-fg: var(--mh-note-fg, var(--md-sys-cust-color-on-warning-container, var(--md-sys-color-on-tertiary-container)));
+      background: var(--row-bg);
+      color: var(--row-fg);
+      --materia-button-accent: var(--row-fg);
+      --materia-button-on-accent: var(--row-bg);
+    }
+
     ${pressable(".note")}
 
     .note:is([data-pressed], :focus-visible:active) {

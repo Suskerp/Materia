@@ -20,6 +20,7 @@ export const NO_VISIBLE_EFFECT = {
   "materia-alarm: zone_flap_count": "changes what happens later",
   "materia-alarm: zone_flap_window_ms:s": "changes what happens later",
   "materia-lock: Action to unlock": "changes an action",
+  "materia-climate: step": "changes an action",
   "materia-climate-panel: step": "changes an action",
   "materia-schedule: name": "shows in the pop-up",
   "materia-schedule: pending": "shows in the pop-up",
@@ -48,6 +49,7 @@ export const NO_VISIBLE_EFFECT = {
   "materia-hero: consumable_percent": "needs a vacuum with sensors for its parts",
   "materia-level: Highest value": "opens another field",
   "materia-alarm: Buttons": "opens another field",
-  "materia-panel-host: live": "needs a card inside that shows the live state",
+  "materia-panel-host: live_entity": "needs a card inside that shows the live state",
+  "materia-panel-host: live_sources": "needs a card inside that shows the live state",
   "materia-alarm: zone_pattern": "the test text finds the same zones",
 };

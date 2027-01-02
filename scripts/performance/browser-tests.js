@@ -123,6 +123,26 @@ export const TESTS = {
     if (mixed.map((one) => one.height).join() !== "120,120,184,184") faults.push(`heights ${mixed.map((one) => one.height)}`);
     return faults.join("; ");
   },
+  "text: each card uses the font of Materia, not the font of the theme": async ({ card, wait }) => {
+    document.documentElement.style.setProperty("font-family", "serif");
+    document.body.style.setProperty("font-family", "serif");
+    const faults = new Set();
+    for (const [name, config] of Object.entries(cases)) {
+      const element = await card(config);
+      await wait(10);
+      const look = (root) => {
+        for (const one of root.querySelectorAll("*")) {
+          const text = [...one.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim());
+          if (text && !["style", "title"].includes(one.localName) && !/Figtree/.test(getComputedStyle(one).fontFamily.split(",")[0])) faults.add(`${name}: ${one.localName}.${one.getAttribute("class") ?? ""}`);
+          if (one.shadowRoot) look(one.shadowRoot);
+        }
+      };
+      look(element.shadowRoot ?? element);
+    }
+    document.documentElement.style.removeProperty("font-family");
+    document.body.style.removeProperty("font-family");
+    return [...faults].join("; ");
+  },
   "joined stack: each card between two others has the small corners": async ({ card, wait }) => {
     const row = { type: "custom:materia-card", entity: "switch.pump" };
     const faults = [];

@@ -14,6 +14,7 @@ import {
   currentStationIndex,
   isMediaOff,
   isLive,
+  playsStationOf,
   nowPlayingText,
   fitArtSize,
   ART_MIN,
@@ -294,6 +295,25 @@ test("previous/next survive the brief gap while a track changes", () => {
   assert.deepEqual([gap.prev, gap.next], [true, true], "held during the gap");
   const later = holdSkipButtons(gap.hold, { prev: false, next: false }, 6000);
   assert.deepEqual([later.prev, later.next], [false, false], "a source without skip loses them after the hold");
+});
+
+test("a radio station from a library is a live stream", () => {
+  const station = { media_content_id: "library://radio/3" };
+  assert.equal(isLive({ state: "playing", attributes: station }), true);
+  assert.equal(isLive({ state: "idle", attributes: station }), false, "an idle player keeps the ID of the last station");
+  assert.equal(isLive({ state: "playing", attributes: { ...station, live: false } }), false, "the player says it itself");
+  assert.equal(isLive({ state: "playing", attributes: { media_content_id: "library://track/3" } }), false);
+});
+
+test("an amplifier plays the station of another player", () => {
+  const sender = (state, id) => ({ state, attributes: { media_content_id: id } });
+  const amplifier = (source) => ({ state: "playing", attributes: { source } });
+  const radio = "library://radio/3";
+  assert.equal(playsStationOf(sender("playing", radio), amplifier("AirPlay")), true);
+  assert.equal(playsStationOf(sender("idle", radio), amplifier("Spotify")), false);
+  assert.equal(playsStationOf(sender("idle", radio), amplifier("AirPlay"), ["AirPlay"]), true, "the sender says idle while the music plays");
+  assert.equal(playsStationOf(sender("idle", radio), amplifier("Spotify"), ["AirPlay"]), false);
+  assert.equal(playsStationOf(sender("playing", "library://track/3"), amplifier("AirPlay"), "AirPlay"), false);
 });
 
 test("a scope's live statement outranks what the player reports", () => {

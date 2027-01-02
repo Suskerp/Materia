@@ -22,6 +22,7 @@ import "./cards/hero/editor.js";
 import "./cards/chips/editor.js";
 import "./cards/bar-select/editor.js";
 import "./cards/cards/editor.js";
+import "./cards/climate/editor.js";
 import "./cards/climate-panel/editor.js";
 import "./cards/lock/editor.js";
 import "./cards/schedule/editor.js";

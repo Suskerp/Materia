@@ -3,6 +3,7 @@ import { css } from "lit";
 export const styles = css`
   :host {
     display: block;
+    font-family: "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
   }
 
   ha-card {

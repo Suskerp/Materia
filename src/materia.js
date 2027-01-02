@@ -35,6 +35,7 @@ import "./cards/hero/index.js";
 import "./cards/chips/index.js";
 import "./cards/bar-select/index.js";
 import "./cards/cards/index.js";
+import "./cards/climate/index.js";
 import "./cards/climate-panel/index.js";
 import "./cards/lock/index.js";
 import "./cards/schedule/index.js";

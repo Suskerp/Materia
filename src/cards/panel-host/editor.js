@@ -58,7 +58,6 @@ class MateriaPanelHostEditor extends SmartEditorBase {
             ? [{ name: "entity", label: "ed_ph_entity", helper: "ed_ph_entity_help", sub: true, selector: { entity: { domain: ["media_player", "person", "camera", "image"] } } }]
             : []),
           ...(colors === "image" ? [{ name: "image", label: "ed_ph_image", helper: "ed_ph_image_help", sub: true, selector: { text: {} } }] : []),
-          ...(player ? [{ name: "live", label: "e_scope_live", helper: "e_scope_live_help", selector: { template: {} } }] : []),
         ],
       },
       {
@@ -92,7 +91,21 @@ class MateriaPanelHostEditor extends SmartEditorBase {
           { name: "gap", label: "ed_ph_gap", selector: pixels },
         ],
       },
-      ...(player ? [mediaAttributesSection(this)] : []),
+      ...(player
+        ? [
+            {
+              title: "ed_ph_stream",
+              icon: "mdi:radio",
+              fields: [
+                { name: "live_entity", label: "ed_ph_live_entity", helper: "ed_ph_live_entity_help", selector: { entity: { domain: "media_player" } } },
+                ...(this._config.live_entity
+                  ? [{ name: "live_sources", label: "ed_ph_live_sources", helper: "ed_ph_live_sources_help", sub: true, selector: { select: { multiple: true, custom_value: true, mode: "dropdown", options: this._sources() } } }]
+                  : []),
+              ],
+            },
+            mediaAttributesSection(this),
+          ]
+        : []),
     ];
   }
 
@@ -107,6 +120,11 @@ class MateriaPanelHostEditor extends SmartEditorBase {
       this._seconds = this._config.timeout;
       super._setField("timeout", 0);
     }
+  }
+
+  _sources() {
+    const { source, source_list: list } = this.hass?.states[this._config.entity]?.attributes ?? {};
+    return [...new Set([...(Array.isArray(list) ? list : []), source].filter(Boolean).map(String))];
   }
 
   _cardList() {

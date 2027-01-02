@@ -6,7 +6,7 @@ import { PanelHostMixin } from "../../primitives/panels.js";
 import { artUrl } from "../../utils/art-palette.js";
 import { ImageColors } from "../../utils/image-colors.js";
 import { hasHeaderFor, inheritScopeEntity, isPlayer } from "../../utils/media-editor-model.js";
-import { availableHeight } from "../../utils/media.js";
+import { availableHeight, playsStationOf } from "../../utils/media.js";
 import { loadEditors } from "../../utils/load-editors.js";
 import { kioskTracks } from "./layout.js";
 import { styles } from "./styles.js";
@@ -37,8 +37,9 @@ import { styles } from "./styles.js";
  * the panels. Open, the layout is cover 400 | player | panel 400. When these no
  * longer fit (layout.js kioskTracks), the same panels open as bottom sheets.
  *
- * live: true | false | a template. Says whether the player plays a live stream,
- * for a player that does not report it. The cards inside follow it.
+ * live_entity: another player that sends the music to this one, such as an amplifier
+ * that plays the stream of a music server. While it plays a station, the cards inside
+ * show a live stream. live_sources limits that to these sources of this player.
  */
 class MateriaPanelHost extends PanelHostMixin(LitElement) {
   static properties = {
@@ -80,7 +81,7 @@ class MateriaPanelHost extends PanelHostMixin(LitElement) {
       e.detail.entity = this._player;
       e.detail.scope = this;
       e.detail.attributes = this.config.attributes;
-      e.detail.live = this._live;
+      e.detail.live = this._stationLive;
       e.detail.hasHeader = (entity) => hasHeaderFor(inheritScopeEntity(this.config.cards, this._player), entity);
       // From the config, not the measurement: a card that asks before the
       // first ResizeObserver callback must get the same answer as one after.
@@ -145,9 +146,6 @@ class MateriaPanelHost extends PanelHostMixin(LitElement) {
     this._observed = null;
     this._watchViewport(false);
     cancelAnimationFrame(this._fillRaf);
-    this._liveUnsub?.then((u) => u && u()).catch(() => {});
-    this._liveUnsub = null;
-    this._liveTemplate = null;
   }
 
   /** Kiosk tracks for the measured width. */
@@ -221,29 +219,11 @@ class MateriaPanelHost extends PanelHostMixin(LitElement) {
 
   /* ------------------------------------------------------------------ live */
 
-  /** `live:` as a boolean, or a template rendered by HA and kept up to date. */
-  _resolveLive() {
-    const v = this.config?.live;
-    const template = typeof v === "string" && /\{[{%]/.test(v) ? v : null;
-    if (template !== this._liveTemplate) {
-      this._liveUnsub?.then((u) => u && u()).catch(() => {});
-      this._liveUnsub = null;
-      this._liveTemplate = template;
-      if (template && this.hass?.connection) {
-        this._liveUnsub = this.hass.connection.subscribeMessage(
-          (msg) => {
-            if (this._liveTemplate !== template || !("result" in (msg ?? {}))) return;
-            const r = msg.result;
-            this._setLive(r === true || ["true", "on", "yes", "1"].includes(String(r).trim().toLowerCase()));
-          },
-          { type: "render_template", template, report_errors: false }
-        );
-        this._liveUnsub.catch(() => {});
-      } else if (template) {
-        this._liveTemplate = null; // no connection yet: try again on the next update
-      }
-    }
-    if (!template) this._setLive(typeof v === "boolean" ? v : v === "true" ? true : v === "false" ? false : undefined);
+  /** True while the player in `live_entity` plays a station. Else the player of the cards says it. */
+  get _stationLive() {
+    const { live_entity: sender, live_sources: sources } = this.config ?? {};
+    const states = this.hass?.states;
+    return (sender && playsStationOf(states?.[sender], states?.[this._player], sources)) || undefined;
   }
 
   _setLive(live) {
@@ -256,7 +236,7 @@ class MateriaPanelHost extends PanelHostMixin(LitElement) {
 
   updated(changed) {
     super.updated(changed);
-    this._resolveLive();
+    this._setLive(this._stationLive);
     this._observeKiosk();
     this._announceLayout();
     if (!this.hass) return;

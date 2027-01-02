@@ -9,6 +9,7 @@ export const styles = [
     /* Match materia-button's host layout (flex, not inline-block) so the split
        button aligns vertically with regular buttons in a row. */
     :host {
+      font-family: "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
       display: inline-flex;
       align-items: center;
     }

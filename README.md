@@ -192,6 +192,7 @@ For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#ex
 |  | [`materia-badge`](#materia-badge) | View badge with state and colors |
 |  | [`materia-clock`](#materia-clock) | Analog clock |
 | **Climate and schedules** | [`materia-climate-panel`](#materia-climate-panel) | Thermostat or humidifier with a slider and its modes |
+|  | [`materia-climate`](#materia-climate) | Compact thermostat |
 |  | [`materia-weekly-scheduler`](#materia-weekly-scheduler) | A week of periods for any group of devices |
 |  | [`materia-schedule`](#materia-schedule) | One-time actions, periods and plans, with Scheduler |
 | **Weather** | [`materia-card`](#weather) | `variant: weather`: the weather in one row, for the home page |
@@ -581,6 +582,49 @@ buttons:
 | `active_shape` | `round` \| `square` | `round` | **connected**: shape of the selected button |
 | `color_active` / `color_on_active` | string | | **connected**: background and text color of the selected button. Set both. They have priority over `preset`. *Templatable* |
 | `aria_label` / `name` | string | `Options` | **connected**: name of the group for screen readers. `aria_label` has priority |
+
+#### `materia-climate`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-climate-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-climate-light.png" width="432" alt="materia-climate">
+</picture>
+
+A compact thermostat, with minus and plus buttons for the temperature.
+
+Its color follows the mode:
+
+- heat
+- cool
+- auto
+- off
+
+In the mode "heat/cool" it shows both targets, and the buttons change both. The state line shows these values, also when the thermostat is off:
+
+- the current temperature
+- the humidity
+- the outdoor temperature
+
+```yaml
+type: custom:materia-climate
+entity: climate.living_room
+name: Living Room
+step: 0.5
+humidity_entity: sensor.living_room_humidity
+outdoor_temp_entity: sensor.outdoor_temperature
+```
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `entity` | string | **required** | Climate entity ID |
+| `name` | string | entity friendly name | Display name. *Templatable* |
+| `temperature_entity` | string | | Sensor for the current temperature. Default: the climate entity's `current_temperature` |
+| `humidity_entity` | string | | Humidity sensor for the state line |
+| `outdoor_temp_entity` | string | | Outdoor temperature sensor for the state line |
+| `step` | number | `0.5` | Temperature change per tap |
+| `tap_action` | object | `{ action: "more-info" }` | Tap action |
+
+---
 
 #### `materia-climate-panel`
 
@@ -2406,7 +2450,8 @@ cards:
 | `background` | boolean | `false` | Draw a background behind the cards |
 | `padding` | number | `16`, or `0` without background | Space around the cards, in px |
 | `gap` | number | `16` | Space between the cards, in px |
-| `live` | boolean \| string | from the player | The player plays a live stream, such as radio. *Templatable* |
+| `live_entity` | string | | Another media player that sends the music to this one, for example to an amplifier. While it plays a radio station, the cards show a live stream |
+| `live_sources` | string or list | | With `live_entity`: only while the player has one of these sources, such as `AirPlay` |
 | `attributes` | object | | Names of the attributes of the player. See below |
 
 **Colors.** The image sets the colors of the cards inside, also in the panels and pop-ups that they open. The custom colors of the theme, such as the yellow of a light, move a little to the main color of the image. An image in black and white does not change the colors. For an image on another website, that website must let the browser read it.

@@ -8,6 +8,7 @@ export const styles = [motionTokens, css`
     }
 
   :host {
+    font-family: "Figtree", var(--ha-font-family, "Roboto"), sans-serif;
     display: block;
   }
 
