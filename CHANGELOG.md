@@ -8,7 +8,7 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
-## Unreleased
+## 1.0.0-beta.25 — 2027-01-02
 
 ### Breaking changes
 
