@@ -256,7 +256,7 @@ class MateriaMenu extends ActionMixin(LitElement) {
     if (this._portal) return;
     const host = document.createElement("div");
     host.className = "materia-menu-portal";
-    host.style.cssText = "position:fixed; z-index:1000; pointer-events:auto;";
+    host.style.cssText = "position:fixed; z-index:1000; pointer-events:auto; min-width:112px;";
     const root = host.attachShadow({ mode: "open" });
     const sheets = Array.isArray(styles) ? styles : [styles];
     if ("adoptedStyleSheets" in root && sheets.every((s) => s.styleSheet)) {
@@ -327,12 +327,19 @@ class MateriaMenu extends ActionMixin(LitElement) {
     this._repositionRef = () => this._positionPortal();
     window.addEventListener("scroll", this._repositionRef, true);
     window.addEventListener("resize", this._repositionRef);
+    // The field can still change its size, for example while the page loads.
+    const trigger = this.shadowRoot?.querySelector(".trigger");
+    if (trigger && window.ResizeObserver) {
+      this._fieldSize = new ResizeObserver(this._repositionRef);
+      this._fieldSize.observe(trigger);
+    }
   }
 
   _detachReposition() {
     if (!this._repositionRef) return;
     window.removeEventListener("scroll", this._repositionRef, true);
     window.removeEventListener("resize", this._repositionRef);
+    this._fieldSize?.disconnect();
     this._repositionRef = null;
   }
 

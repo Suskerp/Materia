@@ -124,7 +124,6 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
   .portal-panel {
     --_surf: var(--md-sys-color-tertiary-container, #ffd8e4);
     box-sizing: border-box;
-    min-width: 112px;
     max-height: min(600px, var(--menu-height, 70vh));
     overflow-y: auto;
     overscroll-behavior: contain;

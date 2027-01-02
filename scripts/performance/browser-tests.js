@@ -269,6 +269,18 @@ export const TESTS = {
     }
     return new Set(heights).size === 1 ? "" : `heights ${heights}`;
   },
+  "menu: it stays in line with its field, also when the field changes its width": async ({ card, wait }) => {
+    const menu = await card({ type: "custom:materia-menu", entity: "select.mode", options: [{ label: "On", value: "on" }, { label: "Off", value: "off" }] });
+    const field = menu.renderRoot.querySelector(".trigger");
+    field.click();
+    await wait(500);
+    menu.style.cssText = "display:block;width:300px";
+    await wait(100);
+    const { right, width } = menu._portalRoot.querySelector(".portal-panel").getBoundingClientRect();
+    menu._open = false;
+    await wait(400);
+    return Math.abs(right - field.getBoundingClientRect().right) > 1 || width < 112 ? `${width} px wide, ends at ${right}` : "";
+  },
   "menu: it stays on the screen, and the keyboard goes through its options": async ({ card, wait }) => {
     const faults = [];
     const options = Array.from({ length: 40 }, (_, i) => ({ label: `Option ${i + 1}`, value: `${i + 1}` }));
