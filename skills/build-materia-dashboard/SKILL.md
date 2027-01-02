@@ -49,8 +49,14 @@ its order, names and style.
 
 **2. Check.** Every entity must exist: look at its real state and attributes.
 Colours need the theme from the README, and `m3o:` and `m3of:` icons need
-Material Symbols. `mdi:` always works. No access to Home Assistant? Say which
-entities and versions you assumed, and that nothing was checked on a screen.
+Material Symbols.
+
+Choose an `m3o:` or `m3of:` icon first. Use `mdi:` only when Material Symbols
+has no icon for it, or is not installed. A name that does not exist draws
+nothing and gives no error, so look at each new icon.
+
+No access to Home Assistant? Say which entities and versions you assumed, and
+that nothing was checked on a screen.
 
 **3. Choose** by the job, not by the look. Take the smallest card that does it.
 Mistakes that happen often:
@@ -60,12 +66,15 @@ Mistakes that happen often:
 - A pop-up for three choices. Put a button group or menu on the page.
 - A gauge that answers no question. Use a `plain` tile.
 
-**4. Plan.** Show it with the real names and values, at phone width. Wait for a
-yes.
+**4. Plan.** First list what the page shows now: each value, control and link. Then show the plan
+with the real names and values, at phone width. Say what moves and what goes away. Include the
+hard cases: many rooms or modes, long names, and a device that is planned. Wait for a yes on each
+point. A point without an answer is not approved.
 
-**5. Build**, with the rules under "Layout".
+**5. Build** what was approved, with the approved plan open. Use the rules under "Layout".
 
-**6. Check** with the list at the end. Fix what you find and check again. Stop
+**6. Check** with the list at the end, and beside the approved plan. Is something wrong? Look for
+the same fault on the other pages too. Fix what you find and check again. Stop
 only when nothing is left, or when you can say what is.
 
 **7. Report** what changed, what you could not check, and which wish has no
@@ -121,7 +130,9 @@ Judge a page first by how much a person must hold in the head. Then by how much 
   what the eye sees as one thing: a card, a joined stack or a loose row of buttons. Count them.
 - **Each fact is there one time.** The same number in two cards is one card too many.
 - **No tabs on a page that can be one short page.** A tab hides the other half.
-- **Show only what is true and known.** Leave a value out while no meter measures it.
+- **Show only what is true.** Never fill in a value that no meter measures. Is the meter planned?
+  Design the page for the home as it will be, and ask if the value waits or stands there with
+  "example" in its name.
 - Not sure what is used most? Ask the user. Do not guess from what the device offers.
 
 ## A main page is for navigation
@@ -163,15 +174,18 @@ these one block, in this order:
    One button is the normal case. Add a second, small tonal button only when the device has another
    action that people really use beside the main one. An oven is an example: it can be ready, and
    then both starting it and turning it off make sense. Many devices do not need it.
-   Do not let the card fill up with buttons: one or two is normal, three is the limit. Show only the
-   actions that make sense in this state. Put the others in a menu, a pop-up or the settings.
+   Do not let the card fill up with buttons: one or two is normal, three is the limit. An
+   action that does not work in the current mode stays in its place, dimmed (`disabled_when`).
+   Put actions that people rarely use in a menu or a pop-up.
    Power is an action, so do not put it between the settings. Leave it out when nobody needs it.
    **Starting something that heats, moves or opens from a distance needs a hold** (`confirm: hold`,
    label "Hold to start"). Turning on and stopping are one tap.
-2. **The choice that decides the rest**, if there is one: one connected `materia-button-group`.
-3. **All settings in one block**: a `materia-stack` with `joined: true`. Show only the settings of
-   the current choice, about two to four rows. The rest is in a pop-up. Functions can have a
-   different number of rows: put this block last, so that nothing below it moves. Look up every
+2. **The choice that decides the rest**, if there is one: a connected `materia-button-group`
+   when the options fit in one row. With more options or long names, a `materia-menu` at the top of
+   the settings. Keep choices in sight when there is space: a menu costs an extra tap.
+3. **All settings in one block**: a `materia-stack` with `joined: true`. Show the settings
+   that people use, about two to six rows. A setting that belongs to another choice stays visible and
+   dimmed (`disabled_when`), so the page never changes its form. Rare settings are in a pop-up. Look up every
    option that the device accepts. An oven has a run time too, not only a temperature.
 4. **One related extra**, such as a kitchen timer or a schedule, if people use it here. Its form is
    free: a row below the settings, or a small tonal button beside the title of the page.
@@ -184,7 +198,7 @@ More than four blocks is a sign that settings are loose. This is what makes a pa
 
 - **Loose rows.** Three settings as three cards are three things to look at. Joined, they are one.
 - **Rows of buttons below each other.** One button group on the page, for the choice in step 2.
-  Inside the settings block, use rows: a `materia-menu` for a list, a `materia-level` for a number,
+  Inside the settings block, use rows: a `materia-menu` for a long list, a `materia-level` for a number,
   a `materia-switch` for on and off.
 - **A button for each combination**, such as a start button for each time. Choose the value, then
   use the one main button.
@@ -224,7 +238,7 @@ Example, a car charger:
     - type: custom:materia-button
       entity: switch.charger
       label: "{{ 'Pause' if is_state('switch.charger', 'on') else 'Charge' }}"
-      icon: "{{ 'mdi:pause' if is_state('switch.charger', 'on') else 'mdi:play' }}"
+      icon: "{{ 'm3of:pause' if is_state('switch.charger', 'on') else 'm3of:play-arrow' }}"
       size: m
       wide: true
       tap_action: { action: toggle }
@@ -232,7 +246,11 @@ Example, a car charger:
   joined: true
   cards:
     - { type: custom:materia-menu, entity: select.charger_mode, name: Mode }
-    - { type: custom:materia-level, entity: number.charger_current, label: Limit }
+    - type: custom:materia-level
+      entity: number.charger_current
+      label: Limit
+      disabled_when:     # the solar mode sets the limit itself
+        - { condition: state, entity: select.charger_mode, state: solar }
     - { type: custom:materia-switch, entity: switch.charger_solar_only, name: Solar only }
 ```
 
@@ -243,8 +261,8 @@ Example, a car charger:
   move and edit each card. The rows of one settings block are the exception: join them.
 - Order: what needs attention, status, controls, then history and settings.
 - A page behind a card is `subview: true`, so the back button works.
-- Rarely needed detail goes behind a fold or a pop-up. Tall content, such as a
-  map, goes in a pop-up.
+- Rarely needed detail goes behind a fold or a pop-up. Tall content goes in a
+  pop-up. A map goes in a pop-up with `size: fullscreen`, where it does not scroll.
 - The same kind of thing gets the same card, size and icon style everywhere.
   Does that mean changing a card the user did not mention? Ask first.
 - On a page behind another page, prefer not to use a large `materia-card` with
@@ -278,13 +296,13 @@ sections:
       - type: custom:materia-card
         entity: light.living_room_spots
         name: Spots
-        icon: mdi:light-recessed
+        icon: m3o:lightbulb
         show_slider: true
         grid_options: { columns: 6, rows: 1.5 }
       - type: custom:materia-card
         entity: light.reading_lamp
         name: Reading lamp
-        icon: mdi:floor-lamp-outline
+        icon: m3o:floor-lamp
         grid_options: { columns: 6, rows: 1.5 }
 ```
 
@@ -293,7 +311,7 @@ A pop-up needs no other integration:
 ```yaml
 type: custom:materia-card
 name: Zones
-icon: mdi:heating-coil
+icon: m3o:heat
 tap_action:
   action: materia-panel
   heading: Zones
@@ -343,6 +361,8 @@ sets it. Without `tap_action`, a tap only opens the details window.
 - [ ] Devices on, off and unavailable
 - [ ] No card on a main page opens a complete device in a pop-up: it goes to a subview
 - [ ] The page of a device: at most four blocks, one filled button, and it is in the state card
+- [ ] Changing the mode hides or moves nothing: what does not apply is dimmed
+- [ ] Pressed looks right too, and the page is compared with the approved plan
 - [ ] The state card has one or two buttons, never more than three
 - [ ] Edges line up, and nothing moves while the page loads
 - [ ] Page reloaded after a Materia update (close the app fully)

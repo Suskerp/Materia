@@ -61,14 +61,14 @@ instead of a template in `color` and `icon`.
 rules:
   - below: 18
     color: var(--md-sys-cust-color-climate-cool, #D3E8FF)
-    icon: mdi:snowflake
+    icon: m3o:ac-unit
   - above: 18
     below: 24
-    icon: mdi:thermometer
+    icon: m3o:device-thermostat
   - state: unavailable
-    icon: mdi:thermometer-off
+    icon: m3o:question-mark
   - template: "{{ is_state('sun.sun', 'below_horizon') }}"
-    icon: mdi:bed
+    icon: m3o:bed
 ```
 
 With `above` and `below` in one rule, the two limits also fit.

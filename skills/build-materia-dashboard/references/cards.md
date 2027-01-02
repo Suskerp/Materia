@@ -25,8 +25,8 @@ https://github.com/Suskerp/Materia. Cards without a table there are in
 
 | Card | Role | Use something else when |
 |---|---|---|
-| `materia-button-group` | Pick one of 2 to 5, always visible | More options, or long names: `materia-menu` |
-| `materia-menu` | Pick one of many, or a menu of switches | There are 2 or 3 short options |
+| `materia-button-group` | Pick one of 2 to 5, always visible | More options than fit in a row, or long names: `materia-menu` |
+| `materia-menu` | Pick one of many, or a menu of switches | The options fit in one row: keep them in sight |
 | `materia-chips` | Filters, one or several at once, wrapping | It is a single choice with a few options |
 | `materia-cards` | Selectable tiles with icons, such as rooms to clean | Text alone is enough: `materia-chips` |
 | `materia-bar-select` | An ordered level, such as fan speed | The options have no order |

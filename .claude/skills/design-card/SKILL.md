@@ -22,12 +22,13 @@ Copy this list and tick it off.
 
 ```
 - [ ] 1. Find the smallest change (section 1)
-- [ ] 2. Draw it and wait for a yes (section 2)
-- [ ] 3. Name the M3 component and look up its values (section 3)
-- [ ] 4. Build it, with its editor and both languages (sections 4 to 9)
-- [ ] 5. Look at pictures of the result and go through section 10
-- [ ] 6. Fix what you found, then repeat step 5 until nothing is left
-- [ ] 7. Update the README, the changelog and the `references/` of
+- [ ] 2. GATE A, before drawing: the three lists
+- [ ] 3. Draw it, with the M3 source of each option (sections 2 and 3)
+- [ ] 4. GATE B, before building: an answer on each point
+- [ ] 5. Build it, with its editor and both languages (sections 4 to 9)
+- [ ] 6. GATE C, before you show or release it: the pictures (and section 10)
+- [ ] 7. Fix what you found, then repeat step 6 until nothing is left
+- [ ] 8. Update the README, the changelog and the `references/` of
          build-materia-dashboard. Run `npm run check`
 ```
 
@@ -36,9 +37,49 @@ How much of it you need:
 | Change | Steps |
 |---|---|
 | Configuration only | 1, then the `build-materia-dashboard` skill |
-| Repair: it should already work or look like this | 1, 3 to 7 |
-| Small option or state, one obvious look | All. In step 2, describe it in a few lines |
+| Repair: it should already work or look like this | 1, 5 to 8. Look up the M3 value first |
+| Small option or state, one obvious look | All. In step 3, describe it in a few lines |
 | New look, layout or card | All, with mock-ups |
+
+### The three gates
+
+Most corrections of the owner were about a rule that was already in this file. So a gate asks
+for something that you can show, not for a promise. Do not pass a gate with an open item.
+
+**Gate A, before drawing.** Write down:
+
+1. **What is there now:** each value, control, icon and link of the present card or page. Mark what
+   the new design moves or removes, and say so beside the drawing. Nothing disappears without a word.
+2. **The hard cases:** many rooms, many modes, long names, several events, a device that is
+   unavailable, and a device that is planned but not there yet. Draw the hardest one too.
+3. **The M3 source:** the component, and the page or token that you read for it. Read it before you
+   advise, not when the owner asks.
+
+**Gate B, before building.** Make a list of the points with the answer of the owner on each.
+
+- An advice without an answer is not a yes. Build only the points that have one. "Go ahead" counts
+  for the point that it was said about.
+- Open the approved drawing again and build from it, not from memory or from notes. A detail that
+  was never drawn is a new question: show it first.
+
+**Gate C, before you show or release it.** Put the live result beside the approved drawing. Look at:
+
+- at rest, below the mouse, and pressed
+- light and dark
+- a phone with the bars of the system counted, and a wide screen
+- inside a pop-up, when it can be in one
+- the theme of another home, or a second theme with other colors
+
+Name each picture that you could not make.
+
+### After a correction
+
+1. Ask what class of fault it is. Search the other cards and pages for the same fault, and repair
+   all of them in the same change.
+2. Repair it without the opposite fault. "Too busy" does not ask for a flat card, and "a little
+   space" does not ask for a large gap.
+3. One good example is not a law. When it is not clear if a remark counts here or everywhere, ask
+   that in one line.
 
 **Examples** of step 1:
 
@@ -55,7 +96,7 @@ Stop at the first step that works:
 1. **Configuration.** An existing card and option already do it. A trick, such
    as an empty template to hide a line, does not count.
 2. **A different existing card.** Three tall cards to pick one value is a
-   button group. A choice from a short list is a menu, not a pop-up.
+   button group. A choice from a long list is a menu, not a pop-up.
 3. **Better behaviour** of an existing card, when everyone would want it. No
    option needed.
 4. **A new option** on an existing card, named for what it does and not for
@@ -79,6 +120,15 @@ what is used today.
 - For a new look: a working page with mock-ups, two to four options that really
   differ, not one idea in four colours. Recommend one. Keep the page outside
   the repository.
+- **Question the form itself.** Better details do not save the wrong form. One option starts from
+  another form, or from the familiar control with a name.
+- **Recommend the familiar, visible and generic option**, unless there is a strong reason. New,
+  clever or hidden is rarely what the owner chooses.
+- **Each option names** the M3 source, and the cards that it uses, changes or adds.
+- **A choice or a setting?** When two options are both useful, make it a setting with a free value,
+  not a fixed list. A variant of a card is a dropdown.
+- **Design questions go on the page**, not in the chat. The page shows only what is still open:
+  remove a point when it is decided.
 - Show them **in the page they will live in**, at phone width and at tablet
   width, with real-looking values. A card alone on a white page hides problems.
 - **Use the real cards.** Load `dist/materia.js` in the page with a made-up `hass`, as
@@ -109,8 +159,9 @@ again when you review.
 3. **Do not trust the existing code as the spec.** §12 lists where Materia
    differs. Do not copy those differences.
 4. **Not in our guide?** Check the androidx tokens or another source listed in
-   §13, and add what you found to the guide. No access? Follow the nearest
-   Materia card, and report the value as not checked. Do not guess.
+   §13, and add what you found to the guide. The pages of m3.material.io can be read,
+   but only with a browser that runs the page: a plain fetch gives a title. Still not
+   found? Report the value as not checked. Do not guess.
 
 What goes wrong most often:
 
@@ -119,6 +170,10 @@ What goes wrong most often:
 - **Icons:** an icon always has the color of the text beside it. Color is for a
   whole surface: a card, row or button, such as a light that is on. Never color
   only the icon, or a circle behind it. `test/icon-color.test.js` checks it.
+- **Icon set:** use Material Symbols (`m3o:`, filled `m3of:`). Use `mdi:` only when they have no
+  icon for it. A name that does not exist draws nothing and gives no error, so look at it.
+- **Buttons:** tonal for a second action. Use an outlined button only when the owner asks for it.
+- **One state, one color**, on every card of the page.
 - **Shape:** corners come from the scale. Pressed and selected change the
   shape as the component says, not with a scale effect.
 - **Type:** every text is a style from the type scale. 18 px is not one.
@@ -174,7 +229,9 @@ recommend one. Their choice wins. Record it as a divergence in §12.
   on the subview, not in a pop-up on the main page. Do not draw that pop-up as an alternative
   either. So each card for a complex device needs a small form for a main page, or
   `materia-card` does that job. Wall tablets are judged apart.
-- **Calm comes from few blocks, not from few functions.** Look at the page from a distance and
+- **Calm comes from few blocks, not from few functions.** Calm is also a page that stays the same:
+  nothing appears, disappears or moves when a mode changes. Calm is not hidden, empty or flat.
+  Look at the page from a distance and
   count what you see as one thing. Put the main action in the card with the state, and join
   settings into one block. Loose row below loose row looks cluttered, also when each row is
   correct. The order and the limits are in `build-materia-dashboard`, "The page of one device".
@@ -182,12 +239,14 @@ recommend one. Their choice wins. Record it as a divergence in §12.
   width, corners and inset. No wider, narrower or shifted card.
 - **No surface on the same surface.** A nested row is transparent or one step
   up. Never a card in a card, never a stray white border.
-- **Separate cards, not one wrapped block.** Each part can then be moved,
-  edited and resized. Give a card its own pop-up instead of wrapping a page in
+- **Separate cards for separate subjects.** Each can then be moved, edited and resized. The
+  settings of one device are one subject: join them in one block. Two rooms are two subjects,
+  also when their cards are of the same kind. Give a card its own pop-up instead of wrapping a page in
   a host.
 - **Fixed height.** A card does not grow or shrink with its state, between
   tracks, or when a tab changes. If a state needs a word, put it in a place
-  that is always there. Tall content (a map, a long list) goes in a drawer.
+  that is always there. A long list goes in a
+  drawer. Something that you look at or drag, such as a map, fills the screen and does not scroll.
 - **Compact on a phone.** The main controls are visible without scrolling, and
   a drawer never fills the screen so far that it cannot be closed.
 - When a fold opens at the bottom of the screen, scroll it into view.
@@ -197,9 +256,9 @@ recommend one. Their choice wins. Record it as a divergence in §12.
 | It does this | It looks like this |
 |---|---|
 | Opens in place | Chevron down, turns when open |
-| Opens a pop-up or page | Chevron right, or no chevron. Never down |
-| Picks one of 2 to 5 | Connected button group |
-| Picks one of more | Menu |
+| Opens a pop-up or page | Chevron right. Never down |
+| Picks one of a few, and they fit in one row | Connected button group, or bars for a level |
+| Picks one of more than fit, or with long names | Menu |
 | One option only | A button that acts at once, no menu |
 | On or off | Switch |
 | Steps with no known level | Minus and plus as icons |
@@ -207,9 +266,14 @@ recommend one. Their choice wins. Record it as a divergence in §12.
 - **A value opens its own entity.** In a card with values of several entities, a tap on a
   name or a value opens the entity of that value. The rest of the card opens the main
   entity. A `tap_action` of the card wins.
+- **Keep choices in sight when there is space.** A menu saves space and costs a tap. Use it because
+  the options do not fit, never only to make a page look calmer. Joining settings in one block does
+  not mean that they become menus.
 - One way per card: rows fold **or** open pop-ups, never a mix.
 - Something tappable must look tappable. Something not tappable must not react.
-- Disable what is not available now. Keep its place, so nothing shifts. If all settings are
+- Dim and block what is not available now, also a setting or action that belongs to another mode.
+  Keep its place, so nothing shifts. Never hide it. What the device accepts while it runs stays
+  active. If all settings are
   unavailable together, dim the complete block one time.
 - Prefer an icon when it is universal (play, volume, power). Use one or the
   other, not both, when space is short. Give an icon-only button an
@@ -226,7 +290,8 @@ recommend one. Their choice wins. Record it as a divergence in §12.
 - No raw entity names, error codes or backend terms. Map them to words.
 - No em dashes. Short lines.
 - An unavailable or unknown value is a word at the size of a word, never at
-  the size of a number, and never shown as 0.
+  the size of a number, and never shown as 0. The exception is a device that is simply off, such as
+  a solar inverter at night: there 0 is the true value.
 - Drop a value that is cut off or says nothing ("none", a lone digit).
 
 ### Translation (i18n)
@@ -343,6 +408,7 @@ Look at real pictures of the result, not at the code:
 - [ ] The editor: section 9 of the `design-editor` skill.
 - [ ] The checklist in §10 of M3_EXPRESSIVE.
 - [ ] `npm run check:performance` is green, with a case for the new part.
+- [ ] Gate C: every picture is made, or named as missing.
 - [ ] Each repaired fault has a unit test in `test/` that failed before the repair. A pattern that other cards can have is a general check (`docs/PERFORMANCE.md`).
 - [ ] A card that holds cards uses `updateCards` and `EditedCard`, and has a case in `PREVIEWS` (`scripts/performance/cases.js`).
 
