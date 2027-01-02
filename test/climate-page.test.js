@@ -342,9 +342,9 @@ test("targets below the periods do not overlap", () => {
   assert.equal(labels[0].at, 5);
 });
 
-test("the icon of a card and of a room can have its own color", async () => {
-  await import("../src/cards/room/index.js");
-  for (const name of ["card", "room"]) {
+test("the icon of a card can have its own color", async () => {
+  await import("../src/cards/card/index.js");
+  for (const name of ["card"]) {
     const color = (state, icon_color) => find(openCard(name, { entity: "sensor.a", icon: "mdi:window-open", icon_color, cards: [] }, { "sensor.a": state }).drawn(), "ha-icon").attrs.style;
     assert.match(color("5", "green"), /color: green;/, name);
     assert.match(color("5"), /--primary-text-color/, name);

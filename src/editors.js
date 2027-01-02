@@ -8,7 +8,6 @@ import "./utils/editors-define-guard.js";
 import "./utils/i18n-editor.js";
 
 import "./cards/card/editor.js";
-import "./cards/room/editor.js";
 import "./cards/weather-tile/editor.js";
 import "./cards/weather-hero/editor.js";
 import "./cards/forecast-daily/editor.js";

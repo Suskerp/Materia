@@ -21,7 +21,6 @@ import "./primitives/panels.js";
 
 // Cards
 import "./cards/card/index.js";
-import "./cards/room/index.js";
 import "./cards/weather-tile/index.js";
 import "./cards/weather-hero/index.js";
 import "./cards/forecast-daily/index.js";

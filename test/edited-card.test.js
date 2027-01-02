@@ -14,7 +14,7 @@ function node(localName, children = [], more = {}) {
 }
 /** A card that opens and closes, as Home Assistant builds it after each change. */
 function card(cards = 1) {
-  const host = node("materia-room", [], { open: false, config: { cards: Array(cards).fill({}) }, addController() {}, _showCards: () => (host.open = true) });
+  const host = node("materia-card", [], { open: false, config: { cards: Array(cards).fill({}) }, addController() {}, _showCards: () => (host.open = true) });
   host.edited = new EditedCard(host, () => [], "open");
   return host;
 }

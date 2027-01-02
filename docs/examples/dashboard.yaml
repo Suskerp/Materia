@@ -196,7 +196,7 @@ views:
                 tap_action: { action: perform-action, perform_action: light.turn_off, target: { entity_id: light.all_lights } }
           - type: custom:materia-spacer
             height: 8
-          - type: custom:materia-room
+          - type: custom:materia-card
             entity: light.living_room
             name: Living room
             icon: mdi:sofa-outline
@@ -207,7 +207,7 @@ views:
               - { type: custom:materia-card, entity: light.living_room_beam, name: Beam, icon: mdi:track-light, show_slider: true }
               - { type: custom:materia-card, entity: light.reading_lamp, name: Reading lamp, icon: mdi:floor-lamp-outline, show_slider: false }
               - { type: custom:materia-card, entity: light.tv_cabinet, name: Cabinet, icon: mdi:led-strip-variant, show_slider: false }
-          - type: custom:materia-room
+          - type: custom:materia-card
             entity: light.kitchen
             name: Kitchen
             icon: mdi:countertop-outline
@@ -216,7 +216,7 @@ views:
             cards:
               - { type: custom:materia-card, entity: light.kitchen_island, name: Island, icon: mdi:light-recessed, show_slider: true }
               - { type: custom:materia-card, entity: light.kitchen_counter, name: Counter, icon: mdi:light-recessed, show_slider: true }
-          - type: custom:materia-room
+          - type: custom:materia-card
             entity: light.garden
             name: Garden
             icon: mdi:tree-outline
@@ -749,7 +749,7 @@ views:
             rules_from: home
             grid_options: { columns: 12, rows: auto }
             card:
-              type: custom:materia-room
+              type: custom:materia-card
               entity: light.kitchen
               name: Kitchen
               icon: mdi:countertop-outline

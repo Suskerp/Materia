@@ -1,7 +1,7 @@
 import { css, html } from "lit";
 import { t } from "../utils/i18n.js";
 
-/* The sign that a materia-room opens: the trailing segment of an M3 split button.
+/* The sign that a materia-card with cards opens: the trailing segment of an M3 split button.
    Open, the cards below are separate cards. */
 
 /** The segment with the arrow. `name` is the name of the row. */
@@ -14,7 +14,7 @@ export const unfoldButton = ({ open, name, hass, onClick }) => html`<button
 ><ha-icon icon="mdi:chevron-down"></ha-icon></button>`;
 
 /* The rows of Materia that read their corners (see `corners` in card-styles.js). */
-const ROWS = new Set(["card", "switch", "room", "expander"].map((name) => `custom:materia-${name}`));
+const ROWS = new Set(["card", "switch", "expander"].map((name) => `custom:materia-${name}`));
 
 /** What a card in a joined list is:
  *  - `row`: a row of Materia, a part of the list itself. `clear`: it has no surface of its own

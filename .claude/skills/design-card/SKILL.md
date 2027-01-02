@@ -149,6 +149,10 @@ recommend one. Their choice wins. Record it as a divergence in §12.
   after 300 ms. One tap gives one movement: shape and color start in the same frame, no
   color in between, and the answer changes nothing that the user sees. Record each kind
   of device.
+- **A corner moves in one direction.** The pressed value is between rest and selected:
+  8, 12, 24 is one movement, and 8, 4, 24 is two.
+- **A temporary message (Saved, Undo) stands above the buttons at the bottom**, and
+  never covers them.
 - **Measure a button also below the mouse and while it is pressed**, against the card
   around it. A state layer can give it the color of the card.
 - **A role that is one step away in one theme can be black in another.** Look up the

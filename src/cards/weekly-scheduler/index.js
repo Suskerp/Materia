@@ -165,6 +165,17 @@ class MateriaWeeklyScheduler extends LitElement {
     const snack = changed.has("_snackbar") && this._snackbar && this.renderRoot.querySelector(".snackbar");
     // In the top layer, so that it is above each sheet, and fixed to the screen also inside one.
     if (snack?.showPopover && !snack.matches(":popover-open")) snack.showPopover();
+    if (snack?.getBoundingClientRect) this._placeSnack(snack);
+  }
+
+  /** Puts the message above the buttons at the bottom of the card when it would cover them. */
+  _placeSnack(snack) {
+    snack.style.bottom = "";
+    const own = snack.getBoundingClientRect();
+    const covered = [...this.renderRoot.querySelectorAll(".actions .tool")]
+      .map((button) => button.getBoundingClientRect())
+      .filter((at) => at.width && at.left < own.right && at.right > own.left && at.top < own.bottom + 8 && at.bottom > own.top - 8);
+    if (covered.length) snack.style.bottom = `${window.innerHeight - Math.min(...covered.map((at) => at.top)) + 8}px`;
   }
 
   getCardSize() { return this._overview ? 2 + (this.config?.rooms.length || 1) * 2 : 12; }

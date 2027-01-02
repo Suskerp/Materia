@@ -231,6 +231,8 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
 
     const sizeKey = this.config.size || "m";
     const { height, innerCorner, pressedCorner } = SIZES[sizeKey] || SIZES.m;
+    // Between the corners at rest and when selected, so that the corners move in one direction.
+    const seamPressed = sizeKey === "s" ? 12 : Math.max(innerCorner, pressedCorner);
     // A card that builds the group can set another height on a wide screen.
     const outerR = "calc(var(--visual-height) / 2)";
     const activeValue = this._activeValue;
@@ -282,7 +284,7 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
             const radius = multiSelect
               ? (isActive ? activeR : outerR)
               : shape(isActive ? activeR : outerR, isActive ? activeR : `${innerCorner}px`);
-            const pressed = multiSelect ? `${pressedCorner}px` : shape(outerR, `${sizeKey === "s" ? 4 : pressedCorner}px`);
+            const pressed = multiSelect ? `${pressedCorner}px` : shape(outerR, `${seamPressed}px`);
 
             // colors: set by a card that builds the group, so a tap shows the
             // new choice in its own color at once.
@@ -319,7 +321,7 @@ export class MateriaButtonGroup extends MediaGroupMixin(SheetOpenerMixin(Disable
               },
             })),
             {
-              style: `--pressed-radius: ${[pressedCorner, "", "", pressedCorner].map((px) => (px ? `${sizeKey === "s" ? 4 : px}px` : outerR)).join(" ")};`,
+              style: `--pressed-radius: ${[pressedCorner, "", "", pressedCorner].map((px) => (px ? `${seamPressed}px` : outerR)).join(" ")};`,
               disabled: unavailable,
               content: (icon) => html`<span class="button-surface inactive ${variant}" style="border-radius: ${innerCorner}px ${outerR} ${outerR} ${innerCorner}px;">${icon}</span>`,
             }

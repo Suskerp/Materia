@@ -93,10 +93,11 @@ export const styles = [hostStyles, motionTokens, css`
   .days > button:last-child { border-start-end-radius: 24px; border-end-end-radius: 24px; }
   .days > button[aria-pressed="true"] { border-radius: 24px; background: var(--secondary); color: var(--on-secondary); }
   /* No plain :active, because a browser keeps it for a moment after a touch. The shape
-     change then starts after the color change. Only the inner corners change on a press. The ends of the group stay round. */
-  .days > button:not(:disabled):is([data-pressed], :focus-visible:active) { border-radius: 4px; }
-  .days > button:first-child:not(:disabled):is([data-pressed], :focus-visible:active) { border-radius: 24px 4px 4px 24px; }
-  .days > button:last-child:not(:disabled):is([data-pressed], :focus-visible:active) { border-radius: 4px 24px 24px 4px; }
+     change then starts after the color change. Only the inner corners change on a press. The ends of the group stay round.
+     The pressed corner is between the corners at rest and when selected, so that they move in one direction. */
+  .days > button:not(:disabled):is([data-pressed], :focus-visible:active) { border-radius: 12px; }
+  .days > button:first-child:not(:disabled):is([data-pressed], :focus-visible:active) { border-radius: 24px 12px 12px 24px; }
+  .days > button:last-child:not(:disabled):is([data-pressed], :focus-visible:active) { border-radius: 12px 24px 24px 12px; }
   .days > button:disabled { background: color-mix(in srgb, var(--on-surface) 10%, transparent); color: color-mix(in srgb, var(--on-surface) 38%, transparent); }
   .days .name { position: relative; text-transform: capitalize; }
   @container (max-width: 320px) { .days .name { font-size: 12px; line-height: 16px; letter-spacing: 0; } }

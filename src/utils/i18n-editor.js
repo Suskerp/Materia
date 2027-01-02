@@ -671,7 +671,7 @@ export const EDITOR_STRINGS = {
   ed_att_layout_frame: { en: "Strip above a card", nl: "Strook boven een kaart" },
   ed_att_heading_frame: { en: "Title of the list", nl: "Titel van de lijst" },
   e_tabs_buttons: { en: "Buttons at the end of the bar", nl: "Knoppen aan het einde van de balk" },
-  /* ---- materia-card and materia-room editor ------------------------- */
+  /* ---- materia-card editor ------------------------- */
   e_below_name: { en: "Below the name", nl: "Onder de naam" },
   e_time_last_change: { en: "Time of the last change", nl: "Tijd van de laatste wijziging" },
   e_extra_text: { en: "Extra text", nl: "Extra tekst" },
@@ -691,7 +691,7 @@ export const EDITOR_STRINGS = {
   e_when_on: { en: "When on", nl: "Als het aan staat" },
   e_text_icon_color: { en: "Text and icon color", nl: "Kleur van tekst en icoon" },
   e_counts_as_on: { en: "Counts as on", nl: "Geldt als aan" },
-  e_room_cards: { en: "Cards in this room", nl: "Kaarten in deze kamer" },
+  e_cards_below: { en: "Cards that open below", nl: "Kaarten die eronder openen" },
   e_room_columns: { en: "Cards beside each other", nl: "Kaarten naast elkaar" },
   ed_alert_n: { en: "Alert {n}", nl: "Melding {n}" },
   ed_alert_order: { en: "The first alert that applies shows.", nl: "De eerste melding die geldt, verschijnt." },

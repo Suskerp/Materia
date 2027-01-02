@@ -76,7 +76,6 @@ With `above` and `below` in one rule, the two limits also fit.
 These cards have `rules`:
 
 - `materia-card`
-- `materia-room`
 - `materia-switch`
 - `materia-hero`
 - `materia-level`

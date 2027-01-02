@@ -1,5 +1,8 @@
 import { BRAND_FIELD, USE_CARD_FIELD, vacuumDefaults, vacuumEntitySection, vacuumStateSection, vacuumValue } from "../../utils/vacuum/fields.js";
 import { followsVacuumCard } from "../../utils/vacuum/status.js";
+import { html } from "lit";
+import { choiceField } from "../../utils/choice-field.js";
+import "../../utils/card-list-editor.js";
 import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { weatherDefaults, weatherSections } from "./weather/fields.js";
 import { buttonFields, buttonSource, cardDefaults, colorFields, sliderFields, textFields } from "./fields.js";
@@ -19,7 +22,7 @@ export class MateriaCardEditor extends SmartEditorBase {
     const energy = this._config?.variant === "energy" ? { max: 5000 } : {};
     if (this._config?.variant === "weather") return { ...weatherDefaults(this._config), ...this._config };
     const vacuum = this._config?.entity?.startsWith("vacuum.") ? { ...vacuumDefaults(this._config), use_vacuum_card: this._followsVacuum } : {};
-    return { variant: "default", ...energy, ...vacuum, button_source: buttonSource(this._config), ...cardDefaults(this._config, this.hass) };
+    return { variant: "default", ...(this._config?.cards?.length ? { columns: 2 } : {}), ...energy, ...vacuum, button_source: buttonSource(this._config), ...cardDefaults(this._config, this.hass) };
   }
 
   get _sections() {
@@ -53,6 +56,16 @@ export class MateriaCardEditor extends SmartEditorBase {
       },
       ...(domain === "vacuum" && !this._followsVacuum ? [vacuumEntitySection({ status: true }), vacuumStateSection({ status: true })] : []),
       {
+        title: "e_cards_below",
+        icon: "mdi:view-grid-outline",
+        fields: [
+          { name: "cards", render: (cards) => this._cardList(cards) },
+          ...(this._config?.cards?.length
+            ? [choiceField(this, { name: "columns", label: "e_room_columns", options: [[1, "1"], [2, "2"]], write: (value) => this._setField("columns", value) })]
+            : []),
+        ],
+      },
+      {
         title: "e_appearance",
         icon: "mdi:palette-outline",
         fields: [
@@ -85,6 +98,21 @@ export class MateriaCardEditor extends SmartEditorBase {
         ],
       },
     ];
+  }
+
+  _cardList(cards) {
+    return html`<materia-card-list-editor
+      .hass=${this.hass}
+      .lovelace=${this.lovelace}
+      .cards=${cards}
+      @value-changed=${(e) => {
+        e.stopPropagation();
+        const { cards: _old, ...rest } = this._config;
+        const next = e.detail.value;
+        if (!next?.length) delete rest.columns;
+        this._commit(next?.length ? { ...rest, cards: next } : rest);
+      }}
+    ></materia-card-list-editor>`;
   }
 
   /** The energy variant makes its own content. */

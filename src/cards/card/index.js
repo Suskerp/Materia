@@ -25,6 +25,10 @@ import { formatNumber, timeAgo } from "../../utils/locale.js";
 import { DOMAIN_ACTIVE } from "./active.js";
 import "./weather/index.js";
 import { pressKey } from "../../utils/press-key.js";
+import { updateCards } from "../../utils/child-cards.js";
+import { EditedCard } from "../../utils/edited-card.js";
+import { followFold } from "../../utils/follow-fold.js";
+import { unfoldButton, unfoldStyles } from "../../primitives/unfold.js";
 
 /** The background of a row without a color. */
 export const NEUTRAL = "var(--ha-card-background, var(--card-background-color))";
@@ -96,7 +100,7 @@ const DEFAULT_DOMAIN = {
 /* ------------------------------------------------------------------ */
 export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
   /** Holds the pressed shape on touch (see utils/press.js). */
-  _pressController = new PressController(this, ".sub-btn, .container.tap");
+  _pressController = new PressController(this, ".sub-btn, .container.tap, .unfold");
   static properties = {
     hass: { attribute: false },
     config: { state: true },
@@ -108,6 +112,8 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
     _resolvedName: { state: true },
     _resolvedSubtitle: { state: true },
     _resolvedShowState: { state: true },
+    _expanded: { state: true },
+    _childCards: { state: true },
   };
 
   /* ---- Editor plumbing ------------------------------------------ */
@@ -138,6 +144,55 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
       defaults.show_stop = true;
     }
     this.config = { ...defaults, ...config };
+    const signature = JSON.stringify(this._ownCards);
+    if (signature !== this.__cardsSignature) {
+      this.__cardsSignature = signature;
+      this._createChildCards();
+    }
+  }
+
+  /* ---- Cards that open below the card ---------------------------- */
+
+  _edited = new EditedCard(this, () => (this._childCards ?? []).map((el, i) => [el, ["cards", i]]), "_expanded");
+
+  /** Energy and weather show a fixed content, without cards. */
+  get _ownCards() {
+    const { cards, variant } = this.config;
+    return Array.isArray(cards) && !["energy", "weather"].includes(variant) ? cards : [];
+  }
+
+  /** The cards inside are not in the DOM while the card is closed. */
+  get _needsEveryHass() {
+    return !!this._childCards?.length;
+  }
+
+  _createChildCards() {
+    const signature = this.__cardsSignature;
+    if (!this._ownCards.length) {
+      this._childCards = null;
+      return;
+    }
+    updateCards(this, this._childCards, this._ownCards, (els) => {
+      if (signature === this.__cardsSignature) this._childCards = els;
+    });
+  }
+
+  /** For EditedCard: the number of cards changed in the editor. */
+  _showCards() {
+    this._expanded = true;
+  }
+
+  _toggleExpand(ev) {
+    ev?.stopPropagation?.();
+    this._expanded = !this._expanded;
+    this._fireHaptic("selection");
+  }
+
+  willUpdate(changed) {
+    super.willUpdate?.(changed);
+    this.toggleAttribute("unfolds", !!this.config && this._ownCards.length > 0);
+    // A card inside is open in the editor.
+    if (this._edited.path[0] === "cards") this._expanded = true;
   }
 
   /* ---- Helpers --------------------------------------------------- */
@@ -478,6 +533,12 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
 
   updated(changedProps) {
     super.updated?.(changedProps);
+    if (this.hass && (changedProps.has("hass") || changedProps.has("_childCards"))) for (const el of this._childCards ?? []) el.hass = this.hass;
+    if (changedProps.has("_expanded") && this._ownCards.length) {
+      this._stopFollow?.();
+      // A card that starts open in the preview does not scroll it.
+      this._stopFollow = this._expanded && !changedProps.has("config") ? followFold(this) : null;
+    }
     if (this.hass && this.config && (this.config.styles || this._hadCustomStyles)) {
       this._hadCustomStyles = Boolean(this.config.styles);
       const stateObj = this._stateObj;
@@ -958,11 +1019,13 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
           : subtitle
         : stateDisplay;
     const face = this._faceRole(showSlider, fillPct, stateLine);
+    const unfolds = this._ownCards.length > 0;
+    const opens = this._hasNavigateAction && !unfolds;
 
     return html`
-      <ha-card>
+      <ha-card class=${unfolds ? "unfold-head" : ""} style=${unfolds ? `--unfold-bg:${containerBg};color:${textColor};` : nothing}>
         <div
-          class="container ${showSlider || this._hasAction ? "tap" : ""} ${this.config.grid_options?.rows === 1 ? "one-row" : ""} ${unavailable ? "unavailable" : ""} ${this._hasNavigateAction ? "opens" : ""} ${showSlider ? "slider-active" : ""} ${[NEUTRAL, "transparent"].includes(containerBg) && /--(primary-text-color|md-sys-color-on-surface)\)/.test(textColor) ? "neutral" : ""}"
+          class="container ${unfolds ? "unfold-main" : ""} ${showSlider || this._hasAction ? "tap" : ""} ${this.config.grid_options?.rows === 1 ? "one-row" : ""} ${unavailable ? "unavailable" : ""} ${opens ? "opens" : ""} ${showSlider ? "slider-active" : ""} ${[NEUTRAL, "transparent"].includes(containerBg) && /--(primary-text-color|md-sys-color-on-surface)\)/.test(textColor) ? "neutral" : ""}"
           style="background-color: ${containerBg}; color: ${textColor};"
           @pointerdown=${showSlider ? this._onPointerDown : undefined}
           role=${face.role}
@@ -1017,7 +1080,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
             ${energy ? this._renderGridBar(flow) : nothing}
           </div>
 
-          ${this._hasNavigateAction
+          ${opens
             ? html`<ha-icon class="chevron" icon="mdi:chevron-right"></ha-icon>`
             : ""}
 
@@ -1029,18 +1092,26 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
               `
             : nothing}
         </div>
+        ${unfolds ? unfoldButton({ open: this._expanded, name: this._name, hass: this.hass, onClick: this._toggleExpand }) : nothing}
       </ha-card>
+      ${unfolds
+        ? html`<div class="collapsible ${this._expanded ? "expanded" : ""}" ?inert=${!this._expanded}>
+            <div class="collapsible-inner">
+              <div class="unfold-body" style="grid-template-columns:repeat(${Number(this.config.columns) || 2},minmax(0,1fr))">${this._childCards}</div>
+            </div>
+          </div>`
+        : nothing}
     `;
   }
 
   /* ---- Card sizing ---------------------------------------------- */
 
   getGridOptions() {
-    return { columns: 12, rows: 1.5 };
+    return { columns: 12, rows: this.config && this._ownCards.length ? "auto" : 1.5 };
   }
 
   getCardSize() {
-    return 2;
+    return this._expanded ? 3 + this._ownCards.length : 2;
   }
 
   /* ---- Styles --------------------------------------------------- */
@@ -1053,6 +1124,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
     rowCardStyles,
     fillBarStyles,
     styles,
+    unfoldStyles,
   ];
 }
 

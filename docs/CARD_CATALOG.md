@@ -8,7 +8,7 @@ it adds.
 | Need | Start with | Choose something else when… |
 |---|---|---|
 | Entity, navigation, or simple action | `materia-card` | You need a safety gesture (`materia-button` with `confirm`) or a dedicated slider (`materia-level`). |
-| Room overview | `materia-room` | The page already supplies navigation and only needs a plain list. |
+| Room overview | `materia-card` with `cards` | The page already supplies navigation and only needs a plain list. |
 | Compact sensor summary | `materia-glance-tile`, variant `plain` | A gauge or history gives useful information, not only decoration. |
 | On/off row | `materia-switch` | `materia-card` does not fit the page. Do not replace it only for variety. |
 | Media summary | `materia-media` | You want to seek (go to another position): add `materia-media-progress`. For a full player, use the media cards below. |

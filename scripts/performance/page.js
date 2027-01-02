@@ -328,10 +328,11 @@ async function check(name, config) {
   slowCard.remove();
   await settle(20);
 
-  // own-entities
+  // own-entities. The check knows only the name of an element, so a card in a card with cards is not checked here.
+  const withCards = [card, ...elementsIn(card)].some((element) => element.localName === "materia-card" && element._ownCards.length);
   await push(card);
   change(UNUSED, ++mark, mark);
-  const other = Object.fromEntries(Object.entries(await push(card)).filter(([element]) => !HOSTS[element]));
+  const other = Object.fromEntries(Object.entries(await push(card)).filter(([element]) => !HOSTS[element] && !(element === "materia-card" && withCards && HOSTS["materia-card with cards"])));
   report("own-entities", Object.keys(other).length && Object.entries(other).map(([element, why]) => `${element} updates for ${why}`).join(", "));
 
   // follows

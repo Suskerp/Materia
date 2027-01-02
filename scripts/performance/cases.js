@@ -73,7 +73,7 @@ export const cases = {
   "glance-tile vacuum": glance("vacuum", "vacuum.robot"),
   "hero vacuum": c("hero", { entity: "vacuum.robot" }),
   "weekly-scheduler": c("weekly-scheduler", { groups: [{ name: "Heating", members: [{ entity: "climate.living" }], schedule: "schedule.heating" }] }),
-  room: c("room", { entity: "light.living", cards: [c("card", { entity: "light.kitchen" }), c("switch", { entity: "switch.fan" })] }),
+  "card with cards": c("card", { entity: "light.living", cards: [c("card", { entity: "light.kitchen" }), c("switch", { entity: "switch.fan" })] }),
   expander: c("expander", { entity: "automation.morning", cards: [c("switch", { entity: "switch.fan" }), spark] }),
   stack: c("stack", { cards: [c("switch", { entity: "switch.pump" }), daily] }),
   "stack joined": c("stack", { joined: true, columns: 2, cards: [glance("binary", "binary_sensor.motion"), glance("percent", "sensor.humidity"), c("card", { entity: "light.living" })] }),
@@ -117,7 +117,7 @@ export const PREVIEWS = {
   tabs: { config: c("tabs", { vertical: false, items: [{ label: "A", cards: long }, { label: "B", cards: long }] }), open: [1, 8] },
   "tabs in a stack": { config: below(c("tabs", { items: [{ label: "A", cards: [tall] }, { label: "B", card: target }] })), open: [8, 1, 0] },
   expander: { config: below(c("expander", { name: "A", cards: [tall, target] })), open: [8, 1] },
-  room: { config: below(c("room", { entity: "light.living", cards: [tall, target] })), open: [8, 1] },
+  "card with cards": { config: below(c("card", { entity: "light.living", cards: [tall, target] })), open: [8, 1] },
   hero: { config: below({ ...tall, cards: [target] }), open: [8, 0] },
   "panel-host kiosk": { config: c("panel-host", { layout: "kiosk", entity: "media_player.den", cards: long }), open: [8] },
   "panel-host": { config: c("panel-host", { cards: [tall], panels: { a: { cards: long } } }), open: ["a", 8] },
@@ -125,15 +125,15 @@ export const PREVIEWS = {
 };
 
 const button = c("button", { icon: "mdi:play" });
-const room = c("room", { entity: "light.living", cards: [button] });
+const room = c("card", { entity: "light.living", cards: [button] });
 const expander = c("expander", { name: "A", cards: [button] });
 
 /** Cards that the user opens in the preview. `tap`: what the user taps, and which one. `more`: the
  *  config with another card inside, which must also open the card. */
 export const OPENED = {
-  room: { config: room, tap: [".unfold"], more: { ...room, cards: [button, button] } },
-  "room in an expander": { config: { ...expander, cards: [button, room] }, tap: [".unfold"], more: { ...expander, cards: [button, { ...room, cards: [button, button] }] } },
-  "second room in a stack": { config: c("stack", { cards: [room, room] }), tap: [".unfold", 1] },
+  "card with cards": { config: room, tap: [".unfold"], more: { ...room, cards: [button, button] } },
+  "card with cards in an expander": { config: { ...expander, cards: [button, room] }, tap: [".unfold"], more: { ...expander, cards: [button, { ...room, cards: [button, button] }] } },
+  "second card with cards in a stack": { config: c("stack", { cards: [room, room] }), tap: [".unfold", 1] },
   "expander that closes": { config: expander, tap: [".disclosure"] },
   "expander in a stack": { config: c("stack", { cards: [expander] }), tap: [".disclosure"], more: c("stack", { cards: [{ ...expander, cards: [button, button] }] }) },
   tabs: { config: c("tabs", { items: [{ label: "A", cards: [button] }, { label: "B", cards: [button] }] }), tap: [".tab", 1] },
@@ -155,7 +155,7 @@ export const ALLOWED = {
 /** Elements that must get every hass, with the reason. The cards inside them must still skip. */
 export const HOSTS = {
   "materia-tabs": "gives hass to its cards",
-  "materia-room": "gives hass to its cards",
+  "materia-card with cards": "gives hass to its cards",
   "materia-expander": "gives hass to its cards",
   "materia-stack": "gives hass to its cards",
   "materia-panel-host": "gives hass to its cards",

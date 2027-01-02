@@ -171,7 +171,6 @@ For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#ex
 | | Card | What it does |
 |---|---|---|
 | **Everyday** | [`materia-card`](#materia-card) | Universal entity, navigation and action card |
-|  | [`materia-room`](#materia-room) | Entity card that opens a grid of cards |
 |  | [`materia-expander`](#materia-expander) | Switch row that opens to show its settings. `size: large` makes it as tall as a `materia-card`. `progress` draws a wavy progress ring around the icon |
 |  | [`materia-switch`](#materia-switch) | Toggle row with an M3 switch |
 |  | [`materia-level`](#materia-level) | Slider row for volumes, dimmers, number helpers |
@@ -340,6 +339,32 @@ A sub-button can have a `type`:
 - `cycle`: each tap shows the next option in `options`, `{ label, icon, value, tap_action }`. `attribute` is the attribute of the entity that holds `value`, and the default is the state. `delay` is the time in ms before the action runs, and the default is `1500`.
 - `group`: its `buttons`, `{ icon, label, tap_action }`, joined together.
 
+##### Cards below the card
+
+With `cards`, an arrow at the right of the card opens and closes a grid of other cards. An example is a room with its lights. A tap on the card itself still runs `tap_action`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-room-dark.png">
+  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-room-light.png" width="432" alt="materia-card with cards below it">
+</picture>
+
+```yaml
+type: custom:materia-card
+entity: light.living_room
+name: Living Room
+icon: mdi:sofa
+cards:
+  - type: custom:materia-card
+    entity: light.floor_lamp
+  - type: custom:materia-card
+    entity: light.table_lamp
+```
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `cards` | array | | The cards that open below the card. Not with `variant: energy` or `weather` |
+| `columns` | number | `2` | Number of cards beside each other. The visual editor offers 1 and 2 |
+
 ##### Energy
 
 With `variant: energy`, the card shows what powers your home. The bar starts at zero in the middle. It grows to the left for power from the grid, and to the right for power to the grid.
@@ -409,41 +434,6 @@ tap_action:
 | `moon_entity` | string | `sensor.moon_phase` or `sensor.moon` | Sensor with the phase of the moon, for the icon of a clear night |
 | `color` / `color_on` | string | colors of a card | Background and text color. *Templatable* |
 | `tap_action` | object | more-info | Tap |
-
----
-
-#### `materia-room`
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-room-dark.png">
-  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-room-light.png" width="432" alt="materia-room">
-</picture>
-
-A card for a room, which unfolds to show a grid of other cards. The title row shows and controls the main entity. It accepts the title row options of `materia-card`.
-
-A tap on the title row toggles the entity, or runs `tap_action`. The arrow is a segment of its own, and it opens and closes the grid.
-
-```yaml
-type: custom:materia-room
-entity: light.living_room
-name: Living Room
-icon: mdi:sofa
-columns: 2
-cards:
-  - type: custom:materia-card
-    entity: light.floor_lamp
-    name: Floor Lamp
-  - type: custom:materia-card
-    entity: light.table_lamp
-    name: Table Lamp
-```
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| *(all `materia-card` title-row options)* | | | `name`, `subtitle`, `icon`, `color`, `color_on`, `show_state`, `subtitle_inline`, `tap_action`, … |
-| `entity` | string | **required** | Main entity for the title row, usually a light group |
-| `columns` | number | `2` | Number of cards beside each other. The visual editor offers 1 and 2 |
-| `cards` | array | | The cards in the grid |
 
 ---
 
@@ -2879,7 +2869,7 @@ views:
             entity: climate.living_room
             name: Living Room
 
-          - type: custom:materia-room
+          - type: custom:materia-card
             entity: light.living_room
             name: Living Room
             icon: mdi:sofa

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { actedOn, click, find, openCard } from "./helpers/card.js";
-for (const name of ["switch", "room"]) await import(`../src/cards/${name}/index.js`);
+for (const name of ["switch", "card"]) await import(`../src/cards/${name}/index.js`);
 
 const open = (config) => openCard("switch", { entity: "switch.fan", name: "Fan", ...config }, { "switch.fan": "on" });
 
@@ -28,8 +28,10 @@ test("switch: a tap_action runs beside the switch, and the switch still toggles"
   assert.equal(card.calls.length, 1);
 });
 
-test("room: the arrow tells its name and state, and a closed room hides its cards", () => {
-  const card = openCard("room", { entity: "light.a", name: "Studio", cards: [] }, { "light.a": "on" });
+window.loadCardHelpers ??= async () => ({ createCardElement: () => ({}) });
+
+test("a card with cards: the arrow tells its name and state, and a closed card hides them", () => {
+  const card = openCard("card", { entity: "light.a", name: "Studio", cards: [{ type: "custom:materia-switch", entity: "light.b" }] }, { "light.a": "on" });
   const arrow = () => find(card.drawn(), ".unfold");
   assert.deepEqual([arrow().attrs["aria-expanded"], arrow().attrs["aria-label"]], ["false", "Studio: Expand"]);
   assert.equal(find(card.drawn(), ".collapsible").attrs.inert, "");
@@ -41,8 +43,6 @@ test("room: the arrow tells its name and state, and a closed room hides its card
 
 test("the second line has the quiet text color only on a row without a color", () => {
   const classOf = (name, config, state) => find(openCard(name, { entity: "light.a", ...config }, { "light.a": state }).drawn(), ".container").attrs.class;
-  for (const name of ["card", "room"]) {
-    assert.match(classOf(name, {}, "off"), /neutral/);
-    assert.doesNotMatch(classOf(name, {}, "on"), /neutral/);
-  }
+  assert.match(classOf("card", {}, "off"), /neutral/);
+  assert.doesNotMatch(classOf("card", {}, "on"), /neutral/);
 });

@@ -230,4 +230,43 @@ export const styles = css`
   .sub-btn[data-pressed] {
     background: color-mix(in srgb, currentColor 14%, transparent);
   }
+
+  /* With cards below it. The row fills the height, and the cards keep theirs. */
+  :host([unfolds]) {
+    --unfold-outer: 28px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  :host([unfolds]) ha-card {
+    flex: 1 0 auto;
+    height: auto;
+  }
+
+  /* The corners at the arrow stay small while the row is pressed. */
+  :host([unfolds]) .container.tap:is([data-pressed], :where(:focus-visible):active) {
+    border-start-end-radius: 4px;
+    border-end-end-radius: 4px;
+  }
+
+  .collapsible {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--md-sys-motion-standard-default-spatial);
+    overflow: hidden;
+  }
+
+  .collapsible.expanded {
+    grid-template-rows: 1fr;
+  }
+
+  .collapsible-inner {
+    overflow: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .collapsible {
+      transition: none;
+    }
+  }
 `;

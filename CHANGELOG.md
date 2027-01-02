@@ -8,6 +8,17 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.28 — 2027-01-02
+
+### Breaking changes
+
+- Materia removes `materia-room`. Use `materia-card` with the same options: change only the type of the card. `cards` and `columns` are now options of `materia-card`.
+
+### Changed
+
+- `materia-weekly-scheduler`: the message with **Undo** stays above the buttons at the bottom of the card, and no longer covers them.
+- `materia-weekly-scheduler` and `materia-button-group` of size `s`: the corners of a button move in one direction on selection. Before, they first became sharper and then round.
+
 ## 1.0.0-beta.27 — 2027-01-02
 
 ### Breaking changes

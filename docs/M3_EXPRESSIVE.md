@@ -1132,9 +1132,9 @@ Status key: **✓** implements the M3E component · **≈** partial or adjacent 
 | Button (XS–XL, round/square, toggle morph) | `materia-button` | ✓ | Sizes and radii match §8.1. Outlined width is fixed at 1px (spec: L 2, XL 3). |
 | Icon button | `materia-button` (icon-only) | ✓ | Square footprint follows the height. M3 also has a narrow and a wide version per size. |
 | Standard button group | `materia-button-group` `group: standard` | ≈ | No 15 % width morph. Gap defaults to 8 (spec S: 12). |
-| Connected button group | `materia-button-group` (default) | ≈ | 2px gaps ✓, selected → pill ✓. Options that do not fit go in a menu behind the last button. Pressed inner corner 4 (S) ✓. Multi-select pressed corner of S is 8 (spec 4). |
+| Connected button group | `materia-button-group` (default) | ≈ | 2px gaps ✓, selected → pill ✓. Options that do not fit go in a menu behind the last button. Pressed inner corner 12 (S, spec 4). Multi-select pressed corner of S is 8 (spec 4). |
 | Split button | `materia-split-button` | ≈ | 2px gap ✓, chevron rotation ✓. Inner corners use the button's square radii (12/12/16/28/28; spec 4/4/4/8/12). Trailing icon 20–40 (spec 22–50). |
-| Split button, trailing part | `src/primitives/unfold.js`: `materia-room` | ≈ | 48px wide, gap 2, inner corner 4, icon 26. When it is open: round and `secondary-container` (the spec keeps the color). As high as its row. |
+| Split button, trailing part | `src/primitives/unfold.js`: `materia-card` with `cards` | ≈ | 48px wide, gap 2, inner corner 4, icon 26. When it is open: round and `secondary-container` (the spec keeps the color). As high as its row. |
 | FAB / FAB menu | — | — | Rarely right on a dashboard (§8.4). |
 | Floating toolbar | `materia-button-group` with `bar: true` | ✓ | — |
 | Docked toolbar | — | — | — |
@@ -1177,8 +1177,10 @@ only in a separate change.
    - lock and alarm
    - bar-select and select-hero
    - the WAAPI call of the button element
-2. **Connected button group.** Only the single-select group has the corner morph of the
-   spec. In multi-select mode, the pressed corner of every size comes from
+2. **Connected button group.** The pressed inner corner is not smaller than the corner at
+   rest (S: 12, spec 4). With the value of the spec, the corners first become sharper and then
+   round, which looks like two movements for one tap. The days of `materia-weekly-scheduler`
+   also use 12. Only the single-select group has the corner morph of the spec. In multi-select mode, the pressed corner of every size comes from
    `SIZES.pressedCorner`.
 3. **Standard button group.** It has no 15 % width morph on press and
    defaults to an 8px gap (spec S: 12).
@@ -1240,7 +1242,7 @@ only in a separate change.
 20. **Joined buttons without a selection.** The open, stop and close buttons of a shutter on
     `materia-card` look like a connected group. M3 uses that group only for buttons that can be
     selected.
-21. **Open trailing part.** In `materia-room` it becomes `secondary-container`. M3 changes
+21. **Open trailing part.** In `materia-card` it becomes `secondary-container`. M3 changes
     only its shape and adds a state layer.
 22. **State layers of 12 %.** The disabled fill of `materia-button` is 12 % (spec 10 %). The pressed
     layer is also 12 %, where M3 has 10 %, in:

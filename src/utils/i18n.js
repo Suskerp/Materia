@@ -64,7 +64,7 @@ export const STRINGS = {
   e_prev_month: { en: "Previous month", nl: "Vorige maand" },
   e_next_month: { en: "Next month", nl: "Volgende maand" },
 
-  /* ---- generic domain states (materia-card / materia-room) --------- */
+  /* ---- generic domain states (materia-card) --------- */
   state_on: { en: "On", nl: "Aan" },
   state_off: { en: "Off", nl: "Uit" },
   state_open: { en: "Open", nl: "Open" },

@@ -130,7 +130,7 @@ export const TESTS = {
       plug,
       { type: "custom:materia-card", variant: "energy", grid_entity: "sensor.power" },
       { type: "custom:materia-card", variant: "weather", entity: "weather.home" },
-      { type: "custom:materia-room", entity: "switch.pump", cards: [] },
+      { type: "custom:materia-card", entity: "switch.pump", cards: [plug] },
       { type: "custom:materia-menu", entity: "select.mode" },
       { type: "custom:materia-expander", entity: "switch.pump", cards: [plug] },
       { ...group, cards: [row, plug] },
@@ -182,7 +182,7 @@ export const TESTS = {
     const entity = "switch.pump";
     for (const [type, config, part] of [
       ["card", { entity, tap_action: { action: "more-info" } }, ".container"],
-      ["room", { entity, cards: [{ type: "custom:materia-switch", entity }] }, ".container"],
+      ["card", { entity, tap_action: { action: "more-info" }, cards: [{ type: "custom:materia-switch", entity }] }, ".container"],
       ["hero", { entity }, ".text"],
       ["list", { entities: [entity] }, ".row"],
       ["badge", { entity, tap_action: { action: "more-info" } }, ".badge"],
@@ -198,7 +198,7 @@ export const TESTS = {
       for (const name of ["hass-more-info", "hass-action"]) element.addEventListener(name, count);
       target.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, composed: true, cancelable: true }));
       await wait(400);
-      if (type !== "room" && opened !== 1) faults.push(`${type}: ${opened} times`);
+      if (opened !== 1) faults.push(`${type}: ${opened} times`);
     }
     const lamp = await card({ type: "custom:materia-card", entity: "light.living", show_slider: true });
     const levels = [];
