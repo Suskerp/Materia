@@ -2,7 +2,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { t } from "../../utils/i18n.js";
 import { ActionMixin } from "../../utils/action-handler.js";
 import { activeItemIndex } from "../../utils/tile-match.js";
-import { hostStyles } from "../../styles/card-styles.js";
+import { corners, hostStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 import { mediaTokens } from "../../styles/media-styles.js";
 import { loadEditors } from "../../utils/load-editors.js";
@@ -33,7 +33,7 @@ export class MateriaTileGrid extends ActionMixin(LitElement) {
     css`
       ha-card {
         border: none;
-        border-radius: 28px;
+        border-radius: ${corners(28)};
         box-shadow: var(--ha-card-box-shadow, none);
         background: var(--ha-card-background, var(--mx-s1));
         color: var(--mx-on);

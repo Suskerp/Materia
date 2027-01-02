@@ -1,5 +1,5 @@
 import { html, svg, nothing, css } from "lit";
-import { hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { corners, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 import { boomPath, softBurstPath } from "../../utils/shapes.js";
 import { PressController } from "../../utils/press.js";
@@ -119,12 +119,13 @@ export const heroShellStyles = [
        up for the uniform radius the level rows already use, which is what
        makes it read as their peer. */
     :host([variant="sidekick"]) .hero {
-      border-radius: 26px;
+      border-radius: ${corners(28)};
       padding: clamp(14px, 4cqi, 18px);
     }
 
     :host([variant="sidekick"]) .hero.attached {
-      border-radius: 26px 26px 8px 8px;
+      border-end-start-radius: 8px;
+      border-end-end-radius: 8px;
     }
 
     :host([variant="sidekick"]) .hero.tap:focus-visible:active,
@@ -138,7 +139,9 @@ export const heroShellStyles = [
     }
 
     :host([variant="sidekick"]) .alert {
-      border-radius: 8px 8px 26px 26px;
+      border-radius: ${corners(28)};
+      border-start-start-radius: 8px;
+      border-start-end-radius: 8px;
       padding: 10px clamp(14px, 4cqi, 18px);
     }
 

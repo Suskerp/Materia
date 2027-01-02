@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { emptyTrack, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { corners, emptyTrack, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
 import { disabledConditionStyles } from "../../utils/conditions.js";
 import { motionTokens } from "../../utils/motion.js";
 
@@ -43,7 +43,7 @@ export const styles = [
     }
 
     .body {
-      border-radius: 28px;
+      border-radius: ${corners(28)};
       padding: clamp(14px, 4cqi, 20px);
       background: var(--mb-bg);
       --mb-track: ${emptyTrack};

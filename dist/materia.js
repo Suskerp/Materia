@@ -154,7 +154,7 @@ const k=globalThis,$=t=>t,C=k.trustedTypes,S=C?C.createPolicy("lit-html",{create
     justify-content: center;
     gap: 10px;
     padding: 18px;
-    border-radius: 28px;
+    border-radius: ${xt(28)};
     background: var(--ha-card-background, var(--card-background-color));
     color: var(--secondary-text-color, var(--md-sys-color-on-surface-variant));
     font-size: 14px;
@@ -3475,7 +3475,7 @@ class extends Ge{constructor(t,e,i,s=Ge.DEFAULT_SPEC_VERSION,n=Ge.DEFAULT_PLATFO
   }
 `,so=[At,St,Mt,Tt,_t,io,a`
     ha-card {
-      border-radius: 28px;
+      border-radius: ${xt(28)};
       padding: 12px 14px;
       
       background: var(--ha-card-background, var(--card-background-color));
@@ -3823,7 +3823,7 @@ class extends Ge{constructor(t,e,i,s=Ge.DEFAULT_SPEC_VERSION,n=Ge.DEFAULT_PLATFO
       container-type: inline-size;
       position: relative;
       background: var(--wm-color, var(--ha-card-background, var(--card-background-color)));
-      border-radius: 28px;
+      border-radius: ${xt(28)};
       padding: clamp(12px, 7cqi, 20px);
       display: flex;
       flex-direction: column;
@@ -4891,7 +4891,7 @@ class extends Ge{constructor(t,e,i,s=Ge.DEFAULT_SPEC_VERSION,n=Ge.DEFAULT_PLATFO
     }
 
     ha-card {
-      border-radius: 28px;
+      border-radius: ${xt(28)};
       padding: 16px 20px;
       
       background: var(--ml-bg, var(--ha-card-background, var(--card-background-color)));
@@ -8590,7 +8590,7 @@ class extends Ge{constructor(t,e,i,s=Ge.DEFAULT_SPEC_VERSION,n=Ge.DEFAULT_PLATFO
 
     .tile {
       background: var(--ha-card-background, var(--card-background-color));
-      border-radius: 28px;
+      border-radius: ${xt(28)};
       padding: 14px 16px;
       display: flex;
       align-items: flex-end;
@@ -13642,12 +13642,13 @@ const{I:Md}=at,Td=t=>t,Ad=t=>void 0===t.strings,Pd=()=>document.createComment(""
 
     
     :host([variant="sidekick"]) .hero {
-      border-radius: 26px;
+      border-radius: ${xt(28)};
       padding: clamp(14px, 4cqi, 18px);
     }
 
     :host([variant="sidekick"]) .hero.attached {
-      border-radius: 26px 26px 8px 8px;
+      border-end-start-radius: 8px;
+      border-end-end-radius: 8px;
     }
 
     :host([variant="sidekick"]) .hero.tap:focus-visible:active,
@@ -13661,7 +13662,9 @@ const{I:Md}=at,Td=t=>t,Ad=t=>void 0===t.strings,Pd=()=>document.createComment(""
     }
 
     :host([variant="sidekick"]) .alert {
-      border-radius: 8px 8px 26px 26px;
+      border-radius: ${xt(28)};
+      border-start-start-radius: 8px;
+      border-start-end-radius: 8px;
       padding: 10px clamp(14px, 4cqi, 18px);
     }
 
@@ -15887,7 +15890,7 @@ const{I:Md}=at,Td=t=>t,Ad=t=>void 0===t.strings,Pd=()=>document.createComment(""
     }
 
     .body {
-      border-radius: 28px;
+      border-radius: ${xt(28)};
       padding: clamp(14px, 4cqi, 20px);
       background: var(--mb-bg);
       --mb-track: ${wt};
@@ -16474,7 +16477,7 @@ const{I:Md}=at,Td=t=>t,Ad=t=>void 0===t.strings,Pd=()=>document.createComment(""
 `;class Hg extends(un(ht)){static properties={hass:{attribute:!1},config:{state:!0}};static styles=[At,_t,Vh,a`
       ha-card {
         border: none;
-        border-radius: 28px;
+        border-radius: ${xt(28)};
         box-shadow: var(--ha-card-box-shadow, none);
         background: var(--ha-card-background, var(--mx-s1));
         color: var(--mx-on);
@@ -16972,7 +16975,7 @@ const{I:Md}=at,Td=t=>t,Ad=t=>void 0===t.strings,Pd=()=>document.createComment(""
       
       padding: 20px clamp(4px, 50% - 76px, 20px);
       border: none;
-      border-radius: 28px;
+      border-radius: ${xt(28)};
       box-shadow: var(--ha-card-box-shadow, none);
       background: var(--ha-card-background, var(--mx-s1));
       color: var(--mx-on);
@@ -16982,7 +16985,7 @@ const{I:Md}=at,Td=t=>t,Ad=t=>void 0===t.strings,Pd=()=>document.createComment(""
     ha-card.panel.tap {
       gap: 18px;
       padding: 24px clamp(4px, 50% - 76px, 24px);
-      border-radius: 32px;
+      border-radius: ${xt(32)};
       height: 100%;
       box-sizing: border-box;
     }

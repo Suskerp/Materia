@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset, unavailableStyles, dataStateStyles } from "../../styles/card-styles.js";
+import { corners, hostStyles, haCardReset, unavailableStyles, dataStateStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 /** Styles for the hour strip — shared by the standalone card and the daily
@@ -74,7 +74,7 @@ export const styles = [
   hourlyRowStyles,
   css`
     ha-card {
-      border-radius: 28px;
+      border-radius: ${corners(28)};
       padding: 12px 14px;
       /* haCardReset clears the background — restore the surface so the strip
          reads as a card like its neighbors, not floating glyphs. */

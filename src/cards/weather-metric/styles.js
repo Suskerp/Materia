@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset, unavailableStyles, dataStateStyles } from "../../styles/card-styles.js";
+import { corners, hostStyles, haCardReset, unavailableStyles, dataStateStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [
@@ -139,7 +139,7 @@ export const styles = [
       container-type: inline-size;
       position: relative;
       background: var(--wm-color, var(--ha-card-background, var(--card-background-color)));
-      border-radius: 28px;
+      border-radius: ${corners(28)};
       padding: clamp(12px, 7cqi, 20px);
       display: flex;
       flex-direction: column;

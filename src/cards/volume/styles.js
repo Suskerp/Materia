@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles } from "../../styles/card-styles.js";
+import { corners, hostStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 import { mediaTokens } from "../../styles/media-styles.js";
 
@@ -16,7 +16,7 @@ export const volumePanelShell = css`
          buttons of 48 px fit. */
       padding: 20px clamp(4px, 50% - 76px, 20px);
       border: none;
-      border-radius: 28px;
+      border-radius: ${corners(28)};
       box-shadow: var(--ha-card-box-shadow, none);
       background: var(--ha-card-background, var(--mx-s1));
       color: var(--mx-on);
@@ -26,7 +26,7 @@ export const volumePanelShell = css`
     ha-card.panel.tap {
       gap: 18px;
       padding: 24px clamp(4px, 50% - 76px, 24px);
-      border-radius: 32px;
+      border-radius: ${corners(32)};
       height: 100%;
       box-sizing: border-box;
     }

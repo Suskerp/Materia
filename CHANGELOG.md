@@ -18,6 +18,15 @@ None.
 
 - `materia-panel` with `size: fullscreen`: a map did not fit on a low phone screen when its buttons went to a second row, and the page scrolled. It fits now.
 - A Materia card in a pop-up of Browser Mod has no strip in another color around it. The card has the surface of the pop-up, as in a `materia-panel`.
+- In a `materia-stack` with `joined: true`, these cards kept large corners on all sides. Their corners now follow their place in the group:
+  - `materia-bar-select`
+  - `materia-bars`
+  - `materia-forecast-hourly`
+  - `materia-list`
+  - `materia-select-hero` with `variant: sidekick`
+  - `materia-tile-grid`
+  - `materia-volume`
+  - `materia-weather-metric`
 
 ## 1.0.0-beta.31 — 2027-01-02
 

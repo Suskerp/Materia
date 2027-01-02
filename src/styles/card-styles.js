@@ -89,7 +89,7 @@ export const dataStateStyles = css`
     justify-content: center;
     gap: 10px;
     padding: 18px;
-    border-radius: 28px;
+    border-radius: ${corners(28)};
     background: var(--ha-card-background, var(--card-background-color));
     color: var(--secondary-text-color, var(--md-sys-color-on-surface-variant));
     font-size: 14px;

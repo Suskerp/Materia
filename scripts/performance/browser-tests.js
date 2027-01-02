@@ -14,6 +14,8 @@
 // - calls                           the actions that the cards ran
 // - wait(ms)
 // A test returns the texts of what is wrong. It returns nothing when all is good.
+import { cases } from "./cases.js";
+
 export const TESTS = {
   "button: the name for a screen reader wins from the label": async ({ card, find }) => {
     const faults = [];
@@ -119,6 +121,36 @@ export const TESTS = {
     const grid = await look({ joined: false, gap: 10, columns: 2, cards: [row, row, row] });
     if (grid.map((one) => one.width).join() !== "175,175,360") faults.push(`a grid without a group has widths ${grid.map((one) => one.width)}`);
     if (mixed.map((one) => one.height).join() !== "120,120,184,184") faults.push(`heights ${mixed.map((one) => one.height)}`);
+    return faults.join("; ");
+  },
+  "joined stack: each card between two others has the small corners": async ({ card, wait }) => {
+    const row = { type: "custom:materia-card", entity: "switch.pump" };
+    const faults = [];
+    // These draw their own group of cards or buttons, without one surface around it.
+    const loose = /^custom:materia-(stack|spacer|heading|chips|cards|tabs|button|button-group|split-button|badge|clock|menu-list|attention|alerts|panel-host|weather-hero|weather-tile|forecast-daily|alarm|weekly-scheduler|media|media-progress)$/;
+    // A large hero has its own shape, and these three have the surface on a part of the card.
+    const other = ["select-hero", "card weather", "weather-metric", "card with cards"];
+    const small = { type: "custom:materia-select-hero", entity: "select.mode", variant: "sidekick" };
+    for (const [name, config] of Object.entries({ ...cases, "small select-hero": small })) {
+      if (loose.test(config.type) || other.includes(name)) continue;
+      const stack = await card({ type: "custom:materia-stack", joined: true, cards: [row, config, row] });
+      stack.style.width = "360px";
+      await wait(30);
+      const el = [...stack.shadowRoot.querySelectorAll("*")].filter((one) => one.localName.startsWith("materia-"))[1];
+      if (!el) continue;
+      const all = el.getBoundingClientRect();
+      const face = [...el.shadowRoot.querySelectorAll("*")].find((one) => {
+        const box = one.getBoundingClientRect();
+        return box.width > all.width - 4 && box.height > all.height * 0.6 && getComputedStyle(one).borderTopLeftRadius !== "0px";
+      });
+      if (!face) {
+        faults.push(`${name}: no corners`);
+        continue;
+      }
+      const style = getComputedStyle(face);
+      const seen = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map((corner) => parseInt(style[`border${corner}Radius`])).join(" ");
+      if (seen !== "4 4 4 4") faults.push(`${name}: ${seen}`);
+    }
     return faults.join("; ");
   },
   "rows: one text size on all cards, at each width": async ({ card, wait }) => {

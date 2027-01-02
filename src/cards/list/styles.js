@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { corners, hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [
@@ -14,7 +14,7 @@ export const styles = [
     }
 
     ha-card {
-      border-radius: 28px;
+      border-radius: ${corners(28)};
       padding: 16px 20px;
       /* haCardReset clears the background — restore the surface (obvious on
          dark themes, where the rows otherwise float on the view). The variable
