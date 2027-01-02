@@ -79,7 +79,7 @@ export const styles = [hostStyles, haCardReset, motionTokens, css`
     transition: opacity var(--md-sys-motion-fast-effects);
   }
 
-  .blob:active::after,
+  .blob:focus-visible:active::after,
   .blob[data-pressed]::after {
     opacity: 0.1;
   }

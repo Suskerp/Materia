@@ -172,7 +172,7 @@ export const styles = [
       opacity: 0.08;
     }
 
-    .tile:active::before,
+    .tile:focus-visible:active::before,
     .tile[data-pressed]::before {
       opacity: 0.12;
     }

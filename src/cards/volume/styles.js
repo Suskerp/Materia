@@ -224,7 +224,7 @@ export const volumeControlStyles = css`
       border-radius: 8px 28px 28px 8px;
     }
 
-    .pm button:active,
+    .pm button:focus-visible:active,
     .pm button[data-pressed] {
       border-radius: 16px;
     }
@@ -449,7 +449,7 @@ export const volumeControlStyles = css`
       border-radius: 10px 32px 32px 10px;
     }
 
-    .tfoot .step:active,
+    .tfoot .step:focus-visible:active,
     .tfoot .step[data-pressed] {
       border-radius: 16px;
     }

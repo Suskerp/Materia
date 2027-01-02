@@ -148,8 +148,8 @@ export const styles = [
       opacity: 0.08;
     }
 
-    .off:active::before,
-    .bar:active::before,
+    .off:focus-visible:active::before,
+    .bar:focus-visible:active::before,
     .off[data-pressed]::before,
     .bar[data-pressed]::before {
       opacity: 0.12;

@@ -191,7 +191,7 @@ export const styles = [
       }
     }
 
-    .step:active,
+    .step:focus-visible:active,
     .step[data-pressed] {
       border-radius: 8px;
       background: var(--bg-pressed);
@@ -316,7 +316,7 @@ export const styles = [
         background-color var(--md-sys-motion-default-effects);
     }
 
-    .grip:is([data-pressed], :active, :focus-visible) .handle {
+    .grip:is([data-pressed], :where(:focus-visible):active, :focus-visible) .handle {
       transform: scaleX(0.5);
     }
 

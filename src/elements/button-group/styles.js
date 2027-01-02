@@ -135,7 +135,7 @@ export const styles = [
       }
     }
 
-    button:is([data-pressed], :focus-visible:active) .button-surface::before {
+    button:is([data-pressed], :where(:focus-visible):active) .button-surface::before {
       opacity: 0.1;
     }
 
@@ -162,7 +162,7 @@ export const styles = [
        newly selected resting shape through the spatial spring above.
        Not :active alone: after a tap, the browser keeps it for 150 ms, and the shape then
        starts after the color. With the keyboard there is no data-pressed. */
-    .group button:is([data-pressed], :focus-visible:active) .button-surface {
+    .group button:is([data-pressed], :where(:focus-visible):active) .button-surface {
       border-radius: var(--pressed-radius) !important;
     }
 
@@ -184,10 +184,10 @@ export const styles = [
         opacity: var(--bg-layer, 0.08);
       }
     }
-    button:is([data-pressed], :focus-visible:active, [aria-expanded="true"]) .button-surface.inactive.filled {
+    button:is([data-pressed], :where(:focus-visible):active, [aria-expanded="true"]) .button-surface.inactive.filled {
       background: var(--bg-pressed, var(--md-sys-color-surface-container, var(--card-background-color)));
     }
-    button:is([data-pressed], :focus-visible:active, [aria-expanded="true"]) .button-surface.inactive.filled::before {
+    button:is([data-pressed], :where(:focus-visible):active, [aria-expanded="true"]) .button-surface.inactive.filled::before {
       opacity: var(--bg-layer, 0.1);
     }
 

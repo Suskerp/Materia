@@ -40,12 +40,12 @@ export const styles = css`
     transition: opacity var(--md-sys-motion-fast-effects);
   }
 
-  .field:active::after,
+  .field:focus-visible:active::after,
   .field[data-pressed]::after {
     opacity: 0.1;
   }
 
-  .field:active,
+  .field:focus-visible:active,
   .field[data-pressed] {
     border-radius: 12px;
   }
@@ -138,7 +138,7 @@ export const styles = css`
   .clear:hover {
     background: color-mix(in srgb, currentColor 10%, transparent);
   }
-  .clear:active,
+  .clear:focus-visible:active,
   .clear[data-pressed] {
     background: color-mix(in srgb, currentColor 10%, transparent);
     border-radius: 12px;

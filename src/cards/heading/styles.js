@@ -45,7 +45,7 @@ export const styles = [
     }
 
     /* Pressed: a 10% state layer and slightly tighter corners. */
-    .row.tappable:active,
+    .row.tappable:focus-visible:active,
     .row.tappable[data-pressed] {
       background: color-mix(in srgb, currentColor 10%, transparent);
       border-radius: 8px;

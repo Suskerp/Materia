@@ -5,6 +5,35 @@ import { css, unsafeCSS } from "lit";
 export const corners = (px) =>
   unsafeCSS(["start,top", "end,top", "end,bottom", "start,bottom"].map((corner) => corner.split(",").reduceRight((rest, side) => `var(--materia-corner-${side},${rest})`, `${px}px`)).join(" "));
 
+/** The response of a card to a mouse and a press: a layer in the color of the text, and tighter
+ *  corners while it is pressed. Each card that does something on a tap uses this, with a
+ *  PressController for the same selector. No plain :active, because a browser keeps it for a
+ *  moment after a touch. A joined materia-stack keeps its own corners. */
+export const pressable = (selector, radius = 20) => css`
+  ${unsafeCSS(selector)}::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    background: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--md-sys-motion-fast-effects);
+  }
+  @media (hover: hover) {
+    ${unsafeCSS(selector)}:hover::after {
+      opacity: 0.08;
+    }
+  }
+  ${unsafeCSS(selector)}:is([data-pressed], :where(:focus-visible):active) {
+    border-radius: ${corners(radius)};
+  }
+  ${unsafeCSS(selector)}:is([data-pressed], :where(:focus-visible):active)::after {
+    opacity: 0.1;
+  }
+`;
+
 /** The text of a row, the same on each card and at each width: title-small and body-small. */
 export const rowName = css`
   font-size: 14px;
@@ -89,7 +118,7 @@ export const rowCardStyles = css`
     display: flex;
     align-items: center;
     box-sizing: border-box;
-    transition: background-color var(--md-sys-motion-default-effects), color var(--md-sys-motion-default-effects);
+    transition: background-color var(--md-sys-motion-default-effects), color var(--md-sys-motion-default-effects), border-radius var(--md-sys-motion-expressive-fast-spatial);
     cursor: pointer;
   }
 
@@ -279,7 +308,7 @@ export const m3StateLayer = css`
     opacity: 0.08;
   }
 
-  button:active::before,
+  button:focus-visible:active::before,
   button[data-pressed]::before {
     opacity: 0.12;
   }

@@ -44,7 +44,7 @@ class MateriaVolumeRing extends SheetOpenerMixin(ActionMixin(LitElement)) {
           border-radius var(--md-sys-motion-expressive-fast-spatial),
           background-color var(--md-sys-motion-fast-effects);
       }
-      button:active,
+      button:focus-visible:active,
       button[data-pressed] {
         border-radius: 12px;
       }

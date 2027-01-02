@@ -80,12 +80,12 @@ export const styles = [
       }
     }
 
-    .press:active,
+    .press:focus-visible:active,
     .press[data-pressed] {
       border-radius: 4px;
     }
 
-    .press:active::after,
+    .press:focus-visible:active::after,
     .press[data-pressed]::after {
       opacity: var(--layer, 0.1);
     }
@@ -133,7 +133,7 @@ export const styles = [
       letter-spacing: 0.1px;
     }
 
-    .emptied:active,
+    .emptied:focus-visible:active,
     .emptied[data-pressed] {
       border-radius: 8px;
     }
@@ -150,7 +150,7 @@ export const styles = [
       }
     }
 
-    :is(.emptied, .power:not(.on), .mode):is(:active, [data-pressed], [aria-expanded="true"]) {
+    :is(.emptied, .power:not(.on), .mode):is(:where(:focus-visible):active, [data-pressed], [aria-expanded="true"]) {
       background: var(--bg-pressed);
     }
 
@@ -235,8 +235,8 @@ export const styles = [
       flex: none;
     }
 
-    .power:is(:active, [data-pressed]),
-    .mode:is(:active, [data-pressed]) {
+    .power:is(:where(:focus-visible):active, [data-pressed]),
+    .mode:is(:where(:focus-visible):active, [data-pressed]) {
       border-radius: 12px;
     }
 
@@ -265,7 +265,7 @@ export const styles = [
       border-radius: 12px;
     }
 
-    .s :is(.power, .mode):is(:active, [data-pressed]) {
+    .s :is(.power, .mode):is(:where(:focus-visible):active, [data-pressed]) {
       border-radius: 8px;
     }
 
@@ -322,7 +322,7 @@ export const styles = [
       font-weight: 500;
       letter-spacing: 0.1px;
     }
-    .mini.hold-resume:is([data-pressed], :focus-visible:active) {
+    .mini.hold-resume:is([data-pressed], :where(:focus-visible):active) {
       background: color-mix(in srgb, currentColor 10%, var(--md-sys-color-secondary-container, rgba(0, 0, 0, 0.08)));
     }
 
@@ -366,7 +366,7 @@ export const styles = [
         background: color-mix(in srgb, currentColor 8%, var(--ha-card-background, var(--card-background-color)));
       }
     }
-    .stack > .seg.link:active,
+    .stack > .seg.link:focus-visible:active,
     .stack > .seg.link[data-pressed] {
       background: color-mix(in srgb, currentColor 10%, var(--ha-card-background, var(--card-background-color)));
     }
@@ -546,7 +546,7 @@ export const styles = [
       transition: background-color var(--md-sys-motion-fast-effects);
     }
 
-    .mini:active,
+    .mini:focus-visible:active,
     .mini[data-pressed] {
       background: color-mix(in srgb, currentColor 10%, transparent);
     }

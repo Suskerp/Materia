@@ -87,9 +87,9 @@ export const styles = [
     }
 
     /* Pressed: a 10% state layer and slightly tighter corners. */
-    .row:not(.text):active,
+    .row:not(.text):focus-visible:active,
     .row:not(.text)[data-pressed],
-    .row.text.live:active,
+    .row.text.live:focus-visible:active,
     .row.text.live[data-pressed] {
       background: color-mix(in srgb, currentColor 10%, transparent);
       border-radius: 6px;

@@ -94,7 +94,7 @@ const DEFAULT_DOMAIN = {
 /* ------------------------------------------------------------------ */
 export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
   /** Holds the pressed shape on touch (see utils/press.js). */
-  _pressController = new PressController(this, ".sub-btn");
+  _pressController = new PressController(this, ".sub-btn, .container.tap");
   static properties = {
     hass: { attribute: false },
     config: { state: true },
@@ -610,6 +610,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
     // Secondary axis dominance → scroll intent, abort slider
     if (dy > 10 && dy > dx + 4) {
       this._scrollIntent = true;
+      this._pressController.release();
       this._abortSlider();
       return;
     }
@@ -625,6 +626,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
   _startDrag(ev) {
     if (this._dragging) return;
     this._dragging = true;
+    this._pressController.release();
     this._dragStartTime = Date.now();
     this._sliderRectCache = null;
 
@@ -937,7 +939,7 @@ export class MateriaCard extends RulesMixin(ActionMixin(LitElement)) {
     return html`
       <ha-card>
         <div
-          class="container ${this.config.grid_options?.rows === 1 ? "one-row" : ""} ${unavailable ? "unavailable" : ""} ${this._hasNavigateAction ? "opens" : ""} ${showSlider ? "slider-active" : ""} ${[NEUTRAL, "transparent"].includes(containerBg) && /--(primary-text-color|md-sys-color-on-surface)\)/.test(textColor) ? "neutral" : ""}"
+          class="container ${showSlider || this._hasAction ? "tap" : ""} ${this.config.grid_options?.rows === 1 ? "one-row" : ""} ${unavailable ? "unavailable" : ""} ${this._hasNavigateAction ? "opens" : ""} ${showSlider ? "slider-active" : ""} ${[NEUTRAL, "transparent"].includes(containerBg) && /--(primary-text-color|md-sys-color-on-surface)\)/.test(textColor) ? "neutral" : ""}"
           style="background-color: ${containerBg}; color: ${textColor};"
           @pointerdown=${showSlider ? this._onPointerDown : undefined}
           role=${showSlider || !this._hasAction ? nothing : "button"}

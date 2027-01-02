@@ -25,7 +25,7 @@ export const mediaButtonStyles = css`
         color var(--md-sys-motion-fast-effects);
     }
 
-    .iconbtn:active,
+    .iconbtn:focus-visible:active,
     .iconbtn[data-pressed] {
       border-radius: 12px;
     }
@@ -48,7 +48,7 @@ export const mediaButtonStyles = css`
       border-radius: 24px;
     }
 
-    .iconbtn.seg:active,
+    .iconbtn.seg:focus-visible:active,
     .iconbtn.seg[data-pressed] {
       border-radius: 12px;
     }

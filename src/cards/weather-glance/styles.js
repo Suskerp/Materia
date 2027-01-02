@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset, rowName, rowSecond, unavailableStyles } from "../../styles/card-styles.js";
+import { pressable, hostStyles, haCardReset, rowName, rowSecond, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [
@@ -37,13 +37,12 @@ export const styles = [
       -webkit-tap-highlight-color: transparent;
       transition:
         background-color var(--md-sys-motion-default-effects),
-        transform var(--md-sys-motion-expressive-fast-spatial);
+        border-radius var(--md-sys-motion-expressive-fast-spatial);
+      position: relative;
+      overflow: hidden;
     }
 
-    .glance:active,
-    .glance[data-pressed] {
-      transform: scale(0.985);
-    }
+    ${pressable(".glance")}
 
     /* The icon and text columns of the materia-card family: the middle of the
        icon at 28 px, the text at 56 px. */

@@ -108,17 +108,17 @@ export const heroShellStyles = [
       transition: opacity var(--md-sys-motion-fast-effects);
     }
 
-    .hero.tap:active::after,
+    .hero.tap:focus-visible:active::after,
     .hero.tap[data-pressed]::after {
       opacity: 0.1;
     }
 
-    .hero.tap:active,
+    .hero.tap:focus-visible:active,
     .hero.tap[data-pressed] {
       border-radius: 26px 26px 12px 26px;
     }
 
-    .hero.tap.attached:active,
+    .hero.tap.attached:focus-visible:active,
     .hero.tap.attached[data-pressed] {
       border-radius: 26px 26px 8px 8px;
     }
@@ -142,12 +142,12 @@ export const heroShellStyles = [
       border-radius: 26px 26px 8px 8px;
     }
 
-    :host([variant="sidekick"]) .hero.tap:active,
+    :host([variant="sidekick"]) .hero.tap:focus-visible:active,
     :host([variant="sidekick"]) .hero.tap[data-pressed] {
       border-radius: 22px;
     }
 
-    :host([variant="sidekick"]) .hero.tap.attached:active,
+    :host([variant="sidekick"]) .hero.tap.attached:focus-visible:active,
     :host([variant="sidekick"]) .hero.tap.attached[data-pressed] {
       border-radius: 22px 22px 8px 8px;
     }
@@ -247,7 +247,7 @@ export const heroShellStyles = [
       background: color-mix(in srgb, currentColor 22%, transparent);
     }
 
-    .alert-action:active,
+    .alert-action:focus-visible:active,
     .alert-action[data-pressed] {
       background: color-mix(in srgb, currentColor 24%, transparent);
     }

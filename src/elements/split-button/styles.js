@@ -110,7 +110,7 @@ export const styles = [
       transition: opacity var(--md-sys-motion-fast-effects);
     }
     .trailing:hover .trailing-surface::before { opacity: 0.08; }
-    .trailing:active .trailing-surface::before,
+    .trailing:focus-visible:active .trailing-surface::before,
     .trailing[data-pressed] .trailing-surface::before { opacity: 0.12; }
     .trailing:focus-visible { outline: 2px solid var(--md-sys-color-primary, #6750a4); outline-offset: 2px; }
 
@@ -260,7 +260,7 @@ export const styles = [
       pointer-events: none;
     }
     .menu-item:hover::before { opacity: 0.08; }
-    .menu-item:active::before,
+    .menu-item:focus-visible:active::before,
     .menu-item[data-pressed]::before { opacity: 0.12; }
     .menu-item:focus-visible {
       outline: 3px solid var(--md-sys-color-primary, currentColor);

@@ -132,7 +132,7 @@ export const styles = [
       cursor: pointer;
       transition: border-radius var(--md-sys-motion-expressive-fast-spatial);
     }
-    .act:active,
+    .act:focus-visible:active,
     .act[data-pressed] {
       border-radius: 12px;
     }

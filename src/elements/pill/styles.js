@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset } from "../../styles/card-styles.js";
+import { pressable, hostStyles, haCardReset } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [
@@ -25,26 +25,7 @@ export const styles = [
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* Pressed: a 10% state layer and slightly tighter corners. */
-    .container::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: currentColor;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity var(--md-sys-motion-fast-effects);
-    }
-
-    .container:active::after,
-    .container[data-pressed]::after {
-      opacity: 0.1;
-    }
-
-    .container:active,
-    .container[data-pressed] {
-      border-radius: 20px;
-    }
+    ${pressable(".container")}
 
     .container.no-bg {
       background: transparent !important;

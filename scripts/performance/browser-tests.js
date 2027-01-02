@@ -519,6 +519,38 @@ export const TESTS = {
     root.style.removeProperty("--ha-card-background");
     return faults.join("; ");
   },
+  "press response: cards with an action answer a press in the same way, and a scroll or a drag ends it": async ({ card, wait }) => {
+    const faults = [];
+    const down = (el, x = 20, y = 20) => el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true, button: 0, clientX: x, clientY: y, pointerId: 1, isPrimary: true }));
+    const go = { action: "navigate", navigation_path: "#" };
+    for (const [config, selector] of [
+      [{ type: "custom:materia-card", entity: "sensor.power", tap_action: go }, ".container"],
+      [{ type: "custom:materia-weather-glance", entity: "weather.home", tap_action: go }, ".glance"],
+      [{ type: "custom:materia-weather", entity: "weather.home" }, ".container"],
+    ]) {
+      const el = (await card(config)).renderRoot.querySelector(selector);
+      if (!el) { faults.push(`${config.type} has no ${selector}`); continue; }
+      const look = () => [getComputedStyle(el, "::after").opacity, getComputedStyle(el).borderTopLeftRadius].join(" ");
+      if (look() !== "0 28px") faults.push(`${config.type} at rest: ${look()}`);
+      down(el);
+      await wait(500);
+      if (look() !== "0.1 20px") faults.push(`${config.type} pressed: ${look()}`);
+      window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1 }));
+      if (el.hasAttribute("data-pressed")) faults.push(`${config.type} stays pressed while the page scrolls`);
+    }
+    const still = (await card({ type: "custom:materia-card", entity: "sensor.power", tap_action: { action: "none" } })).renderRoot.querySelector(".container");
+    down(still);
+    if (still.hasAttribute("data-pressed")) faults.push("a card without an action answers");
+    window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1 }));
+    const lamp = (await card({ type: "custom:materia-card", entity: "light.living", show_slider: true })).renderRoot.querySelector(".container");
+    if (!lamp.classList.contains("slider-active")) return "the light has no slider";
+    down(lamp);
+    if (!lamp.hasAttribute("data-pressed")) faults.push("a card with a slider does not answer");
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: 60, clientY: 20, pointerId: 1 }));
+    if (lamp.hasAttribute("data-pressed")) faults.push("the card stays pressed while the slider moves");
+    window.dispatchEvent(new PointerEvent("pointerup", { clientX: 60, clientY: 20, pointerId: 1 }));
+    return faults.join("; ");
+  },
   "weekly scheduler: a day button changes its shape together with its color, and the ends stay round": async ({ card, wait }) => {
     const faults = [];
     const scheduler = await card({ type: "custom:materia-weekly-scheduler", groups: [{ name: "Heating", schedule: "schedule.heating", members: [{ entity: "climate.living" }] }] });

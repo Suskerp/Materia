@@ -107,7 +107,7 @@ export const styles = [
       opacity: 0.08;
     }
 
-    .tab:active::before,
+    .tab:focus-visible:active::before,
     .tab[data-pressed]::before {
       opacity: 0.12;
     }

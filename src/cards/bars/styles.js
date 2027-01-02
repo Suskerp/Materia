@@ -162,7 +162,7 @@ export const styles = [
       }
     }
 
-    .row:enabled:active::before,
+    .row:enabled:focus-visible:active::before,
     .row[data-pressed]::before {
       opacity: 0.1;
     }

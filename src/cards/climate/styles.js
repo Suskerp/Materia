@@ -113,7 +113,7 @@ export const styles = css`
     outline: none;
   }
 
-  .btn:active,
+  .btn:focus-visible:active,
   .btn[data-pressed] {
     opacity: 0.8;
   }

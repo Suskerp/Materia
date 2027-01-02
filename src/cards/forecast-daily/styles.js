@@ -64,7 +64,7 @@ export const styles = [
         transform var(--md-sys-motion-expressive-fast-spatial);
     }
 
-    .pill:active,
+    .pill:focus-visible:active,
     .pill[data-pressed] {
       transform: scale(0.96);
     }
@@ -73,7 +73,7 @@ export const styles = [
       cursor: default;
     }
 
-    .pill.static:active,
+    .pill.static:focus-visible:active,
     .pill.static[data-pressed] {
       transform: none;
     }

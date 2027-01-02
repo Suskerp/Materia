@@ -208,11 +208,11 @@ export const styles = [
       }
     }
 
-    .pill:is(:active, [data-pressed], [aria-expanded="true"]) {
+    .pill:is(:where(:focus-visible):active, [data-pressed], [aria-expanded="true"]) {
       --inner: 4px;
     }
 
-    .pill:is(:active, [data-pressed], [aria-expanded="true"])::after {
+    .pill:is(:where(:focus-visible):active, [data-pressed], [aria-expanded="true"])::after {
       opacity: 0.1;
     }
 

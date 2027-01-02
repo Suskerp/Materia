@@ -3,14 +3,17 @@
  * frame, so the pressed shape never shows on touch. This controller sets
  * `data-pressed` on the pressed element (the nearest match of `selector` in the
  * host's own shadow root) on pointerdown and keeps it at least HOLD_MS after
- * pointerup/cancel. Style it next to :active:
+ * pointerup. Style it without a plain :active, and with the keyboard:
  *
- *   .chip:active, .chip[data-pressed] { border-radius: 8px; }
+ *   .chip:is([data-pressed], :where(:focus-visible):active) { border-radius: 8px; }
  *
- * One pointerdown listener per host; the window up/cancel listeners only live
+ * One pointerdown and one click listener per host; the window up/cancel listeners only live
  * while a press is held.
  */
 const HOLD_MS = 120;
+
+/** An element that shows a choice. Its color changes on the click, and the shape must go with it. */
+const CHOICE = "[aria-pressed], [aria-selected], [aria-checked], [role='tab'], [role='radio'], [role='switch']";
 
 export class PressController {
   constructor(host, selector) {
@@ -19,16 +22,19 @@ export class PressController {
     this.el = null;
     this.timer = null;
     this.down = (e) => this._down(e);
-    this.up = () => this._up();
+    this.up = (e) => this._up(e);
+    this.click = () => this.el?.matches(CHOICE) && this.release();
     host.addController(this);
   }
 
   hostConnected() {
     this.host.addEventListener("pointerdown", this.down);
+    this.host.addEventListener("click", this.click);
   }
 
   hostDisconnected() {
     this.host.removeEventListener("pointerdown", this.down);
+    this.host.removeEventListener("click", this.click);
     this._unlisten();
     this._clear();
   }
@@ -45,8 +51,10 @@ export class PressController {
     window.addEventListener("pointercancel", this.up);
   }
 
-  _up() {
+  _up(e) {
     this._unlisten();
+    // The browser took the touch over for a scroll, so this is not a press.
+    if (e?.type === "pointercancel") return this._clear();
     const el = this.el;
     this.timer = setTimeout(() => {
       if (this.el === el) this._clear();

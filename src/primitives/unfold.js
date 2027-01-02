@@ -88,7 +88,7 @@ export const unfoldStyles = css`
       color var(--md-sys-motion-fast-effects);
   }
 
-  .unfold:is(:active, [data-pressed]) {
+  .unfold:is(:where(:focus-visible):active, [data-pressed]) {
     border-start-start-radius: 12px;
     border-end-start-radius: 12px;
   }
@@ -116,7 +116,7 @@ export const unfoldStyles = css`
     }
   }
 
-  .unfold:is(:active, [data-pressed])::before {
+  .unfold:is(:where(:focus-visible):active, [data-pressed])::before {
     opacity: 0.1;
   }
 

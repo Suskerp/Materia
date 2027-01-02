@@ -329,7 +329,7 @@ export const styles = [
       transition: scale var(--md-sys-motion-expressive-default-spatial);
     }
 
-    .panel.buzz:active .cookie-stage,
+    .panel.buzz:focus-visible:active .cookie-stage,
     .panel.buzz[data-pressed] .cookie-stage {
       scale: 0.93;
     }

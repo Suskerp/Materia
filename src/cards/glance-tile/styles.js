@@ -1881,7 +1881,7 @@ export const styles = [
     .fact.interactive:hover::before {
       opacity: 0.08;
     }
-    .fact.interactive:active::before,
+    .fact.interactive:focus-visible:active::before,
     .fact.interactive[data-pressed]::before {
       opacity: 0.1;
     }
@@ -2147,7 +2147,7 @@ export const styles = [
       background: color-mix(in srgb, currentColor 10%, transparent);
     }
 
-    .detail-metric.interactive:active,
+    .detail-metric.interactive:focus-visible:active,
     .detail-metric.interactive[data-pressed] {
       border-radius: 10px;
       transform: scale(0.98);

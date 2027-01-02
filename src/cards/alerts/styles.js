@@ -61,7 +61,7 @@ export const styles = [
         animation: none;
       }
     }
-    .alert:active,
+    .alert:focus-visible:active,
     .alert[data-pressed] {
       border-radius: 20px;
     }

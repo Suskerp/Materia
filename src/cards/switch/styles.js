@@ -201,18 +201,18 @@ export const styles = [
     }
 
     /* Pressed: thumb swells toward the spec's 28/32 pressed size. */
-    .switch-target:active .m3-switch i,
+    .switch-target:focus-visible:active .m3-switch i,
     .switch-target[data-pressed] .m3-switch i {
       width: 22px;
       height: 22px;
     }
 
-    .switch-target:active .m3-switch:not(.on) i,
+    .switch-target:focus-visible:active .m3-switch:not(.on) i,
     .switch-target[data-pressed] .m3-switch:not(.on) i {
       left: 2px;
     }
 
-    .switch-target:active .m3-switch.on i,
+    .switch-target:focus-visible:active .m3-switch.on i,
     .switch-target[data-pressed] .m3-switch.on i {
       left: 16px;
     }

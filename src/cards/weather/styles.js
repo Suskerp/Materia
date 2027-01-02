@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset, rowName, rowSecond, unavailableStyles } from "../../styles/card-styles.js";
+import { pressable, hostStyles, haCardReset, rowName, rowSecond, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens, css`
@@ -17,27 +17,7 @@ export const styles = [hostStyles, haCardReset, unavailableStyles, motionTokens,
     transition: border-radius var(--md-sys-motion-expressive-fast-spatial);
   }
 
-  /* Pressed: a 10% state layer and slightly tighter corners. */
-  .container::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: currentColor;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--md-sys-motion-fast-effects);
-  }
-
-  .container:active::after,
-  .container[data-pressed]::after {
-    opacity: 0.1;
-  }
-
-  .container:active,
-  .container[data-pressed] {
-    border-radius: 20px;
-  }
+  ${pressable(".container")}
 
   .icon-container {
     display: flex;
