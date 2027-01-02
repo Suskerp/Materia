@@ -10,6 +10,7 @@ import { t } from "./i18n.js";
 import { HassGateMixin } from "./hass-gate.js";
 import { FirstLoadController, firstLoadStyles } from "./first-load.js";
 import { leaveLayers } from "./back.js";
+import { meltIntoWindow } from "./window-surface.js";
 import { openPanel } from "../primitives/panel-protocol.js";
 
 /** Timestamp of the last haptic fired anywhere in the library.
@@ -415,6 +416,11 @@ export const ActionMixin = (superClass) =>
         },
       };
       this.addController(follower);
+    }
+
+    connectedCallback() {
+      super.connectedCallback?.();
+      meltIntoWindow(this);
     }
 
     disconnectedCallback() {
