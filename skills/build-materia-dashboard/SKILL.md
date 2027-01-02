@@ -162,8 +162,10 @@ these one block, in this order:
    changes with the state and keeps its place. Never put the main action below the settings.
    **Power is an action, not a setting.** Off: the main button turns the device on. On: a small
    tonal button with `mdi:power` beside the main button turns it off. Hide it while the device is
-   off, and dim it while the device works: stop comes first. Never put power as a switch between the settings or in a pop-up. Leave
-   it out when the device has no power entity.
+   off, and dim it while the device works: stop comes first. Never put power as a switch between
+   the settings or in a pop-up. Leave it out when the device has no power entity.
+   **Starting something that heats, moves or opens from a distance needs a hold** (`confirm: hold`,
+   label "Hold to start"). Turning on and stopping are one tap.
 2. **The choice that decides the rest**, if there is one: one connected `materia-button-group`.
 3. **All settings in one block**: a `materia-stack` with `joined: true`. Show only the settings of
    the current choice, about two to four rows. The rest is in a pop-up. Functions can have a
