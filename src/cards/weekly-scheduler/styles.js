@@ -43,7 +43,7 @@ export const styles = [hostStyles, motionTokens, css`
   .tool, .button, .group, .choice-item, .device-head, .step, .days > button, .free, .period, .close { position: relative; transition: border-radius var(--md-sys-motion-expressive-fast-spatial), background-color var(--md-sys-motion-fast-effects), color var(--md-sys-motion-fast-effects); }
   :is(.tool, .button, .group, .choice-item, .device-head, .step, .days > button, .free, .period, .close)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none; transition: opacity var(--md-sys-motion-fast-effects); }
   @media (hover: hover) { :is(.tool, .button, .group, .choice-item, .device-head, .step, .days > button, .free, .period, .close):not(:disabled):hover::after { opacity: .08; } }
-  :is(.tool, .button, .group, .choice-item, .device-head, .step, .days > button, .free, .period, .close):not(:disabled):is(:active, [data-pressed])::after { opacity: .1; }
+  :is(.tool, .button, .group, .choice-item, .device-head, .step, .days > button, .free, .period, .close):not(:disabled):is([data-pressed], :focus-visible:active)::after { opacity: .1; }
 
   /* ---- type ---- */
   .head h2 { flex: 1 1 auto; min-width: 0; max-width: 100%; font-size: 22px; line-height: 28px; overflow-wrap: anywhere; }
@@ -56,10 +56,13 @@ export const styles = [hostStyles, motionTokens, css`
 
   /* ---- top ---- */
   .head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 48px; padding-inline-start: 4px; }
-  .head:has(> .tool:first-child) { flex-wrap: nowrap; padding: 0; }
+  .head:has(> .tool:first-child) { flex-wrap: nowrap; gap: 4px; padding: 0; }
+  .head, .sheet-head, .facts { user-select: none; -webkit-user-select: none; }
   .status { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-height: 52px; }
   .facts { min-width: 0; padding-inline-start: 4px; }
   .tool { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 48px; height: 48px; border-radius: 24px; background: var(--part); color: var(--on-variant); }
+  /* The back button is a plain icon. Its arrow is in line with the text below it. */
+  .head > .tool:not(.with-text) { margin-inline-start: -8px; background: none; }
   .tool.with-text { width: auto; max-width: 100%; padding: 0 20px 0 16px; }
   .head > .tool.with-text:only-child { max-width: 100%; margin-inline-start: auto; }
   .tool.with-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -73,7 +76,7 @@ export const styles = [hostStyles, motionTokens, css`
   .actions .tool { flex: 1 1 auto; pointer-events: auto; }
   @container (max-width: 320px) { .actions { --fade: 16px; } .actions .tool { padding: 0 12px; } .actions ha-icon { display: none; } }
   .tool:disabled { color: color-mix(in srgb, var(--on-surface) 38%, transparent); }
-  .tool:is(:active, [data-pressed]), .step:is(:active, [data-pressed]), .button:is(:active, [data-pressed]), .close:is(:active, [data-pressed]) { border-radius: 8px; }
+  .tool:is([data-pressed], :focus-visible:active), .step:is([data-pressed], :focus-visible:active), .button:is([data-pressed], :focus-visible:active), .close:is([data-pressed], :focus-visible:active) { border-radius: 8px; }
 
   /* ---- the seven days: a connected button group ---- */
   .days { display: flex; gap: 2px; container-type: inline-size; }
@@ -81,15 +84,19 @@ export const styles = [hostStyles, motionTokens, css`
   .days > button:first-child { border-start-start-radius: 24px; border-end-start-radius: 24px; }
   .days > button:last-child { border-start-end-radius: 24px; border-end-end-radius: 24px; }
   .days > button[aria-pressed="true"] { border-radius: 24px; background: var(--secondary); color: var(--on-secondary); }
-  .days > button:not(:disabled):is(:active, [data-pressed]) { border-radius: 4px; }
+  /* No plain :active, because a browser keeps it for a moment after a touch. The shape
+     change then starts after the color change. Only the inner corners change on a press. The ends of the group stay round. */
+  .days > button:not(:disabled):is([data-pressed], :focus-visible:active) { border-radius: 4px; }
+  .days > button:first-child:not(:disabled):is([data-pressed], :focus-visible:active) { border-radius: 24px 4px 4px 24px; }
+  .days > button:last-child:not(:disabled):is([data-pressed], :focus-visible:active) { border-radius: 4px 24px 24px 4px; }
   .days > button:disabled { background: color-mix(in srgb, var(--on-surface) 10%, transparent); color: color-mix(in srgb, var(--on-surface) 38%, transparent); }
   .days .name { position: relative; text-transform: capitalize; }
   @container (max-width: 320px) { .days .name { font-size: 12px; line-height: 16px; letter-spacing: 0; } }
   .days .today .name::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 2px; background: currentColor; }
   .days.with-week > button { height: 84px; }
   .mini { position: relative; width: 12px; height: 40px; border-radius: 4px; background: color-mix(in srgb, currentColor 16%, transparent); overflow: hidden; }
-  .mini i { position: absolute; left: 0; right: 0; background: var(--k-accent); }
-  [aria-pressed="true"] .mini i { background: currentColor; }
+  .mini i { position: absolute; left: 0; right: 0; background: var(--k-accent); transition: background-color var(--md-sys-motion-fast-effects); }
+  [aria-pressed="true"] .mini i { background: var(--on-secondary); }
 
   /* ---- the day ---- */
   .day { position: relative; display: flex; flex-direction: column; gap: 2px; min-height: var(--day-height); margin-inline-start: 52px; padding-block: 8px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y; }
@@ -163,7 +170,7 @@ export const styles = [hostStyles, motionTokens, css`
   .group { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 8px 16px 12px; border-radius: 4px; background: var(--part); }
   .group:nth-child(2) { border-start-start-radius: 28px; border-start-end-radius: 28px; }
   .group:last-child { border-end-start-radius: 28px; border-end-end-radius: 28px; }
-  .group:not(:disabled):is(:active, [data-pressed]) { border-radius: 4px; }
+  .group:not(:disabled):is([data-pressed], :focus-visible:active) { border-radius: 4px; }
   .text { min-width: 0; display: flex; flex-direction: column; }
   .text .name, .text > .second { overflow-wrap: anywhere; }
   .group .text { display: contents; }
@@ -240,6 +247,8 @@ export const styles = [hostStyles, motionTokens, css`
   .step { width: 48px; display: grid; place-items: center; }
   .step:first-child { border-start-start-radius: 24px; border-end-start-radius: 24px; }
   .step:last-child { border-start-end-radius: 24px; border-end-end-radius: 24px; }
+  .step:first-child:is([data-pressed], :focus-visible:active) { border-radius: 24px 8px 8px 24px; }
+  .step:last-child:is([data-pressed], :focus-visible:active) { border-radius: 8px 24px 24px 8px; }
   .step:disabled ha-icon { opacity: .38; }
   .field { display: flex; align-items: center; justify-content: center; gap: 2px; width: 84px; cursor: text; font-size: 16px; line-height: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .field input { min-width: 0; height: 48px; margin: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; text-align: center; -webkit-appearance: none; appearance: none; }

@@ -52,7 +52,7 @@ class MateriaWeeklyScheduler extends LitElement {
   static wideInSheet = true;
 
   /** Holds the pressed shape on touch (see utils/press.js). */
-  _pressController = new PressController(this, ".tool, .button, .group, .choice-item, .device-head, .step, .days > button, .free, .period");
+  _pressController = new PressController(this, ".tool, .button, .group, .choice-item, .device-head, .step, .days > button, .free, .period, .close");
 
   static properties = {
     // `set hass` below decides about updates. The accessor of Lit would update for each new hass.
@@ -381,7 +381,7 @@ class MateriaWeeklyScheduler extends LitElement {
         const on = several ? selected.includes(i) : selected === i;
         return html`<button class="${i === today ? "today" : ""}" aria-pressed=${String(on)} ?disabled=${off.includes(i)}
           aria-label=${i === today && !several ? this._label("today", { day: long[i] }) : long[i]}
-          @click=${() => change(several ? (on ? selected.filter((d) => d !== i) : [...selected, i].sort()) : i)}>
+          @click=${() => { this._pressController.release(); change(several ? (on ? selected.filter((d) => d !== i) : [...selected, i].sort()) : i); }}>
           <span class="name">${short[i]}</span>
           ${week ? html`<span class="mini" aria-hidden="true">${miniSegments(this._periods(this._group, i, week), MINI).map((s) => html`<i class="theme-${this._periodTheme(s.period)}" style="top:${s.top}px;height:${s.size}px"></i>`)}</span>` : nothing}
         </button>`;
@@ -459,15 +459,15 @@ class MateriaWeeklyScheduler extends LitElement {
     return html`<span class="bar" aria-hidden="true">${periods.flatMap((p) => (at > p.top && at < p.bottom ? [[p, p.top, at], [p, at, p.bottom]] : [[p, p.top, p.bottom]])).map(([p, from, to]) => html`<i class="theme-${this._periodTheme(p, group)} ${to <= at ? "past" : ""}" style="left:${from / 14.4}%;width:${(to - from) / 14.4}%"></i>`)}${now || muted ? html`<b class=${muted ? "muted" : ""} style="left:${nowMinutes() / 14.4}%"></b>` : nothing}</span>`;
   }
 
-  /** A group opens beside a wide overview, and otherwise in a full screen. Inside a sheet it takes the
-   *  place of the overview. */
+  /** A group opens beside a wide overview, and otherwise in a full screen. Inside a smaller sheet it
+   *  takes the place of the overview. */
   _openGroup(index) {
     if (this._wide) {
       this._room = index;
       this._sheet = null;
       return;
     }
-    if (this._host) {
+    if (this._host && !this._host.fullscreen) {
       this._room = index;
       this._overview = false;
       this._sheet = null;
@@ -1009,7 +1009,7 @@ class MateriaWeeklyScheduler extends LitElement {
   _applyText(count) { return count ? this._label(count === 1 ? "apply_one" : "apply_many", { count }) : this._label("apply"); }
 
   _renderChoice(on, off, pick, name, second, pattern) {
-    return html`<button class="choice-item" role="radio" aria-checked=${String(on)} ?disabled=${off} @click=${pick}>
+    return html`<button class="choice-item" role="radio" aria-checked=${String(on)} ?disabled=${off} @click=${() => { this._pressController.release(); pick(); }}>
       <span class="radio" aria-hidden="true"></span><span class="text"><span class="name">${name}</span>${second ? html`<span class="second">${second}</span>` : nothing}${pattern}</span>
     </button>`;
   }

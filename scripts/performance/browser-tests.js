@@ -519,6 +519,56 @@ export const TESTS = {
     root.style.removeProperty("--ha-card-background");
     return faults.join("; ");
   },
+  "weekly scheduler: a day button changes its shape together with its color, and the ends stay round": async ({ card, wait }) => {
+    const faults = [];
+    const scheduler = await card({ type: "custom:materia-weekly-scheduler", groups: [{ name: "Heating", schedule: "schedule.heating", members: [{ entity: "climate.living" }] }] });
+    scheduler.style.cssText = "display:block;width:380px";
+    await wait(200);
+    const days = [...scheduler.renderRoot.querySelectorAll(".days > button")];
+    if (days.length !== 7) return `${days.length} day buttons`;
+    for (const [day, corner] of [[days[0], "borderTopLeftRadius"], [days[6], "borderTopRightRadius"]]) {
+      const round = getComputedStyle(day)[corner];
+      day.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true, button: 0 }));
+      await wait(400);
+      if (!day.hasAttribute("data-pressed")) faults.push("a press has no pressed shape");
+      if (getComputedStyle(day)[corner] !== round) faults.push(`an end of the group becomes ${getComputedStyle(day)[corner]}`);
+      window.dispatchEvent(new PointerEvent("pointerup"));
+      day.click();
+      if (day.hasAttribute("data-pressed")) faults.push("the pressed shape stays after the choice");
+      await wait(50);
+      if (day.getAttribute("aria-pressed") !== "true") faults.push("the day is not chosen");
+    }
+    const rules = scheduler.constructor.styles.flat(9).map((style) => style.cssText).join("");
+    if (/\.days[^{]*\(:active/.test(rules)) faults.push("a plain :active delays the shape on a touch screen");
+    return faults.join("; ");
+  },
+  "weekly scheduler: in a full-screen pop-up, a group opens on top of the list with one title bar": async ({ card, wait }) => {
+    const group = (name) => ({ name, schedule: "schedule.heating", members: [{ entity: "climate.living" }] });
+    const button = await card({ type: "custom:materia-button", label: "Plan", tap_action: { action: "materia-panel", size: "fullscreen", heading: "Plan", card: { type: "custom:materia-weekly-scheduler", groups: [group("Bedroom"), group("Office")] } } });
+    const sheets = () => [...document.querySelectorAll("materia-sheet:not([closing])")];
+    const icon = (sheet) => sheet.renderRoot.querySelector(".bar .close ha-icon").getAttribute("icon");
+    button._handleAction(button.config.tap_action);
+    await wait(500);
+    const [list] = sheets(), overview = list?.querySelector("materia-weekly-scheduler");
+    if (!overview) return "the list does not open";
+    const faults = [];
+    if (icon(list) !== "mdi:close") faults.push(`the list has ${icon(list)}`);
+    overview._wide = false;
+    overview._openGroup(0);
+    await wait(500);
+    const top = sheets().at(-1);
+    if (sheets().length !== 2) faults.push(`${sheets().length} sheets`);
+    else {
+      if (icon(top) !== "mdi:arrow-left" || top.heading !== "Bedroom") faults.push(`the group has ${icon(top)} and "${top.heading}"`);
+      if (top.querySelector("materia-weekly-scheduler").renderRoot.querySelector(".head")) faults.push("there is a second title");
+      top.close();
+      await wait(500);
+      if (sheets().length !== 1 || sheets()[0] !== list) faults.push("the list is gone after the arrow");
+    }
+    for (const sheet of sheets()) sheet.close();
+    await wait(450);
+    return faults.join("; ");
+  },
   "weekly scheduler: a drag of a handle saves at once, and Undo brings the old times back": async ({ card, wait }) => {
     const faults = [];
     const today = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][new Date().getDay()];

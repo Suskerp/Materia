@@ -392,10 +392,15 @@ class MateriaSheet extends LitElement {
     `;
   }
 
+  /** A full screen on another full screen: one level deeper, so a back arrow closes it. */
+  get above() {
+    return !!(this.fullscreen && this.under);
+  }
+
   /** The bar of the full screen. The close button is always there, also without a heading. */
   _renderBar() {
     return html`<div class="bar">
-      <button type="button" class="close" aria-label=${this.closeLabel} @click=${this.close}><ha-icon icon="mdi:close"></ha-icon></button>
+      <button type="button" class="close" aria-label=${this.closeLabel} @click=${this.close}><ha-icon icon=${this.above ? "mdi:arrow-left" : "mdi:close"}></ha-icon></button>
       <div class="heading">${this.head === false ? "" : this.heading}</div>
       ${(this._small || this.hasAttribute("wide")) && this.actions?.length ? html`<div class="actions">${this.actions}</div>` : ""}
     </div>`;
@@ -549,12 +554,12 @@ export function openSheet(origin, cardConfig, hass, heading, onClose, options = 
   const sheet = document.createElement("materia-sheet");
   sheet.origin = from?.sheet.origin ?? origin;
   sheet.under = under?.sheet;
-  sheet.closeLabel = t("media_close", hass);
   sheet.heading = heading || "";
   sheet.head = options.head !== false;
   sheet.toggleAttribute("large", !!options.large);
   sheet.toggleAttribute("several", holdsSeveral(cardConfig));
   sheet.fullscreen = !!options.fullscreen;
+  sheet.closeLabel = t(sheet.above ? "media_back" : "media_close", hass);
   sheet.toggleAttribute("wide", sheet.fullscreen && !!content.constructor.wideInSheet);
   sheet.actions = sheet.head
     ? (options.actions ?? []).map((c) => {

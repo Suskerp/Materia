@@ -8,6 +8,24 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.15 — 2027-01-02
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- `materia-weekly-scheduler`, the day buttons:
+  - The shape and the color of a day now change at the same time. Before, the shape changed after the color.
+  - The first and the last day keep their round outer corners during a press.
+  - The small bars of a day change directly to their new color. Before, they became gray first.
+- `materia-weekly-scheduler`: the minus and plus buttons keep their round outer corners during a press.
+- `materia-weekly-scheduler`, a list of groups in a full-screen pop-up:
+  - A group opens on top of the list, with one title bar. Before, it had a second title bar below the first one.
+  - The arrow in that bar goes back to the list. The back button of the phone does the same.
+- `materia-weekly-scheduler`: the titles can no longer be selected as text.
+
 ## 1.0.0-beta.14 — 2027-01-02
 
 ### Breaking changes
