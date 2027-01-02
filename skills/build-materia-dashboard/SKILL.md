@@ -166,8 +166,13 @@ these one block, in this order:
    it out when the device has no power entity.
 2. **The choice that decides the rest**, if there is one: one connected `materia-button-group`.
 3. **All settings in one block**: a `materia-stack` with `joined: true`. Show only the settings of
-   the current choice, about two to four rows. The rest is in a pop-up.
-4. **One related extra**, such as a timer or a schedule, if people use it here.
+   the current choice, about two to four rows. The rest is in a pop-up. Functions can have a
+   different number of rows: put this block last, so that nothing below it moves. Look up every
+   option that the device accepts. An oven has a run time too, not only a temperature.
+4. **One related extra**, such as a kitchen timer or a schedule, if people use it here. Prefer a
+   small tonal button beside the title of the page (`size: s`) that opens it in a pop-up. It costs no
+   block, and it can show the value ("8 min"). Without a title on the page, use a row below the
+   settings.
 
 More than four blocks is a sign that settings are loose. This is what makes a page look cluttered:
 
