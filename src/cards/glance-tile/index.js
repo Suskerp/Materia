@@ -1672,7 +1672,7 @@ class MateriaGlanceTile extends RulesMixin(ActionMixin(LitElement)) {
     const few = !!column && bars.length <= 7;
     const labels = few ? bars : [...new Set([0, 1, 2, 3].map((i) => bars[Math.round((i * (bars.length - 1)) / 3)]))];
     return html`<div class="plot ${this._dataPending ? "first-load" : ""}">
-      <div class="hours ${picked ? "picking" : ""}" style="--g-accent:${this._accent || "var(--md-sys-color-primary, #6750a4)"}"
+      <div class="hours ${picked ? "picking" : ""} ${this.hass.themes?.darkMode ? "on-dark" : ""}" style="--g-accent:${this._accent || "var(--md-sys-color-primary, #6750a4)"}"
         role="group" aria-label=${[this._name, summary].filter(Boolean).join(", ")} @keydown=${(ev) => this._hourKey(ev, this._slideStops)}
         @pointerdown=${slide.down} @pointermove=${slide.move} @pointerup=${slide.up} @pointercancel=${slide.up} @touchmove=${slide.touch} @contextmenu=${slide.menu} @click=${slide.click}>
         ${empty ? html`<span class="empty">${empty}</span>` : nothing}

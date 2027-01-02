@@ -8,6 +8,28 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.18 — 2027-01-02
+
+### Breaking changes
+
+- `materia-schedule`, `inline` and `sheet`: without `triggers`, the card has only a time. The four example events are gone. They did nothing.
+- `materia-schedule`, `inline` and `sheet`: an event does not repeat. `trigger_action` always gets `repeat: false` and no weekdays. An event starts the action each time it happens, so check that your script does not need these values.
+
+### Changed
+
+- `materia-schedule`, `inline` and `sheet`: a new, calmer design.
+  - The times are in one block, with "Other time" below them.
+  - A switch at the top has "Time" and "Event". It shows only when you have both.
+  - The large headline is gone.
+  - The help texts are gone.
+  - The "Close" button is gone.
+- `materia-schedule`: "Remove" shows only with a `clear_action`, and the pop-up stays open when that action fails.
+
+### Fixed
+
+- `materia-glance-tile`: in dark mode, the production above the forecast was hard to see. It is now much paler, and a narrow gap shows where the forecast ends. Light mode also has the gap.
+- `materia-schedule`: you can no longer save a moment in the past, or a weekly repeat without a day.
+
 ## 1.0.0-beta.17 — 2027-01-02
 
 ### Breaking changes

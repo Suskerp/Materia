@@ -44,7 +44,7 @@ import { clockOptions } from "../../utils/locale.js";
  */
 class MateriaSchedule extends ActionMixin(LitElement) {
   /** Holds the pressed shape on touch (see utils/press.js). */
-  _pressController = new PressController(this, ".sw");
+  _pressController = new PressController(this, ".sw, .cell, .line, .remove-plan, .save");
   static properties = {
     hass: { attribute: false },
     config: { state: true },
@@ -452,7 +452,11 @@ class MateriaSchedule extends ActionMixin(LitElement) {
       && !this._windowSameTime
       && this._days.some(Boolean)
       && (!this._isManager || (this._selectedTargets.length > 0 && !!this._targetAction && !!this._targetEndAction));
-    return this._mode === "event" ? this._event != null : this._pick != null;
+    if (this._commitBusy) return false;
+    if (this._repeats && !this._days.some(Boolean)) return false;
+    if (this._mode === "event") return this._event != null;
+    // A moment in the past would start the action at once.
+    return this._resolvedWhen?.getTime() > Date.now();
   }
 
   /* ---- window mode: a recurring start-stop range instead of one moment ----
@@ -467,6 +471,16 @@ class MateriaSchedule extends ActionMixin(LitElement) {
     return this._mode === "clock" && ((this._isManager && this._scheduleKind === "window")
       || this.config.show_stop === true
       || (!this._isManager && !!this._scheduleEntity));
+  }
+
+  /** Only a time repeats. An event starts the action each time it happens. */
+  get _repeats() {
+    return this._repeating && this._mode === "clock";
+  }
+
+  /** The picker of one moment or event, for `confirm_action`. */
+  get _isPicker() {
+    return !this._isManager && !this._isDatetime && !this._scheduleEntity && this.config.show_stop !== true;
   }
 
   get _isSingle() {
@@ -650,7 +664,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
     if (this._isManager) return ["clock"];
     const wanted = [];
     if (this.config.show_time !== false) wanted.push("clock");
-    if (this.config.show_triggers !== false) wanted.push("event");
+    if (this.config.show_triggers !== false && this.config.triggers?.length) wanted.push("event");
     if (!wanted.length) wanted.push("clock"); // never leave the sheet with nothing
     if (this.config.default_mode === "event" && wanted.includes("event")) {
       return ["event", ...wanted.filter((m) => m !== "event")];
@@ -781,20 +795,11 @@ class MateriaSchedule extends ActionMixin(LitElement) {
       .filter(Boolean);
   }
 
-  get _defaultTriggers() {
-    return [
-      { key: "leave", label: t("sched_trigger_leave", this.hass), secondary: t("sched_trigger_leave_sub", this.hass), icon: "m3of:directions-walk" },
-      { key: "empty", label: t("sched_trigger_empty", this.hass), secondary: t("sched_trigger_empty_sub", this.hass), icon: "m3o:person-off" },
-      { key: "night", label: t("sched_trigger_night", this.hass), secondary: t("sched_trigger_night_sub", this.hass), icon: "m3o:bedtime" },
-      { key: "sunset", label: t("sched_trigger_sunset", this.hass), secondary: t("sched_trigger_sunset_sub", this.hass), icon: "m3o:wb-twilight" },
-    ];
-  }
-
   /** Configured triggers. `label`/`secondary` are the documented keys; `name`
    *  and `sub` are accepted as aliases so a config written against the earlier
    *  shape keeps working. */
   get _events() {
-    const list = this.config.triggers ?? (this._isMoment ? [] : this._defaultTriggers);
+    const list = this.config.triggers ?? [];
     // NOT named `t`: that is the imported translate function, and shadowing it
     // inside this callback would silently break any t() added here later.
     return list.map((trig, i) => ({
@@ -811,7 +816,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
     if (this._mode === "event") {
       const e = this._events.find((x) => x.key === this._event);
       return e
-        ? { head: e.name, sub: `${e.sub} · trigger` }
+        ? { head: e.name, sub: e.sub }
         : { head: t("sched_pick_trigger", this.hass), sub: t("sched_runs_whenever", this.hass) };
     }
     if (this._isDatetime) {
@@ -868,11 +873,12 @@ class MateriaSchedule extends ActionMixin(LitElement) {
 
   get _tabConfig() {
     const LABELS = {
-      clock: { label: t("sched_at_a_time", this.hass), value: "clock", icon: "m3o:schedule" },
-      event: { label: t("sched_when_ellipsis", this.hass), value: "event", icon: "m3of:sensors" },
+      clock: { label: t("sched_tab_time", this.hass), value: "clock", icon: "m3o:schedule" },
+      event: { label: t("sched_tab_event", this.hass), value: "event", icon: "m3o:bolt" },
     };
     return {
-      size: "m", // 56px, the M3 button ladder's medium rung
+      size: "s",
+      equal_width: true,
       preset: "primary",
       options: this._modes.map((m) => LABELS[m]),
     };
@@ -959,6 +965,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
     const when = this._resolvedWhen;
     const two = (n) => String(n).padStart(2, "0");
     const DOW = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+    const repeating = this._repeats;
 
     let datetime = "";
     let date = "";
@@ -979,8 +986,8 @@ class MateriaSchedule extends ActionMixin(LitElement) {
       date,
       time,
       duration,
-      weekdays: this._repeating ? DOW.filter((_, i) => this._days[i]) : [],
-      repeat: !!this._repeating,
+      weekdays: repeating ? DOW.filter((_, i) => this._days[i]) : [],
+      repeat: repeating,
       trigger: this._event ?? "",
       label: this._describe.head,
     };
@@ -1045,7 +1052,10 @@ class MateriaSchedule extends ActionMixin(LitElement) {
       ?? this.config.confirm_action;
 
     if (action) {
+      this._commitBusy = true;
+      this._commitError = null;
       const result = await this._handleAction(this._fill(action, this._actionContext()));
+      this._commitBusy = false;
       if (result?.cancelled) return;
       if (result?.ok === false) {
         this._commitError = result.error?.message || t("sched_save_failed", this.hass);
@@ -1055,7 +1065,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
       // Nothing wired: stays a mock, and says so on the face of the card.
       this._fireHaptic("success");
     }
-    this._armed = { ...this._describe, repeating: this._repeating, mode: this._mode };
+    this._armed = { ...this._describe, repeating: this._repeats, mode: this._mode };
     this._open = false;
     // Committing from inside a modal should close it — otherwise the sheet sits
     // there after the job is done and reads as though nothing happened.
@@ -1865,6 +1875,8 @@ class MateriaSchedule extends ActionMixin(LitElement) {
       return html`<ha-card><div class="sheet">${this._renderStrip()}</div></ha-card>`;
     }
 
+    if (this._isPicker) return this._renderPicker();
+
     const pending = this._pending;
     const d = this._describe;
     const isClock = this._mode === "clock";
@@ -1943,54 +1955,8 @@ class MateriaSchedule extends ActionMixin(LitElement) {
             : nothing}
 
           ${isClock
-            ? (this._isDatetime ? this._renderDatetime() : this._isSingle ? this._renderSingle() : (this._isWindow ? this._renderWindow() : this._renderClock()))
+            ? (this._isDatetime ? this._renderDatetime() : this._isSingle ? this._renderSingle() : this._renderWindow())
             : this._renderTriggers()}
-
-          <!-- A window is always recurring — it carries its own weekday chips
-               inside _renderWindow() — so the generic once/weekly switch below
-               is for the classic single-moment picker and the trigger tab only. -->
-          ${this._isWindow || this._isSingle || this._isMoment || this._isDatetime
-            ? nothing
-            : html`
-                <div class="repeat">
-                  <div
-                    class="sw ${this._repeating ? "on" : ""}"
-                    role="switch"
-                    tabindex="0"
-                    aria-checked=${this._repeating ? "true" : "false"}
-                    @click=${() => { this._repeating = !this._repeating; }}
-                  ><i></i></div>
-                  <div class="text">
-                    <!-- A switch labels WHAT IT TURNS ON; its position shows the state.
-                         The label used to flip with the state, so an off switch read
-                         "Just once" — which parses as "just-once is disabled", the exact
-                         opposite of the truth. The label is now constant and only the
-                         sub-line describes the consequence. -->
-                    <span class="n">${t("sched_repeat_weekly", this.hass)}</span>
-                    <!-- The off line says what HAPPENS, not what does not: "back to
-                         normal" named a state that does not exist, so it explained
-                         nothing. The on line points at the weekday chips that appear
-                         directly below rather than describing them in the abstract,
-                         which would just restate what is already on screen. -->
-                    <span class="s">${this._repeating
-                      ? t("sched_repeat_sub_on", this.hass)
-                      : t("sched_repeat_sub_off", this.hass)}</span>
-                  </div>
-                </div>
-
-                ${this._repeating
-                  ? html`<materia-button-group
-                      class="days rise"
-                      .hass=${this.hass}
-                      .value=${this._days.map((on, i) => (on ? String(i) : null)).filter(Boolean).join(",")}
-                      .config=${this._weekdayConfig}
-                      @option-selected=${(e) => {
-                        const on = new Set(String(e.detail.value).split(",").filter((x) => x !== ""));
-                        this._days = this._days.map((_, i) => on.has(String(i)));
-                      }}
-                    ></materia-button-group>`
-                  : nothing}
-              `}
 
           ${this._commitError && !this._isSingle && !this._isDatetime
             ? html`<div class="commit-error" role="alert">${this._commitError}</div>`
@@ -2015,9 +1981,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
                 ? t("sched_saving", this.hass)
                 : this._isDatetime
                   ? t("sched_save_moment", this.hass)
-                  : (this._isWindow || this._isSingle || this._repeating
-                  ? t("sched_save_schedule", this.hass)
-                  : t("sched_set_timer", this.hass))}</span>
+                  : t("sched_save_schedule", this.hass)}</span>
             </button>
           </div>
 
@@ -2029,41 +1993,145 @@ class MateriaSchedule extends ActionMixin(LitElement) {
     `;
   }
 
-  _renderClock() {
+  /** One moment or one event: the plan that stands now, the choice, and Save. */
+  _renderPicker() {
+    const title = this.config.name ?? t("sched_name_default", this.hass);
+    const pending = this._pending;
     return html`
-      <div class="chips-wrap">
-      <div class="chips">
-        ${this._quick.map(
-          (q, i) => html`<button
-            class="quick ${this._pick === q.key ? "on" : ""}"
-            style="flex-grow:${q.grow}"
-            @click=${() => {
-              this._pick = q.key;
-            }}
-          >
-            <span class="n">${q.name}</span><span class="t">${q.at}</span>
-          </button>`
-        )}
-      </div>
-      </div>
+      <ha-card>
+        <div class="sheet picker">
+          ${title || !this._isSheet
+            ? html`<div class="title-row">
+                <span class="title">${title}</span>
+                ${this._isSheet
+                  ? nothing
+                  : html`<button class="fold" aria-label=${t("sched_close", this.hass)} @click=${this._dismiss}>
+                      <ha-icon icon="m3o:keyboard-arrow-up"></ha-icon>
+                    </button>`}
+              </div>`
+            : nothing}
 
-      <div class="custom native-datetime">
-        <div class="custom-head" @click=${this._showNativeTimePicker}>
-          <ha-icon icon="m3o:event"></ha-icon>
-          <span class="lbl">${t("sched_pick_date_time", this.hass)}</span>
-          <input
-            class="native-datetime-input"
-            type="datetime-local"
-            required
-            step="60"
-            aria-label=${t("sched_pick_date_time", this.hass)}
-            min=${this._localDateTimeValue(new Date())}
-            .value=${this._nativeDateTimeValue}
-            @input=${this._setNativeDateTime}
-          />
+          ${pending
+            ? html`<div class="planned">
+                <ha-icon icon="m3o:event"></ha-icon>
+                <div class="text">
+                  <span class="n">${pending}</span>
+                  <span class="s">${t("sched_scheduled", this.hass)}</span>
+                </div>
+                ${this.config.clear_action
+                  ? html`<button class="remove-plan" ?disabled=${this._commitBusy} @click=${this._clearPending}>${t("sched_remove_device", this.hass)}</button>`
+                  : nothing}
+              </div>`
+            : nothing}
+
+          ${this._modes.length > 1 ? this._renderModes() : nothing}
+
+          ${this._mode === "event"
+            ? this._renderTriggers()
+            : html`${this._renderTimes()}${this._renderRepeat()}`}
+
+          ${this._commitError ? html`<div class="commit-error" role="alert">${this._commitError}</div>` : nothing}
+
+          <button class="save" ?disabled=${!this._hasSelection} @click=${this._commit}>
+            ${this._commitBusy ? t("sched_saving", this.hass) : t("sched_save_moment", this.hass)}
+          </button>
+
+          ${this._isWired ? nothing : html`<div class="mock">${t("sched_mocked_note", this.hass)}</div>`}
         </div>
-      </div>
+      </ha-card>
     `;
+  }
+
+  _renderModes() {
+    return html`<materia-button-group
+      class="modes"
+      .hass=${this.hass}
+      .value=${this._mode}
+      .config=${this._tabConfig}
+      @option-selected=${(e) => {
+        this._modeTouched = true;
+        this._mode = e.detail.value;
+      }}
+    ></materia-button-group>`;
+  }
+
+  /** Runs `clear_action`. The pop-up closes only when the plan is really gone. */
+  async _clearPending() {
+    if (this._commitBusy) return;
+    this._commitBusy = true;
+    this._commitError = null;
+    const result = await this._handleAction(this.config.clear_action);
+    this._commitBusy = false;
+    if (result?.cancelled) return;
+    if (result?.ok === false) {
+      this._commitError = result.error?.message || t("sched_delete_failed", this.hass);
+      return;
+    }
+    this._dismiss();
+  }
+
+  /** The quick picks in rows of three, and the picker of the device below them.
+   *  A last row that is not full stretches. */
+  _renderTimes() {
+    const quick = this._quick;
+    const perRow = quick.length === 4 ? 2 : Math.min(3, quick.length || 1);
+    const rest = quick.length % perRow;
+    const own = this._pick === "custom";
+    return html`<div class="block">
+      ${quick.length
+        ? html`<div class="times">
+            ${quick.map((q, i) => html`<button
+              class="cell"
+              style="grid-column:span ${6 / (i >= quick.length - rest ? rest : perRow)}"
+              aria-pressed=${this._pick === q.key ? "true" : "false"}
+              @click=${() => { this._pick = q.key; }}
+            ><span class="n">${q.name}</span><span class="t">${q.at}</span></button>`)}
+          </div>`
+        : nothing}
+      <div class="line own ${own ? "on" : ""}" @click=${this._showNativeTimePicker}>
+        <ha-icon icon="m3o:schedule"></ha-icon>
+        <span class="n">${own ? this._formatMoment(this._resolvedWhen) : t("sched_other_time", this.hass)}</span>
+        <ha-icon icon=${own ? "m3o:check" : "m3o:chevron-right"}></ha-icon>
+        <input
+          class="own-input"
+          type="datetime-local"
+          required
+          step="60"
+          aria-label=${t("sched_pick_date_time", this.hass)}
+          min=${this._localDateTimeValue(new Date())}
+          .value=${this._nativeDateTimeValue}
+          @change=${this._setNativeDateTime}
+          @input=${this._setNativeDateTime}
+        />
+      </div>
+    </div>`;
+  }
+
+  _renderRepeat() {
+    return html`<div class="block">
+      <button
+        class="line"
+        role="switch"
+        aria-checked=${this._repeating ? "true" : "false"}
+        @click=${() => { this._repeating = !this._repeating; }}
+      >
+        <ha-icon icon="m3o:event-repeat"></ha-icon>
+        <span class="n">${t("sched_repeat_every_week", this.hass)}</span>
+        <span class="sw ${this._repeating ? "on" : ""}"><i></i></span>
+      </button>
+      ${this._repeating
+        ? html`<div class="repeat-days"><materia-button-group
+            class="days"
+            .hass=${this.hass}
+            .value=${this._days.map((on, i) => (on ? String(i) : null)).filter(Boolean).join(",")}
+            .config=${{ ...this._weekdayConfig, equal_width: true, columns: 7 }}
+            @option-selected=${(e) => {
+              const on = new Set(String(e.detail.value).split(",").filter((x) => x !== ""));
+              this._days = this._days.map((_, i) => on.has(String(i)));
+            }}
+          ></materia-button-group></div>`
+        : nothing}
+    </div>`;
   }
 
   /** Start-stop window (schedule_entity / show_stop). The input itself covers
@@ -2254,7 +2322,7 @@ class MateriaSchedule extends ActionMixin(LitElement) {
             class="days"
             .hass=${this.hass}
             .value=${this._days.map((on, i) => (on ? String(i) : null)).filter(Boolean).join(",")}
-            .config=${this._weekdayConfig}
+            .config=${{ ...this._weekdayConfig, equal_width: true, columns: 7 }}
             @option-selected=${(e) => {
               const on = new Set(String(e.detail.value).split(",").filter((x) => x !== ""));
               this._days = this._days.map((_, i) => on.has(String(i)));
@@ -2267,23 +2335,16 @@ class MateriaSchedule extends ActionMixin(LitElement) {
   }
 
   _renderTriggers() {
-    return html`
-      <div class="list">
-        ${this._events.map(
-          (e, i) => html`<button
-            class="trigger rise ${this._event === e.key ? "on" : ""}"
-            style="animation-delay:${i * 45}ms"
-            @click=${() => { this._event = e.key; }}
-          >
-            <ha-icon .icon=${e.icon}></ha-icon>
-            <div class="text">
-              <span class="n">${e.name}</span><span class="s">${e.sub}</span>
-            </div>
-            <ha-icon class="check" icon="m3of:check-circle"></ha-icon>
-          </button>`
-        )}
-      </div>
-    `;
+    return html`<div class="block">
+      ${this._events.map((e) => {
+        const on = this._event === e.key;
+        return html`<button class="line ${on ? "on" : ""}" aria-pressed=${on ? "true" : "false"} @click=${() => { this._event = e.key; }}>
+          <ha-icon .icon=${e.icon}></ha-icon>
+          <span class="text"><span class="n">${e.name}</span>${e.sub ? html`<span class="s">${e.sub}</span>` : nothing}</span>
+          ${on ? html`<ha-icon icon="m3o:check"></ha-icon>` : nothing}
+        </button>`;
+      })}
+    </div>`;
   }
 
   getGridOptions() {

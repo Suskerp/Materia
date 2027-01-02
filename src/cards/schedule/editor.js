@@ -386,6 +386,7 @@ class MateriaScheduleEditor extends SmartEditorBase {
     const period = !!c.schedule_entity || c.show_stop === true;
     const time = c.show_time !== false;
     const triggers = c.show_triggers !== false;
+    const both = time && triggers && c.triggers?.length;
     const none = { ui_action: { default_action: "none" } };
     return [
       {
@@ -416,21 +417,21 @@ class MateriaScheduleEditor extends SmartEditorBase {
         fields: [
           { name: "show_time", label: "e_sched_show_time", selector: { boolean: {} } },
           { name: "show_triggers", label: "e_show_when_tab", selector: { boolean: {} } },
-          ...(time && triggers
-            ? [
-                choiceField(this, {
-                  name: "default_mode",
-                  label: "e_sched_first_tab",
-                  options: [["clock", "sched_at_a_time"], ["event", "sched_when_ellipsis"]],
-                  write: (value) => this._setField("default_mode", value),
-                }),
-              ]
-            : []),
           ...(triggers
             ? [
                 { name: "trigger_action", label: "e_on_confir_trigge", helper: "e_falls_back_confir", selector: none },
                 this._triggersField,
-                ...(c.triggers?.length ? [] : [noteField(this, "e_triggers_builtin")]),
+              ]
+            : []),
+          // Below the list: a field that appears above it builds the list again and closes its open page.
+          ...(both
+            ? [
+                choiceField(this, {
+                  name: "default_mode",
+                  label: "e_sched_first_tab",
+                  options: [["clock", "sched_tab_time"], ["event", "sched_tab_event"]],
+                  write: (value) => this._setField("default_mode", value),
+                }),
               ]
             : []),
         ],

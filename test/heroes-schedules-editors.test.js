@@ -140,9 +140,11 @@ test("an alert does not save the values that its page only shows", () => {
 });
 
 test("the picker shows only the fields that have an effect", () => {
-  assert.equal(has("schedule", {}, "default_mode"), true);
-  assert.equal(has("schedule", { show_time: false }, "default_mode"), false);
-  assert.equal(has("schedule", { show_triggers: false }, "default_mode"), false);
+  const triggers = [{ key: "a", label: "Everyone leaves" }];
+  assert.equal(has("schedule", { triggers }, "default_mode"), true);
+  assert.equal(has("schedule", {}, "default_mode"), false);
+  assert.equal(has("schedule", { triggers, show_time: false }, "default_mode"), false);
+  assert.equal(has("schedule", { triggers, show_triggers: false }, "default_mode"), false);
   assert.equal(has("schedule", { show_triggers: false }, "trigger_action"), false);
   assert.equal(has("schedule", {}, "close_action"), false);
   assert.equal(has("schedule", { presentation: "sheet" }, "close_action"), true);

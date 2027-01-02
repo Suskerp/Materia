@@ -1351,10 +1351,16 @@ export const styles = [
       transition: height var(--md-sys-motion-default-effects);
     }
 
-    /* The part above the forecast leans to the text colour: darker on a light
-       tile, lighter on a dark one. */
+    /* The part above the forecast leans to the color of the text, after a narrow gap. A light
+       accent on a dark tile needs more of that color before the eye sees a difference. */
+    .hours .beaten {
+      mask: linear-gradient(to top, #000 calc(var(--at) - 1px), transparent 0 calc(var(--at) + 1px), #000 0);
+    }
     .hours .beaten b {
-      background: linear-gradient(to top, var(--g-accent) var(--at), color-mix(in srgb, var(--g-accent) 74%, currentColor) 0);
+      background: linear-gradient(to top, var(--g-accent) var(--at), color-mix(in srgb, var(--g-accent) var(--lean, 74%), currentColor) 0);
+    }
+    .hours.on-dark {
+      --lean: 35%;
     }
 
     /* ---- chart: sensors with axes ------------------------------------------ */

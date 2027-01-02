@@ -1,5 +1,5 @@
 import { css } from "lit";
-import { hostStyles, haCardReset, unavailableStyles } from "../../styles/card-styles.js";
+import { hostStyles, haCardReset, pressable, unavailableStyles } from "../../styles/card-styles.js";
 import { motionTokens } from "../../utils/motion.js";
 
 export const styles = [
@@ -625,11 +625,6 @@ export const styles = [
         opacity var(--md-sys-motion-fast-effects);
     }
 
-    .chips-wrap.folded {
-      grid-template-rows: 0fr;
-      opacity: 0;
-    }
-
     .chips {
       display: flex;
       flex-wrap: wrap;
@@ -691,196 +686,243 @@ export const styles = [
       white-space: nowrap;
     }
 
-    /* Trigger list (the "When..." tab). */
-    .trigger {
-      width: 100%;
+    /* ---- the picker of one moment or event ---- */
+
+    .picker {
+      gap: 16px;
+    }
+
+    /* The other half has the surface of the choices below it. */
+    .modes {
+      --md-sys-color-secondary-container: var(--md-sys-color-surface);
+      --md-sys-color-on-secondary-container: var(--md-sys-color-on-surface);
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title {
+      flex: 1;
+      min-width: 0;
+      font-family: var(--materia-font-display, inherit);
+      font-size: 24px;
+      line-height: 32px;
+      font-weight: 500;
+      overflow-wrap: anywhere;
+    }
+
+    .fold {
+      flex: none;
+      width: 48px;
+      height: 48px;
+      margin: -8px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 24px;
+      background: transparent;
+    }
+
+    .planned {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 16px;
+      border-radius: 28px;
+      background: color-mix(in srgb, var(--md-sys-color-primary) 28%, transparent);
+    }
+
+    .planned .text,
+    .line .text {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .planned .n {
+      font-size: 16px;
+      line-height: 24px;
+      font-weight: 500;
+    }
+
+    .planned .s,
+    .line .s {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .planned ha-icon,
+    .line ha-icon {
+      --mdc-icon-size: 24px;
+      flex: none;
+    }
+
+    .remove-plan {
+      position: relative;
+      flex: none;
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 20px;
+      background: var(--md-sys-color-surface);
+      font-size: 14px;
+      line-height: 20px;
+      font-weight: 500;
+    }
+
+    /* A finger needs 48 px. */
+    .remove-plan::before {
+      content: "";
+      position: absolute;
+      inset: -4px 0;
+    }
+
+    /* Choices that belong together: one shape with narrow gaps. */
+    .block {
+      display: grid;
+      gap: 2px;
+      border-radius: 28px;
+      overflow: hidden;
+    }
+
+    .times {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 2px;
+    }
+
+    .cell,
+    .line {
+      position: relative;
       box-sizing: border-box;
-      height: 78px;
-      padding: 0 20px;
+      min-width: 0;
+      border-radius: 4px;
+      background: var(--md-sys-color-surface);
+      color: var(--md-sys-color-on-surface);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-radius var(--md-sys-motion-expressive-fast-spatial),
+        background-color var(--md-sys-motion-fast-effects),
+        color var(--md-sys-motion-fast-effects);
+    }
+
+    .cell {
+      min-height: 64px;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .cell .n {
+      max-width: 100%;
+      font-size: 14px;
+      line-height: 20px;
+      font-weight: 500;
+      overflow-wrap: anywhere;
+    }
+
+    .cell .t {
+      font-size: 12px;
+      line-height: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .line {
+      width: 100%;
+      min-height: 56px;
+      padding: 8px 16px;
       display: flex;
       align-items: center;
       gap: 16px;
       text-align: left;
-      border-radius: 34px;
-      background: var(--md-sys-color-surface-container-high, rgba(0, 0, 0, 0.06));
-      transition: border-radius var(--md-sys-motion-expressive-fast-spatial),
-        background-color var(--md-sys-motion-fast-effects),
-        color var(--md-sys-motion-fast-effects);
     }
 
-    .trigger.on {
-      border-radius: 20px;
-      background: var(--md-sys-color-primary);
-      color: var(--md-sys-color-on-primary);
-    }
-
-    .trigger ha-icon {
-      --mdc-icon-size: 26px;
-      flex: none;
-    }
-
-    .trigger .text {
+    .line .n {
       flex: 1;
       min-width: 0;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .trigger .n {
       font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .trigger .s {
-      font-size: 12px;
-      opacity: 0.66;
-    }
-
-    .trigger .check {
-      opacity: 0;
-      transition: opacity var(--md-sys-motion-fast-effects);
-    }
-
-    .trigger.on .check {
-      opacity: 1;
-    }
-
-    .list {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    /* ---- the unfolding custom picker ---- */
-
-    .custom {
-      border-radius: 28px;
-      background: var(--md-sys-color-surface-container-high, rgba(0, 0, 0, 0.06));
-      overflow: hidden;
-    }
-
-    .custom-head {
-      width: 100%;
-      box-sizing: border-box;
-      height: 66px;
-      padding: 0 20px;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      background: none;
-      text-align: left;
-    }
-
-    .custom-head .lbl {
-      flex: 1;
-      font-size: 16px;
-      font-weight: 600;
-    }
-
-    .custom-head .chev {
-      transition: transform var(--md-sys-motion-standard-default-spatial);
-    }
-
-    .custom.open .custom-head .chev {
-      transform: rotate(180deg);
-    }
-
-    .custom-head svg {
-      width: 24px;
-      height: 24px;
-      flex: none;
-    }
-
-    /* Height is animated from a MEASURED pixel value, because CSS cannot
-       interpolate to auto. See updated() in index.js. */
-    .custom-body {
-      overflow: hidden;
-      height: 0;
-      transition: height var(--md-sys-motion-standard-default-spatial);
-    }
-
-    .custom-inner {
-      padding: 2px 14px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .sep {
-      height: 1px;
-      background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
-      margin: 2px 6px;
-    }
-
-    .timerow {
-      display: flex;
-      align-items: flex-end;
-      gap: 8px;
-      padding: 0 6px;
-      min-width: 0;
-    }
-
-    .clock {
-      font-family: var(--materia-font-display, inherit);
-      font-size: clamp(38px, 13cqi, 52px);
-      font-weight: 700;
-      letter-spacing: -0.04em;
-      line-height: 1;
-      color: var(--md-sys-color-primary);
-      flex: none;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .spacer {
-      flex: 1;
-    }
-
-    .mins {
-      display: flex;
-      gap: 3px;
-      flex: none;
-    }
-
-
-
-
-
-    /* 24 hours on a drag-free scroll rail — a 24-wide grid would crush each
-       cell below the 40px minimum touch target. */
-    .hours {
-      display: flex;
-      gap: 4px;
-      overflow-x: auto;
-      padding: 2px 6px 6px;
-      scrollbar-width: none;
-    }
-
-    .hours::-webkit-scrollbar {
-      display: none;
-    }
-
-    .hour {
-      flex: none;
-      width: 56px;
-      height: 56px;
-      display: grid;
-      place-items: center;
-      font-size: 15px;
+      line-height: 24px;
       font-weight: 500;
-      background: var(--md-sys-color-surface-container-highest, rgba(0, 0, 0, 0.1));
+    }
+
+    .line .text .n {
+      flex: none;
+    }
+
+    .cell[aria-pressed="true"],
+    .line.on {
       border-radius: 28px;
-      font-variant-numeric: tabular-nums;
+      background: var(--md-sys-color-primary);
+      color: var(--md-sys-color-on-primary);
+    }
+
+    .cell[aria-pressed="true"] {
+      border-radius: 32px;
+    }
+
+    @container (max-width: 320px) {
+      .cell {
+        grid-column: span 3 !important;
+      }
+
+      .cell:last-child:nth-child(odd) {
+        grid-column: 1 / -1 !important;
+      }
+
+      .planned ha-icon {
+        display: none;
+      }
+    }
+
+    .own-input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      opacity: 0.001;
+      cursor: pointer;
+    }
+
+    .repeat-days {
+      padding: 8px 12px 12px;
+      border-radius: 4px;
+      background: var(--md-sys-color-surface);
+    }
+
+    .save {
+      position: relative;
+      height: 56px;
+      border-radius: 28px;
+      background: var(--md-sys-color-primary);
+      color: var(--md-sys-color-on-primary);
+      font-size: 16px;
+      line-height: 24px;
+      font-weight: 500;
       transition: border-radius var(--md-sys-motion-expressive-fast-spatial),
         background-color var(--md-sys-motion-fast-effects),
         color var(--md-sys-motion-fast-effects);
     }
 
-    .hour.on {
-      border-radius: 16px;
-      font-weight: 700;
-      background: var(--md-sys-color-primary);
-      color: var(--md-sys-color-on-primary);
+    .save[disabled] {
+      background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+      color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .picker button:focus-visible,
+    .line.own:focus-within:has(:focus-visible) {
+      outline: 3px solid var(--md-sys-color-secondary);
+      outline-offset: -3px;
     }
 
     /* ---- window (start-stop), for a recurring on/off range ---- */
@@ -891,8 +933,7 @@ export const styles = [
       gap: 8px;
     }
 
-    /* Same shell as .custom — same rounded surface a fold unfolds inside of —
-       just once per edge (start, stop) instead of once for the whole picker. */
+    /* One rounded surface for the start and one for the stop. */
     .win-edge {
       position: relative;
       border-radius: 28px;
@@ -978,35 +1019,15 @@ export const styles = [
       appearance: none;
     }
 
-    .native-time-input::selection,
-    .native-datetime-input::selection {
+    .native-time-input::selection {
       background: var(--md-sys-color-primary);
       color: var(--md-sys-color-on-primary);
     }
 
     .native-time-input::-webkit-calendar-picker-indicator,
-    .native-datetime-input::-webkit-calendar-picker-indicator,
     .native-time-input::-webkit-inner-spin-button {
       display: none;
       -webkit-appearance: none;
-    }
-
-    .native-datetime-input {
-      min-width: 0;
-      max-width: min(48cqi, 18em);
-      border: 0;
-      padding: 8px 0;
-      background: transparent;
-      outline: none;
-      color: var(--md-sys-color-primary);
-      accent-color: var(--md-sys-color-primary);
-      color-scheme: light dark;
-      cursor: pointer;
-      font: 700 16px/20px var(--materia-font-display, inherit);
-      font-variant-numeric: tabular-nums;
-      text-align: right;
-      -webkit-appearance: none;
-      appearance: none;
     }
 
     /* Non-normative affordance: a window whose stop <= start crosses midnight
@@ -1071,31 +1092,6 @@ export const styles = [
       opacity: 0.8;
     }
 
-    /* ---- repeat ---- */
-
-    .repeat {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 2px 6px;
-    }
-
-    .repeat .text {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .repeat .n {
-      font-size: 15px;
-      font-weight: 600;
-    }
-
-    .repeat .s {
-      font-size: 12px;
-      opacity: 0.66;
-    }
-
     /* M3 switch, per SwitchTokens. The previous version READ AS INVERTED and
        deserved to: the unselected handle was the same 26px as the selected one and
        the track had no outline, so "off" was a big dark knob on a plain light pill
@@ -1149,7 +1145,7 @@ export const styles = [
     }
 
     /* Pressed swells toward the spec's 28/32. */
-    .sw:focus-visible:active i,
+    .line[data-pressed] .sw i,
     .sw[data-pressed] i {
       width: 26px;
       height: 26px;
@@ -1224,43 +1220,6 @@ export const styles = [
       display: block;
     }
 
-    materia-button-group.mins {
-      flex: none;
-    }
-
-    /* STAGGERED ENTER. The gap the picker had was not missing transitions on
-       selection — those were there — it was that whole GROUPS appeared with no
-       motion at all: switching tab swapped one block for another instantly, and
-       the weekday row popped into existence. Each item now rises with a 45ms
-       step, the same cadence materia-bar-select uses, so a set reads as arriving
-       rather than being replaced.
-
-       This is an ANIMATION, not a transition, because the elements are created
-       and destroyed by the mode switch — there is no previous value to
-       interpolate from. */
-    @keyframes ms-rise {
-      from {
-        opacity: 0;
-        transform: translateY(10px) scale(0.97);
-      }
-      to {
-        opacity: 1;
-        transform: none;
-      }
-    }
-
-    .rise {
-      animation: ms-rise var(--md-sys-motion-standard-default-spatial) both;
-    }
-
-    /* Respect the user's setting: the stagger is decorative, and a vestibular
-       trigger is not worth a flourish. */
-    @media (prefers-reduced-motion: reduce) {
-      .rise {
-        animation: none;
-      }
-    }
-
     /* SHEET MODE: lose the ROUNDED EDGE, keep the surface.
        The card-in-a-card look came from the inner radius reading as a second
        card outline inside the dialog's own, so only that goes — the card then
@@ -1284,4 +1243,8 @@ export const styles = [
       padding: 0 6px;
     }
   `,
+  pressable(".cell", 16),
+  pressable(".line", 16),
+  pressable(".remove-plan", 12),
+  pressable(".save", 16),
 ];

@@ -894,12 +894,12 @@ targets:
 | `show_stop` | boolean | `false` | `inline` / `sheet`: also ask for an end time and the weekdays |
 | `actions` | list | | With `schedule_entity` or `show_stop`: the actions at the start time |
 | `end_actions` | list | opposite of `actions` | With `schedule_entity` or `show_stop`: the actions at the end time |
-| `show_time` / `show_triggers` | boolean | `true` | `inline` / `sheet`: show the tab with the time, and the tab with the triggers |
-| `default_mode` | `clock` \| `event` | `clock` | `inline` / `sheet`: the first tab, when both show |
-| `triggers` | list | four examples for the picker | `moment` / `inline` / `sheet`: triggers to choose in place of a time: `{label, secondary, icon, tap_action}` |
-| `trigger_action` | action | `confirm_action` | `inline` / `sheet`: runs on confirm of a trigger without its own `tap_action` |
+| `show_time` / `show_triggers` | boolean | `true` | `inline` / `sheet`: let people choose a time, and an event. With both, a switch at the top has "Time" and "Event" |
+| `default_mode` | `clock` \| `event` | `clock` | `inline` / `sheet`: the first half of that switch |
+| `triggers` | list | | `moment` / `inline` / `sheet`: events to choose in place of a time: `{label, secondary, icon, tap_action}`. Without a list, there is only a time |
+| `trigger_action` | action | `confirm_action` | `inline` / `sheet`: runs when you save an event without its own `tap_action` |
 | `pending` | string | | `inline` / `sheet`: text of what is scheduled now. Empty when nothing is scheduled. *Templatable* |
-| `clear_action` | action | | `inline` / `sheet`: runs when you clear what `pending` shows |
+| `clear_action` | action | | `inline` / `sheet`: runs on "Remove", beside what `pending` shows. Without it, there is no "Remove" |
 | `close_action` | action | closes a Browser Mod pop-up | `sheet`: how the card closes its pop-up |
 | `empty_label` | string | `Not scheduled`, or `Not set` for `datetime` | `moment` / `datetime` / `inline`: title when nothing is set |
 | `empty_sub` | string | `Pick a moment`, or `Tap to pick a time or a trigger` for `inline` | Text below that title. For `moment` and `datetime`, the name of the card takes its place |

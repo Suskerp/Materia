@@ -277,7 +277,6 @@ export const EDITOR_STRINGS = {
   e_preset_day: { en: "Day", nl: "Dag" },
   e_preset_next: { en: "The first time", nl: "De eerste keer" },
   e_preset_in_days: { en: "In {n} days", nl: "Over {n} dagen" },
-  e_triggers_builtin: { en: "Without triggers, the card shows four examples that do nothing.", nl: "Zonder triggers toont de kaart vier voorbeelden die niets doen." },
   e_target_actions: { en: "Actions", nl: "Acties" },
   e_window: { en: "Recurring period", nl: "Terugkerende periode" },
   e_manage_list_add: { en: "List of schedules", nl: "Lijst met planningen" },
