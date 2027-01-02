@@ -5049,40 +5049,23 @@ class extends Ke{constructor(t,e,i,s=Ke.DEFAULT_SPEC_VERSION,n=Ke.DEFAULT_PLATFO
       box-sizing: border-box;
       padding: 10px 14px 10px 16px;
       border-radius: ${Ot(16)};
-      background: var(--row-bg);
+      background: var(--ha-card-background, var(--card-background-color));
       transition:
         background-color var(--md-sys-motion-fast-effects),
         border-radius var(--md-sys-motion-expressive-fast-spatial),
         opacity var(--md-sys-motion-fast-effects);
     }
 
-    ha-card.row.on {
-      --row-bg: color-mix(in srgb, var(--md-sys-color-on-surface, #444) 7%, var(--ha-card-background, var(--card-background-color)));
-    }
-
-    ha-card.row.off {
-      --row-bg: color-mix(in srgb, var(--md-sys-color-on-surface, #444) 3%, var(--ha-card-background, var(--card-background-color)));
-      opacity: 0.75;
-    }
-
     
     ha-card.row.colored {
       border-radius: ${Ot(20)};
-      opacity: 1;
     }
 
     
     ha-card.row.flat {
+      background: none;
       box-shadow: none;
       border: none;
-    }
-
-    ha-card.row.flat.on {
-      --row-bg: color-mix(in srgb, var(--md-sys-color-on-surface, #444) 7%, transparent);
-    }
-
-    ha-card.row.flat.off {
-      --row-bg: color-mix(in srgb, var(--md-sys-color-on-surface, #444) 3%, transparent);
     }
 
     ha-card.row.colored[style*="background"] {
@@ -5122,7 +5105,7 @@ class extends Ke{constructor(t,e,i,s=Ke.DEFAULT_SPEC_VERSION,n=Ke.DEFAULT_PLATFO
     }
 
     
-    ha-card.row.quiet:not(.off) .r-sub {
+    ha-card.row.quiet .r-sub {
       color: var(--md-sys-color-on-surface-variant, inherit);
     }
 

@@ -8,7 +8,8 @@ export const styles = [
   unavailableStyles,
   motionTokens,
   css`
-    /* Expressive M3: state is a container TONE, no strokes. */
+    /* The switch shows the state. The row looks the same when it is on and off, so it
+       fits the rows around it. */
     ha-card.row {
       display: flex;
       align-items: center;
@@ -18,41 +19,24 @@ export const styles = [
       box-sizing: border-box;
       padding: 10px 14px 10px 16px;
       border-radius: ${corners(16)};
-      background: var(--row-bg);
+      background: var(--ha-card-background, var(--card-background-color));
       transition:
         background-color var(--md-sys-motion-fast-effects),
         border-radius var(--md-sys-motion-expressive-fast-spatial),
         opacity var(--md-sys-motion-fast-effects);
     }
 
-    ha-card.row.on {
-      --row-bg: color-mix(in srgb, var(--md-sys-color-on-surface, #444) 7%, var(--ha-card-background, var(--card-background-color)));
-    }
-
-    ha-card.row.off {
-      --row-bg: color-mix(in srgb, var(--md-sys-color-on-surface, #444) 3%, var(--ha-card-background, var(--card-background-color)));
-      opacity: 0.75;
-    }
-
     /* A colored row (template escalation, e.g. calling for heat) pops its
        radius a notch, like the ladder's calling state did. */
     ha-card.row.colored {
       border-radius: ${corners(20)};
-      opacity: 1;
     }
 
-    /* Nested inside another card: transparent tones instead of card-on-card. */
+    /* Nested inside another card: no card on a card. */
     ha-card.row.flat {
+      background: none;
       box-shadow: none;
       border: none;
-    }
-
-    ha-card.row.flat.on {
-      --row-bg: color-mix(in srgb, var(--md-sys-color-on-surface, #444) 7%, transparent);
-    }
-
-    ha-card.row.flat.off {
-      --row-bg: color-mix(in srgb, var(--md-sys-color-on-surface, #444) 3%, transparent);
     }
 
     ha-card.row.colored[style*="background"] {
@@ -92,9 +76,8 @@ export const styles = [
       ${rowSecond}
     }
 
-    /* Without a color of its own: the color of the second line of other rows.
-       A row that is off is already dim: twice is too light to read. */
-    ha-card.row.quiet:not(.off) .r-sub {
+    /* Without a color of its own: the color of the second line of other rows. */
+    ha-card.row.quiet .r-sub {
       color: var(--md-sys-color-on-surface-variant, inherit);
     }
 
