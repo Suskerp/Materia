@@ -164,7 +164,8 @@ recommend one. Their choice wins. Record it as a divergence in §12.
 - **A main page navigates, a subview operates.** On a main page (phone home, a page with
   rooms or devices) draw a card with one line of state that opens the page of the device,
   or one simple tap such as a light. Modes, settings, schedules and a second control belong
-  on the subview. So each card for a complex device needs a small form for a main page, or
+  on the subview, not in a pop-up on the main page. Do not draw that pop-up as an alternative
+  either. So each card for a complex device needs a small form for a main page, or
   `materia-card` does that job. Wall tablets are judged apart.
 - **Calm comes from few blocks, not from few functions.** Look at the page from a distance and
   count what you see as one thing. Put the main action in the card with the state, and join

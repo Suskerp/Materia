@@ -146,6 +146,9 @@ A main page does not have:
 **A subview** has all of that, for one device or one subject (`subview: true`).
 
 - Does a device on a main page need a second control? Then give it a subview.
+- **Do not open a complete device in a pop-up on a main page.** It is the same crowded page in
+  a smaller space. It covers the page below, its own menus open as a second layer, and the
+  back button and a link cannot reach it. Do not offer it as an alternative either.
 - A wall tablet can show complete devices on its first page, because it stays on that page. Ask the
   user which form the page has when it is not clear.
 
@@ -178,8 +181,9 @@ Other decisions:
   The function is the choice in step 2. Two cards would block each other.
 - **Settings that cannot change now**: dim the complete block, and keep its place. The state card
   says why, in words. Do not dim row by row, and do not add a line that explains it.
-- **Page or pop-up?** A device with its own state, a main action and settings gets a page. One
-  setting, or a few that belong to one thing, get a pop-up (`materia-panel`).
+- **Page or pop-up?** A device with its own state, a main action and settings always gets a
+  page, never a pop-up. A pop-up (`materia-panel`) opens from that page, for one setting or a few
+  that belong to one thing, such as a timer or the rare settings.
 - **Color:** only the state card gets the color of the state. `climate-heat` for something that
   heats, `climate-cool` for something that cools, `device` for other work, `error-container` for a
   fault. Settings stay neutral.
@@ -322,6 +326,7 @@ only, such as switches, menus and button groups.
 - [ ] No card_mod on a custom:materia-* card
 - [ ] Phone and wide screen, light and dark
 - [ ] Devices on, off and unavailable
+- [ ] No card on a main page opens a complete device in a pop-up: it goes to a subview
 - [ ] The page of a device: at most four blocks, one filled button, and it is in the state card
 - [ ] Edges line up, and nothing moves while the page loads
 - [ ] Page reloaded after a Materia update (close the app fully)
