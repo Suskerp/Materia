@@ -103,3 +103,12 @@ test("an arrow shows only when the card opens a page or a panel", () => {
   assert.equal(arrow(), undefined);
   assert.equal(arrow({ action: "toggle" }), undefined);
 });
+
+test("a battery fills the shape with a flat top, and a tank with a wave", () => {
+  const card = new (customElements.get("materia-hero"))();
+  card.setConfig({ entity: "sensor.mode", level_entity: "sensor.level" });
+  for (const [device_class, flat] of [["battery", true], ["volume_storage", false]]) {
+    card.hass = { states: { "sensor.level": { state: "50", attributes: { device_class } } } };
+    assert.equal(card._level().flat, flat);
+  }
+});

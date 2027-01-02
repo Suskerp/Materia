@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { PendingStates, pendingState } from "./pending-states.js";
 
 /** Seconds since midnight for "HH:MM" or "HH:MM:SS". */
 const seconds = (time) => String(time).split(":").reduce((sum, part, i) => sum + Number(part) * [3600, 60, 1][i], 0);
@@ -59,7 +60,7 @@ function met(c, hass) {
     case "state": {
       if (!c.entity) return false;
       const st = hass?.states?.[c.entity];
-      const value = c.attribute ? st?.attributes?.[c.attribute] : st?.state;
+      const value = c.attribute ? st?.attributes?.[c.attribute] : pendingState(c.entity) ?? st?.state;
       const v = value == null ? "" : String(value);
       if (c.state != null) return toArray(c.state).map(String).includes(v);
       if (c.state_not != null) return !toArray(c.state_not).map(String).includes(v);
@@ -122,6 +123,8 @@ function met(c, hass) {
  */
 export const DisabledMixin = (Base) =>
   class extends Base {
+    _pendingStates = new PendingStates(this);
+
     get _disabledByCondition() {
       const d = this.config?.disabled_when ?? this.config?.disabled;
       return Array.isArray(d) && conditionsMet(d, this.hass);

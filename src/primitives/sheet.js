@@ -1,3 +1,4 @@
+import { fitHeight } from "./fit.js";
 import { LitElement, html, css } from "lit";
 import { motionTokens, motionTiming } from "../utils/motion.js";
 import { hostStyles } from "../styles/card-styles.js";
@@ -45,6 +46,7 @@ const stops = (root) =>
  * - Only one sheet is open at a time. The exception is `fullscreen`: a sheet that
  *   opens from it is on top of it, and closes back to it.
  * - `fullscreen` fills a small screen, with a bar with a close button.
+ * - A map or a picture in `fullscreen` becomes smaller to fit. See fit.js.
  * - A `fullscreen` card with `static wideInSheet = true` also fills a tablet. From 1200 px it
  *   gets a wider dialog, with that bar.
  * - "Back" closes a full screen, and first the sheet on top of it. See utils/back.js.
@@ -389,7 +391,7 @@ class MateriaSheet extends LitElement {
           @pointercancel=${this._dragEnd}
         ><i></i></div>
         ${this.head === false ? "" : this._renderHeading()}
-        <slot></slot>
+        <slot @slotchange=${this._watchFit}></slot>
         <span class="edge" tabindex="0" @focus=${() => this._focusEnd(0)}></span>
       </div>
     `;
@@ -445,6 +447,17 @@ class MateriaSheet extends LitElement {
     if (dy > 80) this.close();
   }
 
+  /** A map or a picture of another maker in a full screen becomes smaller, so that it does not scroll. */
+  _watchFit() {
+    this._fit?.disconnect();
+    const card = this.firstElementChild;
+    if (!this.fullscreen || !card || /^(materia|hui)-/.test(card.localName)) return;
+    const box = this.renderRoot.querySelector(".sheet");
+    this._fit = new ResizeObserver(() => fitHeight(box, card));
+    this._fit.observe(box);
+    this._fit.observe(card);
+  }
+
   /** The full screen and the dialog draw the actions in a different place. */
   _resize = () => (this._small = this.fullscreen && !matchMedia(DIALOG).matches);
 
@@ -479,6 +492,7 @@ class MateriaSheet extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this._fit?.disconnect();
     unlockScroll(this);
   }
 

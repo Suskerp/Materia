@@ -8,6 +8,26 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.30 — 2027-01-02
+
+### Breaking changes
+
+None.
+
+### Changed
+
+- `materia-hero`: the level of a battery has a flat top. Other levels keep the wave.
+- `materia-panel` with `size: fullscreen`: a map or a picture from another maker becomes smaller until it fits. Before, the panel scrolled.
+- `materia-stack`: the editor names the arrangements **Vertical**, **Horizontal** and **Grid**. Before, the first two were **Column** and **Row**.
+
+### Fixed
+
+- `visibility` and `disabled_when` follow an option that you choose in a `materia-menu` immediately. Before, they waited until the device reported the option, which can take 10 seconds.
+- `materia-menu` shows the real option again when Home Assistant refuses the action.
+- `materia-glance-tile` in a joined `materia-stack`: `detail` and `progress_summary` have the corners of their place in the group.
+- `materia-glance-tile` with `variant: zones`: the empty part is visible in a light theme.
+- `materia-split-button`: the text in the menu has the same weight and letter spacing as in the other menus.
+
 ## 1.0.0-beta.29 — 2027-01-02
 
 ### Breaking changes

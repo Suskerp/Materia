@@ -236,6 +236,9 @@ export const styles = [
       border-radius: 12px;
       cursor: pointer;
       font-size: 14px;
+      line-height: 20px;
+      font-weight: 500;
+      letter-spacing: 0.1px;
       position: relative;
       overflow: hidden;
       white-space: nowrap;
@@ -274,7 +277,6 @@ export const styles = [
     .menu-item.selected {
       background: var(--md-sys-color-secondary-container);
       color: var(--md-sys-color-on-secondary-container);
-      font-weight: 600;
     }
 
     .menu-item .item-check {

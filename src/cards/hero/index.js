@@ -1,3 +1,4 @@
+import { PendingStates } from "../../utils/pending-states.js";
 import { LitElement, html, nothing } from "lit";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { RulesMixin } from "../../utils/rules.js";
@@ -63,6 +64,8 @@ const LOW_BATTERY = 20;
  * The first active alert of a severity shows, so the order of `alerts` counts.
  */
 class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
+  _pendingStates = new PendingStates(this);
+
   static properties = {
     _cards: { state: true },
     hass: { attribute: false },
@@ -339,15 +342,16 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
     return { value, unit };
   }
 
-  /** The level that fills the shape: { value, entity, low }, or null. A vacuum uses its battery. */
+  /** The level that fills the shape: { value, entity, low, flat }, or null. A vacuum uses its battery. */
   _level() {
     const entity = this.config.level_entity ?? this._vacuum?.batteryEntity;
     const st = this.hass.states[entity];
     const n = this._num(st?.state);
     if (n == null) return null;
     const value = Math.min(100, Math.max(0, n));
-    const limit = this.config.level_low ?? (st.attributes?.device_class === "battery" || !this.config.level_entity ? LOW_BATTERY : null);
-    return { value, entity, low: limit != null && value < Number(limit) };
+    const battery = st.attributes?.device_class === "battery" || !this.config.level_entity;
+    const limit = this.config.level_low ?? (battery ? LOW_BATTERY : null);
+    return { value, entity, low: limit != null && value < Number(limit), flat: battery };
   }
 
   _renderExtra(extra) {
@@ -435,7 +439,7 @@ class MateriaHero extends AlertsMixin(RulesMixin(ActionMixin(LitElement))) {
     const level = unavailable ? null : this._level();
     const face = this._templatePending("icon", "_resolvedIcon") ? nothing : icon ? html`<ha-icon .icon=${icon}></ha-icon>` : entityIcon(this.hass, effSt);
     const shape = html`<div class="shape ${active && !fault ? "turn" : ""}">
-      ${level ? fillShape(level.value, level.low) : html`<svg viewBox="0 0 100 100" aria-hidden="true"><path d=${COOKIE} /></svg>`}
+      ${level ? fillShape(level) : html`<svg viewBox="0 0 100 100" aria-hidden="true"><path d=${COOKIE} /></svg>`}
       ${face}
     </div>`;
 

@@ -1251,7 +1251,7 @@ export const styles = [
       min-width: 2px;
       overflow: hidden;
       border-radius: 4px;
-      background: var(--md-sys-color-secondary-container, color-mix(in srgb, currentColor 12%, transparent));
+      background: ${emptyTrack};
     }
 
     .zones i:first-child {
@@ -2062,7 +2062,7 @@ export const styles = [
       box-sizing: border-box;
       width: 100%;
       max-width: var(--ms-size-row, none);
-      border-radius: 28px;
+      border-radius: ${corners(28)};
       padding: clamp(18px, 4cqi, 28px);
       background: var(--ms-color, var(--ha-card-background, var(--card-background-color)));
       color: var(--ms-color-on, var(--primary-text-color));
@@ -2299,7 +2299,7 @@ export const styles = [
       flex-direction: column;
       gap: 10px;
       /* extra-large 28dp */
-      border-radius: 28px;
+      border-radius: ${corners(28)};
       padding: clamp(14px, 3.5cqi, 20px);
       background: var(--ms-color, var(--md-sys-color-primary-container, #d7e3ff));
       color: var(--ms-color-on, var(--md-sys-color-on-primary-container, #001b3f));

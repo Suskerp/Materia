@@ -1679,7 +1679,7 @@ alerts:
 | `value` | string | state, when it is a number | Value at the right. *Templatable* |
 | `unit` | string | unit of the entity | Unit after the value. *Templatable* |
 | `progress_entity` | string | | Sensor from 0 to 100 for the line. With `active_state`, the line shows only while the entity is active |
-| `level_entity` | string | the battery, for a vacuum | Sensor from 0 to 100 that fills the shape behind the icon, such as a battery or a tank |
+| `level_entity` | string | the battery, for a vacuum | Sensor from 0 to 100 that fills the shape behind the icon, such as a battery or a tank. A battery has a flat top, and another level has a wave |
 | `level_low` | number | `20` for a battery | Below this level, the shape fills in red |
 | `countdown` | number | | Seconds to count down from the moment the entity changes. The card shows a line that gets shorter, and the seconds that are left |
 | `active_state` | string \| array | by domain | States in which the entity is active |
@@ -2815,7 +2815,7 @@ Every card you can tap supports these actions for `tap_action`. [`materia-badge`
   - `panel`: the ID of a panel in the `materia-panel-host` around the card
   - `card` or `cards`: the content of a bottom sheet, instead of `panel`
   - `heading` and `actions` (optional): the title and the buttons at the top of the bottom sheet
-  - `size` (optional): `large` gives more room, for a map or 3D view. `fullscreen` is for long or complex content, such as a weekly schedule. Below 840 px it fills the screen and has a close button at the top. On a larger screen it is a dialog. A panel that opens from it is on top of it, and closes back to it
+  - `size` (optional): `large` gives more room, for a map or 3D view. `fullscreen` is for long or complex content, such as a weekly schedule. Below 840 px it fills the screen and has a close button at the top. On a larger screen it is a dialog. A map or a picture from another maker becomes smaller until it fits without scrolling. A panel that opens from it is on top of it, and closes back to it
 - `more-info`: opens the more-info dialog of the entity
 - `fire-dom-event`: sends an `ll-custom` DOM event with the configuration, for example for browser_mod pop-ups
 - `none`: does nothing

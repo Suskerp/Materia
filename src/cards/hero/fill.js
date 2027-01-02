@@ -20,10 +20,13 @@ const LIQUID = `M0 4${Array.from({ length: 50 }, (_, i) => {
   return `L${x} ${(4 - 2.6 * Math.sin((x / 100) * 6 * Math.PI)).toFixed(1)}`;
 }).join("")}V110H0Z`;
 
+/** The liquid without a wave, for a battery. */
+const FLAT = "M0 4H100V110H0Z";
+
 /** `level`: 0 to 100. An empty tank shows no liquid, and a full one shows no wave. */
-export const fillShape = (level, low) => html`<div class="tank ${low ? "low" : ""}" style="clip-path:${CLIP}" aria-hidden="true">
+export const fillShape = ({ value: level, low, flat }) => html`<div class="tank ${low ? "low" : ""}" style="clip-path:${CLIP}" aria-hidden="true">
   <div class="steady">
-    <svg class="liquid" viewBox="0 0 100 100" preserveAspectRatio="none" style="transform:translateY(${level <= 0 ? 100 : level >= 100 ? -8 : 100 - level - 4}%)">${svg`<path d=${LIQUID} />`}</svg>
+    <svg class="liquid" viewBox="0 0 100 100" preserveAspectRatio="none" style="transform:translateY(${level <= 0 ? 100 : level >= 100 ? -8 : 100 - level - 4}%)">${svg`<path d=${flat ? FLAT : LIQUID} />`}</svg>
   </div>
 </div>`;
 

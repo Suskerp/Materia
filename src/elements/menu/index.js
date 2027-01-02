@@ -3,6 +3,7 @@ import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { DisabledMixin, disabledConditionStyles } from "../../utils/conditions.js";
 import { t } from "../../utils/i18n.js";
 import { entityOptions, selectCall } from "../../utils/entity-options.js";
+import { setPending } from "../../utils/pending-states.js";
 import { motionTiming } from "../../utils/motion.js";
 import { styles } from "./styles.js";
 import { stateColorList } from "./state-colors.js";
@@ -10,6 +11,9 @@ import { loadEditors } from "../../utils/load-editors.js";
 import "../menu-list/index.js";
 
 const GAP = 4;
+/** How long a choice stays when Home Assistant does not report it. Some devices answer only after 10 seconds. */
+const PENDING_MS = 30000;
+
 /** The space between the menu and the edge of the screen. */
 const EDGE = 8;
 /** The smallest height of a menu that scrolls: three options. */
@@ -157,7 +161,14 @@ class MateriaMenu extends DisabledMixin(ActionMixin(LitElement)) {
     clearTimeout(this._optimisticTimer);
     this._optimisticTimer = setTimeout(() => {
       this._optimisticValue = null;
-    }, 10000);
+    }, PENDING_MS);
+  }
+
+  /** Home Assistant refused the action: show the real value again. */
+  _onRefused() {
+    super._onRefused?.();
+    clearTimeout(this._optimisticTimer);
+    this._optimisticValue = null;
   }
 
   connectedCallback() {
@@ -176,12 +187,15 @@ class MateriaMenu extends DisabledMixin(ActionMixin(LitElement)) {
     super.disconnectedCallback();
     document.removeEventListener("click", this._outsideClickHandler);
     clearTimeout(this._optimisticTimer);
+    this._optimisticValue = null;
+    setPending(this, this.config?.entity);
     clearTimeout(this._portalTimer);
     this._detachReposition();
     this._removePortal();
   }
 
   updated(changedProps) {
+    if (changedProps.has("_optimisticValue")) setPending(this, this.config.entity, this._optimisticValue);
     if (changedProps.has("hass") && this.hass) {
       this._resolveField("icon", "_resolvedIcon");
       this._resolveField("name", "_resolvedName");
