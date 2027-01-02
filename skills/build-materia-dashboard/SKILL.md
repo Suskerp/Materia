@@ -160,6 +160,10 @@ these one block, in this order:
 1. **State and main action, in one card.** A `materia-hero` with the state in words, and one
    `materia-button` in its `cards`. That button is always the next step: turn on, start, stop. It
    changes with the state and keeps its place. Never put the main action below the settings.
+   **Power is an action, not a setting.** Off: the main button turns the device on. On: a small
+   tonal button with `mdi:power` beside the main button turns it off. Hide it while the device is
+   off, and dim it while the device works: stop comes first. Never put power as a switch between the settings or in a pop-up. Leave
+   it out when the device has no power entity.
 2. **The choice that decides the rest**, if there is one: one connected `materia-button-group`.
 3. **All settings in one block**: a `materia-stack` with `joined: true`. Show only the settings of
    the current choice, about two to four rows. The rest is in a pop-up.
