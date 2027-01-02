@@ -366,28 +366,23 @@ class MateriaButton extends ActionMixin(LitElement) {
 
     // Without an entity there is no state change to wait for.
     if (from === undefined) {
-      this._releaseFill();
+      this.__gesture?.finish();
+      result?.then((answer) => answer?.ok === false && this.__gesture?.setProgress(0, true));
       return;
     }
     this._waitsFrom = from;
     clearTimeout(this.__waitTimer);
-    this.__waitTimer = setTimeout(() => this._endWait(), WAIT_MS);
+    this.__waitTimer = setTimeout(() => this._endWait(false), WAIT_MS);
     // Home Assistant refused the action.
-    result?.then((answer) => answer?.ok === false && this._endWait());
+    result?.then((answer) => answer?.ok === false && this._endWait(false));
   }
 
-  _endWait() {
+  /** The fill fades out when the entity answered. It runs back when nothing happened. */
+  _endWait(done = true) {
     clearTimeout(this.__waitTimer);
     this._waitsFrom = null;
-    this._releaseFill();
-  }
-
-  /** Empties the fill. The gesture leaves it at 100%, so it would show again with the next gesture. */
-  _releaseFill() {
-    cancelAnimationFrame(this.__confirmResetRaf);
-    this.__confirmResetRaf = requestAnimationFrame(() => {
-      this.__gesture?.setProgress(0, true);
-    });
+    if (done) this.__gesture?.finish();
+    else this.__gesture?.setProgress(0, true);
   }
 
   connectedCallback() {
@@ -405,7 +400,6 @@ class MateriaButton extends ActionMixin(LitElement) {
     clearTimeout(this.__cycleRelease);
     this.removeEventListener("confirm", this.__onConfirm);
     clearTimeout(this.__suppressClickTimer);
-    cancelAnimationFrame(this.__confirmResetRaf);
     clearTimeout(this.__waitTimer);
     this._waitsFrom = null;
     this.__gesture?.setProgress(0, false);
@@ -483,7 +477,8 @@ class MateriaButton extends ActionMixin(LitElement) {
     const stacked = cookie || this.config.layout === "stacked";
     const iconOnly = !label && !subtitle;
     const confirm = this._confirmMode;
-    const g = confirm ? this._syncGesture() : null;
+    // The fill still shows for a moment when the button needs no gesture any more.
+    const g = confirm || this.__gesture?.p ? this._syncGesture() : null;
     const accessibleName = this.config.aria_label || label || subtitle ||
       stateObj?.attributes?.friendly_name || this.config.name || this._targetName || t("sched_action", this.hass);
 
@@ -507,7 +502,7 @@ class MateriaButton extends ActionMixin(LitElement) {
       <button
         type="button"
         class="touch-target ${sizeClass}"
-        style=${sizeStyle}${confirm ? `--mb-p:${g.p};` : ""}
+        style=${sizeStyle}${g ? `--mb-p:${g.p};` : ""}
         ?disabled=${disabled || unavailable}
         aria-disabled=${disabled || unavailable ? "true" : "false"}
         aria-busy=${waits ? "true" : nothing}
@@ -520,7 +515,7 @@ class MateriaButton extends ActionMixin(LitElement) {
         <span class="btn variant-${variant} ${role ? `role-${role}` : ""} shape-${shape} ${active ? "active" : "inactive"} ${this.config.connected ? `connected-${this.config.connected}` : ""} ${iconOnly ? "icon-only" : ""} ${stacked ? "stacked" : ""} ${disabled ? "disabled" : ""} ${unavailable ? "unavailable" : ""} ${confirm ? "confirming" : ""} ${g?.armed ? "armed" : ""} ${g && g.settling && !g.armed ? "settling" : ""}">
           ${cookie ? html`<svg class="blob ${turns ? "turn" : ""}" viewBox="0 0 100 100" aria-hidden="true"><path d=${COOKIE} /></svg>` : nothing}
           ${face(label)}
-          ${confirm && (g.p || g.settling) ? html`<span class="commit-fill" aria-hidden="true">${face(waits && label ? t("btn_working", this.hass) : label)}</span>` : nothing}
+          ${g && (g.p || g.settling) ? html`<span class="commit-fill ${g.fading ? "fading" : ""}" aria-hidden="true">${face(waits && label ? t("btn_working", this.hass) : label)}</span>` : nothing}
         </span>
       </button>
     `;

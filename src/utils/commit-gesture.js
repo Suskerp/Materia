@@ -31,8 +31,17 @@
  *   g.gesture = "hold"; g.holdMs = 800; g.threshold = 0.55;
  *   // in render: @pointerdown=${(e) => g.pointerDown(e)}
  *
- * Read `g.p` (0..1), `g.armed` and `g.settling` to draw it.
+ * Read `g.p` (0..1), `g.armed`, `g.settling` and `g.fading` to draw it.
+ *
+ * A gesture that ends too early runs back to 0. A completed one never does: the host
+ * calls `finish()`, which keeps it full for a moment and then fades it out.
  */
+
+/** The shortest time in ms that a completed gesture stays full, so the user sees that it counted. */
+const FULL_MS = 600;
+/** The time in ms to fade out: --md-sys-motion-slow-effects. */
+const FADE_MS = 300;
+
 export class CommitGesture {
   constructor({ host, surface, onChange }) {
     this.host = host;
@@ -56,6 +65,8 @@ export class CommitGesture {
     this._armed = false;
     this._settling = false;
     this._travel = 0;
+    /** True while a completed gesture fades out. */
+    this.fading = false;
   }
 
   /* Progress, armed and settling are the three things a host draws from, so
@@ -91,8 +102,26 @@ export class CommitGesture {
     this.onChange();
   }
 
+  /** Ends a completed gesture: full for a moment, then faded out. */
+  finish() {
+    if (this._p < 1) return this.setProgress(0, false);
+    this._stopFinish();
+    const wait = Math.max(0, FULL_MS - (Date.now() - (this._committedAt ?? 0)));
+    this._finishTimer = setTimeout(() => {
+      this.fading = true;
+      this.onChange();
+      this._finishTimer = setTimeout(() => this.setProgress(0, false), FADE_MS);
+    }, wait);
+  }
+
+  _stopFinish() {
+    clearTimeout(this._finishTimer);
+    this.fading = false;
+  }
+
   /** Call from the host's disconnectedCallback. */
   destroy() {
+    this._stopFinish();
     this._cleanup();
   }
 
@@ -109,6 +138,7 @@ export class CommitGesture {
   /** Force the fill to a position without a gesture — for a host reflecting a
    *  busy or a reset state. */
   setProgress(p, settling = true) {
+    this._stopFinish();
     this.settling = settling;
     this.p = p;
   }
@@ -168,6 +198,8 @@ export class CommitGesture {
     if (!ev.isPrimary) return; // secondary touch of a pinch
     // HA's mobile sidebar owns the left screen edge.
     if (ev.pointerType === "touch" && ev.clientX <= 30) return;
+    // A press while the previous gesture still shows starts from the beginning.
+    if (this._p === 1) this.setProgress(0, false);
 
     this._startX = ev.clientX;
     this._startY = ev.clientY;
@@ -179,6 +211,8 @@ export class CommitGesture {
     this._onUpRef = this._onPointerUp.bind(this);
     window.addEventListener("pointerup", this._onUpRef);
     window.addEventListener("pointercancel", this._onUpRef);
+    // A long press also opens the context menu, and that menu ends the gesture.
+    window.addEventListener("contextmenu", this._noMenu, true);
 
     // Both gestures watch for a scroll before claiming the pointer.
     this._onEarlyMoveRef = this._onEarlyMove.bind(this);
@@ -253,6 +287,7 @@ export class CommitGesture {
 
   _engage(ev) {
     if (this.armed) return;
+    this._stopFinish();
     this.armed = true;
     this.settling = false;
     this._engagedAt = Date.now();
@@ -281,6 +316,10 @@ export class CommitGesture {
       this._onMoveRef = this._onDragMove.bind(this);
       window.addEventListener("pointermove", this._onMoveRef);
     }
+  }
+
+  _noMenu(ev) {
+    ev.preventDefault();
   }
 
   _preventTouch(ev) {
@@ -341,6 +380,7 @@ export class CommitGesture {
   _commit() {
     this.settling = true;
     this.p = 1;
+    this._committedAt = Date.now();
     this._cleanup();
     this._haptic("success");
     this.host.dispatchEvent(new CustomEvent("confirm", { bubbles: true, composed: true }));
@@ -379,6 +419,7 @@ export class CommitGesture {
     if (this._onUpRef) {
       window.removeEventListener("pointerup", this._onUpRef);
       window.removeEventListener("pointercancel", this._onUpRef);
+      window.removeEventListener("contextmenu", this._noMenu, true);
       this._onUpRef = null;
     }
   }

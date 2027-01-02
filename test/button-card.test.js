@@ -73,7 +73,9 @@ test("after a hold, the button waits for its entity", async () => {
   card.answer("off");
   assert.equal(fillOf(card), "Working…");
   card.answer("on");
-  await settled();
+  // The fill stays full for a moment, and then fades out. It does not run back.
+  assert.equal(card.__gesture.p, 1);
+  await new Promise((done) => setTimeout(done, 1000));
   assert.equal(fillOf(card), "");
   assert.equal(find(card.drawn(), "button").attrs["aria-busy"], undefined);
   clearTimeout(card.__suppressClickTimer);

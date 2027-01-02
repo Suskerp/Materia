@@ -11,15 +11,14 @@ import { CommitGesture } from "../utils/commit-gesture.js";
  *  control should not silently lose its only directional affordance because a
  *  separately-installed icon pack names things differently.
  *
- *  One path, mirrored with scaleX for the backward direction. */
-const ARROW = svg`<path
-  d="M4 12h13M11 6l6 6-6 6"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2.4"
-  stroke-linecap="round"
-  stroke-linejoin="round"
-/>`;
+ *  The shaft stays in its place. When the direction changes, the tip goes to the
+ *  other end of the shaft and its two arms turn, so the arrow changes its
+ *  direction in one movement. Only `translate` and `rotate` change: Safari cannot
+ *  animate the points of a path. */
+const ARROW = svg`<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+  <path d="M5.5 12h13" />
+  <g class="tip"><path class="arm" d="M0 0l-6-6" /><path class="arm low" d="M0 0l-6 6" /></g>
+</g>`;
 
 /**
  * <materia-drag-confirm> — a deliberate COMMIT gesture.
@@ -208,6 +207,11 @@ class MateriaDragConfirm extends LitElement {
         transition: clip-path var(--md-sys-motion-standard-fast-spatial);
       }
 
+      .fill.fading {
+        opacity: 0;
+        transition: opacity var(--md-sys-motion-slow-effects);
+      }
+
       .fill .label {
         color: var(--mdc-handle-ink);
       }
@@ -289,10 +293,27 @@ class MateriaDragConfirm extends LitElement {
         display: block;
       }
 
-      /* Backward travel reuses the same path, mirrored — one geometry, both
-         directions, so the two arrows can never drift apart. */
-      .handle .arrow.flip {
-        transform: scaleX(-1);
+      .arrow .tip {
+        translate: 18.5px 12px;
+        transition: translate var(--md-sys-motion-standard-default-spatial);
+      }
+
+      .arrow.flip .tip {
+        translate: 5.5px 12px;
+      }
+
+      .arrow .arm {
+        transform-box: view-box;
+        transform-origin: 0 0;
+        transition: rotate var(--md-sys-motion-expressive-default-spatial);
+      }
+
+      .arrow.flip .arm {
+        rotate: 90deg;
+      }
+
+      .arrow.flip .arm.low {
+        rotate: -90deg;
       }
     `,
   ];
@@ -338,7 +359,9 @@ class MateriaDragConfirm extends LitElement {
     // does have to empty, and it should do that instantly rather than draining
     // while the shape is already morphing.
     if (changed.has("direction") && changed.get("direction") !== undefined) {
-      this._gesture.setProgress(0, false);
+      // A hold has no handle that stays at its end. It fades out.
+      if (this.gesture === "hold") this._gesture.finish();
+      else this._gesture.setProgress(0, false);
     }
     this._syncGesture();
   }
@@ -419,7 +442,7 @@ class MateriaDragConfirm extends LitElement {
       >
         <div class="label ${backward ? "backward" : ""}"><span>${this.label}</span></div>
         ${hold && (this._p || this._settling)
-          ? html`<div class="fill ${backward ? "backward" : ""} ${settle}" aria-hidden="true">
+          ? html`<div class="fill ${backward ? "backward" : ""} ${settle} ${this._gesture.fading ? "fading" : ""}" aria-hidden="true">
               <div class="label"><span>${this.label}</span></div>
             </div>`
           : nothing}

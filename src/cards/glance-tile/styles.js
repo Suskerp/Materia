@@ -2068,7 +2068,9 @@ export const styles = [
       justify-content: flex-end;
       gap: clamp(4px, 1.4cqi, 8px);
       height: 52px;
-      flex: 0 1 42%;
+      /* Only the width of the bars, so the text beside them has the rest. */
+      flex: 0 1 auto;
+      max-width: 42%;
     }
 
     .detail-bars i {
@@ -2119,6 +2121,7 @@ export const styles = [
       }
       .detail-bars {
         flex: none;
+        max-width: none;
         gap: 4px;
       }
       .detail-bars i,

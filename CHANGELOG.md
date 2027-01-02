@@ -28,11 +28,14 @@ dashboard, or "None".
 ### Changed
 
 - `materia-menu`: the menu floats above the cards, with a shadow and the width of its options.
+- `materia-lock`: the arrow on the slider turns around in one movement when the lock opens or closes.
 
 ### Fixed
 
 - `materia-menu`: a long menu stays on the screen and scrolls.
 - `materia-hero`: with `variant: plain`, the parts in the card were as dark as the page in a dark theme. The line of the countdown now has a dot at its end.
+- `materia-button`, `materia-lock`: a completed hold stays full for a moment and then fades out. Before, it ran back, as if you let go too early.
+- `materia-button`, `materia-lock`: pressing and holding no longer opens the context menu of the browser.
 - `materia-glance-tile`: the `detail` look no longer gets higher when you tap a day.
 
 ## 1.0.0-beta.22 — 2027-01-02

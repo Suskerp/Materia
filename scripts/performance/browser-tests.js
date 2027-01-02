@@ -296,6 +296,54 @@ export const TESTS = {
     }
     return faults.join(", ");
   },
+  "button and lock: a hold opens no context menu": async ({ card, wait }) => {
+    const faults = [];
+    const action = { action: "none" };
+    for (const [config, selector] of [
+      [{ type: "custom:materia-button", label: "Open", confirm: "hold", tap_action: action }, "button"],
+      [{ type: "custom:materia-lock", entity: "lock.front", gesture: "hold" }, "materia-drag-confirm"],
+    ]) {
+      const { renderRoot } = await card(config);
+      const found = renderRoot.querySelector(selector);
+      const el = found?.shadowRoot?.querySelector(".track") ?? found;
+      if (!el) { faults.push(`${config.type} has no ${selector}`); continue; }
+      const { left, top } = el.getBoundingClientRect();
+      const at = { bubbles: true, composed: true, cancelable: true, button: 0, clientX: left + 40, clientY: top + 20, pointerId: 1, isPrimary: true };
+      const menu = () => !el.dispatchEvent(new MouseEvent("contextmenu", at));
+      el.dispatchEvent(new PointerEvent("pointerdown", at));
+      await wait(100);
+      if (!menu()) faults.push(`${config.type}: the menu opens during a hold`);
+      window.dispatchEvent(new PointerEvent("pointerup", at));
+      await wait(50);
+      if (menu()) faults.push(`${config.type}: the menu stays blocked after the hold`);
+    }
+    return faults.join(", ");
+  },
+  "button: a completed hold never runs back, and a hold that ends too early does": async ({ card, wait }) => {
+    const faults = [];
+    const { renderRoot } = await card({ type: "custom:materia-button", label: "Open", confirm: "hold", confirm_hold_ms: 200, tap_action: { action: "none" } });
+    const el = renderRoot.querySelector("button");
+    const at = { bubbles: true, composed: true, button: 0, clientX: 40, clientY: 20, pointerId: 1, isPrimary: true };
+    const fill = () => renderRoot.querySelector(".commit-fill");
+    const part = () => Number(el.style.getPropertyValue("--mb-p"));
+    const { left, top } = el.getBoundingClientRect();
+    Object.assign(at, { clientX: left + 20, clientY: top + 10 });
+    el.dispatchEvent(new PointerEvent("pointerdown", at));
+    await wait(400);
+    window.dispatchEvent(new PointerEvent("pointerup", at));
+    for (let i = 0; i < 8; i++) {
+      await wait(50);
+      if (part() !== 1 || !fill()) faults.push(`${part()} at ${400 + 50 * (i + 1)} ms`);
+    }
+    await wait(900);
+    if (fill()) faults.push("the fill stays");
+    el.dispatchEvent(new PointerEvent("pointerdown", at));
+    await wait(80);
+    window.dispatchEvent(new PointerEvent("pointerup", at));
+    await wait(50);
+    if (part() !== 0 || !fill()) faults.push("a short hold does not run back");
+    return faults.join(", ");
+  },
   "glance tile: a tapped day keeps the height of the card": async ({ card, wait }) => {
     const faults = [];
     const tile = await card({ type: "custom:materia-glance-tile", variant: "detail", entity: "sensor.energy", days: 7, precision: 2 });
@@ -311,6 +359,9 @@ export const TESTS = {
         if (tile.offsetHeight !== height) faults.push(`${width} px wide: ${height} becomes ${tile.offsetHeight}`);
       }
       const line = tile.renderRoot.querySelector(".detail-primary .gauge-value");
+      // Some systems have a wider font: 6 % more.
+      line.style.fontSize = `${parseFloat(getComputedStyle(line).fontSize) * 1.06}px`;
+      line.querySelector(".gauge-unit").style.letterSpacing = "1px";
       if (width > 300 && line.scrollWidth > line.clientWidth) faults.push(`${width} px wide: the day is cut off`);
     }
     return faults.join(", ");

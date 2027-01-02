@@ -400,6 +400,11 @@ export const styles = [
       transition: clip-path var(--md-sys-motion-standard-fast-spatial);
     }
 
+    .btn .commit-fill.fading {
+      opacity: 0;
+      transition: opacity var(--md-sys-motion-slow-effects);
+    }
+
     /* A confirm button is never fired by a tap, so it must not advertise one:
        the press state layer would promise something the control does not do. */
     .touch-target:focus-visible:active .btn.confirming::before,
