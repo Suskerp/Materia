@@ -9753,11 +9753,11 @@ class extends Ke{constructor(t,e,i,s=Ke.DEFAULT_SPEC_VERSION,n=Ke.DEFAULT_PLATFO
     .hold-head {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 16px;
     }
     .hold-head > ha-icon {
       color: var(--md-sys-color-on-surface);
-      --mdc-icon-size: 22px;
+      --mdc-icon-size: 24px;
       flex: none;
     }
     .hold-text {
