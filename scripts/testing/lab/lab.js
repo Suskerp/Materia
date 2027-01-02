@@ -177,7 +177,6 @@ export async function effect(before, after) {
 const HOSTS = {
   "materia-stack": (config) => ({ cards: [config] }),
   "materia-tabs": (config) => ({ items: [{ label: "A", value: "a", cards: [config] }] }),
-  "materia-switcher": (config) => ({ items: [{ name: "A", card: config }] }),
   "materia-panel-host": (config) => ({ cards: [config], panels: {} }),
 };
 

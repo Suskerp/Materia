@@ -4,7 +4,7 @@ import { tabNames } from "../src/cards/tabs/model.js";
 import { followGrow } from "../src/cards/stack/layout.js";
 
 globalThis.window ??= globalThis;
-const CARDS = ["tabs", "stack", "tile-grid", "switcher", "expander", "cards"];
+const CARDS = ["tabs", "stack", "tile-grid", "expander", "cards"];
 for (const name of CARDS) await import(`../src/cards/${name}/editor.js`);
 await import("../src/elements/menu/editor.js");
 
@@ -67,8 +67,6 @@ test("a field shows only while the option it belongs to is on", () => {
     ["tabs", {}, { variant: "secondary" }, ["vertical", "preset"]],
     ["tabs", { vertical: false, buttons: [{}] }, { buttons: [{}] }, ["fill"]],
     ["stack", {}, { direction: "row" }, ["grow"]],
-    ["switcher", { bar: "connected" }, {}, ["size"]],
-    ["switcher", { remember: true }, {}, ["key"]],
     ["expander", { entity }, {}, ["show_switch", "tap_action", "switch_color", "switch_color_on"]],
     ["expander", { entity }, { entity, show_switch: false }, ["tap_action", "switch_color"]],
     ["expander", {}, { collapsible: false }, ["expanded"]],
@@ -88,7 +86,6 @@ test("a field shows only while the option it belongs to is on", () => {
 
 test("the default of the card shows, and is not saved", () => {
   const data = (name, config = {}) => open(name, config)._formData();
-  assert.equal(data("switcher").size, "s");
   assert.equal(data("tabs").variant, "connected");
   assert.equal(data("tabs").preset, "secondary");
   assert.equal(data("tile-grid").tile, "logo");

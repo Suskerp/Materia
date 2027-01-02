@@ -192,11 +192,8 @@ For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#ex
 |  | [`materia-time-input`](#materia-time-input) | Time, date or date and time picker |
 | **Status** | [`materia-attention`](#materia-attention) | Messages that show only while their rule is true, most urgent first |
 |  | [`materia-badge`](#materia-badge) | View badge with state and colors |
-|  | [`materia-pill`](#materia-pill) | Compact status pill with ranges |
 |  | [`materia-clock`](#materia-clock) | Analog clock |
 | **Climate and schedules** | [`materia-climate-panel`](#materia-climate-panel) | Thermostat or humidifier with a slider and its modes |
-|  | [`materia-climate`](#materia-climate) | Compact thermostat |
-|  | [`materia-humidifier`](#materia-humidifier) | Humidifier or dehumidifier control |
 |  | [`materia-weekly-scheduler`](#materia-weekly-scheduler) | A week of periods for any group of devices |
 |  | [`materia-schedule`](#materia-schedule) | One-time actions, periods and plans, with Scheduler |
 | **Weather** | [`materia-card`](#weather) | `variant: weather`: the weather in one row, for the home page |
@@ -205,7 +202,6 @@ For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#ex
 |  | [`materia-forecast-daily`](#materia-forecast-daily--materia-forecast-hourly) | Daily forecast |
 |  | [`materia-weather-metric`](#materia-weather-metric) | One metric: wind, UV, pollen, sun and more |
 |  | [`materia-weather-tile`](#materia-weather-tile) | Large tilted temperature tile |
-|  | [`materia-weather`](#materia-weather) | Compact condition card |
 |  | [`materia-alerts`](#materia-alerts) | Weather warnings, hidden when there are none |
 | **Media** | [`materia-art-scope`](#materia-art-scope) | Gives the cards inside it the colors of the cover art. For a phone or a wall screen |
 |  | [`materia-media`](#materia-media) | Now playing, compact or as a player |
@@ -219,7 +215,6 @@ For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#ex
 |  | [`materia-lock`](#materia-lock) | Slide, or press and hold, to lock and unlock |
 | **Layout** | [`materia-stack`](#materia-stack) | Cards in a column, a row or a grid |
 |  | [`materia-tabs`](#materia-tabs) | Tabs, each with its own cards |
-|  | [`materia-switcher`](#materia-switcher) | Segmented bar over one card slot |
 |  | [`materia-panel-host`](#materia-panel-host) | Buttons that open named panels, in the card or in a bottom sheet |
 |  | [`materia-toggle-chip`](#materia-toggle-chip) | On/off chip or switch with a label, also for panel headers |
 |  | [`materia-spacer`](#materia-spacer) | Empty space of an exact height |
@@ -454,117 +449,6 @@ cards:
 | `entity` | string | **required** | Main entity for the title row, usually a light group |
 | `columns` | number | `2` | Number of cards beside each other. The visual editor offers 1 and 2 |
 | `cards` | array | | The cards in the grid |
-
----
-
-#### `materia-climate`
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-climate-dark.png">
-  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-climate-light.png" width="432" alt="materia-climate">
-</picture>
-
-A compact thermostat, with minus and plus buttons for the temperature.
-
-Its color follows the mode:
-
-- heat
-- cool
-- auto
-- off
-
-In the mode "heat/cool" it shows both targets, and the buttons change both. The state line shows these values, also when the thermostat is off:
-
-- the current temperature
-- the humidity
-- the outdoor temperature
-
-```yaml
-type: custom:materia-climate
-entity: climate.living_room
-name: Living Room
-step: 0.5
-humidity_entity: sensor.living_room_humidity
-outdoor_temp_entity: sensor.outdoor_temperature
-```
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `entity` | string | **required** | Climate entity ID |
-| `name` | string | entity friendly name | Display name. *Templatable* |
-| `temperature_entity` | string | | Sensor for the current temperature. Default: the climate entity's `current_temperature` |
-| `humidity_entity` | string | | Humidity sensor for the state line |
-| `outdoor_temp_entity` | string | | Outdoor temperature sensor for the state line |
-| `step` | number | `0.5` | Temperature change per tap |
-| `tap_action` | object | `{ action: "more-info" }` | Tap action |
-
----
-
-#### `materia-humidifier`
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-humidifier-dark.png">
-  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-humidifier-light.png" width="432" alt="materia-humidifier">
-</picture>
-
-A card for a humidifier or dehumidifier. The limits and the step size come from the entity. The card has:
-
-- a power button
-- the current humidity
-- controls for the target humidity
-- the modes of the device, if it has any
-
-```yaml
-type: custom:materia-humidifier
-entity: humidifier.bedroom
-name: Bedroom
-show_modes: true
-# Optional when the device does not report current_humidity:
-humidity_entity: sensor.bedroom_humidity
-```
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `entity` | string | **required** | Humidifier entity ID |
-| `name` | string | entity friendly name | Display name. *Templatable* |
-| `humidity_entity` | string | | Another sensor for the current humidity |
-| `step` | number | entity step or `1` | Humidity change per tap |
-| `show_modes` | boolean | `true` | Show the modes when the device has more than one |
-| `tap_action` | object | `{ action: "more-info" }` | Tap on the card background |
-
----
-
-#### `materia-weather`
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-dark.png">
-  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-weather-light.png" width="432" alt="materia-weather">
-</picture>
-
-A compact weather pill. It shows:
-
-- a name
-- an icon for the condition
-- a state line with temperature, condition and humidity
-
-```yaml
-type: custom:materia-weather
-entity: weather.home
-name: Weather
-show_temperature: true
-temperature_entity: sensor.outdoor_temperature
-humidity_entity: sensor.outdoor_humidity
-```
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `entity` | string | **required** | Weather entity ID |
-| `name` | string | temperature | Display name. *Templatable* |
-| `icon` | string | condition icon | Another icon. *Templatable* |
-| `show_temperature` | boolean | `true` | Show the temperature on the state line |
-| `temperature_entity` | string | | Temperature sensor. Without a value from this sensor, the card shows the temperature of the weather entity |
-| `humidity_entity` | string | | Humidity sensor. Default: the humidity of the weather entity |
-| `tap_action` | object | `{ action: "more-info" }` | Tap action |
 
 ---
 
@@ -2539,7 +2423,7 @@ items:
   - label: Climate
     icon: mdi:thermostat
     cards:
-      - type: custom:materia-climate
+      - type: custom:materia-climate-panel
         entity: climate.living_room
 ```
 
@@ -2569,45 +2453,6 @@ items:
 | `cards` / `card` | array / object | | The content of the tab |
 | `max_height` | number \| string \| array | | Largest height of the content, such as `810` or `72vh`. The card uses the lowest value of a list |
 | `tap_action` | object | | Tap on the tab |
-
----
-
-#### `materia-switcher`
-
-A bar that selects which of the cards shows.
-
-```yaml
-type: custom:materia-switcher
-name: Period
-items:
-  - name: Day
-    value: day
-    card:
-      type: custom:materia-forecast-hourly
-      entity: weather.home
-  - name: Week
-    value: week
-    card:
-      type: custom:materia-forecast-daily
-      entity: weather.home
-```
-
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `items` | array | **required** | The choices, with the options below |
-| `name` | string | | Name of the bar for a screen reader |
-| `bar` | string | | `connected`: connected buttons in place of the default bar |
-| `size` | string | `s` | `connected`: size of the buttons, as in [`materia-button-group`](#materia-button-group) |
-| `remember` | boolean | `false` | The browser keeps the last choice. Needs `key` |
-| `key` | string | | Name under which the browser keeps the choice |
-
-**Item options:**
-
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `name` | string | | Text of the choice. *Templatable* |
-| `value` | string | | Value of the choice. *Templatable* |
-| `card` | object | | The card that shows |
 
 ---
 
@@ -2723,43 +2568,6 @@ show_state: true
 With `battery`, the badge shows a color only when the battery is low.
 
 ---
-
-#### `materia-pill`
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-pill-dark.png">
-  <img src="https://raw.githubusercontent.com/Suskerp/Materia/main/docs/images/card-pill-light.png" width="432" alt="materia-pill">
-</picture>
-
-A compact pill with an icon, a name and a state. It changes color when the entity is active. With `ranges` it shows a word for a number, for example "Good" for air quality.
-
-```yaml
-type: custom:materia-pill
-entity: sensor.air_quality
-name: Air Quality
-icon: mdi:air-filter
-ranges:
-  - max: 50
-    label: Good
-  - max: 100
-    label: Moderate
-  - label: Poor
-```
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `entity` | string | **required** | Entity ID |
-| `name` | string | friendly name | Display name. *Templatable* |
-| `icon` | string | | Icon to show. *Templatable* |
-| `state_display` | string | | Your own state text. *Templatable* |
-| `color` | string | | Background color when active. *Templatable* |
-| `color_on` | string | | Text and icon color when active. *Templatable* |
-| `background` | boolean | `true` | Show the background of the pill |
-| `ranges` | array | | A list of `{ max, label }`. The card uses the first one with `max ≥ value`, or the first one without `max` |
-| `tap_action` | object | `{ action: "more-info" }` | Tap action |
-
----
-
 
 #### `materia-checkbox`
 
@@ -3152,15 +2960,13 @@ views:
     sections:
       - type: grid
         cards:
-          - type: custom:materia-weather
+          - type: custom:materia-card
+            variant: weather
             entity: weather.home
-            humidity_entity: sensor.outdoor_humidity
 
-          - type: custom:materia-climate
+          - type: custom:materia-climate-panel
             entity: climate.living_room
             name: Living Room
-            humidity_entity: sensor.living_room_humidity
-            outdoor_temp_entity: sensor.outdoor_temperature
 
           - type: custom:materia-room
             entity: light.living_room

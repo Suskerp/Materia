@@ -8,7 +8,7 @@ import { slideChange, slideData } from "../src/utils/slide-field.js";
 
 globalThis.window ??= globalThis;
 for (const name of ["card", "chips", "alarm", "hero", "lock", "schedule"]) await import(`../src/cards/${name}/editor.js`);
-for (const name of ["button", "clock", "menu", "pill"]) await import(`../src/elements/${name}/editor.js`);
+for (const name of ["button", "clock", "menu"]) await import(`../src/elements/${name}/editor.js`);
 
 const hass = { language: "en", states: { "select.a": { entity_id: "select.a", state: "a", attributes: { options: ["a", "b"] } } } };
 
@@ -43,10 +43,6 @@ test("a field with an effect is not hidden", () => {
   assert.ok(field(open("menu", { mode: "list", entity: "select.a" }), "entity"));
   assert.ok(!field(open("menu", { mode: "list", items: ["select.a"] }), "entity"));
   assert.ok(field(open("alarm", { entity: "alarm_control_panel.a", zones: [{ entity: "binary_sensor.a" }] }), "zone_pattern"));
-});
-
-test("the default action of a pill is in its field", () => {
-  assert.equal(field(open("pill", { entity: "select.a" }), "tap_action").selector.ui_action.default_action, "more-info");
 });
 
 test("a choice with a few options shows all of them", () => {

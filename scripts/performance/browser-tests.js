@@ -25,7 +25,7 @@ export const TESTS = {
     return faults.join(", ");
   },
   "color picker: name, state and Escape": async ({ editor, wait }) => {
-    const page = await editor({ type: "custom:materia-pill", entity: "sensor.power" });
+    const page = await editor({ type: "custom:materia-badge", entity: "sensor.power" });
     const picker = page.last("materia-color-picker");
     const button = picker?.renderRoot.querySelector("button");
     if (!button) return "no color picker";
@@ -130,7 +130,6 @@ export const TESTS = {
       plug,
       { type: "custom:materia-card", variant: "energy", grid_entity: "sensor.power" },
       { type: "custom:materia-card", variant: "weather", entity: "weather.home" },
-      { type: "custom:materia-weather", entity: "weather.home" },
       { type: "custom:materia-room", entity: "switch.pump", cards: [] },
       { type: "custom:materia-menu", entity: "select.mode" },
       { type: "custom:materia-expander", entity: "switch.pump", cards: [plug] },
@@ -435,16 +434,15 @@ export const TESTS = {
     return faults.join(", ");
   },
   "tabs and attention: a card inside keeps its own layout": async ({ card, wait }) => {
-    const spacer = { type: "custom:materia-spacer", height: 20 };
-    const inner = [{ type: "custom:materia-switcher", items: [{ name: "A", card: spacer }, { name: "B", card: spacer }] }, { type: "custom:materia-toggle-chip", entity: "switch.pump", variant: "switch" }];
+    const inner = [{ type: "custom:materia-toggle-chip", entity: "switch.pump", variant: "switch" }];
     const holders = [{ type: "custom:materia-tabs", items: [{ label: "A", cards: inner }] }, ...inner.map((held) => ({ type: "custom:materia-attention", mode: "frame", items: [], card: held }))];
     const seen = [];
     for (const config of holders) {
       const holder = await card(config);
       await wait(60);
-      for (const element of holder.shadowRoot.querySelectorAll("materia-switcher, materia-toggle-chip")) seen.push([`${element.localName} in ${config.type.slice(7)}`, getComputedStyle(element).display]);
+      for (const element of holder.shadowRoot.querySelectorAll("materia-toggle-chip")) seen.push([`${element.localName} in ${config.type.slice(7)}`, getComputedStyle(element).display]);
     }
-    return seen.length !== 4 ? `${seen.length} cards` : seen.filter(([, display]) => display !== "flex").map((part) => part.join(": ")).join(", ");
+    return seen.length !== 2 ? `${seen.length} cards` : seen.filter(([, display]) => display !== "flex").map((part) => part.join(": ")).join(", ");
   },
   "sheet: the page behind it does not scroll": async ({ card, wait }) => {
     const row = { type: "custom:materia-switch", entity: "switch.pump", tap_action: { action: "none" } };
@@ -670,7 +668,6 @@ export const TESTS = {
     for (const [config, selector] of [
       [{ type: "custom:materia-card", entity: "sensor.power", tap_action: go }, ".container"],
       [{ type: "custom:materia-card", variant: "weather", entity: "weather.home", tap_action: go }, ".glance"],
-      [{ type: "custom:materia-weather", entity: "weather.home" }, ".container"],
     ]) {
       const { renderRoot } = await card(config);
       const el = renderRoot.querySelector(selector) ?? renderRoot.querySelector("materia-card-weather")?.renderRoot.querySelector(selector);

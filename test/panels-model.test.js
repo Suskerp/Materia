@@ -14,9 +14,9 @@ import {
 import { menuItemForm, menuItemFromForm, tileItemForm, tileItemFromForm, alertForm, alertFromForm } from "../src/utils/media-editor-model.js";
 
 const CHIP = { type: "custom:materia-toggle-chip", entity: "input_boolean.link", variant: "switch" };
-const SWITCHER = { type: "custom:materia-switcher", bar: "connected", items: [{ name: "Living" }] };
+const TABS = { type: "custom:materia-tabs", vertical: false, items: [{ label: "Living" }] };
 const PANELS = {
-  volume: { heading: "Volume", actions: [CHIP], cards: [SWITCHER] },
+  volume: { heading: "Volume", actions: [CHIP], cards: [TABS] },
   stations: { type: "custom:materia-tile-grid", items: [] },
   one: { heading: "One", card: { type: "markdown", content: "x" }, extra: 1 },
 };
@@ -29,7 +29,7 @@ test("the registry round-trips through the list unchanged", () => {
 });
 
 test("every entry form shows as heading, actions, cards, head", () => {
-  assert.deepEqual(panelView(PANELS.volume), { heading: "Volume", actions: [CHIP], cards: [SWITCHER], head: true });
+  assert.deepEqual(panelView(PANELS.volume), { heading: "Volume", actions: [CHIP], cards: [TABS], head: true });
   assert.deepEqual(panelView(PANELS.stations), { heading: "", actions: [], cards: [PANELS.stations], head: true });
   assert.deepEqual(panelView(PANELS.one).cards, [{ type: "markdown", content: "x" }]);
   assert.equal(panelView({ head: false, cards: [] }).head, false);
@@ -48,7 +48,7 @@ test("patching keeps the entry's form and unknown keys", () => {
   // a bare card gains a heading: it becomes { heading, cards }
   assert.deepEqual(patchPanel(PANELS.stations, { heading: "Zenders" }), { cards: [PANELS.stations], heading: "Zenders" });
   // empty heading / actions and head: true are absent keys
-  assert.deepEqual(patchPanel(PANELS.volume, { heading: "", actions: [] }), { cards: [SWITCHER] });
+  assert.deepEqual(patchPanel(PANELS.volume, { heading: "", actions: [] }), { cards: [TABS] });
   assert.deepEqual(patchPanel({ cards: [] }, { head: false }), { cards: [], head: false });
   assert.deepEqual(patchPanel({ cards: [], head: false }, { head: true }), { cards: [] });
 });

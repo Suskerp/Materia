@@ -75,13 +75,7 @@ export const STRINGS = {
   state_unlocking: { en: "Unlocking", nl: "Gaat open" },
   state_jammed: { en: "Jammed", nl: "Vastgelopen" },
 
-  /* ---- materia-humidifier ------------------------------------------ */
-  humidifier_name: { en: "Humidifier", nl: "Luchtbevochtiger" },
-  humidifier_current_value: { en: "Current {value}%", nl: "Nu {value}%" },
-  humidifier_turn_on: { en: "Turn humidifier on", nl: "Luchtbevochtiger aanzetten" },
-  humidifier_turn_off: { en: "Turn humidifier off", nl: "Luchtbevochtiger uitzetten" },
-  humidifier_increase: { en: "Increase target humidity", nl: "Doelvochtigheid verhogen" },
-  humidifier_decrease: { en: "Decrease target humidity", nl: "Doelvochtigheid verlagen" },
+  /* ---- humidifier in materia-climate-panel -------------------------- */
   humidifier_modes: { en: "Humidifier modes", nl: "Luchtbevochtigingsmodi" },
   humidifier_action_humidifying: { en: "Humidifying", nl: "Bevochtigt" },
   humidifier_action_drying: { en: "Dehumidifying", nl: "Ontvochtigt" },
@@ -369,7 +363,7 @@ export const STRINGS = {
   confirm_action: { en: "Are you sure?", nl: "Ben je zeker?" },
 
 
-  /* ---- weather condition labels (materia-weather / -glance / -hero) - */
+  /* ---- weather condition labels (materia-card / materia-weather-hero) - */
   cond_clear_night: { en: "Clear night", nl: "Heldere nacht" },
   cond_partly_cloudy: { en: "Partly cloudy", nl: "Half bewolkt" },
   cond_thunderstorm: { en: "Thunderstorm", nl: "Onweer" },

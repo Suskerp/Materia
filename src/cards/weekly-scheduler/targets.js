@@ -1,5 +1,5 @@
 /** Typed presentation adapters. These describe schedule data, never call devices. */
-import { humidifierRange, humidifierModes, humidifierTarget } from '../humidifier/model.js';
+import { humidifierRange, humidifierModes, humidifierTarget } from '../climate-panel/humidifier.js';
 
 export const domainOf = (member) => (member.entity || '').split('.')[0];
 export const entityId = (member) => member.entity || member.climate || '';

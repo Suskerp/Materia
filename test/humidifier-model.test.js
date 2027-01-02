@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  adjustedHumidity,
   humidifierAction,
   humidifierModes,
   humidifierRange,
   humidifierTarget,
-} from "../src/cards/humidifier/model.js";
+} from "../src/cards/climate-panel/humidifier.js";
 
 test("target humidity supports current and legacy Home Assistant attributes", () => {
   assert.equal(humidifierTarget({ target_humidity: 47, humidity: 40 }), 47);
@@ -15,18 +14,14 @@ test("target humidity supports current and legacy Home Assistant attributes", ()
   assert.equal(humidifierTarget({ target_humidity: null }), undefined);
 });
 
-test("entity limits and step drive clamped humidity adjustments", () => {
+test("the limits and the step come from the entity", () => {
   const range = humidifierRange({ min_humidity: 30, max_humidity: 70, target_humidity_step: 5 });
   assert.deepEqual(range, { min: 30, max: 70, step: 5 });
-  assert.equal(adjustedHumidity(68, 5, range), 70);
-  assert.equal(adjustedHumidity(31, -5, range), 30);
-  assert.equal(adjustedHumidity(42, 5, range), 45);
 });
 
-test("configured step wins and decimal precision is stable", () => {
+test("the step in the config has priority", () => {
   const range = humidifierRange({ min_humidity: 30, max_humidity: 70, target_humidity_step: 5 }, 2.5);
   assert.equal(range.step, 2.5);
-  assert.equal(adjustedHumidity(42.5, 2.5, range), 45);
 });
 
 test("modes are clean and unique", () => {

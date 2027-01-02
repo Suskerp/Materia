@@ -74,7 +74,7 @@ test("a volume button without a host panel opens the player's volume control", (
   assert.deepEqual(volumePanelCard("media_player.a"), { type: "custom:materia-volume", entity: "media_player.a" });
 });
 
-test("a card in a tab, a switcher or a panel of an action takes the player of the art scope", () => {
+test("a card in a tab or in a panel of an action takes the player of the art scope", () => {
   const card = { type: "custom:materia-media" };
   const filled = { ...card, entity: "media_player.a" };
   const nest = (inner) => ({ items: ["Text", { cards: [inner] }, { card: inner }], tap_action: { action: "materia-panel", card: inner } });

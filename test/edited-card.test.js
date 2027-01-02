@@ -4,7 +4,7 @@ import test from "node:test";
 globalThis.window ??= globalThis;
 window.addEventListener ??= () => {};
 const { EditedCard } = await import("../src/utils/edited-card.js");
-for (const card of ["climate-panel", "switcher", "tabs"]) await import(`../src/cards/${card}/index.js`);
+for (const card of ["climate-panel", "tabs"]) await import(`../src/cards/${card}/index.js`);
 
 /** An element of a page, with its children. */
 function node(localName, children = [], more = {}) {
@@ -72,13 +72,10 @@ test("a card opens when the editor adds or removes a card inside it", () => {
 test("another part is open when the editor removes the open one", () => {
   const make = (type, config) => {
     const host = new (customElements.get(`materia-${type}`))();
-    host._buildSelected = host._buildPanes = () => {};
+    host._buildPanes = () => {};
     host.setConfig(config);
     return host;
   };
-  const switcher = make("switcher", { items: [{ name: "A" }, { name: "B" }] });
-  switcher._sel = 2;
-  assert.equal(switcher._shown, 0);
   const tabs = make("tabs", { items: ["A", "B"] });
   tabs._tapped = JSON.stringify([null, "C"]);
   assert.equal(tabs._current, "A");

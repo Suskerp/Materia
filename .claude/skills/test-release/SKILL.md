@@ -70,7 +70,7 @@ generate the cases in code, not by hand:
 - each option of the README with each value, also empty, 0, long and a template
 - all pairs of choices, and back and forth between them
 - states: on, off, unavailable, unknown, missing, and a change while it is open
-- **the same inside `materia-stack`, `materia-tabs`, `materia-switcher` and
+- **the same inside `materia-stack`, `materia-tabs` and
   `materia-panel-host`, while other entities change.** Most faults were here
 - old shapes of a config that the code still accepts
 

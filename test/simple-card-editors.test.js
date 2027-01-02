@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { highestSource, withHighestSource } from "../src/cards/level/highest.js";
 
-const CARDS = ["alerts", "bar-select", "bars", "chips", "climate", "forecast-daily", "forecast-hourly", "heading", "humidifier", "level", "switch", "toggle-chip", "volume", "weather", "weather-hero", "weather-metric", "weather-tile"];
-const ELEMENTS = ["checkbox", "clock", "pill"];
+const CARDS = ["alerts", "bar-select", "bars", "chips", "forecast-daily", "forecast-hourly", "heading", "level", "switch", "toggle-chip", "volume", "weather-hero", "weather-metric", "weather-tile"];
+const ELEMENTS = ["checkbox", "clock"];
 
 globalThis.window ??= globalThis;
 for (const name of CARDS) await import(`../src/cards/${name}/editor.js`);
@@ -49,7 +49,6 @@ test("a field shows only while the option it belongs to is on", () => {
     ["level", { control_entity: "switch.a" }, {}, ["control_icon", "control_label", "control_action"]],
     ["level", { max_entity: "sensor.a" }, { max: 10 }, ["max_entity", "max_entity_factor"]],
     ["toggle-chip", {}, { variant: "switch" }, ["label_on", "label_off"]],
-    ["weather", {}, { show_temperature: false }, ["temperature_entity"]],
     ["weather-hero", {}, { show_condition: false, show_feels_like: false, show_minmax: false }, ["show_icon", "feels_like_entity", "low_entity", "high_entity", "night_label", "day_label", "separator"]],
     ["weather-tile", { show_minmax: true }, {}, ["high_entity", "low_entity", "minmax_color"]],
     ["weather-tile", {}, { icon: "mdi:sun", tilt: "none" }, ["moon_entity", "mirror"]],
@@ -101,12 +100,6 @@ test("the choice of a source without a value saves nothing", () => {
   editor._chooseHighest("entity");
   assert.ok(names(editor).includes("max_entity"));
   assert.deepEqual(editor.saved, []);
-});
-
-test("the humidifier shows the step that the card uses", () => {
-  assert.equal(open("humidifier", { entity: "humidifier.a" })._formData().step, 5);
-  assert.equal(open("humidifier", { entity: "humidifier.a", step: 2 })._formData().step, 2);
-  assert.equal(open("humidifier", {})._formData().step, 1);
 });
 
 test("weather-metric has a size for each value, and a unit where the card uses it", () => {

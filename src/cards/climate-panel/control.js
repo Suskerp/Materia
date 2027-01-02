@@ -4,7 +4,7 @@ import { t } from "../../utils/i18n.js";
 import { PressController } from "../../utils/press.js";
 import { sensorAverage, sensorIds } from "../../utils/sensor-average.js";
 import { formatNumber } from "../../utils/locale.js";
-import { humidifierRange, humidifierTarget } from "../humidifier/model.js";
+import { humidifierRange, humidifierTarget } from "./humidifier.js";
 import { actionWord, climateModeLabel, humidifierModeLabel, reportedAction } from "./modes.js";
 import { dotPlaces, onStep, placeOf, trackParts } from "./slider.js";
 import { styles } from "./control-styles.js";

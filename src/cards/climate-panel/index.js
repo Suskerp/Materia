@@ -2,7 +2,7 @@ import { LitElement, html, nothing } from "lit";
 import { sensorIds } from "../../utils/sensor-average.js";
 import { ActionMixin, BLANK } from "../../utils/action-handler.js";
 import { t } from "../../utils/i18n.js";
-import { humidifierAction, humidifierModes } from "../humidifier/model.js";
+import { humidifierAction, humidifierModes } from "./humidifier.js";
 import { CLIMATE_MODES, climateModeIcon, climateModeLabel, humidifierModeIcons, humidifierModeLabel, lastMode, modeSize, modesInMenu, reportedAction } from "./modes.js";
 import { idleColor } from "./control-styles.js";
 import { SIZES } from "../../elements/button-group/styles.js";

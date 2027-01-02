@@ -3,7 +3,7 @@ import { SmartEditorBase } from "../../utils/smart-editor.js";
 import { choiceField } from "../../utils/choice-field.js";
 import { sensorIds } from "../../utils/sensor-average.js";
 import { t } from "../../utils/i18n.js";
-import { humidifierModes, humidifierRange } from "../humidifier/model.js";
+import { humidifierModes, humidifierRange } from "./humidifier.js";
 import { humidifierModeLabel, modeSize } from "./modes.js";
 import { roommindRoom } from "./roommind.js";
 

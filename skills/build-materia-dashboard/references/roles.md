@@ -82,7 +82,6 @@ These cards have `rules`:
 - `materia-level`
 - `materia-expander`
 - `materia-glance-tile`
-- `materia-pill`
 
 Heights of `size` for buttons and button groups: `xs` 32, `s` 40, `m` 56, `l` 96
 and `xl` 136 px. Use `s` or `m`. The larger ones are for one important action.

@@ -160,6 +160,6 @@ test("another unit keeps the length of the usual period, and the number that the
 });
 
 test("a limit that counts itself says so in Dutch, and the end of a period has its own text", () => {
-  for (const key of ["e_range_up_to", "ed_rule_to"]) assert.equal(EDITOR_STRINGS[key].nl, "Tot en met");
+  assert.equal(EDITOR_STRINGS.ed_rule_to.nl, "Tot en met");
   assert.equal(EDITOR_STRINGS.ed_gt_until.nl, "Tot");
 });

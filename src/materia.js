@@ -22,9 +22,6 @@ import "./primitives/panels.js";
 // Cards
 import "./cards/card/index.js";
 import "./cards/room/index.js";
-import "./cards/climate/index.js";
-import "./cards/humidifier/index.js";
-import "./cards/weather/index.js";
 import "./cards/weather-tile/index.js";
 import "./cards/weather-hero/index.js";
 import "./cards/forecast-daily/index.js";
@@ -57,7 +54,6 @@ import "./cards/stack/index.js";
 import "./cards/media-header/index.js";
 import "./cards/volume/index.js";
 import "./cards/tile-grid/index.js";
-import "./cards/switcher/index.js";
 import "./cards/toggle-chip/index.js";
 import "./cards/spacer/index.js";
 
@@ -66,7 +62,6 @@ import "./elements/badge/index.js";
 import "./elements/button-group/index.js";
 import "./elements/button/index.js";
 import "./elements/checkbox/index.js";
-import "./elements/pill/index.js";
 import "./elements/menu/index.js";
 import "./elements/split-button/index.js";
 import "./elements/media-progress/index.js";

@@ -8,6 +8,15 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## Unreleased
+
+### Breaking changes
+
+- `materia-weather` is removed. Use `materia-card` with `variant: weather`.
+- `materia-climate` and `materia-humidifier` are removed. Use `materia-climate-panel`. For a card that only opens a page, use `materia-card`. These options have no replacement: `outdoor_temp_entity`, `tap_action`, and `show_modes` for a humidifier.
+- `materia-switcher` is removed. Use `materia-tabs` with `vertical: false`. In each item, `name` becomes `label`, `value` becomes `count`, and `card` can stay. The tabs keep the last choice until the browser session ends.
+- `materia-pill` is removed. Use `materia-card`. In place of `ranges`, use a template in `subtitle`.
+
 ## 1.0.0-beta.24 — 2027-01-02
 
 ### Breaking changes

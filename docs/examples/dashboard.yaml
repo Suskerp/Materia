@@ -305,16 +305,12 @@ views:
               - type: custom:materia-menu
                 entity: water_heater.home
                 name: Water heater
-          - type: custom:materia-climate
+          - type: custom:materia-climate-panel
             entity: climate.bedroom
             name: Bedroom
-            step: 0.5
-            humidity_entity: sensor.bedroom_humidity
-            outdoor_temp_entity: sensor.outdoor_temperature
-          - type: custom:materia-humidifier
+          - type: custom:materia-climate-panel
             entity: humidifier.basement
             name: Basement dehumidifier
-            show_modes: true
       - type: grid
         cards:
           # A week of periods, stored in Home Assistant schedule helpers. Scheduler
@@ -398,13 +394,13 @@ views:
                         icon: mdi:link-variant
                         variant: switch
                     cards:
-                      - type: custom:materia-switcher
-                        bar: connected
+                      - type: custom:materia-tabs
+                        vertical: false
                         items:
-                          - name: Living room
-                            card: { type: custom:materia-volume, entity: media_player.living_room, style: knob }
-                          - name: Kitchen
-                            card: { type: custom:materia-volume, entity: media_player.kitchen, style: knob }
+                          - label: Living room
+                            cards: [{ type: custom:materia-volume, entity: media_player.living_room, style: knob }]
+                          - label: Kitchen
+                            cards: [{ type: custom:materia-volume, entity: media_player.kitchen, style: knob }]
                 cards:
                   - type: custom:materia-media-header
                     source_menu: true
@@ -753,15 +749,6 @@ views:
         cards:
           - { type: custom:materia-clock, cookie: true, numbers: dots, digital: true, date: true, grid_options: { columns: 6, rows: auto } }
           - { type: custom:materia-weather-tile, entity: weather.home, show_minmax: true, grid_options: { columns: 6, rows: auto } }
-          - { type: custom:materia-weather, entity: weather.home, name: Outside, humidity_entity: sensor.outdoor_humidity }
-          - type: custom:materia-pill
-            entity: sensor.living_room_co2
-            name: Air quality
-            icon: mdi:air-filter
-            ranges:
-              - { max: 800, label: Good, color: var(--md-sys-cust-color-water-eco) }
-              - { max: 1200, label: Moderate, color: var(--md-sys-cust-color-warning-container) }
-              - { label: Poor, color: var(--md-sys-color-error-container) }
       - type: grid
         cards:
           - { type: custom:materia-heading, heading: Living room, heading_style: title }

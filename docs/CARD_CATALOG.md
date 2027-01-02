@@ -13,7 +13,7 @@ it adds.
 | On/off row | `materia-switch` | `materia-card` does not fit the page. Do not replace it only for variety. |
 | Media summary | `materia-media` | You want to seek (go to another position): add `materia-media-progress`. For a full player, use the media cards below. |
 | Weather overview | `materia-card` with `variant: weather` | The page needs a hero, forecast strip, or one detailed metric. |
-| Humidity control | `materia-humidifier` | You want a slider: use `materia-climate-panel`. |
+| Temperature or humidity control | `materia-climate-panel` | You only want to show a value or open a page: use `materia-card`. |
 | An action with consequences | `materia-button` with `confirm: hold` | The confirmation of Home Assistant itself is enough for the risk. |
 
 ## Specialized families
@@ -42,8 +42,7 @@ it adds.
   - `materia-schedule`: one-time moments and Scheduler entries. `presentation: manager`
     manages the entries, and `inline` is a compact picker for one moment. `sheet` and the
     options for services are for advanced use, not for a normal dashboard.
-- **Humidity:** `materia-humidifier` and `materia-climate-panel` work for humidifiers and
-  dehumidifiers. The limits, the step size and the modes come from the entity. Set
+- **Humidity:** `materia-climate-panel` also works for humidifiers and dehumidifiers. The limits, the step size and the modes come from the entity. Set
   another humidity sensor only when the entity has no `current_humidity`.
 
 ## Expressive media family
@@ -106,7 +105,7 @@ So the volume button of a `group: toolbar` works without extra options.
 Any button, chip or tile opens a panel with
 `tap_action: { action: materia-panel, panel: <id> }`.
 
-**Zones.** Use one `materia-volume` card per zone, in a `materia-switcher` or in a row of a
+**Zones.** Use one `materia-volume` card per zone, in horizontal `materia-tabs` or in a row of a
 `materia-stack`. A `materia-toggle-chip` in the `actions:` of the panel can link the zones.
 
 A complete phone player is in the
@@ -143,11 +142,11 @@ cards:
         actions:
           - { type: custom:materia-toggle-chip, entity: input_boolean.link_zones, name: Link zones, variant: switch }
         cards:
-          - type: custom:materia-switcher
-            bar: connected
+          - type: custom:materia-tabs
+            vertical: false
             items:
-              - { name: Living room, card: { type: custom:materia-volume, entity: media_player.living_room } }
-              - { name: Kitchen, card: { type: custom:materia-volume, entity: media_player.kitchen } }
+              - { label: Living room, cards: [ { type: custom:materia-volume, entity: media_player.living_room } ] }
+              - { label: Kitchen, cards: [ { type: custom:materia-volume, entity: media_player.kitchen } ] }
     cards:
       - type: custom:materia-media-header
         stations: [ { name: Station one, image: /local/stations/one.png, action: script.station_one } ]

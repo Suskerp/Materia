@@ -17,15 +17,6 @@ export function humidifierRange(attributes = {}, configuredStep) {
   return { min: Math.min(min, max), max: Math.max(min, max), step };
 }
 
-export function adjustedHumidity(value, delta, range) {
-  const current = finite(value);
-  if (current == null) return undefined;
-  const { min, max, step } = range;
-  const precision = Math.max(0, String(step).split(".")[1]?.length ?? 0);
-  const stepped = Math.round((current + delta) / step) * step;
-  return Number(Math.min(max, Math.max(min, stepped)).toFixed(precision));
-}
-
 export function humidifierModes(attributes = {}) {
   const modes = Array.isArray(attributes.available_modes) ? attributes.available_modes : [];
   return [...new Set(modes.filter((mode) => typeof mode === "string" && mode.trim()))];

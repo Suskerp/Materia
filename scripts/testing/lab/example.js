@@ -6,7 +6,7 @@ import { card, controls, done, edit, effect, find, out, press, types, wait } fro
 await out(types().length, "cards");
 const tile = { type: "custom:materia-glance-tile", entity: "sensor.power", variant: "scale", min: 0, max: 3000 };
 const wrong = [];
-for (const within of [[], ["materia-stack"], ["materia-tabs"], ["materia-tabs", "materia-stack"], ["materia-switcher"], ["materia-panel-host"]]) {
+for (const within of [[], ["materia-stack"], ["materia-tabs"], ["materia-tabs", "materia-stack"], ["materia-panel-host"]]) {
   const open = await edit(tile, { within, updates: true });
   const name = within.join(" > ") || "alone";
   const fields = controls(open.editor).length;

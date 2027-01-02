@@ -99,15 +99,12 @@ large ones in kWh, and the same for W and kW.
 |---|---|---|
 | `materia-attention` | Problems, only while they last, most urgent first. Has quick actions and "Later" | The information is always there: a reading |
 | `materia-badge` | State or link in the badge row of a view | It belongs in a section |
-| `materia-pill` | A small status with coloured ranges | It must be tapped often |
 
 ## Climate
 
 | Card | Role | Use something else when |
 |---|---|---|
-| `materia-climate` | One thermostat, compact | It has zones, a schedule or many settings |
-| `materia-climate-panel` | A thermostat or humidifier with a slider and its modes. Other settings are cards below it in a joined `materia-stack` | The page has many rooms: `materia-climate` for each |
-| `materia-humidifier` | A humidifier or dehumidifier | |
+| `materia-climate-panel` | A thermostat or humidifier with a slider and its modes. Other settings are cards below it in a joined `materia-stack` | It only shows a value or opens a page: `materia-card` |
 
 ## Schedules
 
@@ -128,7 +125,7 @@ Do not put all of them on one page.
 | `materia-forecast-hourly`, `materia-forecast-daily` | The coming hours and days |
 | `materia-weather-metric` | One detail: wind, UV, pollen, sun and more |
 | `materia-alerts` | Weather warnings. Hidden when there are none |
-| `materia-weather`, `materia-weather-tile` | Compact alternatives |
+| `materia-weather-tile` | A large tilted tile, to put beside or below a clock |
 
 ## Media
 
@@ -168,8 +165,7 @@ its `cards`. Add
 | Card | Role | Use something else when |
 |---|---|---|
 | `materia-heading` | A section title (`title`) or a smaller one inside a card (`subtitle`) | |
-| `materia-tabs` | Pages about the same subject. Keeps the height of the tallest | A tab holds something very tall: put that in a pop-up |
-| `materia-switcher` | One place, several cards, such as volume per zone | |
+| `materia-tabs` | Pages about the same subject, or one place with several cards, such as volume per zone. Keeps the height of the tallest | A tab holds something very tall: put that in a pop-up |
 | `materia-stack` | A row, column or grid (`columns`) of cards inside a pop-up or tab. With `joined: true`: a few devices and their row that belong together | It is a page section: put the cards in the section |
 | `materia-panel-host` | Buttons that share named pop-ups | One card opens one pop-up: `tap_action` with `cards` |
 | `materia-toggle-chip` | A small switch, for example in the title of a pop-up | It is a row in a list: `materia-switch` |
@@ -183,5 +179,8 @@ Replace these when you see them; do not use them in new pages.
 |---|---|
 | `materia-icon-row` | `materia-button-group` with `group: standard` |
 | `materia-carousel` | `materia-cards` with `carousel: true` |
-| `materia-weather-glance` | `materia-card` with `variant: weather` |
+| `materia-weather-glance`, `materia-weather` | `materia-card` with `variant: weather` |
+| `materia-climate`, `materia-humidifier` | `materia-climate-panel`, or `materia-card` to open a page |
+| `materia-switcher` | `materia-tabs` with `vertical: false` |
+| `materia-pill` | `materia-card` |
 | `materia-climate-scheduler` | `materia-weekly-scheduler` |
