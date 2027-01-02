@@ -183,8 +183,12 @@ Other decisions:
 
 - **One device with two functions** is one device: one card on the main page, one page, one state.
   The function is the choice in step 2. Two cards would block each other.
-- **Settings that cannot change now**: dim the complete block, and keep its place. The state card
-  says why, in words. Do not dim row by row, and do not add a line that explains it.
+- **Settings that cannot change now**: dim them, and keep their place. The state card says why, in
+  words. Do not add a line that explains it. Dim the complete block when nothing in it can change.
+- **Settings that can change while the device works** stay active, such as the time of a microwave
+  or the temperature of an oven. Look up in the integration or the API what a running program
+  accepts, and do not lock everything because it runs. The control must change the running program,
+  not only the value for the next start.
 - **Page or pop-up?** A device with its own state, a main action and settings always gets a
   page, never a pop-up. A pop-up (`materia-panel`) opens from that page, for one setting or a few
   that belong to one thing, such as a timer or the rare settings.
