@@ -8,6 +8,20 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.16 — 2027-01-02
+
+### Breaking changes
+
+None.
+
+### Changed
+
+- `materia-climate-panel`: "Back to schedule" and the buttons at the top of a pop-up have a tonal color. Before, they had only an outline.
+
+### Fixed
+
+- A pop-up that opens from another pop-up has a background again. In 1.0.0-beta.15, the first pop-up was visible through the second one.
+
 ## 1.0.0-beta.15 — 2027-01-02
 
 ### Breaking changes

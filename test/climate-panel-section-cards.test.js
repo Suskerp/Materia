@@ -26,6 +26,6 @@ test("in link mode a section's cards and actions become a pop-up", () => {
   assert.equal(panel.action, "materia-panel");
   assert.equal(panel.heading, "Zones");
   assert.deepEqual(panel.card.cards, cards);
-  assert.deepEqual(panel.actions[0], { type: "custom:materia-button", size: "s", variant: "outlined", label: "All off", tap_action: { action: "none" } });
+  assert.deepEqual(panel.actions[0], { type: "custom:materia-button", size: "s", variant: "tonal", label: "All off", tap_action: { action: "none" } });
   assert.equal(sectionPanel({ heading: "Climate schedule" }, "Day until 18:30").heading, "Climate schedule");
 });

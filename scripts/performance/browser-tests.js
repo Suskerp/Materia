@@ -543,6 +543,8 @@ export const TESTS = {
     return faults.join("; ");
   },
   "weekly scheduler: in a full-screen pop-up, a group opens on top of the list with one title bar": async ({ card, wait }) => {
+    const root = document.documentElement;
+    root.style.setProperty("--md-sys-color-surface", "rgb(1, 2, 3)");
     const group = (name) => ({ name, schedule: "schedule.heating", members: [{ entity: "climate.living" }] });
     const button = await card({ type: "custom:materia-button", label: "Plan", tap_action: { action: "materia-panel", size: "fullscreen", heading: "Plan", card: { type: "custom:materia-weekly-scheduler", groups: [group("Bedroom"), group("Office")] } } });
     const sheets = () => [...document.querySelectorAll("materia-sheet:not([closing])")];
@@ -561,12 +563,15 @@ export const TESTS = {
     else {
       if (icon(top) !== "mdi:arrow-left" || top.heading !== "Bedroom") faults.push(`the group has ${icon(top)} and "${top.heading}"`);
       if (top.querySelector("materia-weekly-scheduler").renderRoot.querySelector(".head")) faults.push("there is a second title");
+      const behind = getComputedStyle(top.renderRoot.querySelector(".sheet")).backgroundColor;
+      if (behind !== "rgb(1, 2, 3)") faults.push(`the list shows through the group: ${behind}`);
       top.close();
       await wait(500);
       if (sheets().length !== 1 || sheets()[0] !== list) faults.push("the list is gone after the arrow");
     }
     for (const sheet of sheets()) sheet.close();
     await wait(450);
+    root.style.removeProperty("--md-sys-color-surface");
     return faults.join("; ");
   },
   "weekly scheduler: in a pop-up, the days stay in view while a long day scrolls": async ({ card, wait }) => {

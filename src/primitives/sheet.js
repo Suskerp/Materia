@@ -448,12 +448,12 @@ class MateriaSheet extends LitElement {
   _resize = () => (this._small = this.fullscreen && !matchMedia(DIALOG).matches);
 
   /** Shows `content` above `origin`, inheriting origin's art-scope tokens. A hero changes some colors
-   *  for the cards inside it, and gives the colors of the page as `--materia-page-*`. */
+   *  for the cards inside it, and gives the colors of the page as `--materia-outside-*`. */
   show(origin, content) {
     if (origin) {
       const cs = getComputedStyle(origin);
       for (const v of ART_VARIABLES) {
-        const value = (cs.getPropertyValue(v.replace("--md-sys-color-", "--materia-page-")) || cs.getPropertyValue(v)).trim();
+        const value = (cs.getPropertyValue(v.replace("--md-sys-color-", "--materia-outside-")) || cs.getPropertyValue(v)).trim();
         if (value) this.style.setProperty(v, value);
       }
     }

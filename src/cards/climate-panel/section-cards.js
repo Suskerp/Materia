@@ -45,7 +45,7 @@ export function sectionPanel(section, title) {
   return {
     action: "materia-panel",
     heading: section.heading ?? title,
-    actions: (section.actions || []).map((a) => ({ type: "custom:materia-button", size: "s", variant: "outlined", ...a })),
+    actions: (section.actions || []).map((a) => ({ type: "custom:materia-button", size: "s", variant: "tonal", ...a })),
     card: { type: "custom:materia-stack", direction: "column", gap: 8, grow: -1, cards: section.cards || [] },
   };
 }

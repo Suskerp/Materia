@@ -307,7 +307,7 @@ export const styles = [
       line-height: 16px;
       color: var(--md-sys-color-on-surface-variant);
     }
-    /* M3 small outlined button: 40dp, 1dp outline, label large, 16dp sides. */
+    /* M3 small tonal button: 40dp, label large, 16dp sides. */
     .mini.hold-resume {
       flex: none;
       display: inline-flex;
@@ -315,11 +315,15 @@ export const styles = [
       gap: 8px;
       height: 40px;
       padding: 0 16px;
-      border: 1px solid var(--md-sys-color-outline-variant, rgba(0, 0, 0, 0.2));
-      color: var(--md-sys-color-on-surface-variant, inherit);
+      border: none;
+      background: var(--md-sys-color-secondary-container, rgba(0, 0, 0, 0.08));
+      color: var(--md-sys-color-on-secondary-container, inherit);
       font-size: 14px;
       font-weight: 500;
       letter-spacing: 0.1px;
+    }
+    .mini.hold-resume:is([data-pressed], :focus-visible:active) {
+      background: color-mix(in srgb, currentColor 10%, var(--md-sys-color-secondary-container, rgba(0, 0, 0, 0.08)));
     }
 
     .seg materia-button-group {
