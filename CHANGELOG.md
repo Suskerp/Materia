@@ -8,6 +8,16 @@ section below. The Home Assistant Marketplace shows that text as the release not
 Every section starts with **Breaking changes**: what you must change in an existing
 dashboard, or "None".
 
+## 1.0.0-beta.9 — 2027-01-02
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- `materia-bars`: in the editor, a heading stays a heading when you remove its text. Before, it became a bar and the heading was lost.
+
 ## 1.0.0-beta.8 — 2027-01-02
 
 ### Breaking changes

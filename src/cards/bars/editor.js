@@ -168,7 +168,7 @@ class MateriaBarsEditor extends SmartEditorBase {
   }
 
   _rowTitle(row, i) {
-    if (this._isHeading(row)) return isTemplate(row.heading) ? t("e_heading", this.hass) : row.heading;
+    if (this._isHeading(row)) return !row.heading || isTemplate(row.heading) ? t("e_heading", this.hass) : row.heading;
     if (row.label && !isTemplate(row.label)) return row.label;
     const st = row.entity ? this.hass?.states[row.entity] : null;
     return st?.attributes?.friendly_name || row.entity || t("e_row_n", this.hass, { n: i + 1 });
@@ -180,6 +180,8 @@ class MateriaBarsEditor extends SmartEditorBase {
       itemLabel: (row, i) => this._rowTitle(row, i),
       itemText: (row) => (this._isHeading(row) ? t("e_heading", this.hass) : ""),
       newItem: () => ({ entity: "" }),
+      // An empty heading stays: without it, the row becomes a bar.
+      fromForm: (row, form) => ({ ...row, ...form, ...(this._isHeading(row) ? { heading: form.heading ?? "" } : {}) }),
       itemExtra: (row, update) =>
         this._isHeading(row)
           ? ""
