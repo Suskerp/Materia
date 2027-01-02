@@ -13,7 +13,7 @@ import {
 } from "../src/utils/panels-model.js";
 import { menuItemForm, menuItemFromForm, tileItemForm, tileItemFromForm, alertForm, alertFromForm } from "../src/utils/media-editor-model.js";
 
-const CHIP = { type: "custom:materia-chips", chips: [{ entity: "input_boolean.link" }] };
+const CHIP = { type: "custom:materia-switch", entity: "input_boolean.link" };
 const TABS = { type: "custom:materia-tabs", vertical: false, items: [{ label: "Living" }] };
 const PANELS = {
   volume: { heading: "Volume", actions: [CHIP], cards: [TABS] },

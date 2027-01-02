@@ -1,5 +1,5 @@
 import { html, css, nothing } from "lit";
-import { createCardContent, openSheet } from "./sheet.js";
+import { besideTitle, createCardContent, openSheet } from "./sheet.js";
 import { t } from "../utils/i18n.js";
 import { motionTiming } from "../utils/motion.js";
 import { updateCards } from "../utils/child-cards.js";
@@ -223,7 +223,7 @@ export const PanelHostMixin = (superClass) =>
                   </button>`
                 : nothing}
               <h3>${this._panelHeading ?? ""}</h3>
-              ${actions.length ? html`<div class="m-panel-actions">${actions}</div>` : nothing}
+              ${actions.length ? html`<div class="m-panel-actions">${besideTitle(actions)}</div>` : nothing}
               ${back
                 ? nothing
                 : html`<button class="m-panel-btn" aria-label=${t("media_close", this.hass)} @click=${dismiss}>

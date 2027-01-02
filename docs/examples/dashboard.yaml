@@ -388,7 +388,7 @@ views:
                   volume:
                     heading: Volume
                     actions:
-                      - { type: custom:materia-chips, show_check: false, chips: [ { entity: input_boolean.link_zones, label: Link zones, icon: "mdi:link-variant" } ] }
+                      - { type: custom:materia-switch, entity: input_boolean.link_zones, name: Link zones }
                     cards:
                       - type: custom:materia-tabs
                         vertical: false

@@ -27,7 +27,7 @@ https://github.com/Suskerp/Materia. Cards without a table there are in
 |---|---|---|
 | `materia-button-group` | Pick one of 2 to 5, always visible | More options, or long names: `materia-menu` |
 | `materia-menu` | Pick one of many, or a menu of switches | There are 2 or 3 short options |
-| `materia-chips` | Filters, one or several at once, wrapping. Also on/off entities, for example in the title of a pop-up | It is a single choice with a few options |
+| `materia-chips` | Filters, one or several at once, wrapping | It is a single choice with a few options |
 | `materia-cards` | Selectable tiles with icons, such as rooms to clean | Text alone is enough: `materia-chips` |
 | `materia-bar-select` | An ordered level, such as fan speed | The options have no order |
 | `materia-select-hero` | A choice whose current option is the subject of the page | It is one setting among others |
@@ -179,7 +179,7 @@ Replace these when you see them; do not use them in new pages.
 | `materia-climate`, `materia-humidifier` | `materia-climate-panel`, or `materia-card` to open a page |
 | `materia-switcher` | `materia-tabs` with `vertical: false` |
 | `materia-pill` | `materia-card` |
-| `materia-toggle-chip` | `materia-chips`, a chip with its own `entity` |
+| `materia-toggle-chip` | `materia-switch`, also in the title of a pop-up |
 | `materia-checkbox` | `materia-switch`, or `materia-chips` with `multi_select` |
 | `materia-volume-ring`, `materia-media-source` | `materia-media-header` |
 | `materia-climate-scheduler` | `materia-weekly-scheduler` |

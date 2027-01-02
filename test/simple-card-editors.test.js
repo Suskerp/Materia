@@ -100,7 +100,7 @@ test("weather-metric has a size for each value, and a unit where the card uses i
 
 test("a new chip has no name yet", () => {
   const editor = open("chips", { chips: [{}] });
-  const nameOf = shown(editor).find((field) => field.name === "chips").render([{}]).values.filter((value) => typeof value === "function")[1];
+  const nameOf = shown(editor).find((field) => field.name === "chips").render([{}]).values.filter((value) => typeof value === "function")[0];
   assert.equal(nameOf({ label: "Day" }), "Day");
   assert.equal(nameOf("Day"), "Day");
   assert.equal(nameOf({}), "");

@@ -444,6 +444,27 @@ export const TESTS = {
     }
     return seen.length !== 2 ? `${seen.length} cards` : seen.filter(([, display]) => display !== "flex").map((part) => part.join(": ")).join(", ");
   },
+  "switch beside the title of a panel: a label and its switch, and no row": async ({ card, find, wait }) => {
+    const plug = { type: "custom:materia-switch", entity: "switch.pump", name: "Link zones" };
+    const open = { type: "custom:materia-button", label: "Open", tap_action: { action: "materia-panel", panel: "a" } };
+    const config = { type: "custom:materia-panel-host", panels: { a: { heading: "Volume", actions: [plug], cards: [plug] } }, cards: [open] };
+    const faults = [];
+    for (const mode of ["inline", "sheet"]) {
+      const host = await card({ ...config, mode });
+      find(find(host, "materia-button"), "button").click();
+      await wait(600);
+      const sheet = document.querySelector("materia-sheet");
+      const holder = mode === "sheet" ? sheet : host;
+      const beside = holder?.shadowRoot.querySelector("materia-switch[in-title]");
+      if (!beside) { faults.push(`${mode}: no switch beside the title`); continue; }
+      const shown = (part) => !!beside.shadowRoot.querySelector(part)?.offsetWidth;
+      if (shown(".r-icon") || shown(".r-sub")) faults.push(`${mode}: an icon or a second line shows`);
+      if (!shown(".r-name") || !shown(".m3-switch")) faults.push(`${mode}: the name or the switch has no width`);
+      sheet?.close();
+      await wait(600);
+    }
+    return faults.join("; ");
+  },
   "sheet: the page behind it does not scroll": async ({ card, wait }) => {
     const row = { type: "custom:materia-switch", entity: "switch.pump", tap_action: { action: "none" } };
     const button = await card({ type: "custom:materia-button", label: "Open", tap_action: { action: "materia-panel", heading: "a", cards: [row] } });

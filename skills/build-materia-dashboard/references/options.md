@@ -23,7 +23,7 @@ others have `name`.
 
 | Card | Options |
 |---|---|
-| `materia-chips` | `entity`, `attribute`, `chips` (each `label` T, `value`, `icon`, `tap_action`, or `entity` for an on/off chip), `multi_select`, `show_check`, `color`, `color_on` |
+| `materia-chips` | `entity`, `attribute`, `chips` (each `label`, `value`, `icon`), `multi_select`, `show_check`, `color`, `color_on` |
 | `materia-cards` | `entity`, `attribute`, `items` (each `label`, `value`, `icon`, `secondary`, `tap_action`), `multi_select`, `carousel`, `sort_by_history`, `color`, `color_on` |
 | `materia-bar-select` | `entity`, `attribute`, `label`, `options`, `off_option`, `off_icon`, `accent`, `accent_on`, `service`, `service_key` |
 | `materia-select-hero` | `entity`, `name`, `options` (each `label`, `value`, `icon`, `short`, `secondary`), `burst`, `color`, `color_on` |

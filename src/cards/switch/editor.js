@@ -13,7 +13,7 @@ class MateriaSwitchEditor extends SmartEditorBase {
         icon: "mdi:card-text-outline",
         fields: [
           { name: "entity", required: true, selector: { entity: {} } },
-          { name: "name", label: "e_name", selector: { text: {} } },
+          { name: "name", label: "e_name", template: true, selector: { text: {} } },
           { name: "icon", selector: { icon: {} }, context: { icon_entity: "entity" } },
           { name: "secondary", label: "e_second_text_templa", template: true, selector: { text: {} } },
         ],

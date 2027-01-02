@@ -17,6 +17,8 @@ import { PressController } from "../../utils/press.js";
  * Default secondary is the localized entity state. Only the switch toggles
  * (domain-aware). The rest of the row does nothing without a tap_action, so a
  * touch during a scroll changes nothing.
+ * Beside the title of a panel (attribute in-title), only the name and the
+ * switch show.
  * flat: true drops the card chrome for nesting inside other cards.
  * color: transparent removes the surface, and the inset that went with it: the
  * row then lines up with a subtitle materia-heading in the same card.
@@ -27,6 +29,7 @@ class MateriaSwitch extends DisabledMixin(RulesMixin(ActionMixin(LitElement))) {
   static properties = {
     hass: { attribute: false },
     config: { state: true },
+    _resolvedName: { state: true },
     _resolvedSecondary: { state: true },
     _resolvedColor: { state: true },
     _resolvedColorOn: { state: true },
@@ -55,6 +58,7 @@ class MateriaSwitch extends DisabledMixin(RulesMixin(ActionMixin(LitElement))) {
 
   updated(changedProps) {
     if (changedProps.has("hass") && this.hass) {
+      this._resolveField("name", "_resolvedName");
       this._resolveField("secondary", "_resolvedSecondary");
       this._resolveField("color", "_resolvedColor");
       this._resolveField("color_on", "_resolvedColorOn");
@@ -87,7 +91,8 @@ class MateriaSwitch extends DisabledMixin(RulesMixin(ActionMixin(LitElement))) {
     if (!st) return html`<ha-card class="row off">${t("entity_not_found_with_id", this.hass, { entity: this.config.entity })}</ha-card>`;
     const on = this._on;
     const unavailable = this._isUnavailable(st);
-    const name = this.config.name || st.attributes.friendly_name || this.config.entity;
+    const ownName = this._templatePending("name", "_resolvedName") ? BLANK : this._isTemplate(this.config.name) ? this._resolvedName : this.config.name;
+    const name = ownName || st.attributes.friendly_name || this.config.entity;
     const icon = this.config.icon || st.attributes.icon || (on ? "mdi:toggle-switch" : "mdi:toggle-switch-off-outline");
     // Without the entity, its own text can be out of date.
     const secondary = this.config.secondary && !unavailable

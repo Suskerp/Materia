@@ -184,7 +184,7 @@ For the media cards, see also the [card selection guide](docs/CARD_CATALOG.md#ex
 |  | [`materia-button`](#materia-button) | M3 button, with optional press and hold to confirm |
 |  | [`materia-split-button`](#materia-split-button) | Main action plus a menu of related ones |
 |  | [`materia-menu`](#materia-menu) | Pick a value, or a menu of switches |
-|  | [`materia-chips`](#materia-chips) | Filter chips, single or multi-select, or on/off entities |
+|  | [`materia-chips`](#materia-chips) | Filter chips, single or multi-select |
 |  | [`materia-cards`](#materia-cards) | Selectable tiles, as a grid or carousel |
 |  | [`materia-bar-select`](#materia-bar-select) | A select with ordered options, as bars of increasing height |
 |  | [`materia-select-hero`](#materia-select-hero) | A select whose current option fills the card |
@@ -1038,7 +1038,7 @@ A row to turn something on or off. It shows:
 
 Only the switch turns the entity on or off. A tap beside it does nothing, unless the row has a `tap_action`. So a tap during a scroll changes nothing.
 
-Use several of these to build a list, for example of heating zones or plugs.
+Use several of these to build a list, for example of heating zones or plugs. In the `actions` of a panel, the card shows only the name and the switch.
 
 ```yaml
 type: custom:materia-switch
@@ -1049,7 +1049,8 @@ secondary: "{{ 'Heating' if ... else 'Idle' }}"
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | **required** | Any toggleable entity |
-| `name` / `icon` | string | entity | Row identity |
+| `name` | string | name of the entity | Name. *Templatable* |
+| `icon` | string | icon of the entity | Icon |
 | `secondary` | string | localized state | Secondary line. *Templatable* |
 | `color` / `color_on` | string | | Row colors, for example to make a state stand out. *Templatable* |
 | `switch_color` / `switch_color_on` | string | primary pair | The toggle's selected track/thumb. *Templatable* |
@@ -1834,7 +1835,7 @@ secondary: "{{ states.light | selectattr('state', 'eq', 'on') | list | count }} 
 
 #### `materia-chips`
 
-Filter chips, to choose one or more values. A chip can also turn an entity on or off.
+Filter chips, to choose one or more values.
 
 ```yaml
 type: custom:materia-chips
@@ -1844,8 +1845,6 @@ chips:
   - Away
   - label: At night
     value: Night
-  - label: Guests
-    entity: input_boolean.guest_mode
 ```
 
 | Option | Type | Default | Description |
@@ -1862,10 +1861,9 @@ chips:
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `label` | string | `value`, or the name of `entity` | Text of the chip. *Templatable* |
+| `label` | string | | Text of the chip |
 | `value` | string | `label` | The value for which the chip is on |
-| `entity` | string | | An on/off entity. The chip is on while this entity is on, and a tap toggles it |
-| `icon` | string | | Icon. With `show_check`, the check mark replaces it while the chip is on |
+| `icon` | string | | Icon. Shows only with `show_check: false` |
 | `tap_action` | object | select the value | Tap. The default works for a `select` or `input_select` entity |
 
 ---
@@ -2456,7 +2454,7 @@ cards:
 |---|---|---|---|
 | `cards` | array | | The content of the panel |
 | `heading` | string | | Title of the panel |
-| `actions` | array | | Cards beside the title, such as [`materia-chips`](#materia-chips) |
+| `actions` | array | | Cards beside the title, such as [`materia-switch`](#materia-switch) |
 | `head` | boolean | `true` | `false`: no row with the title |
 
 ---

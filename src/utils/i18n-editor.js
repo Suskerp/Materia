@@ -826,8 +826,6 @@ export const EDITOR_STRINGS = {
   ed_add_row: { en: "Add row", nl: "Rij toevoegen" },
   ed_add_alert: { en: "Add alert", nl: "Melding toevoegen" },
   ed_add_station: { en: "Add station", nl: "Zender toevoegen" },
-  ed_chip_entity: { en: "On/off entity", nl: "Aan/uit-entiteit" },
-  ed_chip_entity_help: { en: "The chip is on while this entity is on. A tap switches it.", nl: "De chip is aan zolang deze entiteit aan is. Een tik schakelt." },
   ed_add_chip: { en: "Add chip", nl: "Chip toevoegen" },
   ed_add_marker: { en: "Add mark", nl: "Markering toevoegen" },
   ed_add_sensor: { en: "Add sensor", nl: "Sensor toevoegen" },

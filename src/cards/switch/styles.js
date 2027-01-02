@@ -174,6 +174,24 @@ export const styles = [
       }
     }
 
+    /* Beside the title of a panel: the label and its switch, as M3 draws them. */
+    :host([in-title]) ha-card.row {
+      container-type: normal;
+      min-height: 40px;
+      padding: 0;
+      background: none;
+      opacity: 1;
+    }
+
+    :host([in-title]) .r-icon,
+    :host([in-title]) .r-sub {
+      display: none;
+    }
+
+    :host([in-title]) .r-name {
+      color: var(--md-sys-color-on-surface-variant, inherit);
+    }
+
     /* A row with a tap_action: a button under the switch, over the whole row. */
     ha-card.row.tappable {
       position: relative;

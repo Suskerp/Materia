@@ -405,7 +405,7 @@ class MateriaSheet extends LitElement {
     return html`<div class="bar">
       <button type="button" class="close" aria-label=${this.closeLabel} @click=${this.close}><ha-icon icon=${this.above ? "mdi:arrow-left" : "mdi:close"}></ha-icon></button>
       <div class="heading">${this.head === false ? "" : this.heading}</div>
-      ${(this._small || this.hasAttribute("wide")) && this.actions?.length ? html`<div class="actions">${this.actions}</div>` : ""}
+      ${(this._small || this.hasAttribute("wide")) && this.actions?.length ? html`<div class="actions">${besideTitle(this.actions)}</div>` : ""}
     </div>`;
   }
 
@@ -420,7 +420,7 @@ class MateriaSheet extends LitElement {
     if (!actions.length) return this.heading ? html`<div class="heading">${this.heading}</div>` : "";
     return html`<div class="head">
       <div class="heading">${this.heading}</div>
-      <div class="actions">${actions}</div>
+      <div class="actions">${besideTitle(actions)}</div>
     </div>`;
   }
 
@@ -530,6 +530,9 @@ export function createCardContent(cardConfig) {
   });
   return holder;
 }
+
+/** The cards beside the title of a panel. A card can be smaller there, by the attribute. */
+export const besideTitle = (cards) => cards.map((card) => (card.setAttribute("in-title", ""), card));
 
 /** True for a stack or a grid with more than one card, also when it is the only card of a stack. */
 export function holdsSeveral(config) {

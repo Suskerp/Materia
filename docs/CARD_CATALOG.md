@@ -105,7 +105,7 @@ Any button, chip or tile opens a panel with
 `tap_action: { action: materia-panel, panel: <id> }`.
 
 **Zones.** Use one `materia-volume` card per zone, in horizontal `materia-tabs` or in a row of a
-`materia-stack`. A chip of `materia-chips` with its own `entity`, in the `actions:` of the panel can link the zones.
+`materia-stack`. A `materia-switch` in the `actions:` of the panel can link the zones.
 
 A complete phone player is in the
 [example dashboard](examples/dashboard.yaml).
@@ -144,7 +144,7 @@ cards:
       volume:
         heading: Volume
         actions:
-          - { type: custom:materia-chips, show_check: false, chips: [ { entity: input_boolean.link_zones, label: Link zones, icon: "mdi:link-variant" } ] }
+          - { type: custom:materia-switch, entity: input_boolean.link_zones, name: Link zones }
         cards:
           - type: custom:materia-tabs
             vertical: false
