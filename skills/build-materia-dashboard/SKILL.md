@@ -163,6 +163,8 @@ these one block, in this order:
    One button is the normal case. Add a second, small tonal button only when the device has another
    action that people really use beside the main one. An oven is an example: it can be ready, and
    then both starting it and turning it off make sense. Many devices do not need it.
+   Do not let the card fill up with buttons: one or two is normal, three is the limit. Show only the
+   actions that make sense in this state. Put the others in a menu, a pop-up or the settings.
    Power is an action, so do not put it between the settings. Leave it out when nobody needs it.
    **Starting something that heats, moves or opens from a distance needs a hold** (`confirm: hold`,
    label "Hold to start"). Turning on and stopping are one tap.
@@ -345,6 +347,7 @@ only, such as switches, menus and button groups.
 - [ ] Devices on, off and unavailable
 - [ ] No card on a main page opens a complete device in a pop-up: it goes to a subview
 - [ ] The page of a device: at most four blocks, one filled button, and it is in the state card
+- [ ] The state card has one or two buttons, never more than three
 - [ ] Edges line up, and nothing moves while the page loads
 - [ ] Page reloaded after a Materia update (close the app fully)
 ```
